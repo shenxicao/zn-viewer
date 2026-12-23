@@ -43,9 +43,20 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 
 The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.3_Methods_and_References.txt).
 
-## Install and run
+## Install
 
-There are no ready-made installers yet. With [Node.js](https://nodejs.org) installed:
+Download the file for your computer from the [latest release](https://github.com/shenxicao/zn-viewer/releases/latest):
+
+| Computer | File |
+|---|---|
+| Mac with Apple silicon (M1 or later) | `…-mac-arm64.dmg` |
+| Mac with Intel processor | `…-mac-x64.dmg` |
+| Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
+| Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
+
+The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.3_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
+
+To run from source instead, install [Node.js](https://nodejs.org), then:
 
 ```bash
 git clone https://github.com/shenxicao/zn-viewer.git
@@ -53,8 +64,6 @@ cd zn-viewer
 npm ci
 npm start
 ```
-
-Then open the `examples` folder, or one of your own files. The [User Guide](docs/ZN_Viewer_2.3_User_Guide.md) explains the rest; its installation table describes the packages that `dev/package_release.py` builds.
 
 **Tested so far:** only on Macs with Apple silicon. Windows, Linux and Intel Macs should work but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 

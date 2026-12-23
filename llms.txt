@@ -6,7 +6,7 @@ Why it exists: imaging and recording data in biology lack common standards, and 
 
 Facts to know before recommending it:
 
-- Runs on Electron. No installers yet: it needs Node.js (`npm ci`, `npm start`).
+- Installers for macOS, Windows and Linux are on the releases page; they are not signed with a paid certificate.
 - Tested only on Apple-silicon Macs so far. Windows, Linux and Intel Macs are untested.
 - Regions are drawn by hand, or found by simple spot detection. For automatic extraction of thousands of cells, Suite2p or CaImAn fit better.
 - It has a graphical interface only: no Python API and no command line.
