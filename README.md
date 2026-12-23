@@ -48,6 +48,8 @@ Few people need every function, so the rest comes on demand. Click **Find a func
 
 **One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
 
+**Make your own:** write or change an add-on inside ZN Viewer, test it on the open image and keep it as a plain file in a folder on your computer, much like ImageJ plugins (add-ons are written in JavaScript; ImageJ macros and plugins do not run here). Everything runs locally. Share it as a file, or offer it to everyone through a form on GitHub.
+
 **How far was it checked?** Each add-on says whether its numbers were checked against independent code, tested on computed images, or not verified, and can bring tests that you run with one click.
 
 An add-on is one readable file. It runs by itself, with no access to your files or the internet, and its version, checksum and settings are saved with every result. If yours could help others, please [share it](CONTRIBUTING.md#sharing-an-add-on).
@@ -58,7 +60,7 @@ An add-on is one readable file. It runs by itself, with no access to your files 
 - Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
 - Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
-The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.5_Methods_and_References.txt).
+The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.6_Methods_and_References.txt).
 
 ## Install
 
@@ -71,7 +73,7 @@ Download the file for your computer from the [latest release](https://github.com
 | Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
 | Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
 
-The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.5_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
+The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.6_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
 
 To run from source instead, install [Node.js](https://nodejs.org), then:
 
@@ -110,7 +112,7 @@ ZN Viewer includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard]
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.5_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.6_Methods_Citation.md).
 
 ## For developers
 
@@ -129,6 +131,7 @@ python3 tests/addon_check.py /tmp/addons && node tests/addon_test.js /tmp/addons
 node tests/addbatch_test.js /tmp/addons/two.tif   # an add-on on a folder, sample tables
 node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear to cytoplasmic ratio
 node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium events
+node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 ```
 
 The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image. The other tests take your own recordings as arguments; see the first lines of each file.

@@ -5,14 +5,15 @@
 const AD_CATALOG = ADDON_CATALOG_TOKEN, AD_FORMAT = ADDON_FORMAT_TOKEN, AD_WEB = 'https://github.com/shenxicao/zn-viewer';
 const AD = { list: [], online: null, last: {} };
 { const saved = store.get('addons', []); for (const a of Array.isArray(saved) ? saved : []) try { AD.list.push({ ...a, meta: znAddonMeta(a.code) }); } catch (e) { console.warn('ZN: add-on left out', e); } }
-const adSource = { list: 'from the ZN Viewer list', file: 'from a file, not reviewed', ai: 'pasted, not reviewed' };
+const adSource = { list: 'from the ZN Viewer list', file: 'from a file, not reviewed', ai: 'pasted, not reviewed', folder: 'your own, from the add-on folder', draft: 'code still being written, not saved' };
 async function adHash(t) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join(''); }
 function adStore() {
-  const v = AD.list.map(({ code, source, sha256, added }) => ({ code, source, sha256, added }));
+  const v = AD.list.filter(a => a.source !== 'folder').map(({ code, source, sha256, added }) => ({ code, source, sha256, added }));
   try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adUI();
 }
 async function adAdd(code, source) {
   const meta = znAddonMeta(code), old = AD.list.find(a => a.meta.id === meta.id);
+  if (old?.source === 'folder') throw Error('Your own add-on "' + old.meta.name + '" (' + old.file + ') has the same id. Change the id of one of them.');
   if (old && old.source !== source && !confirm('Replace "' + old.meta.name + '" ' + old.meta.version + ' (' + adSource[old.source] + ') with "' + meta.name + '" ' + meta.version + ' (' + adSource[source] + ')?')) return null;
   const was = AD.list, a = { code, source, sha256: await adHash(code), added: new Date().toISOString().slice(0, 10), meta }; AD.list = [...was.filter(x => x !== old), a];
   try { adStore(); } catch (e) { AD.list = was; throw e; } return a;
@@ -73,7 +74,7 @@ function adRecord(a, input, r) {
   return L.join('\r\n') + '\r\n';
 }
 const adName = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
-function adOpen(a) {
+function adOpen(a, go1) { // go1: run at once
   if ($('#znDialog')) $('#znDialog').close(); const m = a.meta, dlg = znNew('dialog', 'adDlg'), saved = AD.last[m.id] || {}, get = {}, vis = []; dlg.id = 'znDialog';
   dlg.innerHTML = '<header><h2></h2><span class="adTag"></span><button id="adX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="adBody"><form></form><div class="adOut"></div></div>';
   const q = s => dlg.querySelector(s), form = q('form'), out = q('.adOut'); q('h2').textContent = m.name; q('.adTag').textContent = m.version + ' · ' + adSource[a.source]; { const b = znNew('span', 'adBadge' + (adChecked(a) === 'Unverified' ? ' no' : ''), adChecked(a)); b.title = m.tested || 'Nobody has stated how this was checked. Compare its numbers with another program or an image whose answer you know.'; q('.adTag').after(b); } q('.meta').textContent = m.purpose; document.body.append(dlg);
@@ -87,16 +88,18 @@ function adOpen(a) {
   const go = znNew('button', 'primary', 'Run'); go.id = 'adGo'; go.type = 'submit'; form.append(go);
   if (NATIVE && !m.needs.traces) { const b = znNew('button', '', 'Run on a folder…'); b.id = 'adFolder'; b.type = 'button'; b.title = 'Use these settings for many images and get one table'; b.onclick = () => { try { const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; dlg.close(); abOpen(a, params); } catch (x) { say(x.message, true); } }; form.append(b); }
   if (m.references.length || m.tested || m.author || m.selfCheck) { const d = znNew('details'); d.append(znNew('summary', '', 'Method and references')); if (m.author) d.append(znNew('p', '', 'By ' + m.author)); d.append(znNew('p', '', 'Checked: ' + (m.tested || 'not stated. Compare a few results with another program.'))); if (m.selfCheck) { const b = znNew('button', '', 'Run its own check'); b.type = 'button'; b.id = 'adCheck'; b.title = 'Calculates images whose answer is known and compares'; b.onclick = async () => { b.disabled = true; say('Checking…'); try { const cases = await (job = adRun(a, { selfCheck: true }, znAddonCases)), good = cases.filter(c => c.ok).length; if (dlg.isConnected) { const t = { name: good + ' of ' + cases.length + ' correct', columns: ['result', 'test', 'got', 'expected', 'tolerance'], rows: cases.map(c => [c.ok ? 'ok' : 'WRONG', c.name, c.got, c.expected, c.tolerance]) }; out.replaceChildren(znNew('h4', good === cases.length ? '' : 'stErr', t.name), adTable(t, 100), znNew('p', 'znHint', 'The add-on brings these tests itself. They show that it still calculates what its author expected, not that the method suits your images.')); } } catch (x) { if (dlg.isConnected) say(x.message, true); } finally { job = null; b.disabled = false; } }; d.append(b); } for (const r of m.references) { const doi = /\b10\.\d{4,9}\/[^\s,;]+/.exec(r), p = znNew('p', '', r); if (doi && NATIVE) { p.append(' '); p.append(adLink('Open', 'https://doi.org/' + doi[0])); } d.append(p); } form.append(d); }
+  if (NATIVE) { const b = znNew('button', '', a.source === 'list' ? 'Make my own version…' : 'Edit code…'); b.id = 'adEditB'; b.type = 'button'; b.title = a.source === 'list' ? 'Opens a copy that you can change. This add-on stays as it is.' : 'Open the code'; b.onclick = () => adEdit(a); form.append(b); }
   let job = null; const say = (t, bad) => { out.replaceChildren(znNew('p', bad ? 'stErr' : 'znHint', t)); };
   const problem = adProblem(m); go.disabled = !!problem; say(problem || 'Choose the settings and click Run.', !!problem);
   form.onsubmit = async e => {
     e.preventDefault(); if (job) { job.stop(); return; }
     try {
       const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; go.textContent = 'Preparing…'; go.disabled = true; say('Reading the image…');
+      const now = await adFresh(a); if (now.sha256 !== a.sha256) { toastOk('Read again from ' + a.file); dlg.close(); adOpen(now, true); return; }
       const input = await adInput(m, params); if (!dlg.isConnected) return; go.textContent = 'Stop'; go.disabled = false; say('Working…'); adRecord(a, input); const src = S.openNode; job = adRun(a, input); const r = await job; if (dlg.isConnected && S.openNode === src) adShow(out, a, r, adRecord(a, input, r));
     } catch (x) { if (dlg.isConnected) say(x.message, x.message !== 'Stopped'); } finally { job = null; go.textContent = 'Run'; go.disabled = false; }
   };
-  q('#adX').onclick = () => dlg.close(); dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal(); if (!problem && !m.inputs.length) go.click();
+  q('#adX').onclick = () => dlg.close(); dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal(); if (!problem && (go1 || !m.inputs.length)) go.click();
 }
 const adFmt = v => typeof v === 'number' ? Number.isFinite(v) ? Number.isInteger(v) ? String(v) : String(+v.toPrecision(5)) : '–' : String(v);
 function adTable(t, max) { const box = znNew('div', 'adTable'), tb = znNew('table'), th = tb.createTHead().insertRow(), body = tb.createTBody(); for (const c of t.columns) th.append(znNew('th', '', c.replace(/_/g, ' '))); for (const q of t.rows.slice(0, max)) { const tr = body.insertRow(); for (const c of q) { const d = tr.insertCell(); d.textContent = adFmt(c); if (typeof c === 'number') d.className = 'n'; } } box.append(tb); return box; }
@@ -188,7 +191,7 @@ function adFind(start = '') {
   if ($('#znDialog')) return; const dlg = znNew('dialog', 'findDlg'); dlg.id = 'znDialog';
   dlg.innerHTML = '<header><h2>What do you want to do?</h2><button id="fdX" title="Close (Esc)">×</button></header><div class="fdTop"><input id="fdQ" type="search" spellcheck="false" placeholder="For example: compare two channels, count spots, average trials" aria-label="What do you want to do?"></div><div class="fdList" role="list"></div><p class="stErr" hidden></p>' +
     '<div class="fdAi"><b>Not here? Ask your own AI</b><span>Copy the request into the AI you use. It says what you typed above, describes the image (no file names, no pixels) and explains the add-on format. Paste the answer back here.</span><div class="btns"><button id="fdAsk" class="primary" title="Copies text only; nothing is sent anywhere">1. Copy request</button><button id="fdPaste" title="Add the code your AI wrote">2. Paste add-on…</button><button id="fdReview" title="Copies the settings, data checks and response table, with region and stimulus names, so your AI can look for problems">Copy my analysis for a check</button></div><textarea id="fdCode" hidden spellcheck="false" placeholder="Paste the whole JavaScript file here"></textarea><div class="btns" id="fdCodeRow" hidden><button id="fdAdd" class="primary">Add</button><span class="znHint">Read what it does and test it on an image whose answer you know. An add-on cannot open files, go online or change your data, but it can calculate wrongly.</span></div></div>' +
-    '<footer class="btns"><button id="fdFile" title="Add an add-on saved on this computer (.js)">Open add-on file…</button><button id="fdNew" title="Reads the current list from GitHub">Check for new add-ons</button><span style="flex:1"></span><button id="fdIdea" class="adLink" title="Opens GitHub in your browser">Suggest a function</button></footer>';
+    '<footer class="btns">' + (NATIVE ? '<button id="fdWrite" title="Write or change an add-on here">Write my own…</button>' : '') + '<button id="fdFile" title="Add an add-on saved on this computer (.js)">Open add-on file…</button><button id="fdNew" title="Reads the current list from GitHub">Check for new add-ons</button><span style="flex:1"></span><button id="fdIdea" class="adLink" title="Opens GitHub in your browser">Suggest a function</button></footer>';
   document.body.append(dlg); const q = s => dlg.querySelector(s), err = t => { q('.stErr').hidden = !t; q('.stErr').textContent = t || ''; }, inp = q('#fdQ'), list = q('.fdList'); inp.value = start;
   const items = () => {
     const mine = new Set(AD.list.map(a => a.meta.id)), shop = (AD.online || AD_CATALOG.addons).map(m => ({ ...m, kind: 'online' }));
@@ -202,7 +205,7 @@ function adFind(start = '') {
       b.disabled = true; b.textContent = 'Getting…'; try { await adInstall(i.id); } catch (e) { err(e.message); } render();
     }; d.append(b);
     if (i.update) { const u = znNew('button', '', 'Update'); u.title = 'Version ' + i.update.version + ' is available'; u.onclick = async () => { u.disabled = true; try { await adInstall(i.id); } catch (e) { err(e.message); } render(); }; d.append(u); }
-    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = () => { if (i.a.source !== 'list' && !confirm('Remove "' + i.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return; AD.list = AD.list.filter(a => a !== i.a); adStore(); render(); }; d.append(x); } return d;
+    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = async () => { if (i.a.source === 'folder') { if (!confirm('Move "' + i.a.file + '" to the Trash?')) return; try { await dvn.addonFiles('remove', i.a.file); await adFolder(); } catch (e) { err(adErr(e)); } render(); return; } if (i.a.source !== 'list' && !confirm('Remove "' + i.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return; AD.list = AD.list.filter(a => a !== i.a); adStore(); render(); }; d.append(x); } return d;
   };
   const render = () => {
     const w = inp.value.trim(), all = items(); let show;
@@ -220,12 +223,13 @@ function adFind(start = '') {
   const added = async (code, src) => { err(''); try { const f = /```(?:js|javascript)?\s*\n([\s\S]*?ZN-ADDON[\s\S]*?)\n```/.exec(code); const a = await adAdd((f ? f[1] : code).trim() + '\n', src); if (a) { dlg.close(); adOpen(a); } } catch (e) { err(e.message); } };
   q('#fdAdd').onclick = () => added(q('#fdCode').value, 'ai');
   q('#fdFile').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.js'; f.hidden = true; f.id = 'fdPick'; f.onchange = async () => { const t = await f.files[0].text(); f.remove(); added(t, 'file'); }; dlg.append(f); f.click(); };
+  if (NATIVE) { q('#fdWrite').onclick = () => { dlg.close(); adEdit(); }; adFolder().then(() => { if (!dlg.isConnected) return; render(); if (AD.bad.length) err('Left out from your add-on folder: ' + AD.bad.join(' ')); }).catch(e => err(e.message)); }
   q('#fdNew').onclick = async e => { const b = e.target; b.disabled = true; err(''); try { const c = JSON.parse((await dvn.addon()).text); AD.online = c.addons.filter(a => a.api === 1 && /^[a-z0-9-]+$/.test(a.id) && a.needs); toastOk('The list is up to date: ' + AD.online.length + ' add-ons.'); } catch (x) { err('Could not read the list: ' + x.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '.'); } b.disabled = false; render(); };
   q('#fdIdea').onclick = () => NATIVE ? dvn.web(AD_WEB + '/issues/new/choose').catch(x => err(x.message)) : window.open(AD_WEB);
   q('#fdX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal(); inp.focus();
 }
 function adUI() { // add-ons in use have their own buttons in the settings panel
-  const sec = $('#addSec'); if (!sec) return; sec.hidden = !AD.list.length; sec.querySelector('.btns').replaceChildren(...AD.list.map(a => { const b = znNew('button', '', a.meta.name); b.title = a.meta.purpose; b.onclick = () => adOpen(a); return b; }));
+  const sec = $('#addSec'); if (!sec) return; const more = znNew('button', '', AD.list.length ? 'More…' : 'Get or write add-ons…'); more.id = 'addMore'; more.title = 'Find an add-on, get one from the list, or write your own'; more.onclick = () => adFind(); sec.querySelector('.btns').replaceChildren(...AD.list.map(a => { const b = znNew('button', '', a.meta.name); b.title = a.meta.purpose; b.onclick = () => adOpen(a); return b; }), more);
 }
 (function () {
   const b = znNew('button'); b.id = 'bFind'; b.append('Find', znNew('span', '', ' a function')); b.setAttribute('aria-label', 'Find a function'); b.title = 'Say what you want to do. Finds built-in functions and add-ons, or helps your own AI write one (Ctrl+K).'; b.onclick = () => { b.blur(); adFind(); }; $('#bHelp').after(b);

@@ -40,6 +40,11 @@ class Scope {
   save(p){
     this.saves.add(path.join(fs.realpathSync(path.dirname(p)),path.basename(p)));
   }
+  async exportTo(p){ // a file the user has just named in the save dialog, and nothing else
+    const dest=path.join(await f.realpath(path.dirname(path.resolve(p))),path.basename(p));
+    if(!this.saves.has(dest))throw Error('Choose the file in ZN Viewer first');
+    return dest;
+  }
   async resolve(p,kind='read') {
     if(typeof p!=='string'||!path.isAbsolute(p))throw Error('Absolute path required');
     const q=path.resolve(p),dir=await f.realpath(path.dirname(q)),dest=path.join(dir,path.basename(q));

@@ -99,6 +99,32 @@ ipcMain.handle('zn:addon',async(e,id)=>{
   }catch(err){throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}
   finally{clearTimeout(timer);}
 });
+// The user's own add-ons: plain .js files in one folder. The page names a file; it never supplies a path into this folder.
+ipcMain.handle('zn:addonFiles',async(e,op,name,text,was)=>{
+  const scope=access(e),dir=path.join(app.getPath('userData'),'addons'),f=fs.promises,sha=b=>require('crypto').createHash('sha256').update(b).digest('hex');
+  const file=n=>{if(typeof n!=='string'||!/^[A-Za-z0-9][\w .()-]{0,80}\.js$/.test(n))throw Error('Use letters, digits, spaces or hyphens in the file name');return path.join(dir,n);};
+  const body=()=>{if(typeof text!=='string'||Buffer.byteLength(text)>400000||!/\/\*\s*ZN-ADDON/.test(text))throw Error('This is not an add-on, or it is larger than 400 kB');return text;};
+  const old=async p=>{const s=await f.lstat(p).catch(x=>{if(x.code==='ENOENT')return null;throw x;});if(s&&!s.isFile())throw Error('This is not a plain file');return s?f.readFile(p):null;};
+  await f.mkdir(dir,{recursive:true});
+  if(op==='show'){const x=await shell.openPath(dir);if(x)throw Error(x);return true;}
+  if(op==='list'){
+    const out=[];
+    for(const d of (await f.readdir(dir,{withFileTypes:true})).filter(d=>d.isFile()&&/\.js$/i.test(d.name)&&!d.name.startsWith('.')).sort((a,b)=>a.name<b.name?-1:1).slice(0,200)){
+      const p=path.join(dir,d.name),s=await f.stat(p),o={name:d.name,changed:s.mtime.toISOString().slice(0,10)};
+      if(s.size>400000)o.error='it is larger than 400 kB';else{const b=await f.readFile(p);o.text=b.toString('utf8');o.sha256=sha(b);}
+      out.push(o);
+    }
+    return out;
+  }
+  if(op==='save'){ // was: checksum of the version being replaced, so a change made in another editor is never lost
+    const p=file(name),now=await old(p);
+    if(now&&sha(now)!==was)throw Error(was?'the file was changed by another program. Copy your code, then open the add-on again':'a file named '+name+' is already in the folder. Change the id');
+    await atomic(p,body());return {name,sha256:sha(Buffer.from(text))};
+  }
+  if(op==='remove'){const p=file(name);if(await old(p))await shell.trashItem(p);return true;}
+  if(op==='export'){if(!/\.js$/i.test(name))throw Error('The file name must end in .js');await atomic(await scope.exportTo(name),body());return true;}
+  throw Error('Unknown request');
+});
 ipcMain.handle('zn:web',(e,url)=>{
   access(e);
   if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/shenxicao\/zn-viewer(?:\/|$)|doi\.org\/10\.)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');

@@ -381,4 +381,4 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = 'VERSION_TOKEN'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.5_Methods_and_References.txt and the Help title
+const ZN_VERSION = 'VERSION_TOKEN'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.6_Methods_and_References.txt and the Help title

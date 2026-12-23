@@ -37,7 +37,7 @@ const head = (id, more = '') => `/* ZN-ADDON\n{"id":"${id}","name":"T ${id}","ve
     bad = true; await first('colocalization'); await p.click('.fdRow >> nth=0 >> button:has-text("Get")'); await p.waitForFunction(() => !document.querySelector('.findDlg .stErr').hidden); ok('a changed download is refused', await p.evaluate(() => AD.list.length === 0)); bad = false;
     await p.click('.fdRow >> nth=0 >> button:has-text("Get")'); await p.waitForFunction(() => AD.list.length === 1); await p.click('.fdRow >> nth=0 >> button:has-text("Open")'); ok('thresholds are hidden while Otsu is chosen', await p.locator('.adRow:visible').count() === 3); await p.click('#adGo'); await p.waitForSelector('.adOut table'); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/coloc.png' });
     const got = await p.evaluate(() => [...document.querySelectorAll('.adOut tbody tr')].map(r => [...r.cells].map(c => c.textContent))); console.log('  ', JSON.stringify(got)); ok('colocalization ran on image and region', got.length === 2 && +got[0][2] > 0.5);
-    await p.click('#adX'); ok('the add-on has its button', await p.locator('#addSec button').isVisible());
+    await p.click('#adX'); ok('the add-on has its button', await p.locator('#addSec button').first().isVisible());
     // an add-on that tries to get out
     const evil = head('evil') + `async function run(input){const t={};const tryIt=async(n,f)=>{try{await f();t[n]='OPEN'}catch(e){t[n]='shut'}};
       await tryIt('fetch',()=>fetch('${base}leak'));await tryIt('protoFetch',()=>Object.getPrototypeOf(Object.getPrototypeOf(self)).fetch.call(self,'${base}leak'));
