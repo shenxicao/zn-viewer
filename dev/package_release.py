@@ -90,7 +90,7 @@ dmg(arm / f'ZN Viewer {short}.app', 'arm64'); dmg(dist / 'mac' / 'ZN Viewer.app'
 
 # source archive of the committed tree
 run('git', 'archive', '--format=zip', f'--prefix=zn-viewer-{v}/', '-o', out / f'ZN-Viewer-{v}-source.zip', 'HEAD', cwd=root)
-for doc in (root / 'docs').glob('*'): shutil.copyfile(doc, out / doc.name)
+for doc in (root / 'docs').glob('*.*'): shutil.copyfile(doc, out / doc.name)
 shutil.copyfile(root / methods, out / methods)
 with open(out / 'SHA256SUMS.txt', 'w') as fh:
     for f in sorted(out.glob('ZN-Viewer-*')): fh.write(hashlib.sha256(f.read_bytes()).hexdigest() + '  ' + f.name + '\n')
