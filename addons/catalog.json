@@ -4,7 +4,7 @@
   {
    "id": "colocalization",
    "name": "Two-channel colocalization",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "api": 1,
    "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
    "author": "ZN Viewer contributors",
@@ -19,7 +19,9 @@
     "two channels",
     "compare channels",
     "coexpression",
-    "double labeling"
+    "double labeling",
+    "red green",
+    "signals"
    ],
    "references": [
     "Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x",
@@ -63,18 +65,26 @@
      "key": "ta",
      "label": "Threshold A",
      "type": "number",
-     "help": "Used with Typed values",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed values"
+     },
      "default": 0
     },
     {
      "key": "tb",
      "label": "Threshold B",
      "type": "number",
-     "help": "Used with Typed values",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed values"
+     },
      "default": 0
     }
    ],
-   "sha256": "151578f4f7b5ba11c4382caf9caa6897fd4d2eadd65e8072d90ac4a532cbd1c9"
+   "sha256": "12641a648b5478de96c6522a21ac67e197bc78789b8c25dffef7d1d25172e348"
   },
   {
    "id": "region-statistics",
@@ -115,7 +125,7 @@
   {
    "id": "count-spots",
    "name": "Count spots",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "api": 1,
    "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
    "author": "ZN Viewer contributors",
@@ -175,7 +185,7 @@
      "step": 0.5
     }
    ],
-   "sha256": "789100d699c368d97107dde89d387ead091238ee35cbaac03aaa30c7d8fd8a0b"
+   "sha256": "2c29000252a185aa4555b5bc21da3a6cc6d73bffc810478fee8f98a21f09a089"
   }
  ]
 }

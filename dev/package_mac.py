@@ -4,7 +4,7 @@ import json, plistlib, shutil, subprocess, sys, platform, tempfile
 root=Path(__file__).resolve().parents[1]
 subprocess.run(['node','dev/sync.js'],cwd=root,check=True)
 v=json.loads((root/'package.json').read_text())['version']
-name='ZN Viewer '+v.removesuffix('.0')
+name='ZN Viewer '+'.'.join(v.split('.')[:2])
 dest=(Path(sys.argv[1]) if len(sys.argv)>1 else root/'dist')/(name+'.app')
 if dest.exists(): raise SystemExit(f'Build already exists: {dest}')
 dest.parent.mkdir(exist_ok=True,parents=True)

@@ -14,36 +14,50 @@ function znCsvRows(text) { // quoted cells; comma, semicolon or tab, whichever t
 }
 // Turn a table of stimuli into time points. times: seconds of every frame from the first one, or null.
 // A stimulus covers the frames recorded from its onset up to (not including) its offset, and always at least one.
-function znParseStimuli(text,times,nt) {
+// A table can hold both times and frame numbers. If they disagree here (another frame rate, or one of them was edited),
+// neither is chosen silently: the error carries both readings (.times, .frames) for the user to choose from.
+function znParseStimuli(text,times,nt,use) {
   const rows=znCsvRows(text);
   if(rows.length<2)throw Error('The table needs a header line and at least one stimulus.');
   const head=rows[0].map(h=>h.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim());
-  const col=re=>head.findIndex(h=>re.test(h));
-  const on=col(/^(on|onset|start|begin|time)\b/), off=col(/^(off|offset|end|stop)\b/), dur=col(/^(duration|dur|length)\b/);
+  const inFrames=h=>/\b(frames?|time points?|timepoints?|index)\b/.test(h);
+  const col=(re,fr)=>head.findIndex(h=>re.test(h)&&(fr===undefined||inFrames(h)===fr));
+  const set=fr=>({fr,on:col(/^(on|onset|start|begin|time)\b/,fr),off:col(/^(off|offset|end|stop)\b/,fr),dur:col(/^(duration|dur|length)\b/,fr)});
+  const T=set(false),F=set(true),ends=c=>c.off>=0||c.dur>=0;
   const name=col(/^(stimulus|stim|name|label|odou?r|condition|drug|compound|event)\b/), conc=col(/^(conc|concentration|dose|dilution|intensity|level)\b/), trial=col(/^(trial|repeat|rep|replicate)\b/);
-  if(on<0)throw Error('No onset column. Name the first column onset_s (seconds) or onset_frame (time points).');
-  const inFrames=k=>k>=0&&/\b(frames?|time points?|timepoints?|index)\b/.test(head[k]);
-  const units=[on,off,dur].filter(k=>k>=0).map(inFrames);
-  if(units.some(u=>u!==units[0]))throw Error('Onset, offset and duration must use the same unit.');
-  const frames=units[0];
-  if(!frames&&!times)throw Error('This recording has no frame times. Enter the seconds per frame first, or give onset_frame and offset_frame.');
-  if(!frames&&[on,off,dur].some(k=>k>=0&&/\b(ms|msec|milliseconds?|min|mins|minutes?|h|hours?)\b/.test(head[k])))throw Error('Give the times in seconds.');
+  if(T.on<0&&F.on<0)throw Error('No onset column. Name the first column onset_s (seconds) or onset_frame (time points).');
+  if(T.on<0&&ends(T)&&!ends(F)||F.on<0&&ends(F)&&!ends(T))throw Error('Onset, offset and duration must use the same unit.');
   const num=(r,k,line)=>{if(k<0||r[k]===undefined||r[k]==='')return NaN;const v=Number(r[k]);if(!Number.isFinite(v))throw Error('Line '+line+': "'+r[k]+'" is not a number.');return v;};
-  const out=[];
-  rows.slice(1).forEach((r,i)=>{
-    const line=i+2,a=num(r,on,line);let b=num(r,off,line);const d=num(r,dur,line);
-    if(!Number.isFinite(a))throw Error('Line '+line+': no onset.');
-    let A,B;
-    if(frames){A=Math.round(a)-1;B=Number.isFinite(b)?Math.round(b)-1:Number.isFinite(d)?A+Math.max(1,Math.round(d))-1:A;}
-    else{
-      if(!Number.isFinite(b)&&Number.isFinite(d))b=a+d;
-      [A,B]=znSecondsToFrames(a,b,times);
-    }
-    if(A<0||A>=nt)throw Error('Line '+line+': the onset is outside the recording.');
-    if(Number.isFinite(b)&&(frames?B<A:b<a))throw Error('Line '+line+': the offset is before the onset.');
-    out.push({a:A,b:Math.min(nt-1,Math.max(A,B)),name:(name>=0&&r[name])||'Stimulus',conc:conc>=0&&r[conc]||'',trial:trial>=0&&r[trial]||''});
-  });
-  return znCheckStimuli(out);
+  const read=c=>{
+    if(!c.fr&&!times)throw Error('This recording has no frame times. Enter the seconds per frame first, or give onset_frame and offset_frame.');
+    if(!c.fr&&[c.on,c.off,c.dur].some(k=>k>=0&&/\b(ms|msec|milliseconds?|min|mins|minutes?|h|hours?)\b/.test(head[k])))throw Error('Give the times in seconds.');
+    const out=rows.slice(1).map((r,i)=>{
+      const line=i+2,a=num(r,c.on,line);let b=num(r,c.off,line);const d=num(r,c.dur,line);
+      if(!Number.isFinite(a))throw Error('Line '+line+': no onset.');
+      let A,B;
+      if(c.fr){A=Math.round(a)-1;B=Number.isFinite(b)?Math.round(b)-1:Number.isFinite(d)?A+Math.max(1,Math.round(d))-1:A;}
+      else{
+        if(!Number.isFinite(b)&&Number.isFinite(d))b=a+d;
+        [A,B]=znSecondsToFrames(a,b,times);
+      }
+      if(A<0||A>=nt)throw Error('Line '+line+': the onset is outside the recording.');
+      if(Number.isFinite(b)&&(c.fr?B<A:b<a))throw Error('Line '+line+': the offset is before the onset.');
+      return {a:A,b:Math.min(nt-1,Math.max(A,B)),name:(name>=0&&r[name])||'Stimulus',conc:conc>=0&&r[conc]||'',trial:trial>=0&&r[trial]||'',sec:c.fr?null:[a,b]};
+    });
+    return out;
+  };
+  const done=l=>znCheckStimuli(l.map(({sec,...s})=>s));
+  if(T.on<0||F.on<0)return done(read(T.on<0?F:T));
+  if(use)return done(read(use==='frames'?F:T));
+  if(!times)throw Object.assign(Error('This table holds times and frame numbers, but this recording has no frame times to compare them with. Its frame numbers are only right if both recordings have the same frame rate.'),{frames:()=>done(read(F))});
+  const get=c=>{try{return read(c);}catch(e){return e;}}, t=get(T), f=get(F), ok=Array.isArray;
+  if(!ok(t)&&!ok(f))throw t;
+  // written times are rounded, so frame numbers win when they mean the same moment within that rounding
+  const step=times.length>1?(times.at(-1)-times[0])/(times.length-1):0, tol=Math.min(0.006,step/2), end=b=>b+1<times.length?times[b+1]:times.at(-1)+step;
+  const same=ok(t)&&ok(f)&&t.every((s,i)=>{const g=f[i],bothEnd=ends(T)&&ends(F);
+    return (s.a===g.a||Math.abs(times[g.a]-s.sec[0])<=tol)&&(!bothEnd||s.b===g.b||Number.isFinite(s.sec[1])&&Math.abs(end(g.b)-s.sec[1])<=tol);});
+  if(same)return done(ends(F)||!ends(T)?f:t);
+  throw Object.assign(Error('The times and the frame numbers in this table mean different moments in this recording. This happens when the table comes from a recording with another frame rate, or when only one of them was edited.'),{times:ok(t)?()=>done(t):null,frames:ok(f)?()=>done(f):null});
 }
 function znSecondsToFrames(on,off,times){
   const e=1e-6;let a=times.findIndex(t=>t>=on-e);

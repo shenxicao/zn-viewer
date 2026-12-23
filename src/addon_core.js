@@ -17,6 +17,7 @@ function znAddonMeta(code) {
   const seen=new Set();
   o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
     const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};
+    if(i.when&&typeof i.when==='object'&&seen.has(i.when.key))r.when={key:i.when.key,is:i.when.is};
     if(!/^[a-zA-Z]\w*$/.test(r.key)||seen.has(r.key))throw Error('Each input needs its own "key".');seen.add(r.key);
     if(!r.label)r.label=r.key;
     if(r.type==='number'){r.default=Number.isFinite(+i.default)?+i.default:0;for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
@@ -34,7 +35,7 @@ function znAddonResult(r) {
   const str=(v,n)=>String(v??'').slice(0,n), arr=v=>Array.isArray(v)||ArrayBuffer.isView(v)?v:[];
   const cell=v=>typeof v==='number'||typeof v==='boolean'?v:v==null?'':str(v,500);
   const nums=v=>Array.from(arr(v),x=>typeof x==='number'?x:NaN);
-  const out={notes:Array.from(arr(r.notes)).slice(0,50).map(n=>str(n,1000)),tables:[],plots:[],images:[]};
+  const out={notes:Array.from(arr(r.notes)).slice(0,50).map(n=>str(n,1000)),used:Array.from(arr(r.used)).slice(0,50).map(u=>({name:str(u?.name,120),value:cell(u?.value)})).filter(u=>u.name),tables:[],plots:[],images:[]};
   for(const t of Array.from(arr(r.tables)).slice(0,20)){
     const columns=Array.from(arr(t?.columns)).slice(0,200).map(c=>str(c,120)),rows=arr(t?.rows);
     if(!columns.length)throw Error('A result table has no columns.');
@@ -54,13 +55,13 @@ function znAddonResult(r) {
 // What "What do you want to do?" searches. Words are matched by their beginning; the title counts more than the keywords.
 function znFindScore(query,item) {
   const words=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}/ ]+/gu,' ').split(/\s+/).filter(Boolean);
-  const drop=new Set('a an the i to of in on my for and or with how do can want need get is are it from me this that each every please would like'.split(' '));
+  const drop=new Set('a an the i to of in on my for and or with how do can want need get is are it from me this that each every please would like much many one some any there does us our using use'.split(' '));
   const stem=w=>w.length>4?w.replace(/(?:ings?|ies|ation|ers?|es|ed|s)$/,''):w;
   const q=[...new Set(words(query).filter(w=>!drop.has(w)).map(stem))];
-  if(!q.length)return 0;
+  if(!q.length)return {score:0,full:false};
   const sets=[[words(item.name).map(stem),3],[(item.keywords||[]).flatMap(words).map(stem),2],[words(item.purpose).map(stem),1]];
-  let score=0,hit=0;
-  for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;}
-  return hit?score*hit/q.length:0;
+  let score=0,hit=0,strong=0;
+  for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;if(best>=1.4)strong++;}
+  return hit?{score:score*hit/q.length,full:strong===q.length}:{score:0,full:false};
 }
 if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore};

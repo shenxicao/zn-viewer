@@ -46,10 +46,10 @@ function stimMarking(on) { RI.marking = on; const b = $('#stimMark'); if (b) { b
 function stimTable() {
   if (!S.h || S.h.nt < 2 || $('#znDialog')) return; stimMarking(false);
   const h = S.h, ft = pcFileTimes(h), dlg = znNew('dialog'), u = ft ? ' (s)' : ' (time point)'; dlg.id = 'znDialog'; dlg.className = 'stimDlg';
-  dlg.innerHTML = '<header><h2>Stimuli</h2><button id="stCsv" title="Read a table with a header line. Columns: onset_s and offset_s (or duration_s), stimulus, concentration, trial. onset_frame and offset_frame also work.">Import CSV…</button><button id="stOut" title="Save this table; it can be edited in Excel and imported again">Export CSV…</button><button id="stX" title="Close without saving changes (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><p class="stErr" hidden></p><footer class="btns"><button id="stAdd">Add row</button><button id="stClear">Remove all</button><span style="flex:1"></span><button id="stOk" class="primary">Use these stimuli</button></footer>';
+  dlg.innerHTML = '<header><h2>Stimuli</h2><button id="stCsv" title="Read a table with a header line. Columns: onset_s and offset_s (or duration_s), stimulus, concentration, trial. onset_frame and offset_frame also work.">Import CSV…</button><button id="stOut" title="Save this table; it can be edited in Excel and imported again">Export CSV…</button><button id="stX" title="Close without saving changes (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><p class="stErr" hidden></p><div class="stPick btns" hidden></div><footer class="btns"><button id="stAdd">Add row</button><button id="stClear">Remove all</button><span style="flex:1"></span><button id="stOk" class="primary">Use these stimuli</button></footer>';
   document.body.append(dlg);
   dlg.querySelector('.meta').textContent = ft ? 'Times count from the first frame, as on the plot. A stimulus covers the frames recorded from its onset up to its offset.' : 'This recording has no frame times, so stimuli are given in time points. Enter the seconds per frame at the top of the settings panel to use seconds.';
-  const q = s => dlg.querySelector(s), err = m => { q('.stErr').hidden = !m; q('.stErr').textContent = m || ''; };
+  const q = s => dlg.querySelector(s), err = m => { q('.stErr').hidden = !m; q('.stErr').textContent = m || ''; q('.stPick').hidden = true; };
   const text = s => [stimTime(s.a), ft ? stimTime(s.b, true) : s.b + 1, s.name, s.conc, s.trial].map(String);
   // untouched rows keep their exact frames; edited ones are read again
   let rows = RI.stims.map(s => ({ s, v: text(s), t: text(s) }));
@@ -68,7 +68,12 @@ function stimTable() {
   q('#stAdd').onclick = () => { const l = rows.at(-1)?.v; rows.push({ v: ['', '', l?.[2] || '', l?.[3] || '', ''], t: [] }); render(); q('tbody tr:last-child input').focus(); };
   q('#stClear').onclick = () => { rows = []; render(); };
   q('#stOk').onclick = () => { try { stimSet(read()); dlg.close(); toastOk(RI.stims.length ? RI.stims.length + (RI.stims.length === 1 ? ' stimulus' : ' stimuli') + ' in use' : 'Marked stimuli removed'); } catch (e) { err(e.message); } };
-  q('#stCsv').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.csv,.tsv,.txt'; f.id = 'stFile'; f.hidden = true; f.onchange = async () => { try { const got = znParseStimuli(await f.files[0].text(), ft?.t, h.nt); rows = got.map(s => ({ s, v: text(s), t: text(s) })); render(); err(''); } catch (e) { err(e.message); } f.remove(); }; dlg.append(f); f.click(); };
+  q('#stCsv').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.csv,.tsv,.txt'; f.id = 'stFile'; f.hidden = true; f.onchange = async () => {
+    const take = got => { rows = got.map(s => ({ s, v: text(s), t: text(s) })); render(); err(''); };
+    try { take(znParseStimuli(await f.files[0].text(), ft?.t, h.nt)); } catch (e) {
+      err(e.message); const pick = [[e.times, 'Use the times'], [e.frames, 'Use the frame numbers']].filter(x => x[0]); if (pick.length) { q('.stPick').hidden = false; q('.stPick').replaceChildren(...pick.map(([get, label]) => { let l, bad; try { l = get(); } catch (x) { bad = x.message; }
+        const b = znNew('button', '', label + (l ? ': first stimulus ' + (ft ? stimTime(l[0].a) + '–' + stimTime(l[0].b, true) + ' s' : 'time points ' + (l[0].a + 1) + '–' + (l[0].b + 1)) : '')); b.disabled = !l; b.title = bad || 'Fills the table; nothing changes until you click Use these stimuli'; b.onclick = () => take(l); return b; })); }
+    } f.remove(); }; dlg.append(f); f.click(); };
   q('#stOut').onclick = async () => {
     let list; try { list = read(); } catch (e) { return err(e.message); }
     const csv = '\uFEFF' + ['onset_frame,offset_frame,' + (ft ? 'onset_time_s,offset_time_s,' : '') + 'stimulus,concentration,trial', ...list.map(s => [s.a + 1, s.b + 1, ...(ft ? [stimTime(s.a), stimTime(s.b, true)] : []), s.name, s.conc, s.trial].map(xpCell).join(','))].join('\r\n') + '\r\n';

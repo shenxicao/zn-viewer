@@ -2,12 +2,12 @@
 {
   "id": "colocalization",
   "name": "Two-channel colocalization",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
   "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": ["colocalization", "colocalisation", "overlap", "pearson", "manders", "correlation", "two channels", "compare channels", "coexpression", "double labeling"],
+  "keywords": ["colocalization", "colocalisation", "overlap", "pearson", "manders", "correlation", "two channels", "compare channels", "coexpression", "double labeling", "red green", "signals"],
   "references": [
     "Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x",
     "Dunn KW, Kamocka MM, McDonald JH (2011) Am J Physiol Cell Physiol 300:C723-C742. doi:10.1152/ajpcell.00462.2010",
@@ -19,8 +19,8 @@
     { "key": "a", "label": "Channel A", "type": "channel", "default": 0 },
     { "key": "b", "label": "Channel B", "type": "channel", "default": 1 },
     { "key": "method", "label": "Thresholds", "type": "choice", "options": ["Otsu", "Typed values"], "help": "Pixels above the threshold count as labeled. Otsu is calculated from the whole image, once per channel." },
-    { "key": "ta", "label": "Threshold A", "type": "number", "default": 0, "help": "Used with Typed values" },
-    { "key": "tb", "label": "Threshold B", "type": "number", "default": 0, "help": "Used with Typed values" }
+    { "key": "ta", "label": "Threshold A", "type": "number", "default": 0, "when": { "key": "method", "is": "Typed values" } },
+    { "key": "tb", "label": "Threshold B", "type": "number", "default": 0, "when": { "key": "method", "is": "Typed values" } }
   ]
 }
 */
@@ -70,6 +70,7 @@ function run(input) {
   for (let i = 0; i < A.length; i++) { const p = A[i] > ta, q = B[i] > tb; data[3 * i] = p ? 255 : 0; data[3 * i + 1] = q ? 255 : 0; data[3 * i + 2] = p ? 255 : 0; }
   const ca = input.image.channels[a].name, cb = input.image.channels[b].name;
   return {
+    used: [{ name: 'Threshold A (' + ca + ')', value: ta }, { name: 'Threshold B (' + cb + ')', value: tb }],
     notes: [
       'A = ' + ca + ', threshold ' + +ta.toPrecision(6) + '. B = ' + cb + ', threshold ' + +tb.toPrecision(6) + '.',
       'Pearson uses every pixel, without thresholds. M1 is the share of the A intensity that lies where B is above its threshold; M2 the reverse. Both count only pixels above their own threshold.',

@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.4.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.4** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.4.0-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.4.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.4.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.4.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.4.1-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.4** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.4.1-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.4.1-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.4.1-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.4.1-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -31,11 +31,12 @@ The buttons at the top of the settings panel choose what is shown:
 
 ## Find a function, or add one
 
-Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has three kinds of answers:
+Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has these kinds of answers:
 
 - **Built in:** **Show me** goes to the control and highlights it.
 - **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own button in the settings panel under **Add-ons**. Available now: two-channel colocalization, region statistics for still images, and spot counting.
-- **Not there yet:** let your own AI write it. **1. Copy request** copies text that says what you typed, describes the kind of image that is open (size, channels, stimulus names; no file name, no pixels) and explains the add-on format. Paste it into the AI you use, then put its answer back with **2. Paste add-on…**. Test the result on an image whose answer you know.
+- **Not available yet:** for common questions it cannot answer, such as averaging across animals, ZN Viewer says so and names what comes closest.
+- **Your own:** let your own AI write it. **1. Copy request** copies text that says what you typed, describes the kind of image that is open (size, channels, stimulus names; no file name, no pixels) and explains the add-on format. Paste it into the AI you use, then put its answer back with **2. Paste add-on…**. Test the result on an image whose answer you know.
 
 **Copy my analysis for a check** copies the settings, data checks and response table as text, with region and stimulus names, so an AI or a colleague can look for problems. ZN Viewer itself sends nothing.
 
@@ -93,7 +94,7 @@ onset_s,offset_s,stimulus,concentration
 45,50,Water,
 ```
 
-`duration_s` works instead of `offset_s`, and `onset_frame`, `offset_frame` count frames from 1.
+`duration_s` works instead of `offset_s`, and `onset_frame`, `offset_frame` count frames from 1. If a table has both and they do not agree, for example because it comes from a recording with another frame rate, ZN Viewer asks which one to use.
 
 ### Average repeated stimuli
 

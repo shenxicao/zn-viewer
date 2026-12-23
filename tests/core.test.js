@@ -144,5 +144,14 @@ test('add-on headers, results and search',()=>{
   assert.equal(znAddonMeta(h).inputs[0].default,2);assert.throws(()=>znAddonMeta(h.replace('"number"','"file"')),/must be/);assert.throws(()=>znAddonMeta(h.replace('"purpose":"p",','"api":2,"purpose":"p",')),/newer/);
   assert.equal(znAddonResult({tables:[{name:'t',columns:['a'],rows:[[{x:1}]]}]}).tables[0].rows[0][0],'[object Object]');
   assert.throws(()=>znAddonResult({images:[{width:2,height:2,data:new Uint8Array(3)}]}),/3 bytes/);
-  const a={name:'Count spots',keywords:['puncta'],purpose:'x'};assert.ok(znFindScore('counting puncta',a)>0);assert.equal(znFindScore('the of',a),0);
+  const a={name:'Count spots',keywords:['puncta'],purpose:'x'};assert.ok(znFindScore('counting puncta',a).full);assert.ok(!znFindScore('count animals',a).full);assert.equal(znFindScore('the of',a).score,0);
+  assert.deepEqual(znAddonResult({notes:['n'],used:[{name:'T',value:3.5}]}).used,[{name:'T',value:3.5}]);
+});
+test('a stimulus table with times and frame numbers that disagree is never read silently',()=>{
+  const {znParseStimuli}=require('../src/stim.js'), at=dt=>Array.from({length:240},(_,i)=>i*dt), csv='onset_frame,offset_frame,onset_time_s,offset_time_s,stimulus\n41,50,20,25,Odor', ab=l=>l.map(s=>[s.a,s.b]);
+  assert.deepEqual(ab(znParseStimuli(csv,at(.5),240)),[[40,49]]);
+  for(const c of [csv,'onset_s,offset_s,onset_frame,offset_frame\n20,25,41,50'])try{znParseStimuli(c,at(.25),240);assert.fail('read');}catch(e){assert.match(e.message,/different moments/);assert.deepEqual(ab(e.times()),[[80,99]]);assert.deepEqual(ab(e.frames()),[[40,49]]);}
+  assert.throws(()=>znParseStimuli(csv.replace(',20,25',',22,27'),at(.5),240),/different moments/);
+  assert.throws(()=>znParseStimuli(csv,null,240),/no frame times/);
+  const t=at(1/3), r=x=>+x.toFixed(2);assert.deepEqual(ab(znParseStimuli('onset_frame,offset_frame,onset_s,offset_s\n12,20,'+r(t[11])+','+r(t[20]),t,240)),[[11,19]]);
 });

@@ -39,7 +39,7 @@ function run(input) {
 - `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown) or `"none"`.
 - `needs.traces`: true to get the curves of the regions over time and the stimuli.
 - `needs.channels`, `needs.regions`: the smallest number that makes sense.
-- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`), `choice` (`options`, `default`) or `check` (`default` true or false).
+- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`), `choice` (`options`, `default`) or `check` (`default` true or false). `"when": { "key": "method", "is": "Typed values" }` shows an input only for that value of an earlier input.
 
 ## `input`
 
@@ -51,8 +51,9 @@ function run(input) {
 
 ## What to return
 
-Any of these, at least one. `run` may be async.
+At least one of `notes`, `tables`, `plots` and `images`. `run` may be async.
 
+- `used`: `[{ name, value }]`: every value your code worked out and then used, such as an automatic threshold. ZN Viewer writes them, and the notes, into the processing record.
 - `notes`: short strings: what was calculated, with which definition, and what to watch for.
 - `tables`: `[{ name, columns, rows }]`; cells are numbers or text. Put units into the column names.
 - `plots`: `[{ title, xLabel, yLabel, kind: 'line' or 'points', series: [{ name, x, y }] }]`.

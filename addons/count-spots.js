@@ -2,7 +2,7 @@
 {
   "id": "count-spots",
   "name": "Count spots",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
   "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
   "author": "ZN Viewer contributors",
@@ -60,7 +60,8 @@ function run(input) {
   for (let i = 0; i < P.length; i++) data[3 * i] = data[3 * i + 1] = data[3 * i + 2] = Math.max(0, Math.min(255, 255 * (P[i] - lo) / (hi - lo)));
   for (const s of spots) for (let q = 0; q < 8 * c; q++) { const t = q * Math.PI / (4 * c), X = Math.round(s.x + c * Math.cos(t)), Y = Math.round(s.y + c * Math.sin(t)); if (X >= 0 && Y >= 0 && X < w && Y < h) { const j = 3 * (Y * w + X); data[j] = 255; data[j + 1] = 210; data[j + 2] = 0; } }
   return {
-    notes: [spots.length + ' spots in the whole image. Check the circles in the picture, then adjust the diameter and threshold.', 'Method: Laplacian of Gaussian (sigma = diameter / 2.83 = ' + sigma.toFixed(2) + ' px), local maxima above ' + k + ' x noise. Two spots closer than about half a diameter are counted once. Only the section shown is searched.'],
+    used: [{ name: 'Sigma (px)', value: sigma }, { name: 'Noise of the filtered image', value: noise }, { name: 'Smallest filter response accepted', value: limit }],
+    notes: [spots.length + ' spots in the whole image. Check the circles in the picture, then adjust the diameter and threshold.', 'Method: Laplacian of Gaussian (sigma = diameter / 2.83 = ' + sigma.toFixed(2) + ' px), local maxima above ' + k + ' x noise. Two spots closer than about half a diameter are counted once. Only the section shown is searched. A bright spot is not by itself proof of a synapse or vesicle.'],
     tables: [
       { name: 'Counts', columns: ['region', 'spots', 'area_um2', 'spots_per_100_um2'], rows: [['Whole image', spots.length, A, 100 * spots.length / A], ...counts] },
       { name: 'Spots', columns: ['spot', 'x_px', 'y_px', 'pixel_value', 'filter_response', 'regions'], rows: spots.map((s, n) => [n + 1, s.x + 0.5, s.y + 0.5, P[s.i], s.v, (owner.get(s) || []).join('; ')]) }

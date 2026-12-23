@@ -1,4 +1,4 @@
-ZN Viewer 2.4.0 | Methods and references | December 2026
+ZN Viewer 2.4.1 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.4 calculations. The original methods and
@@ -123,7 +123,9 @@ Marked stimuli, repeated trials and data checks (new in 2.4)
 Stimuli can be marked on the plot, typed or read from a CSV when a file holds no
 stimulus signal, or in place of it. Times count from the first frame. A stimulus covers the
 frames recorded from its onset up to, not including, its offset, and at least one.
-Stimuli may not overlap. They are used like a recorded signal.
+Stimuli may not overlap. They are used like a recorded signal. If a table holds times
+and frame numbers that mean different moments in the open recording, the user chooses
+(2.4.1; version 2.4.0 used the frame numbers).
 Average trials: each trial is 100 (F - F0)/F0 with the mean of its own baseline as
 F0, exactly as in the response matrix, placed on a common time axis with 0 at the
 onset. The step is the median frame interval; values between frames are linearly
@@ -143,7 +145,8 @@ limits are rules of thumb. No warning does not mean that the data are good.
 Add-ons (new in 2.4)
 An add-on is a separate script that receives raw pixel values, regions and, if it
 asks, curves, and returns tables and plots. It is not part of these methods. Its
-name, version, source and SHA-256 checksum, its settings and its references are
+name, version, source and SHA-256 checksum, its settings, the values it calculated
+and used (such as automatic thresholds; from 2.4.1) and its references are
 written in the processing record of every result. Cite its references and give its version.
 
 Detection and export

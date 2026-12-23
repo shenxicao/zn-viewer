@@ -24,7 +24,7 @@ def run(*cmd, **kw):
 
 run('node', 'dev/sync.js', cwd=root)
 pkg = json.loads((root / 'package.json').read_text())
-v = pkg['version']; short = v.removesuffix('.0'); credit = 'Paredez Lab and Laursen Lab, University of Washington'
+v = pkg['version']; short = '.'.join(v.split('.')[:2]); credit = 'Paredez Lab and Laursen Lab, University of Washington'
 methods = f'ZN_Viewer_{short}_Methods_and_References.txt'
 files = ['io.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png']
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
