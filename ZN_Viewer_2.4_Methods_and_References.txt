@@ -1,10 +1,10 @@
-ZN Viewer 2.3.0 | Methods and references | December 2026
+ZN Viewer 2.4.0 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
-each export. This section defines the 2.3 calculations. The original methods and
+each export. This section defines the 2.4 calculations. The original methods and
 bibliography are appended as a historical reference. Where the methods differ,
-use this section for 2.3. ROI measurements, delta F/F0 and the response
-matrix are calculated as in 2.2. Historical validation results apply to their named versions.
+use this section for 2.4. ROI measurements, delta F/F0 and the response
+matrix are calculated as in 2.2 and 2.3. Historical validation results apply to their named versions.
 
 Drift correction, display and ROI placement (the measurement formulas below are unchanged by these)
 Drift correction ("Correct drift", Regions > follow): one rigid shift per time
@@ -23,10 +23,10 @@ replace it; a replaced track is stored and restored when the drift correction
 is undone. The shifts are stored with each ROI as "followed" positions in the
 .rois.json file and named "Drift correction" in the processing record. Pressing
 the button again removes them.
-Signal names: names typed in the Signals menu (for example NaCl for Valvelink
-Ch1) replace the recorded names on screen, in the plot window and in the
-response matrix window. Exported tables and processing records keep the recorded
-names. The names are remembered on this computer.
+Signal names (changed in 2.4): a name typed in the Signals menu (for example NaCl
+for one valve) belongs to that recording and is saved in its .rois.json file. Names
+used before are only offered. Tables keep the recorded name and add a column with
+the typed one (stimulus_label or stimulus_name).
 Overlaid, stacked and heat map plot views, row order (draw order, name, peak,
 stimulus peak, or position along the main axis of the non-background ROI
 centers, background ROIs last), the time-axis zoom, themes, sizes and label
@@ -118,6 +118,33 @@ responses use the onset rule above: a run beyond the larger of the minimum chang
 and the SD multiple, upward, downward or either. The table lists the direction or
 "no", and the lowest and mean percent change over the response window. The mean is
 the plain average of the frames. The rule is a threshold, not a significance test.
+
+Marked stimuli, repeated trials and data checks (new in 2.4)
+Stimuli can be marked on the plot, typed or read from a CSV when a file holds no
+stimulus signal, or in place of it. Times count from the first frame. A stimulus covers the
+frames recorded from its onset up to, not including, its offset, and at least one.
+Stimuli may not overlap. They are used like a recorded signal.
+Average trials: each trial is 100 (F - F0)/F0 with the mean of its own baseline as
+F0, exactly as in the response matrix, placed on a common time axis with 0 at the
+onset. The step is the median frame interval; values between frames are linearly
+interpolated, and nothing is extrapolated. Stimuli with the same name and
+concentration are averaged. For one region the band is the SEM over trials; for
+all regions each region is first averaged over its own trials, and the band is
+the SEM over regions (sample SD, n-1, divided by the square root of n). Regions
+of one animal are not independent animals.
+Data checks only warn; they change and exclude nothing. They report: more than
+1 % of a region's pixels at 255, 1023, 4095, 16383 or 65535 when that is also the largest value
+of the plane (looked for in the frames where regions are brightest, at most six
+per channel); fewer than 3 baseline frames; F0 at or below zero, or below 10 % of
+the raw signal; and a difference of more than 20 % of F0 between the median of the
+last and first third of the resting frames when no trend correction is on. The
+limits are rules of thumb. No warning does not mean that the data are good.
+
+Add-ons (new in 2.4)
+An add-on is a separate script that receives raw pixel values, regions and, if it
+asks, curves, and returns tables and plots. It is not part of these methods. Its
+name, version, source and SHA-256 checksum, its settings and its references are
+written in the processing record of every result. Cite its references and give its version.
 
 Detection and export
 Detection preserves trace settings. The stimulus z map uses whole-plane p2

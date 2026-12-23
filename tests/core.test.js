@@ -116,3 +116,33 @@ test('optional steps: reference ratio, lowest point, marked decreases and respon
   const late={a:4,b:7,base:[0,1,2,3],response:[6,7]};
   assert.equal(znEventStats([100,101,99,100,100,100,150,150],late,null,{mark:'up',shift:2}).delay,0);
 });
+test('stimulus tables: separators, headers, seconds and frames, and refused input',()=>{
+  const {znParseStimuli}=require('../src/stim.js'), t=Array.from({length:40},(_,i)=>i*0.5), g=s=>znParseStimuli(s,t,40).map(e=>[e.a,e.b,e.name,e.conc,e.trial]);
+  assert.deepEqual(g('onset_s,offset_s,stimulus,concentration,trial\n5,7.5,"Odor, A",1e-3,2\n1,2,B,,'),[[2,3,'B','',''],[10,14,'Odor, A','1e-3','2']]);
+  assert.deepEqual(g('\uFEFFOnset (s);Duration (s);Drug\r\n5;1;KCl\r\n'),[[10,11,'KCl','','']]);
+  assert.deepEqual(g('onset_frame\toffset_frame\n3\t6\n'),[[2,5,'Stimulus','','']]);
+  assert.deepEqual(g('onset\n5'),[[10,10,'Stimulus','','']]);
+  for(const [s,m] of [['a,b\n1,2',/No onset/],['onset_s,offset_s\n1,3\n2,4',/overlap/],['onset_s\nx',/not a number/],['onset_s\n99',/outside/],['onset_s,offset_s\n5,4',/before the onset/],['onset_ms\n5',/seconds/],['onset_s,offset_frame\n1,5',/same unit/]])assert.throws(()=>g(s),m);
+  assert.throws(()=>znParseStimuli('onset_s\n1',null,40),/frame times/);
+});
+test('trials: own F0, common time axis, mean and SEM',()=>{
+  const {znAlign,znMeanSem}=require('../src/stim.js'), v=[10,10,20,15,20,20,60,30], ev=[{a:2,b:2,base:[0,1],response:[2,3]},{a:6,b:6,base:[4,5],response:[6,7]}];
+  const r=znAlign(v,null,ev);assert.deepEqual(r.time,[-2,-1,0,1]);assert.deepEqual(r.trials.map(x=>x.y),[[0,0,100,50],[0,0,200,50]]);
+  const m=znMeanSem(r.trials.map(x=>x.y));assert.deepEqual(m.mean,[0,0,150,50]);assert.ok(Math.abs(m.sem[2]-50)<1e-9);assert.deepEqual(m.n,[2,2,2,2]);
+  const u=znAlign([1,1,2,3,3],[0,1,2,3.5,4],[{a:2,b:2,base:[0,1],response:[2,3,4]}],{dt:1});assert.ok(Math.abs(u.trials[0].y[3]-100*(2+1/1.5-1))<1e-9);
+  assert.ok(Number.isNaN(znMeanSem([[1],[NaN]]).sem[0]));
+});
+test('data checks warn about low F0, drift and saturation, and are silent on clean data',()=>{
+  const {znTraceChecks,znSaturated}=require('../src/stim.js'), n=30, ev=[{base:[5,6,7]}], rest=Array.from({length:n},(_,i)=>i), flat=Array(n).fill(100);
+  const k=(raw,c,o={})=>znTraceChecks({raw,corrected:c,events:ev,base:[],rest,trend:false,...o}).map(x=>x.kind);
+  assert.deepEqual(k(flat,flat),[]);assert.deepEqual(k(flat,flat.map(()=>5)),['f0']);assert.deepEqual(k(flat,flat.map(()=>-5)),['f0']);
+  const d=flat.map((v,i)=>v-2*i);assert.deepEqual(k(d,d),['drift']);assert.deepEqual(k(d,d,{trend:true}),[]);
+  assert.equal(znSaturated([4095,4095,3,4],[0,1,2,3]).fraction,.5);assert.equal(znSaturated([4000,4000],[0,1]).fraction,0);
+});
+test('add-on headers, results and search',()=>{
+  const {znAddonMeta,znAddonResult,znFindScore}=require('../src/addon_core.js'), h='/* ZN-ADDON {"id":"ab","name":"N","version":"1.0.0","purpose":"p","inputs":[{"key":"k","label":"K","type":"number","default":2}]} */ function run(){}';
+  assert.equal(znAddonMeta(h).inputs[0].default,2);assert.throws(()=>znAddonMeta(h.replace('"number"','"file"')),/must be/);assert.throws(()=>znAddonMeta(h.replace('"purpose":"p",','"api":2,"purpose":"p",')),/newer/);
+  assert.equal(znAddonResult({tables:[{name:'t',columns:['a'],rows:[[{x:1}]]}]}).tables[0].rows[0][0],'[object Object]');
+  assert.throws(()=>znAddonResult({images:[{width:2,height:2,data:new Uint8Array(3)}]}),/3 bytes/);
+  const a={name:'Count spots',keywords:['puncta'],purpose:'x'};assert.ok(znFindScore('counting puncta',a)>0);assert.equal(znFindScore('the of',a),0);
+});

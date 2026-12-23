@@ -1,0 +1,207 @@
+/* ================= "What do you want to do?", add-ons, and help from the user's own AI (2.4) ================= */
+// An add-on is one JavaScript file run in a worker of its own. The page's content policy, which the worker inherits,
+// allows no network; the worker has no page and no bridge to the main program, so no files either. It is given the
+// image, regions and curves it asks for, and only its checked results come back.
+const AD_CATALOG = ADDON_CATALOG_TOKEN, AD_FORMAT = ADDON_FORMAT_TOKEN, AD_WEB = 'https://github.com/shenxicao/zn-viewer';
+const AD = { list: [], online: null, last: {} };
+{ const saved = store.get('addons', []); for (const a of Array.isArray(saved) ? saved : []) try { AD.list.push({ ...a, meta: znAddonMeta(a.code) }); } catch (e) { console.warn('ZN: add-on left out', e); } }
+const adSource = { list: 'from the ZN Viewer list', file: 'from a file, not reviewed', ai: 'pasted, not reviewed' };
+async function adHash(t) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join(''); }
+function adStore() {
+  const v = AD.list.map(({ code, source, sha256, added }) => ({ code, source, sha256, added }));
+  try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adUI();
+}
+async function adAdd(code, source) {
+  const meta = znAddonMeta(code), old = AD.list.find(a => a.meta.id === meta.id);
+  if (old && old.source !== source && !confirm('Replace "' + old.meta.name + '" ' + old.meta.version + ' (' + adSource[old.source] + ') with "' + meta.name + '" ' + meta.version + ' (' + adSource[source] + ')?')) return null;
+  const was = AD.list, a = { code, source, sha256: await adHash(code), added: new Date().toISOString().slice(0, 10), meta }; AD.list = [...was.filter(x => x !== old), a];
+  try { adStore(); } catch (e) { AD.list = was; throw e; } return a;
+}
+async function adInstall(id) { // the list on GitHub is read first, so an add-on updated since this version still matches its checksum
+  let cat, file; try { cat = JSON.parse((await dvn.addon()).text); file = await dvn.addon(id); } catch (e) { throw Error('Could not download it: ' + e.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '. Without internet, download the file elsewhere and use Open file.'); }
+  const want = cat.addons?.find(a => a.id === id); if (!want || want.sha256 !== file.sha256) throw Error('The download does not match the published checksum, so it was not installed. Try again in a few minutes.');
+  AD.online = cat.addons; const a = await adAdd(file.text, 'list'); if (a) toastOk('Added ' + a.meta.name + ' ' + a.meta.version); return a;
+}
+
+/* ---------- running ---------- */
+const AD_PRE = `(()=>{const no=['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','Worker','SharedWorker','BroadcastChannel','indexedDB','caches','FileReaderSync','Notification','RTCPeerConnection','webkitRequestFileSystem','webkitRequestFileSystemSync','webkitResolveLocalFileSystemURL','webkitResolveLocalFileSystemSyncURL'];
+for(let o=self;o;o=Object.getPrototypeOf(o))for(const k of no)if(Object.prototype.hasOwnProperty.call(o,k))try{delete o[k]}catch(e){}
+for(const k of no)try{Object.defineProperty(self,k,{value:undefined,configurable:false,writable:false})}catch(e){}
+const post=self.postMessage.bind(self);self.addEventListener('message',async e=>{e.stopImmediatePropagation();try{if(typeof run!=='function')throw Error('The add-on has no run(input) function.');post({ok:await run(e.data)})}catch(x){post({err:String(x&&x.message||x)})}},{once:true})})();\n`;
+function adRun(a, input) { // resolves with checked results; .stop() ends it
+  let w, fail; const job = new Promise((res, rej) => {
+    fail = rej; const url = URL.createObjectURL(new Blob([AD_PRE, a.code], { type: 'text/javascript' })); w = new Worker(url); URL.revokeObjectURL(url);
+    w.onmessage = e => { try { if (e.data?.err != null) throw Error(String(e.data.err).slice(0, 500)); res(znAddonResult(e.data?.ok)); } catch (x) { rej(x); } };
+    w.onerror = e => { e.preventDefault(); rej(Error((e.message || 'The add-on could not be started') + (e.lineno ? ' (line ' + Math.max(1, e.lineno - AD_PRE.split('\n').length + 1) + ')' : ''))); }; w.onmessageerror = () => rej(Error('The results could not be read.'));
+    w.postMessage(input);
+  }).finally(() => w.terminate()); job.stop = () => fail(Error('Stopped')); return job;
+}
+function adProblem(m) { // why it cannot run on what is open now
+  const h = S.h; if (!h) return 'Open an image first.';
+  if (h.nw < m.needs.channels) return 'This needs an image with at least ' + m.needs.channels + ' channels.';
+  if (RI.rois.filter(r => !r.bg).length < m.needs.regions) return m.needs.regions === 1 ? 'Draw a region first (Regions, on the right).' : 'Draw at least ' + m.needs.regions + ' regions first.';
+  if (m.needs.traces && h.nt < 2) return 'This needs a time-lapse.';
+  if (m.needs.pixels === 'stack' && h.nz * h.nw * h.nx * h.ny * 4 > 1.5e9) return 'This stack is too large for an add-on.';
+  return '';
+}
+const adUpright = (p, h) => { if (!h.flipY) return p.slice(); const o = new p.constructor(p.length); for (let y = 0; y < h.ny; y++) o.set(p.subarray((h.ny - 1 - y) * h.nx, (h.ny - y) * h.nx), y * h.nx); return o; };
+async function adInput(m, params) {
+  const h = S.h, t = S.t, z = S.z, proj = S.proj, need = m.needs, up = { nx: h.nx, ny: h.ny, flipY: false }, ws = S.ch.map((_, i) => i);
+  if (need.traces && !await xpReady()) throw Error('The regions could not be measured.');
+  const input = { params, image: { width: h.nx, height: h.ny, sections: h.nz, timePoints: h.nt, section: z + 1, timePoint: t + 1, projection: proj ? { mode: PC.mode, first: PC.z0 + 1, last: PC.z1 + 1 } : null, pixelSizeUm: h.dx > 0 ? [h.dx, h.dy || h.dx] : null, zStepUm: h.dz > 0 ? h.dz : null, channels: S.ch.map((c, i) => ({ name: chanDesc(c, i) })) }, pixels: [], regions: RI.rois.map(r => ({ name: r.name, background: !!r.bg, pixels: Int32Array.from(riPixels(r, riPose(r, t), up)) })) };
+  if (need.pixels === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, PC.mode, PC.z0, PC.z1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
+  else if (need.pixels === 'stack') for (const w of ws) { const a = []; for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h)); input.pixels.push(a); }
+  if (S.h !== h) throw Error('The image changed.');
+  if (need.traces) { const res = RI.res, live = res.rois.filter(x => RI.rois.includes(x.r)); input.traces = { time: Array.from(res.times || Array.from({ length: res.nt }, (_, i) => i)), timeUnit: res.times ? 's' : 'frames', curves: live.flatMap(x => ws.map(w => ({ region: x.r.name, background: !!x.r.bg, channel: w, raw: Float64Array.from(x.F[w]), corrected: Float64Array.from(x.r.bg ? x.F[w] : riCorrected(x, w)), dff: x.r.bg ? null : Float64Array.from(riSeries(x, 'dff', w)) }))), stimuli: riEvents().map(e => ({ name: e.stimulus, concentration: e.conc, trial: e.trial, first: e.a, last: e.b, baseline: e.base, response: e.response })) }; }
+  return input;
+}
+function adRecord(a, input) {
+  const m = a.meta, i = input.image, L = ['ZN Viewer ' + ZN_VERSION + ' - record of an add-on calculation', '', 'Add-on: ' + m.name + ' ' + m.version + ' (' + m.id + '), by ' + (m.author || 'unknown'), 'Obtained: ' + adSource[a.source] + ', ' + a.added, 'SHA-256 of its code: ' + a.sha256, 'Purpose: ' + m.purpose, 'Tested by its author: ' + (m.tested || 'not stated')];
+  L.push('Saved: ' + new Date().toString().replace(/ \(.*$/, ''), '', 'Source: ' + S.openNode.name + (S.h.np > 1 ? ' (position ' + (S.h.pos + 1) + ' of ' + S.h.np + ')' : ''), 'Image: ' + i.width + ' x ' + i.height + ' px, ' + (i.projection ? i.projection.mode + ' projection of sections ' + i.projection.first + '-' + i.projection.last : 'section ' + i.section + ' of ' + i.sections) + ', time point ' + i.timePoint + ' of ' + i.timePoints, 'Pixel size (um): ' + (i.pixelSizeUm ? i.pixelSizeUm.map(v => +v.toPrecision(6)).join(' x ') : 'not in the file'), 'Channels: ' + i.channels.map((c, k) => k + 1 + ' = ' + c.name).join('; '), 'Pixel values: raw values from the file, full resolution, no display adjustments.');
+  for (const q of m.inputs) L.push('Setting: ' + q.label + ' = ' + (q.type === 'channel' ? 'channel ' + (input.params[q.key] + 1) + ' (' + i.channels[input.params[q.key]]?.name + ')' : input.params[q.key]));
+  if (m.needs.traces) L.push('Curves were measured with: ' + JSON.stringify(riSettings()));
+  L.push('', 'Regions: ' + (input.regions.length ? '' : 'none')); for (const r of RI.rois) { const o = riToFile(r, true); L.push('  ' + JSON.stringify(o)); }
+  if (m.references.length) L.push('', 'References given by the add-on:', ...m.references.map(r => '  ' + r)); L.push('', 'The image file was not changed. Add-ons are not part of ZN Viewer itself: check the numbers before you publish them.');
+  return L.join('\r\n') + '\r\n';
+}
+const adName = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+function adOpen(a) {
+  if ($('#znDialog')) $('#znDialog').close(); const m = a.meta, dlg = znNew('dialog', 'adDlg'), saved = AD.last[m.id] || {}, get = {}; dlg.id = 'znDialog';
+  dlg.innerHTML = '<header><h2></h2><span class="adTag"></span><button id="adX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="adBody"><form></form><div class="adOut"></div></div>';
+  const q = s => dlg.querySelector(s), form = q('form'), out = q('.adOut'); q('h2').textContent = m.name; q('.adTag').textContent = m.version + ' · ' + adSource[a.source]; q('.meta').textContent = m.purpose; document.body.append(dlg);
+  for (const i of m.inputs) {
+    const row = znNew('label', 'adRow'); row.title = i.help; row.append(znNew('span', '', i.label)); let n, v = saved[i.key] ?? i.default;
+    if (i.type === 'channel' || i.type === 'choice') { n = znNew('select'); const o = i.type === 'choice' ? i.options.map(x => [x, x]) : (S.ch || []).map((c, k) => [k, chanDesc(c, k)]); n.append(...o.map(([k, t]) => new Option(t, k))); n.value = String(v); if (n.selectedIndex < 0) n.selectedIndex = 0; get[i.key] = () => i.type === 'choice' ? n.value : +n.value; }
+    else { n = znNew('input'); n.type = i.type === 'check' ? 'checkbox' : 'number'; if (i.type === 'check') { n.checked = !!v; get[i.key] = () => n.checked; } else { for (const k of ['min', 'max']) if (i[k] != null) n[k] = i[k]; n.step = i.step ?? 'any'; n.value = v; get[i.key] = () => { const x = n.valueAsNumber; if (!Number.isFinite(x)) throw Error(i.label + ' needs a number.'); return clamp(x, i.min ?? -Infinity, i.max ?? Infinity); }; } }
+    n.dataset.key = i.key; row.append(n); form.append(row);
+  }
+  const go = znNew('button', 'primary', 'Run'); go.id = 'adGo'; go.type = 'submit'; form.append(go);
+  if (m.references.length || m.tested || m.author) { const d = znNew('details'); d.append(znNew('summary', '', 'Method and references')); if (m.author) d.append(znNew('p', '', 'By ' + m.author)); d.append(znNew('p', '', 'Checked: ' + (m.tested || 'not stated. Compare a few results with another program.'))); for (const r of m.references) { const doi = /\b10\.\d{4,9}\/[^\s,;]+/.exec(r), p = znNew('p', '', r); if (doi && NATIVE) { p.append(' '); p.append(adLink('Open', 'https://doi.org/' + doi[0])); } d.append(p); } form.append(d); }
+  let job = null; const say = (t, bad) => { out.replaceChildren(znNew('p', bad ? 'stErr' : 'znHint', t)); };
+  const problem = adProblem(m); go.disabled = !!problem; say(problem || 'Choose the settings and click Run.', !!problem);
+  form.onsubmit = async e => {
+    e.preventDefault(); if (job) { job.stop(); return; }
+    try {
+      const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; go.textContent = 'Preparing…'; go.disabled = true; say('Reading the image…');
+      const input = await adInput(m, params); if (!dlg.isConnected) return; go.textContent = 'Stop'; go.disabled = false; say('Working…'); const rec = adRecord(a, input); job = adRun(a, input); const r = await job; if (dlg.isConnected) adShow(out, a, r, rec);
+    } catch (x) { if (dlg.isConnected) say(x.message, x.message !== 'Stopped'); } finally { job = null; go.textContent = 'Run'; go.disabled = false; }
+  };
+  q('#adX').onclick = () => dlg.close(); dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal(); if (!problem && !m.inputs.length) go.click();
+}
+function adShow(out, a, r, rec) {
+  const base = xpBase(S.openNode) + '_' + a.meta.id + '_', bar = (title, ...b) => { const d = znNew('div', 'adBar'); d.append(znNew('b', '', title), ...b); return d; }, btn = (t, f) => { const b = znNew('button', '', t); b.onclick = f; return b; }; out.replaceChildren();
+  const fmt = v => typeof v === 'number' ? Number.isFinite(v) ? Number.isInteger(v) ? String(v) : String(+v.toPrecision(5)) : '–' : String(v);
+  for (const t of r.tables) {
+    const csv = () => '\uFEFF' + [t.columns, ...t.rows].map(q => q.map(xpCell).join(',')).join('\r\n') + '\r\n', box = znNew('div', 'adTable'), tb = znNew('table'), th = tb.createTHead().insertRow(), body = tb.createTBody(); for (const c of t.columns) th.append(znNew('th', '', c.replace(/_/g, ' ')));
+    for (const q of t.rows.slice(0, 200)) { const tr = body.insertRow(); for (const c of q) { const d = tr.insertCell(); d.textContent = fmt(c); if (typeof c === 'number') d.className = 'n'; } } box.append(tb);
+    out.append(bar(t.name + (t.rows.length > 200 ? ' (first 200 of ' + t.rows.length + ')' : ''), btn('Copy', async () => { try { await navigator.clipboard.writeText([t.columns, ...t.rows].map(q => q.map(c => typeof c === 'number' && !Number.isFinite(c) ? '' : c).join('\t')).join('\n')); toastOk('Table copied'); } catch (e) { toast('Copy failed: ' + e.message); } }), btn('Save CSV…', () => znSaveText(base + adName(t.name) + '.csv', csv(), rec, 'Save table'))), box);
+  }
+  for (const p of r.plots) {
+    const svg = dark => znSvgPlot([{ title: p.title, series: p.series.map((s, i) => ({ ...s, color: PLOT_COL[i % PLOT_COL.length], points: p.kind === 'points', width: 1.6, alpha: p.kind === 'points' ? 0.35 : 1 })) }], { w: 460, h: 280, xLabel: p.xLabel, yLabel: p.yLabel, dark }), im = znNew('img'); im.src = znSvgUrl(svg(LOOK.theme !== 'light')); im.alt = p.title;
+    const key = znNew('div', 'adKey'); if (p.series.length > 1) p.series.forEach((s, i) => { const k = znNew('span', '', s.name); k.style.borderColor = PLOT_COL[i % PLOT_COL.length]; key.append(k); }); out.append(bar(p.title || 'Plot', btn('Save plot…', () => znSavePlot(base + adName(p.title || 'plot'), svg(false), rec))), im, key);
+  }
+  for (const m of r.images) {
+    const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const d = new ImageData(m.width, m.height); for (let i = 0, j = 0, k = 0; k < d.data.length; k += 4) { d.data[k] = m.data[i++]; d.data[k + 1] = m.data[i++]; d.data[k + 2] = m.data[i++]; d.data[k + 3] = 255; } c.getContext('2d').putImageData(d, 0, 0);
+    out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); } catch (e) { toast('Could not save: ' + e.message); } })), c);
+  }
+  if (r.notes.length) { const ul = znNew('ul', 'qcList'); for (const n of r.notes) ul.append(znNew('li', '', n)); out.append(ul); }
+}
+function adLink(text, url) { const b = znNew('button', 'adLink', text); b.type = 'button'; b.title = url; b.onclick = () => NATIVE ? dvn.web(url).catch(e => toast(e.message)) : window.open(url); return b; }
+
+/* ---------- built-in functions that can be found by describing the task ---------- */
+function adGo(ws, id, open) { // show the place in the program
+  if (ws && WS.now !== ws && WS.now !== 'all') wsApply(ws); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
+  requestAnimationFrame(() => {
+    let el = document.getElementById(id); if (!el) return; const sec = el.closest('.sec'); if (sec?.style.display === 'none') sec.style.display = ''; const g = el.closest('.znGroup'); if (g?.classList.contains('fold')) znFold(g, false);
+    const step = g && !el.getClientRects().length ? [...document.querySelectorAll('#znPipe .znStep')].find(b => b.dataset.g === g.id) : null; if (step) step.click(); for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    if (!el.getClientRects().length) { toast(S.h ? 'This appears once the image and regions it needs are there.' : 'Open an image first.'); return; }
+    el.scrollIntoView({ block: 'center' }); el.classList.remove('znFlash'); void el.offsetWidth; el.classList.add('znFlash'); setTimeout(() => el.classList.remove('znFlash'), 2600); if (open) el.click();
+  });
+}
+const AD_BUILTIN = [
+  ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
+  ['Compare responses to stimuli', 'Peak, area, latency and time to peak for every region and stimulus, in one table.', 'response peak amplitude latency auc area onset stimulus table matrix odor drug', () => adGo('calcium', 'znMatrix'), h => h.nt > 1],
+  ['Average repeated trials', 'Line up repeated stimuli and plot the mean with its standard error.', 'trial repeat average mean sem error align overlay psth stimulus', () => adGo('calcium', 'znTrials'), h => h.nt > 1],
+  ['Mark or import stimulus times', 'Drag on the plot, type times, or read a CSV when the file holds no stimulus signal.', 'stimulus stimuli mark csv import onset offset timing drug wash odor event', () => adGo('calcium', 'stimRow'), h => h.nt > 1],
+  ['Name the stimuli', 'Give recorded valves or voltages their real names; they go into every table.', 'name rename valve label signal channel stimulus odor', () => { riPlotShow(!!RI.rois.length); adGo('calcium', 'riSigPick'); }, h => h.signals?.length > 0],
+  ['Subtract background', 'Use an empty region or the darkest pixels of each frame.', 'background subtract offset empty region bkg', () => adGo('calcium', 'znBg'), h => h.nt > 1],
+  ['Correct bleaching or slow drift of the signal', 'Remove a slow trend from the curves; every fit can be inspected.', 'bleach photobleaching trend drift baseline decay fade correct', () => adGo('calcium', 'riDetrendRow'), h => h.nt > 1],
+  ['Divide by a reference channel', 'Cancel movement and focus changes with a channel that does not respond, such as tdTomato.', 'reference ratio ratiometric tdtomato normalize fura two channels movement', () => adGo('calcium', 'znRefRow'), h => h.nt > 1 && h.nw > 1],
+  ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
+  ['Find bright or responding regions automatically', 'Optional spot search in a time-lapse, inside an area you draw.', 'automatic detect find regions cells spots segmentation roi', () => adGo('calcium', 'sdDetect'), h => h.nt > 1],
+  ['See a stack in 3D', 'Turn, cut and save a confocal stack, or make a rotation movie.', '3d volume stack confocal rotate render z rotation movie', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
+  ['Count and measure objects in a stack', 'Find connected objects above a threshold in 3D, split touching ones, save volumes.', '3d objects count volume segment nuclei cells split watershed', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
+  ['Hide autofluorescence in 3D', 'Leave out material that glows in two channels at a fixed ratio.', 'autofluorescence background scale cuticle pigment remove hide', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1 && h.nw > 1],
+  ['Follow a moving cell', 'Keep one cell in the middle through a time-lapse.', 'track tracking follow cell moving migration swim crop', () => adGo('tracking', 'trkGo'), h => h.nt > 1],
+  ['Count cells by clicking', 'Number cells in named categories and save the counts of a folder.', 'count cells manual click score scoring category', () => adGo('tracking', 'annTools'), h => true],
+  ['Measure a distance', 'Drag a line; its length is shown in µm.', 'distance length measure ruler line size scale', () => adGo('tracking', 'annTools'), h => true],
+  ['Project a stack', 'Maximum or average of chosen sections.', 'projection maximum average mip z stack flatten', () => adGo('tracking', 'projBtns'), h => h.nz > 1],
+  ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
+  ['Save a movie', 'MP4 or AVI of time points or sections, with a time stamp and scale bar.', 'movie video mp4 avi save export animation', () => { $('#bFile').click(); setTimeout(() => $('#fileMenu [data-m=movie]').classList.add('znFlash')); setTimeout(() => $('#fileMenu [data-m=movie]').classList.remove('znFlash'), 2600); }, h => h.nt > 1],
+  ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop', () => $('#bSave').click(), h => true],
+  ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
+  ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
+].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
+
+/* ---------- the user's own AI ---------- */
+function adImageText() { // describes the data without names of files, folders or people
+  const h = S.h; if (!h) return 'No image is open.'; const ft = pcFileTimes(h), L = ['Image: ' + h.nx + ' x ' + h.ny + ' px, ' + h.nz + ' Z sections, ' + h.nt + ' time points, ' + h.nw + ' channels (' + S.ch.map((c, i) => chanDesc(c, i)).join('; ') + ').', 'Pixel size: ' + (h.dx > 0 ? +h.dx.toFixed(4) + ' um' : 'unknown') + (h.dz > 0 ? ', Z step ' + +h.dz.toFixed(4) + ' um' : '') + (ft ? ', about ' + +ft.step.toFixed(4) + ' s per frame' : '') + '.', 'Regions drawn: ' + RI.rois.filter(r => !r.bg).length + ' (and ' + RI.rois.filter(r => r.bg).length + ' background).'];
+  const e = h.nt > 1 ? riEvents() : []; if (e.length) L.push('Stimuli: ' + e.map(x => x.label + ' (frames ' + (x.a + 1) + '-' + (x.b + 1) + ')').join(', ') + '.'); return L.join('\n');
+}
+function adAskText(want) {
+  return 'I use ZN Viewer, a free microscope image viewer. Please write an add-on for it.\n\nWhat I want to do:\n' + (want.trim() || '[describe it here]') + '\n\nThe kind of data I have open:\n' + adImageText() + '\n\nIf ZN Viewer can already do this, tell me so instead: its functions are ' + AD_BUILTIN.map(b => b.name.toLowerCase()).join('; ') + '. Ready add-ons: ' + (AD.online || AD_CATALOG.addons).map(a => a.name).join('; ') + '.\n\nRules: ask me first if something that changes the numbers is unclear. Use a standard published method and cite only references you are sure exist. State every definition in "notes". Leave "tested" empty unless it has really been checked. Then answer with one complete JavaScript file and tell me how to check it on an image with a known answer. The format:\n\n' + AD_FORMAT;
+}
+function adReviewText() {
+  const L = ['Please check this fluorescence analysis made with ZN Viewer ' + ZN_VERSION + '. Look for settings that do not fit the data, numbers that contradict each other, and anything I should verify or report. Do not assume facts that are not here.', '', adImageText()]; if (!S.h || !RI.res || RI.stale) return L.join('\n');
+  if (S.h.nt > 1) { L.push('', 'Settings: ' + JSON.stringify(riSettings()), '', 'Data checks: ' + (qcNotes().join(' ') || 'nothing noticed.')); if (riMismatch()) L.push(riMismatch()); if (riEvents().length) { const t = riMatrixCSV('recording'); L.push('', 'Response table' + (t.length > 121 ? ' (first 120 rows of ' + (t.length - 1) + ')' : '') + ':', ...t.slice(0, 121)); } }
+  return L.join('\n');
+}
+async function adCopy(text, msg) { try { await navigator.clipboard.writeText(text); toastOk(msg, 6000); } catch (e) { toast('Copy failed: ' + e.message); } }
+
+/* ---------- the window ---------- */
+function adFind(start = '') {
+  if ($('#znDialog')) return; const dlg = znNew('dialog', 'findDlg'); dlg.id = 'znDialog';
+  dlg.innerHTML = '<header><h2>What do you want to do?</h2><button id="fdX" title="Close (Esc)">×</button></header><div class="fdTop"><input id="fdQ" type="search" spellcheck="false" placeholder="For example: compare two channels, count spots, average trials" aria-label="What do you want to do?"></div><div class="fdList" role="list"></div><p class="stErr" hidden></p>' +
+    '<div class="fdAi"><b>Not here? Ask your own AI</b><span>Copy the request into the AI you use. It says what you typed above, describes the image (no file names, no pixels) and explains the add-on format. Paste the answer back here.</span><div class="btns"><button id="fdAsk" class="primary" title="Copies text only; nothing is sent anywhere">1. Copy request</button><button id="fdPaste" title="Add the code your AI wrote">2. Paste add-on…</button><button id="fdReview" title="Copies the settings, data checks and response table, with region and stimulus names, so your AI can look for problems">Copy my analysis for a check</button></div><textarea id="fdCode" hidden spellcheck="false" placeholder="Paste the whole JavaScript file here"></textarea><div class="btns" id="fdCodeRow" hidden><button id="fdAdd" class="primary">Add</button><span class="znHint">Read what it does and test it on an image whose answer you know. An add-on cannot open files, go online or change your data, but it can calculate wrongly.</span></div></div>' +
+    '<footer class="btns"><button id="fdFile" title="Add an add-on saved on this computer (.js)">Open add-on file…</button><button id="fdNew" title="Reads the current list from GitHub">Check for new add-ons</button><span style="flex:1"></span><button id="fdIdea" class="adLink" title="Opens GitHub in your browser">Suggest a function</button></footer>';
+  document.body.append(dlg); const q = s => dlg.querySelector(s), err = t => { q('.stErr').hidden = !t; q('.stErr').textContent = t || ''; }, inp = q('#fdQ'), list = q('.fdList'); inp.value = start;
+  const items = () => {
+    const mine = new Set(AD.list.map(a => a.meta.id)), shop = (AD.online || AD_CATALOG.addons).map(m => ({ ...m, kind: 'online' }));
+    return [...AD.list.map(a => ({ ...a.meta, kind: 'mine', a, update: shop.find(m => m.id === a.meta.id && a.source === 'list' && m.sha256 !== a.sha256 && AD.online) })), ...AD_BUILTIN, ...shop.filter(m => !mine.has(m.id))];
+  };
+  const fits = i => !S.h || (i.kind === 'builtin' ? i.fits(S.h) : !(S.h.nw < i.needs.channels || i.needs.traces && S.h.nt < 2));
+  const row = i => {
+    const d = znNew('div', 'fdRow'), t = znNew('div', 'fdText'), b = znNew('button', i.kind === 'online' ? '' : 'primary', i.kind === 'builtin' ? 'Show me' : i.kind === 'mine' ? 'Open' : 'Get'); d.setAttribute('role', 'listitem'); const n = znNew('b', '', i.name); n.append(znNew('small', '', i.kind === 'builtin' ? 'built in' : i.kind === 'mine' ? 'your add-on ' + i.version : 'add-on')); t.append(n, znNew('span', '', i.purpose)); d.append(t); if (!fits(i)) { d.classList.add('dim'); d.title = 'Not for the image that is open now'; }
+    if (i.kind === 'online') b.title = 'Downloads this add-on from the ZN Viewer page on GitHub'; b.onclick = async () => {
+      err(''); if (i.kind === 'builtin') { dlg.close(); i.go(); return; } if (i.kind === 'mine') { dlg.close(); adOpen(i.a); return; }
+      b.disabled = true; b.textContent = 'Getting…'; try { await adInstall(i.id); } catch (e) { err(e.message); } render();
+    }; d.append(b);
+    if (i.update) { const u = znNew('button', '', 'Update'); u.title = 'Version ' + i.update.version + ' is available'; u.onclick = async () => { u.disabled = true; try { await adInstall(i.id); } catch (e) { err(e.message); } render(); }; d.append(u); }
+    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = () => { if (i.a.source !== 'list' && !confirm('Remove "' + i.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return; AD.list = AD.list.filter(a => a !== i.a); adStore(); render(); }; d.append(x); } return d;
+  };
+  const render = () => {
+    const w = inp.value.trim(), all = items(); let show;
+    if (w) { const s = all.map(i => [znFindScore(w, i) * (fits(i) ? 1 : 0.6), i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]), top = s[0]?.[0] || 0; show = s.filter(x => x[0] >= top * 0.25).slice(0, 7).map(x => x[1]); }
+    else { const f = all.filter(fits); show = [...f.filter(i => i.kind === 'mine'), ...f.filter(i => i.kind === 'online'), ...f.filter(i => i.kind === 'builtin')]; }
+    list.replaceChildren(...(show.length ? [] : [znNew('p', 'znHint', 'Nothing here matches. Try other words, or let your own AI write it.')])); if (!w) list.append(znNew('h4', '', S.h ? 'For the image that is open' : 'Everything')); list.append(...show.map(row)); list.scrollTop = 0;
+  };
+  inp.oninput = render; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) list.querySelector('.fdRow button')?.click(); } };
+  q('#fdAsk').onclick = () => { if (!inp.value.trim()) { err('First type above what you want to do.'); inp.focus(); return; } err(''); adCopy(adAskText(inp.value), 'Copied. Paste it into your AI, then come back with its answer.'); };
+  q('#fdReview').onclick = () => adCopy(adReviewText(), 'Copied: settings and results as text. Paste it into your AI.');
+  q('#fdPaste').onclick = () => { const on = q('#fdCode').hidden; q('#fdCode').hidden = q('#fdCodeRow').hidden = !on; if (on) q('#fdCode').focus(); };
+  const added = async (code, src) => { err(''); try { const f = /```(?:js|javascript)?\s*\n([\s\S]*?ZN-ADDON[\s\S]*?)\n```/.exec(code); const a = await adAdd((f ? f[1] : code).trim() + '\n', src); if (a) { dlg.close(); adOpen(a); } } catch (e) { err(e.message); } };
+  q('#fdAdd').onclick = () => added(q('#fdCode').value, 'ai');
+  q('#fdFile').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.js'; f.hidden = true; f.id = 'fdPick'; f.onchange = async () => { const t = await f.files[0].text(); f.remove(); added(t, 'file'); }; dlg.append(f); f.click(); };
+  q('#fdNew').onclick = async e => { const b = e.target; b.disabled = true; err(''); try { const c = JSON.parse((await dvn.addon()).text); AD.online = c.addons.filter(a => a.api === 1 && /^[a-z0-9-]+$/.test(a.id) && a.needs); toastOk('The list is up to date: ' + AD.online.length + ' add-ons.'); } catch (x) { err('Could not read the list: ' + x.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '.'); } b.disabled = false; render(); };
+  q('#fdIdea').onclick = () => NATIVE ? dvn.web(AD_WEB + '/issues/new/choose').catch(x => err(x.message)) : window.open(AD_WEB);
+  q('#fdX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal(); inp.focus();
+}
+function adUI() { // add-ons in use have their own buttons in the settings panel
+  const sec = $('#addSec'); if (!sec) return; sec.hidden = !AD.list.length; sec.querySelector('.btns').replaceChildren(...AD.list.map(a => { const b = znNew('button', '', a.meta.name); b.title = a.meta.purpose; b.onclick = () => adOpen(a); return b; }));
+}
+(function () {
+  const b = znNew('button'); b.id = 'bFind'; b.append('Find', znNew('span', '', ' a function')); b.setAttribute('aria-label', 'Find a function'); b.title = 'Say what you want to do. Finds built-in functions and add-ons, or helps your own AI write one (Ctrl+K).'; b.onclick = () => { b.blur(); adFind(); }; $('#bHelp').after(b);
+  const sec = znNew('div', 'sec'); sec.id = 'addSec'; sec.innerHTML = '<h3>Add-ons</h3><div class="btns"></div>'; $('#lookSec').before(sec); adUI();
+  const w = znNew('button', 'big', 'What can I do here?'); w.onclick = () => adFind(); $('#welcome .btns').append(w);
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !XP.busy) { e.preventDefault(); adFind(); } });
+})();

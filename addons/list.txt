@@ -1,0 +1,4 @@
+# Add-ons offered in the app, one id per line. Each needs references and a test.
+colocalization
+region-statistics
+count-spots

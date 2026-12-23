@@ -178,15 +178,16 @@ function riLoad(node) {
   riResetCache(); SD.show=false; RI.picks = new Set(); RI.hot = null; RI.warned = false; RI.missing = false;
   znDefaults(); RI.bgSub = true; RI.bgMode = 'roi'; RI.window = 'each';
   RI.ch = 0; RI.den = 1; RI.pre = 5; RI.post = 3; RI.rest = null; RI.ref = -1; RI.delay = 0; RI.mark = 'off';
-  RI.provenance = null; RI.emptySaved=false;
+  RI.provenance = null; RI.emptySaved=false; RI.names = {}; RI.stims = []; RI.marking = false; RI.qc = null;
   RI.xr = null; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
   const h = S.h;
   if (node && h) {
     if(h.setRest) h.setRest();
+    RI.nameNo = false; stimAttach(h);
     RI.path = NATIVE && node.src.path ? node.src.path + znPosTag() + '.rois.json' : null;
     if (RI.ch >= h.nw) RI.ch = 0; if (RI.den >= h.nw || RI.den === RI.ch) RI.den = h.nw > 1 ? (RI.ch === 0 ? 1 : 0) : 0;
     { const sv = store.get('riSigShow'); RI.sigShow = Array.isArray(sv) && h.signals && sv.some(n => h.signals.some(g => g.name === n)) ? sv : null; }
-    if (h.signals && h.signals.length) { let i = h.signals.findIndex(g => g.multi || g.stim); if (i < 0) i = h.signals.findIndex(g => /\b(ao|do|ttl|stim|valve|trig|led|dev\d)/i.test(g.name) && !/coord|drive|temp|pfs|offset/i.test(g.name)); RI.sig = i; }
+    RI.sig = riDefaultSignal(h);
     if (RI.path) {
       const txt = dvn.readText(RI.path);
       if(txt==null && dvn.exists(RI.path)) { RI.corrupt=true; toast('Cannot read saved regions. Changes will not overwrite this record.'); }
@@ -213,7 +214,7 @@ function riLoad(node) {
 function riSave() {
   if (!RI.path || RI.corrupt || !S.h) return; const h = S.h, node = RI.node;
   try {
-    if (!RI.rois.length && !SD.area && !h.zenRois?.length) { if (dvn.exists(RI.path)) dvn.remove(RI.path); node.rois = false; return; }
+    if (!RI.rois.length && !SD.area && !h.zenRois?.length && !RI.stims.length && !Object.keys(RI.names).length) { if (dvn.exists(RI.path)) dvn.remove(RI.path); node.rois = false; return; }
     const doc = {
       app: 'ZN_Viewer', version: ZN_VERSION, format: 1, image: node.name, position: h.np > 1 ? h.pos + 1 : undefined, width: h.nx, height: h.ny, timepoints: h.nt,
       pixel_size_um: h.dx > 0 ? [+h.dx.toFixed(5), +(h.dy || h.dx).toFixed(5)] : null, saved_by: dvn.user, saved: new Date().toISOString(),
@@ -226,6 +227,9 @@ function riSave() {
 function riChanged(keepRes) { edRecord(); if(keepRes && RI.res && !RI.stale) RI.res.signature=xpSignature(); if (RI.busy && !RI.following) { RI.cancel = true; RI.again = true; keepRes = false; } if (!keepRes) RI.stale = !!RI.res; riSave(); riUI(); draw(); if (!keepRes) riAutoMeasure(); else riPlot(); }
 
 /* ---------- stimulus and baseline ---------- */
+function riDefaultSignal(h) { // the recorded signal that looks like the stimulus, or -1
+  if (!h.signals?.length) return -1; const i = h.signals.findIndex(g => g.multi || g.stim); return i >= 0 ? i : h.signals.findIndex(g => /\b(ao|do|ttl|stim|valve|trig|led|dev\d)/i.test(g.name) && !/coord|drive|temp|pfs|offset/i.test(g.name));
+}
 function riSignal() { const h = S.h; return h && h.signals && RI.sig >= 0 ? h.signals[RI.sig] || null : null; }
 function riStimOn(t) { const g = riSignal(), h = S.h; if (!g) return false; const v = h.signalAt(g, t); return v > (g.lo + g.hi) / 2; }
 function riStimSpans() { // [first, last] time points of each stretch where the recorded signal is high
@@ -375,6 +379,7 @@ function riTable() {
   const res = RI.res, h = S.h; if (!res) return null; const g = riSignal(), cols = [], rows = [], name = c => chanDesc(c, c.i).replace(/ — /, ' ').replace(/[,\t]/g, ' ');
   cols.push({ k: 'time_point', f: t => t + 1 }); if (res.times) cols.push({ k: 'time_s', f: t => +res.times[t].toFixed(4) });
   if (g) cols.push({ k: (g.name + (g.unit ? ' [' + g.unit + ']' : '')).replace(/[,\t]/g, ' '), f: t => +(+h.signalAt(g, t)).toPrecision(6) });
+  if (g) { const at = riLabelAt(); cols.push({ k: 'stimulus_label', f: t => riCsvCell(at(t)) }); }
   const hasBg = !!riBgTrace(0), multi = res.nw > 1, live = res.rois.filter(x => RI.rois.includes(x.r)), num = v => isFinite(v) ? +v.toPrecision(7) : '';
   for (const x of live) for (const c of S.ch) {
     const w = c.i, tag = x.r.name.replace(/[,\t]/g, ' ') + (multi ? ' | ' + name(c) : '');
@@ -394,7 +399,8 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
   L.push('Measured on: ' + res.src + '.', res.bin > 1 ? 'Fast preview: means of rounded integer blocks (unrounded for floats), selected by block center.' : 'Full resolution: pixel centers inside the ROI. No display adjustments.',
     'Analysis settings: ' + JSON.stringify(riSettings()), 'Raw columns never include background or bleaching corrections. The following settings describe derived values.');
   L.push('Time: ' + (res.times ? res.timeSrc + ' (seconds from the first time point).' : 'the file records no times; rows are numbered by time point.'));
-  if (g) L.push('Stimulus column: the signal "' + g.name + '" recorded by the acquisition software with every frame' + (riStimSpans().length ? '; high during time points ' + riStimSpans().map(s => (s[0] + 1) + '-' + (s[1] + 1)).join(', ') : '') + '.');
+  if (g) L.push((g.manual ? 'Stimulus column: marked by the user, not recorded by the microscope' : 'Stimulus column: the signal "' + g.name + '" recorded by the acquisition software with every frame') + (riStimSpans().length ? '; high during time points ' + riStimSpans().map(s => (s[0] + 1) + '-' + (s[1] + 1)).join(', ') : '') + '.');
+  L.push(...riStimRecord());
   L.push('', 'Background: ' + (RI.bgSub && hasBg && RI.bgMode === 'p2' ? 'the 2nd-percentile pixel value of the whole frame (same channel and time point; camera offset plus diffuse light) was subtracted.' : RI.bgSub && hasBg ? 'the mean of the background ROI in the same channel and time point was subtracted.' : hasBg ? 'a background ROI was drawn but NOT subtracted.' : 'none subtracted (no background ROI).'));
   L.push('Reference channel: ' + (RI.ref >= 0 && RI.ref < h.nw ? name(S.ch[RI.ref]) + '. After background subtraction, every other channel was divided by the reference trace of the same ROI (scaled to its own mean), so dF/F0 below is dR/R0.' : 'none.'));
   L.push('Response windows: from ' + RI.delay + ' to ' + (RI.delay + RI.post) + (res.times ? ' s' : ' frames') + ' after stimulus onset and end, respectively. Onset times count from stimulus onset + ' + RI.delay + '.',
@@ -406,13 +412,14 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
     L.push(x.r.name+' ch'+(w+1)+' trend fit = '+riProcess(x,w).status);
   if (res.nt > 1) L.push('dF/F0: 100 x (F - F0) / F0, after the steps above. ' + riF0Text() + '.' + (riLocalEvents() ? ' Each F0 applies from the start of its own window (or the end of the previous response window, if later) until the next one; frames before the first window use the first F0.' : ''));
   if (RI.provenance) L.push('Last detection: ' + JSON.stringify(RI.provenance));
+  L.push(...qcRecord());
   L.push('', 'ROIs (center x, y in pixels from the top-left corner of the image as displayed):');
   for (const x of res.rois) {
     if (!RI.rois.includes(x.r)) continue; const r = x.r, a = riArea(r);
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
-  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.3_Methods_and_References.txt.');
+  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.4_Methods_and_References.txt.');
   return L.join('\r\n') + '\r\n';
 }
 const riCsvCell = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -423,7 +430,7 @@ async function riSaveCsv() {
   const csv = '﻿' + [tb.head.map(riCsvCell).join(','), ...tb.rows.map(r => r.join(','))].join('\r\n') + '\r\n';
   if (!NATIVE) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = base; a.click(); return; }
   const dir = node.src.path ? dvn.dirname(node.src.path) : '';
-  const record=riRecord(base);
+  await qcSaturation(); const record=riRecord(base);
   let p = await dvn.saveDialog({ title: 'Save intensity table', defaultPath: dir ? dvn.join(dir, base) : base, filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
   try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
@@ -639,7 +646,7 @@ function riRefreshControls() {
   if (document.activeElement !== $('#riBase')) $('#riBase').value = riBaseText(); $('#riBaseN').textContent = multiT ? 'of ' + h.nt : '';
   $('#riBg').checked = RI.bgSub; $('#riBgMode').value = RI.bgMode; $('#riDetrend').checked = RI.detrend; if (typeof sdUI === 'function') sdUI(); $('#riShow').checked = RI.show;
   const ss = $('#riSig'), hasSig = on && h.signals && h.signals.length > 0; $('#riSigRow').style.display = hasSig && multiT ? '' : 'none';
-  if (hasSig) { const sg = h.signals.map(g => g.name).join('|'); if (ss.dataset.sig !== sg) { ss.dataset.sig = sg; ss.innerHTML = '<option value="-1">none</option>'; h.signals.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = riSigName(g) + (g.unit ? ' [' + g.unit + ']' : ''); ss.appendChild(o); }); } ss.value = String(RI.sig); }
+  if (hasSig) { const sg = h.signals.map(g => g.name + '=' + riSigName(g)).join('|'); if (ss.dataset.sig !== sg) { ss.dataset.sig = sg; ss.innerHTML = '<option value="-1">none</option>'; h.signals.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = riSigName(g) + (g.unit ? ' [' + g.unit + ']' : ''); ss.appendChild(o); }); } ss.value = String(RI.sig); }
   riButtons();
   const st = $('#riStatus'); if (RI.busy && !RI.following) return;
   if (!on) st.textContent = 'Open an image, choose a shape, then drag on the image to draw an ROI.';
@@ -736,6 +743,7 @@ function riPlot() {
   if (RI.hover >= 0 && RI.hover !== cur && RI.hover < d.X.length) { g.strokeStyle = muted; g.setLineDash([3, 3]); g.lineWidth = 1; const x = Math.round(xs(d.X[RI.hover])) + 0.5; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph + GAP + SH); g.stroke(); g.setLineDash([]); }
   g.restore();
   if (SL.length) riDrawSignals(g, SL, { L, pw, top: T + ph + GAP, sh: SH, xs, X: d.X, cur, ink, muted, line, edge, spans }); // outside the traces' clip
+  if (RI.markSpan) { const [a, b] = RI.markSpan, xa = xs(edge(a)), xb = xs(edge(b + 1)); g.fillStyle = cs.getPropertyValue('--accent').trim() || '#4ea1ff'; g.globalAlpha = 0.3; g.fillRect(xa, T, Math.max(1, xb - xa), ph); g.globalAlpha = 1; }
   if (RI.xr) { g.fillStyle = muted; g.font = '11px "Segoe UI", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('zoomed · double-click to show all', L + pw - 4, T + 2); }
   RI.geom = { L, T, pw, ph, xs, ys, X: d.X, series:d.series, i0, i1, rowMode };
 }
@@ -776,9 +784,9 @@ function riPlotRows(g, d, vis, mode, o) { // one row per ROI: stacked traces (co
   vis.forEach((q, k) => { const y = o.T + (k + 0.5) * bh, sel = q.r === (RI.hot || RI.sel); if (sel) { g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--sel').trim() || 'rgba(255,255,255,.08)'; g.fillRect(4, o.T + k * bh, o.L - 8, bh); } if (bh >= 9 || sel || k % Math.ceil(9 / bh) === 0) { g.fillStyle = riColor(q.r); g.textAlign = 'right'; g.font = (sel ? '600 ' : '') + (bh < 9 ? '9px' : bh < 13 ? '10px' : '11px') + ' "Segoe UI", Arial, sans-serif'; g.fillText(q.r.name, o.L - 6, mode === 'stacked' ? o.T + (k + 1) * bh - bh * 0.18 : y); } });
   g.restore(); RI.rowsG = { T: o.T, bh, list: vis };
 }
-function riSigFmt(g, v) { if (g.multi) { const n = v >= 1 ? g.multi[Math.round(v) - 1] : g.rest || 'rest'; return SIG_ALIAS[n] || n; } return isFinite(v) ? (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + (g.unit ? ' ' + g.unit : '') : '–'; }
+function riSigFmt(g, v) { if (g.multi) { const n = v >= 1 ? g.multi[Math.round(v) - 1] : g.rest || 'rest'; return riAlias(n) || n; } return isFinite(v) ? (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + (g.unit ? ' ' + g.unit : '') : '–'; }
 const RI_SETCOL = ['#e8684a', '#5b8ff9', '#5ad8a6', '#f6bd16', '#9270ca', '#ff9d4d', '#6dc8ec', '#ff99c3'];
-function riSetShort(name) { const a = SIG_ALIAS[name]; if (a) return a; return name.replace(/^valvelink\s*/i, '').replace(/^valve\s*/i, ''); }
+function riSetShort(name) { const a = riAlias(name); if (a) return a; return name.replace(/^valvelink\s*/i, '').replace(/^valve\s*/i, ''); }
 function riMultiSpans(g, sg, o) { // each setting of a multi-setting signal as its own colored block, labelled at its start
   const h = S.h, n = h.nt; let a = -1, k = 0;
   const put = (a, b, k) => { const xa = o.xs(o.edge(a)), xb = o.xs(o.edge(b + 1)), c = RI_SETCOL[(k - 1) % RI_SETCOL.length]; g.globalAlpha = o.alpha || 0.16; g.fillStyle = c; g.fillRect(xa, o.T, Math.max(1, xb - xa), o.ph); g.globalAlpha = 1;
@@ -828,11 +836,11 @@ function riSigOpen() { // which signals to draw, and how
     for (const sg of sigs) { const row = document.createElement('label'); row.className = 'lyRow'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = shown.includes(sg);
       cb.onchange = () => { const now = riShownSignals().map(x => x.name).filter(n => n !== sg.name); if (cb.checked) now.push(sg.name); RI.sigShow = sigs.map(x => x.name).filter(n => now.includes(n)); store.set('riSigShow', RI.sigShow); if (!RI.sigStrip && cb.checked) { RI.sigStrip = true; store.set('riSigStrip', true); $('#riSigStrip').checked = true; } riPlot(); };
       const sw = document.createElement('i'); sw.style.cssText = 'display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 6px 0 2px;background:' + (sg.multi ? 'linear-gradient(90deg,' + RI_SETCOL.slice(0, 4).join(',') + ')' : riSigColor(sg));
-      const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = riSigName(sg) + (SIG_ALIAS[sg.name] ? ' (' + sg.name + ')' : '') + (sg.unit ? ' [' + sg.unit + ']' : '') + (sg === riSignal() ? '  (stimulus used for F0 and maps)' : '');
-      const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = SIG_ALIAS[sg.name] || ''; ren.title = 'Your own name for this signal, e.g. the solution in this valve (NaCl). Shown in the plot, the readout and the response matrix; remembered on this computer for every file with a signal of this name.';
+      const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = riSigName(sg) + (riAlias(sg.name) ? ' (' + sg.name + ')' : '') + (sg.unit ? ' [' + sg.unit + ']' : '') + (sg === riSignal() ? '  (stimulus used for F0 and maps)' : '');
+      const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = riAlias(sg.name) || ''; ren.title = 'Your own name for this signal, e.g. the solution in this valve (NaCl). Shown in the plot, the readout and the response matrix; saved with this recording and written into its tables.';
       ren.onclick = e => { e.preventDefault(); e.stopPropagation(); }; ren.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ren.blur(); }; ren.onchange = () => { riSigAliasSet(sg.name, ren.value); render(); };
       row.append(cb, sw, tx, ren); d.appendChild(row); }
-    const mu = sigs.find(x => x.multi); if (mu && mu.rest) { const row = document.createElement('div'); row.className = 'lyRow'; const tx = document.createElement('span'); tx.style.flex = '1'; tx.style.color = 'var(--muted)'; tx.textContent = (SIG_ALIAS[mu.rest] || mu.rest) + ' (rest)'; const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = SIG_ALIAS[mu.rest] || ''; ren.title = 'Name for the rest setting, e.g. water'; ren.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ren.blur(); }; ren.onchange = () => { riSigAliasSet(mu.rest, ren.value); render(); }; row.append(tx, ren); d.appendChild(row); }
+    const mu = sigs.find(x => x.multi); if (mu && mu.rest) { const row = document.createElement('div'); row.className = 'lyRow'; const tx = document.createElement('span'); tx.style.flex = '1'; tx.style.color = 'var(--muted)'; tx.textContent = (riAlias(mu.rest) || mu.rest) + ' (rest)'; const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = riAlias(mu.rest) || ''; ren.title = 'Name for the rest setting, e.g. water'; ren.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ren.blur(); }; ren.onchange = () => { riSigAliasSet(mu.rest, ren.value); render(); }; row.append(tx, ren); d.appendChild(row); }
     const all = document.createElement('div'); all.className = 'lyRow'; for (const [t, f] of [['All', () => sigs.map(x => x.name)], ['None', () => []], ['Stimulus only', () => riSignal() ? [riSignal().name] : []]]) { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = () => { RI.sigShow = f(); store.set('riSigShow', RI.sigShow); render(); riPlot(); }; all.appendChild(bt); } d.appendChild(all);
     d.querySelector('.lyX').onclick = () => d.remove();
   };
@@ -888,17 +896,17 @@ function riLegend(d) { // names with the value at the time point under the point
   $('#riSigStrip').checked = RI.sigStrip; $('#riSigStrip').onchange = e => { RI.sigStrip = e.target.checked; store.set('riSigStrip', RI.sigStrip); riPlot(); };
   $('#riReadout').checked = RI.readout; $('#riReadout').onchange = e => { RI.readout = e.target.checked; store.set('riReadout', RI.readout); draw(); }; $('#riCh').onchange = e => { RI.ch = +e.target.value; if (RI.den === RI.ch && S.h) RI.den = RI.ch === 0 ? 1 : 0; riAnalysisChanged(); }; $('#riDen').onchange = e => { RI.den = +e.target.value; riSave(); riPlot(); };
   const cvp = $('#riCv'), tAt = e => { const G = RI.geom; if (!G) return -1; const r = cvp.getBoundingClientRect(), x = e.clientX - r.left; if (x < G.L - 6 || x > G.L + G.pw + 6) return -1; let best = 0, bd = Infinity; for (let t = 0; t < G.X.length; t++) { const dd = Math.abs(G.xs(G.X[t]) - x); if (dd < bd) { bd = dd; best = t; } } return best; };
-  let down = false;
+  let down = false; stimMarkInit(cvp, tAt);
   cvp.addEventListener('pointermove', e => { const t = tAt(e); if (down && t >= 0) setT(t); if (t !== RI.hover) { RI.hover = t; riPlot(); } });
   cvp.addEventListener('pointerleave', () => { if (RI.hover !== -1) { RI.hover = -1; riPlot(); } });
-  cvp.addEventListener('pointerdown', e => { const t = tAt(e); if (t < 0) return; down = true; cvp.setPointerCapture(e.pointerId); setT(t); });
+  cvp.addEventListener('pointerdown', e => { const t = tAt(e); if (t < 0 || RI.marking) return; down = true; cvp.setPointerCapture(e.pointerId); setT(t); });
   cvp.addEventListener('pointerup', () => { down = false; });
   cvp.addEventListener('wheel', e => { const G = RI.geom; if (!G) return; e.preventDefault(); const n = G.X.length, r = cvp.getBoundingClientRect(); let [a, b] = RI.xr || [0, n - 1], sp = b - a;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { const dx = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / G.pw * sp; a += dx; b += dx; if (a < 0) { b -= a; a = 0; } if (b > n - 1) { a -= b - (n - 1); b = n - 1; } }
     else { const fx = clamp((e.clientX - r.left - G.L) / G.pw, 0, 1), c = a + fx * sp, ns = clamp(sp * Math.exp(clamp(e.deltaY, -60, 60) * (e.ctrlKey ? 0.01 : 0.003)), Math.min(8, n - 1), n - 1); a = c - fx * ns; b = a + ns; if (a < 0) { b -= a; a = 0; } if (b > n - 1) { a -= b - (n - 1); b = n - 1; } a = Math.max(0, a); }
     RI.xr = b - a >= n - 1.01 ? null : [a, b]; riPlot(); }, { passive: false });
   cvp.addEventListener('dblclick', () => { if (RI.xr) { RI.xr = null; riPlot(); } });
-  cvp.addEventListener('pointerdown', e => { const R = RI.rowsG, G = RI.geom; if (!R || !G) return; const y = e.clientY - cvp.getBoundingClientRect().top, k = Math.floor((y - R.T) / R.bh); if (k >= 0 && k < R.list.length && y <= G.T + G.ph) { RI.sel = R.list[k].r; riUI(); draw(); riPlot(); } });
+  cvp.addEventListener('pointerdown', e => { const R = RI.rowsG, G = RI.geom; if (!R || !G || RI.marking) return; const y = e.clientY - cvp.getBoundingClientRect().top, k = Math.floor((y - R.T) / R.bh); if (k >= 0 && k < R.list.length && y <= G.T + G.ph) { RI.sel = R.list[k].r; riUI(); draw(); riPlot(); } });
   if ($('#riDrift')) $('#riDrift').onclick = () => { if (RI.following) { RI.cancel = true; return; } riDriftCorrect(); };
   if ($('#riView')) { $('#riView').value = RI.view; $('#riView').onchange = e => { RI.view = e.target.value; store.set('riView', RI.view); riPlot(); }; }
   // drag the top edge of the plot to resize it

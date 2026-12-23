@@ -1,0 +1,181 @@
+{
+ "api": 1,
+ "addons": [
+  {
+   "id": "colocalization",
+   "name": "Two-channel colocalization",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "colocalization",
+    "colocalisation",
+    "overlap",
+    "pearson",
+    "manders",
+    "correlation",
+    "two channels",
+    "compare channels",
+    "coexpression",
+    "double labeling"
+   ],
+   "references": [
+    "Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x",
+    "Dunn KW, Kamocka MM, McDonald JH (2011) Am J Physiol Cell Physiol 300:C723-C742. doi:10.1152/ajpcell.00462.2010",
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"
+   ],
+   "tested": "Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images",
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 2,
+    "regions": 0
+   },
+   "inputs": [
+    {
+     "key": "a",
+     "label": "Channel A",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "b",
+     "label": "Channel B",
+     "type": "channel",
+     "help": "",
+     "default": 1
+    },
+    {
+     "key": "method",
+     "label": "Thresholds",
+     "type": "choice",
+     "help": "Pixels above the threshold count as labeled. Otsu is calculated from the whole image, once per channel.",
+     "options": [
+      "Otsu",
+      "Typed values"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "ta",
+     "label": "Threshold A",
+     "type": "number",
+     "help": "Used with Typed values",
+     "default": 0
+    },
+    {
+     "key": "tb",
+     "label": "Threshold B",
+     "type": "number",
+     "help": "Used with Typed values",
+     "default": 0
+    }
+   ],
+   "sha256": "151578f4f7b5ba11c4382caf9caa6897fd4d2eadd65e8072d90ac4a532cbd1c9"
+  },
+  {
+   "id": "region-statistics",
+   "name": "Region statistics",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "still image",
+    "single image",
+    "measure",
+    "mean",
+    "median",
+    "standard deviation",
+    "integrated density",
+    "CTCF",
+    "area",
+    "staining",
+    "immunofluorescence",
+    "intensity",
+    "table"
+   ],
+   "references": [
+    "NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"
+   ],
+   "tested": "Every column against NumPy on computed images",
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 1
+   },
+   "inputs": [],
+   "sha256": "50d7c630204630bf8a123317e1f9103b189bd6310150f158c19284f700b095e9"
+  },
+  {
+   "id": "count-spots",
+   "name": "Count spots",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "spots",
+    "puncta",
+    "dots",
+    "count",
+    "counting",
+    "cells",
+    "nuclei",
+    "vesicles",
+    "synapses",
+    "FISH",
+    "particles",
+    "blob",
+    "detect"
+   ],
+   "references": [
+    "Lindeberg T (1998) Int J Comput Vis 30:79-116. doi:10.1023/A:1008045108935",
+    "Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"
+   ],
+   "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "size",
+     "label": "Spot diameter (pixels)",
+     "type": "number",
+     "help": "About the width of a typical spot",
+     "default": 6,
+     "min": 2,
+     "max": 100,
+     "step": 0.5
+    },
+    {
+     "key": "k",
+     "label": "Threshold (x noise)",
+     "type": "number",
+     "help": "Raise it to find fewer, clearer spots. Noise is estimated from the filtered image (1.4826 x median absolute deviation).",
+     "default": 6,
+     "min": 1,
+     "max": 100,
+     "step": 0.5
+    }
+   ],
+   "sha256": "789100d699c368d97107dde89d387ead091238ee35cbaac03aaa30c7d8fd8a0b"
+  }
+ ]
+}

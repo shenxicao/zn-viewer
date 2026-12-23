@@ -2,12 +2,12 @@
 // Each task shows only its own sections and tools. Nothing is switched off: "All" shows every section, and switching
 // changes no measurement, ROI or setting. The choice is remembered for the file and for similar files.
 const WS = { now: 'all', tried: null };
-const WS_REST = ['v3Sec', 'riSec', 'dispSec', 'pcSec', 'pnSec', 'annSec', 'infoSec', 'shortcutsSec', 'lookSec'];
+const WS_REST = ['v3Sec', 'riSec', 'dispSec', 'pcSec', 'pnSec', 'annSec', 'infoSec', 'addSec', 'shortcutsSec', 'lookSec'];
 const wsDef = (...show) => ({ order: [...show, ...WS_REST.filter(i => !show.includes(i))], hidden: WS_REST.filter(i => !show.includes(i)) });
 const WS_DEF = {
-  calcium: { name: 'Calcium', tip: 'Calcium imaging: regions, stimuli, traces and responses', ...wsDef('riSec', 'dispSec', 'infoSec', 'lookSec') },
-  '3d': { name: '3D', tip: 'Confocal stacks: 3D view, segmentation, projection', ...wsDef('v3Sec', 'dispSec', 'pcSec', 'infoSec', 'lookSec') },
-  tracking: { name: 'Tracking', tip: 'Follow a moving cell with the crop box, side-by-side panels, marks and distances', ...wsDef('pcSec', 'dispSec', 'pnSec', 'annSec', 'infoSec', 'lookSec') },
+  calcium: { name: 'Calcium', tip: 'Calcium imaging: regions, stimuli, traces and responses', ...wsDef('riSec', 'dispSec', 'infoSec', 'addSec', 'lookSec') },
+  '3d': { name: '3D', tip: 'Confocal stacks: 3D view, segmentation, projection', ...wsDef('v3Sec', 'dispSec', 'pcSec', 'infoSec', 'addSec', 'lookSec') },
+  tracking: { name: 'Tracking', tip: 'Follow a moving cell with the crop box, side-by-side panels, marks and distances', ...wsDef('pcSec', 'dispSec', 'pnSec', 'annSec', 'infoSec', 'addSec', 'lookSec') },
   all: { name: 'All', tip: 'Every section', ...wsDef(...WS_REST) },
 };
 const wsKey = () => WS.now === 'all' ? 'layout' : 'layout:' + WS.now;

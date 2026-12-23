@@ -8,7 +8,6 @@ var LOOK_THEMES = {
   light: { '--bg': '#eceef1', '--panel': '#f7f8fa', '--panel2': '#ffffff', '--line': '#d3d8de', '--text': '#1c222a', '--muted': '#5d6773', '--hover': '#e5e9ef', '--nav': '#eff1f4', '--dlg': '#ffffff', '--soft': '#f0f2f5', '--shade': 'rgba(40,60,90,.09)', '--ok': '#1f7f74' },
 };
 var LOOK_ACCENTS = [['Blue', '#4ea1ff'], ['Teal', '#2ec4b6'], ['Violet', '#9b7bff'], ['Amber', '#f0a830'], ['Rose', '#ef6f8f'], ['Green', '#5cc46b']];
-var SIG_ALIAS = store.get('sigAlias') || {};
 
 function lookHex(c, a) { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 function lookApply() {
@@ -22,11 +21,13 @@ function lookApply() {
 }
 function lookSet(k, v) { LOOK[k] = v; store.set('look', LOOK); lookApply(); lookPanel(); }
 
-/* custom names for recorded signals (valves, voltages): shown everywhere a signal is named; remembered on this computer */
-function riSigName(sg) { if (!sg) return ''; const a = SIG_ALIAS[sg.name]; return a ? a : sg.name; }
+/* custom names for recorded signals (valves, voltages): shown everywhere a signal is named and saved with this recording (2.4).
+   The last names typed are kept on this computer only to offer them again; they are never applied by themselves. */
+function riAlias(name) { return RI.names?.[name] || ''; }
+function riSigName(sg) { return sg ? riAlias(sg.name) || sg.name : ''; }
 function riSigAliasSet(name, v) {
-  v = String(v || '').trim(); if (v && v !== name) SIG_ALIAS[name] = v; else delete SIG_ALIAS[name];
-  store.set('sigAlias', SIG_ALIAS); if (typeof riUI === 'function') riUI(); if (typeof riPlot === 'function') riPlot(); if (typeof draw === 'function' && S.h) draw();
+  v = String(v || '').trim(); if (v && v !== name) RI.names[name] = v; else delete RI.names[name];
+  store.set('sigAlias', { ...store.get('sigAlias', {}), ...RI.names }); riSave(); if (typeof riUI === 'function') riUI(); if (typeof riPlot === 'function') riPlot(); if (typeof draw === 'function' && S.h) draw();
 }
 
 /* ROI labels that do not cover each other: the selected or highlighted ROI is placed first, then the rest in order;

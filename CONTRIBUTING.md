@@ -13,4 +13,15 @@ Comments from people who only use the program are as useful as code.
 3. Run `npm test` and the tests in the README that fit your change.
 4. Open a pull request that says what changed and how you checked it. Code written with an AI model is fine; please say so and test it.
 
+## Sharing an add-on
+
+An add-on is the easiest way to contribute a method: one JavaScript file, described in [addons/FORMAT.md](addons/FORMAT.md). It does not matter whether you or an AI wrote it, as long as it has been checked.
+
+1. Check it against independent code or an image with a known answer, and say how under `"tested"` in its header.
+2. Cite a published method under `"references"`, and make sure each reference exists.
+3. Put the file in `addons/`, add its id to `addons/list.txt` and run `node dev/sync.js`, which updates `addons/catalog.json`.
+4. Open a pull request. If that is unfamiliar, attach the file to an [issue](https://github.com/shenxicao/zn-viewer/issues/new/choose) instead.
+
+Files outside `list.txt` are not offered in the program.
+
 What we aim for: general use rather than one kind of experiment, simple and well-known methods with a reference, new steps optional and visible, and never a change to the user's original files.

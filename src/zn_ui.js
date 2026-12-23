@@ -52,7 +52,7 @@ function znWorkbench() {
   const layers=add('<div class="znLayers"><label title="Show or hide ROI names on the image"><input id="roiNames" type="checkbox"> Names</label></div>');
   layers.prepend($('#riShow').parentElement); layers.append($('#riReadout').parentElement);
   const listBar=add('<div class="pcrow"><span>Regions</span><select id="roiOrder" title="Sort without changing ROI identities or CSV order"><option value="draw">Draw order</option><option value="name">Name</option><option value="pos">Position along tissue</option><option value="peak">Peak ΔF/F₀</option><option value="response">Stimulus peak</option></select><button id="resetPicks" title="Clear the comparison and show every trace">Show all</button></div>');
-  const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button></div>');
+  const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button><button id="znTrials" title="Line up repeated stimuli and show their mean and SEM">Average trials</button></div>');
   actions.prepend($('#riMeasure'));actions.append($('#riPlotBtn'));
   sec.append(head,$('#riShapes'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
@@ -61,7 +61,12 @@ function znWorkbench() {
   const measurement=group('Stimulus & F₀','znStim');
   measurement.append(add('<div class="pcrow" id="znChannelRow"><span>Measure</span><select id="znChannel" title="Use this channel for detection, maps and the response matrix"></select></div>'),
     add('<div class="pcrow" id="znRestRow"><span>Rest valve</span><select id="znRest" title="Choose the resting state between stimuli"></select></div>'),
-    $('#riSigRow'));
+    $('#riSigRow'),
+    add('<div class="pcrow" id="nameRow" hidden><span id="nameText" style="flex:1;white-space:normal"></span><button id="nameUse" title="Copy these names to this recording">Use</button><button id="nameNo" title="Hide until another file is opened">No</button></div>'),
+    add('<div class="pcrow" id="stimRow"><span>Mark stimuli</span><button id="stimMark" title="Drag across the plot from the start to the end of each stimulus">Mark on plot</button><button id="stimTab" title="Type, name, import or export stimuli as a table">Table / CSV…</button></div>'));
+  $('#nameUse').onclick=()=>{const last=store.get('sigAlias',{})||{};for(const g of S.h.signals||[])for(const n of g.multi&&!g.manual?[g.name,...g.multi,g.rest]:[g.name])if(n&&last[n])RI.names[n]=last[n];riSave();riUI();riPlot();draw();};
+  $('#nameNo').onclick=()=>{RI.nameNo=true;riUI();};
+  $('#stimMark').onclick=()=>{stimMarking(!RI.marking);znPopClose();znLayoutUI();}; $('#stimTab').onclick=()=>{znPopClose();stimTable();};
   detect.append(add('<div class="pcrow" id="znWindowRow"><span>Map window</span><select id="znWindow" title="Pool separate windows, isolate an event, or include the gaps as in earlier versions"></select></div>'));
   measurement.append(
     add('<div class="pcrow" id="znDur"><span>Before</span><input id="znPre" type="number" min="0.01" max="600" step="0.5" title="Rest before each onset for local F₀"><span>After</span><input id="znPost" type="number" min="0" max="600" step="0.5" title="Extend each window up to the next stimulus"><span id="znUnit">s</span></div>'),
@@ -82,6 +87,7 @@ function znWorkbench() {
   regions.append(listBar,$('#riList'));
   const track=add('<details id="znTrack"><summary title="Follow movement over time or correct a track">Motion tracking</summary></details>');
   track.append($('#riFollowRow'),$('#riTrkOpt'));regions.append(track);
+  const qc=group('Data check','znQC'); qc.append(znNew('ul','qcList'),znNew('div','znHint','Hints only. Nothing is changed or left out.'));
   const save=group('Export','znExport');
   save.append(add('<div class="pcrow"><span>Resolution</span><select id="xpQuality" title="Full resolution reads original pixels. Fast uses the current preview when available."><option value="fast">Fast · preview</option><option value="full">Full resolution</option></select></div>'),old,raw);
   raw.append(add('<button id="znSummary" title="Save one row for every ROI and stimulus event, with peak, area and latency">Responses…</button>'));
@@ -109,7 +115,7 @@ function znWorkbench() {
   $('#resetPicks').onclick=()=>{RI.picks.clear();RI.only=false;$('#riOnly').checked=false;riUI();riPlot();draw();};
   $('#znChannel').onchange=e=>{RI.ch=+e.target.value; if(RI.ch===RI.den) RI.den=RI.ch?0:1;riAnalysisChanged();};
   $('#znRest').onchange=e=>{
-    const h=S.h; h.setRest(e.target.value);RI.sig=0;RI.window='each';RI.sigShow=null;
+    const h=S.h; h.setRest(e.target.value);stimAttach(h);RI.sig=0;RI.window='each';RI.sigShow=null;
     if(RI.baseAuto) RI.base=riDefaultBase(h);
     riAnalysisChanged();
   };
@@ -127,7 +133,7 @@ function znWorkbench() {
   $('#baseAuto').onclick=()=>{RI.baseAuto=true;RI.base=riDefaultBase(S.h);riAnalysisChanged();};
   $('#xpQuality').value=store.get('xpQuality','fast')==='full'?'full':'fast';
   $('#xpQuality').onchange=()=>{store.set('xpQuality',$('#xpQuality').value);riUI();};
-  $('#znMatrix').onclick=znMatrixOpen; $('#znSummary').onclick=znSaveMatrix;
+  $('#znMatrix').onclick=znMatrixOpen; $('#znTrials').onclick=znTrialsOpen; $('#znSummary').onclick=znSaveMatrix;
   znSettingsInit(add,measurement,save);RI.ready=true;
   if(!RI.picks) RI.picks=new Set();
   $('#riShow').parentElement.title='Show region outlines and labels on the image';
@@ -170,6 +176,7 @@ function znUpdate() {
     $('#riBaseRow').style.display=time&&(!riLocalEvents()||RI.detrend)?'':'none';
     $('#baseAuto').classList.toggle('on',!!RI.baseAuto);
   }
+  stimUI();
   if(!RI.busy && !SD.busy) {
     const st=$('#riStatus');
     st.title=st.textContent;
@@ -204,6 +211,7 @@ function znTraceHover() {
 async function znSaveMatrix() {
   if(!riSignal() || !await xpReady()) return;
   const file=S.openNode, name=xpBase(file)+'_responses.csv';
+  await qcSaturation();
   const csv='\uFEFF'+xpChannels().flatMap((w,i)=>riMatrixCSV(file.name,i===0,w)).join('\r\n')+'\r\n';
   const record=riRecord(name)+'Channels = '+xpChannels().map(w=>w+1).join(', ')+'\r\nLocal F0 is the mean of the corrected trace during available rest before each event. Signed AUC uses trapezoids from onset to the last included frame. Latency follows the onset settings above. Blank cells indicate unavailable values. The map selector does not filter this table.\r\n';
   if(!NATIVE) {const a=znNew('a');a.download=name;a.href=URL.createObjectURL(new Blob([csv]));a.click();return;}
@@ -223,6 +231,7 @@ async function znMatrixOpen() {
   znOptions(select,labels,'peak');
   dlg.querySelector('.meta').textContent=S.openNode.name+'  ·  Ch '+(RI.ch+1)+'  ·  '+rows.length+' regions  ×  '+events.length+(events.length===1?' event':' events')+'  ·  '+(RI.res.bin>1?RI.res.bin+' × '+RI.res.bin+' preview':'Full resolution');
   dlg.querySelector('.meta').textContent+=' · Trend '+(RI.matrixTrend?riMode():'off');
+  if(riMismatch()){const n=znNew('div','matchNote'),b=znNew('button','','Match the curves');n.append(znNew('span','',riMismatch()+' Peaks can differ.'),b);b.title='Give the curves the same F₀ and trend as this table';b.onclick=()=>{riMatch();n.remove();toastOk('The curves now use the same F₀ and trend as the table.');};dlg.querySelector('.meta').after(n);}
   const render=()=>{
     const key=select.value;
     table.replaceChildren();

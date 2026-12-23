@@ -58,7 +58,7 @@ async function xpFolder(src0,out0){
         xpCheck();
         if((S.h.pos||0)!==pos||!RI.rois.length||RI.corrupt||RI.missing||S.h.nt<2||!await xpReady(exact))throw Error('Check regions and measurement settings');
         xpCheck();
-        const channels=xpChannels();
+        const channels=xpChannels();await qcSaturation();xpCheck();
         await xpStream(dvn.wOpen(dvn.join(out,names[0])),id=>xpLines(id,xpWideLines()));
         await dvn.writeText(dvn.join(out,names[1]),riRecord(names[0])+'\r\nBatch channel IDs = '+channels.map(w=>w+1).join(', ')+'\r\n');
         await xpStream(dvn.partOpen(key,'long'),async id=>{for(const w of channels)await xpLines(id,xpLong(rel,w));});

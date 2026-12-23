@@ -177,7 +177,7 @@ async function mvExport(opt) { // opt: axis 't'|'z', fps, zoom, jpeg, bar 'none'
       L.push('Enlargement: ' + (k > 1 ? k + 'x, ' + (PC.smooth ? 'linear interpolation (smoothed)' : 'pixels repeated (not smoothed)') : 'none (original pixels)'));
       L.push(`Frame size: ${W} x ${H} px.  Speed: ${opt.fps} frames per second.`);
       L.push('Time stamp: ' + (opt.axis === 't' && opt.times ? 'elapsed time from the first time point of the file' + (ft ? ' (' + ft.src + ')' : ` (${opt.stamp} s between frames, typed by the user)`) : 'none') + '.  Scale bar: ' + (barUm ? barUm + ' um' : 'none') + '.');
-      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.3_Methods_and_References.txt in the ZN_Viewer folder.');
+      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.4_Methods_and_References.txt in the ZN_Viewer folder.');
       await dvn.writeText(p.replace(/\.(avi|mp4)$/i, '') + '_processing.txt', L.join('\r\n') + '\r\n');
     } catch (e) { console.error(e); }
     toastOk(`Saved ${dvn.basename(p)} (${frames.length} frames)`);

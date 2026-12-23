@@ -83,6 +83,27 @@ ipcMain.handle('zn:saveDialog', async (e, opts) => {
   if(r.canceled)return null;access(e).save(r.filePath);return r.filePath;
 });
 ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).resolve(p); createWindow(p || null, tile !== false, BrowserWindow.fromWebContents(e.sender)); });
+// Add-ons: the only time ZN Viewer goes online, and only when the user asks for the list or installs one.
+// The page never supplies an address: it names an add-on, and this fixed folder is read.
+const ADDONS=!app.isPackaged&&process.env.ZN_ADDON_BASE||'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/';
+ipcMain.handle('zn:addon',async(e,id)=>{
+  access(e);
+  if(id!=null&&!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id))throw Error('Unknown add-on');
+  const {net}=require('electron'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);
+  try{
+    const r=await net.fetch(ADDONS+(id==null?'catalog.json':id+'.js'),{cache:'no-store',credentials:'omit',redirect:'error',signal:stop.signal});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    const b=Buffer.from(await r.arrayBuffer());
+    if(b.length>400000)throw Error('The file is too large');
+    return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex')};
+  }catch(err){throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}
+  finally{clearTimeout(timer);}
+});
+ipcMain.handle('zn:web',(e,url)=>{
+  access(e);
+  if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/shenxicao\/zn-viewer(?:\/|$)|doi\.org\/10\.)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');
+  return shell.openExternal(url);
+});
 ipcMain.handle('zn:tile', e => { tileWindows(BrowserWindow.fromWebContents(e.sender)); });
 ipcMain.handle('zn:windowCount', () => viewers().length);
 ipcMain.handle('zn:showItem', async (e, p) => { shell.showItemInFolder(await access(e).resolve(p,'stat')); });

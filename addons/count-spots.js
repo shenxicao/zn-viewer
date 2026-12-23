@@ -1,0 +1,70 @@
+/* ZN-ADDON
+{
+  "id": "count-spots",
+  "name": "Count spots",
+  "version": "1.0.0",
+  "api": 1,
+  "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
+  "author": "ZN Viewer contributors",
+  "license": "MIT",
+  "keywords": ["spots", "puncta", "dots", "count", "counting", "cells", "nuclei", "vesicles", "synapses", "FISH", "particles", "blob", "detect"],
+  "references": [
+    "Lindeberg T (1998) Int J Comput Vis 30:79-116. doi:10.1023/A:1008045108935",
+    "Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"
+  ],
+  "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
+  "needs": { "pixels": "frame", "channels": 1, "regions": 0 },
+  "inputs": [
+    { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
+    { "key": "size", "label": "Spot diameter (pixels)", "type": "number", "default": 6, "min": 2, "max": 100, "step": 0.5, "help": "About the width of a typical spot" },
+    { "key": "k", "label": "Threshold (x noise)", "type": "number", "default": 6, "min": 1, "max": 100, "step": 0.5, "help": "Raise it to find fewer, clearer spots. Noise is estimated from the filtered image (1.4826 x median absolute deviation)." }
+  ]
+}
+*/
+// Convolution along one axis with mirrored edges (d c b a | a b c d | d c b a), as in SciPy "reflect".
+function along(src, w, h, k, vertical) {
+  const out = new Float64Array(w * h), R = (k.length - 1) / 2, n = vertical ? h : w, m = vertical ? w : h, s = vertical ? w : 1, l = vertical ? 1 : w;
+  const at = Int32Array.from({ length: n + 2 * R }, (_, i) => { let p = (i - R) % (2 * n); if (p < 0) p += 2 * n; return p < n ? p : 2 * n - 1 - p; });
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let v = 0; for (let d = 0; d < k.length; d++) v += k[d] * src[j * l + at[i + d] * s]; out[j * l + i * s] = v; }
+  return out;
+}
+function run(input) {
+  const { ch, size, k } = input.params, P = input.pixels[ch], { width: w, height: h } = input.image;
+  const sigma = size / (2 * Math.SQRT2), R = Math.floor(4 * sigma + 0.5), g = [], g2 = [];
+  let sum = 0;
+  for (let i = -R; i <= R; i++) { const v = Math.exp(-i * i / (2 * sigma * sigma)); g.push(v); sum += v; }
+  for (let i = -R; i <= R; i++) { g[i + R] /= sum; g2.push(g[i + R] * (i * i / sigma ** 4 - 1 / sigma ** 2)); }
+  const xx = along(along(P, w, h, g2, false), w, h, g, true), yy = along(along(P, w, h, g, false), w, h, g2, true), L = new Float64Array(w * h);
+  for (let i = 0; i < L.length; i++) L[i] = -(sigma ** 2) * (xx[i] + yy[i]);
+  const median = a => { const v = Float64Array.from(a).sort(), n = v.length; return (v[(n - 1) >> 1] + v[n >> 1]) / 2; };
+  const mid = median(L), noise = 1.4826 * median(L.map(v => Math.abs(v - mid))), limit = mid + k * noise, r = Math.max(1, Math.round(size / 2)), spots = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, v = L[i];
+    if (!(v > limit)) continue;
+    let top = true;
+    for (let b = -r; b <= r && top; b++) for (let a = -r; a <= r; a++) {
+      if (!a && !b || a * a + b * b > r * r) continue;
+      const X = x + a, Y = y + b;
+      if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      const u = L[Y * w + X];
+      if (u > v || u === v && Y * w + X < i) { top = false; break; }
+    }
+    if (top) spots.push({ x, y, v, i });
+  }
+  const um = input.image.pixelSizeUm, owner = new Map();
+  const regions = input.regions.filter(q => !q.background && q.pixels.length);
+  const counts = regions.map(q => { const set = new Set(q.pixels); let n = 0; for (const s of spots) if (set.has(s.i)) { n++; owner.set(s, [...(owner.get(s) || []), q.name]); } const area = um ? set.size * um[0] * um[1] : NaN; return [q.name, n, area, 100 * n / area]; });
+  const A = um ? w * h * um[0] * um[1] : NaN;
+  let lo = Infinity, hi = -Infinity; { const v = Float64Array.from(P).sort(); lo = v[Math.floor(v.length * 0.005)]; hi = v[Math.floor(v.length * 0.998)]; if (!(hi > lo)) hi = lo + 1; }
+  const data = new Uint8Array(w * h * 3), c = r + 2;
+  for (let i = 0; i < P.length; i++) data[3 * i] = data[3 * i + 1] = data[3 * i + 2] = Math.max(0, Math.min(255, 255 * (P[i] - lo) / (hi - lo)));
+  for (const s of spots) for (let q = 0; q < 8 * c; q++) { const t = q * Math.PI / (4 * c), X = Math.round(s.x + c * Math.cos(t)), Y = Math.round(s.y + c * Math.sin(t)); if (X >= 0 && Y >= 0 && X < w && Y < h) { const j = 3 * (Y * w + X); data[j] = 255; data[j + 1] = 210; data[j + 2] = 0; } }
+  return {
+    notes: [spots.length + ' spots in the whole image. Check the circles in the picture, then adjust the diameter and threshold.', 'Method: Laplacian of Gaussian (sigma = diameter / 2.83 = ' + sigma.toFixed(2) + ' px), local maxima above ' + k + ' x noise. Two spots closer than about half a diameter are counted once. Only the section shown is searched.'],
+    tables: [
+      { name: 'Counts', columns: ['region', 'spots', 'area_um2', 'spots_per_100_um2'], rows: [['Whole image', spots.length, A, 100 * spots.length / A], ...counts] },
+      { name: 'Spots', columns: ['spot', 'x_px', 'y_px', 'pixel_value', 'filter_response', 'regions'], rows: spots.map((s, n) => [n + 1, s.x + 0.5, s.y + 0.5, P[s.i], s.v, (owner.get(s) || []).join('; ')]) }
+    ],
+    images: [{ name: 'Spots found', width: w, height: h, data }]
+  };
+}

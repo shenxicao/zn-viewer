@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('dvn',{
   release:flush,
   newWindow: (p, tile) => ipcRenderer.invoke('zn:newWindow', p || null, tile !== false),
   tileWindows: () => ipcRenderer.invoke('zn:tile'),
+  addon:id=>ipcRenderer.invoke('zn:addon',id??null),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),
   pathForFile:f=>{const p=webUtils.getPathForFile(f);return p&&ipcRenderer.sendSync('zn:drop',p)?p:'';},
   readDir:p=>io('dir',p),stat:p=>io('stat',p),read:(...args)=>io('read',...args),

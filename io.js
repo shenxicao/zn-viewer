@@ -2,7 +2,7 @@
 const fs=require('node:fs'), f=fs.promises, path=require('node:path'), crypto=require('node:crypto');
 const records=/\.(?:rois|scoring|3d)\.json$/i;
 const readable=/\.(?:czi|nd2|lif|dv|r3d|tiff?|btf|tf8|png|jpe?g|bmp|gif|webp|log|txt|xml|ome|csv)$/i;
-const outputs=/(?:\.csv|_processing\.txt|\.avi|\.mp4|\.png|\.tiff?)$/i;
+const outputs=/(?:\.csv|_processing\.txt|\.avi|\.mp4|\.png|\.svg|\.tiff?)$/i;
 const within=(dir,p)=>p===dir||p.startsWith(dir+path.sep);
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 async function retry(fn) {
@@ -47,10 +47,10 @@ class Scope {
     const permitted=[...this.roots].some(root=>within(root,real));
     if(kind==='save'||kind==='stat') {
       for(const s of this.saves) {
-        const stem=s.replace(/\.(csv|avi|png|tiff?)$/i,'');
+        const stem=s.replace(/\.(csv|avi|png|svg|tiff?)$/i,'');
         if(real===dest && outputs.test(dest) && (dest===s||dest===stem+'_processing.txt'||dest===stem.replace(/_counts$/i,'')+'_marks.csv'||
           (dest.startsWith(stem)&&/^(?:_[\w.-]+)?\.tiff?$/i.test(dest.slice(stem.length)))||
-          (dest.startsWith(s)&&/^\.(csv|avi|png|tiff?)$/i.test(dest.slice(s.length)))))return dest;
+          (dest.startsWith(s)&&/^\.(csv|avi|png|svg|tiff?)$/i.test(dest.slice(s.length)))))return dest;
       }
     }
     if(!permitted || (kind==='save' && (dest!==real||!records.test(dest)&&!/(?:\.csv|_processing\.txt)$/i.test(dest))))throw Error('Choose the file or folder in ZN Viewer first');
@@ -143,7 +143,7 @@ class Scope {
         if(!records.test(file))throw Error('Invalid record');
         await f.unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});return;
       case 'textWrite':
-        if(!records.test(file)&&!/(?:\.csv|_processing\.txt)$/i.test(file))throw Error('Invalid table');
+        if(!records.test(file)&&!/(?:\.csv|\.svg|_processing\.txt)$/i.test(file))throw Error('Invalid table');
         return atomic(file,String(a));
       case 'bytes':
         if(!/\.png$/i.test(file))throw Error('Invalid picture');

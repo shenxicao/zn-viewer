@@ -1,4 +1,4 @@
-# ZN Viewer 2.3 — User Guide
+# ZN Viewer 2.4 — User Guide
 
 ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), DeltaVision (.dv/.r3d) and TIFF image stacks. It measures fluorescence in regions of interest (ROIs) over time, and links the measurements to the stimulus signals saved with the movie. It never changes the original image files.
 
@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.3.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.3** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.3.0-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.3.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.3.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.3.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.4.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.4** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.4.0-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.4.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.4.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.4.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -28,6 +28,20 @@ The buttons at the top of the settings panel choose what is shown:
 - If you choose another workspace, ZN Viewer remembers it for that file and uses it for similar files (same file type; stack, time-lapse or single image).
 - In 3D, **Slices** returns to single sections. That choice is remembered too, so later stacks then open as slices.
 - Switching changes no ROI, measurement or setting. **Layout** on the toolbar adds, removes or reorders sections separately for each workspace.
+
+## Find a function, or add one
+
+Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has three kinds of answers:
+
+- **Built in:** **Show me** goes to the control and highlights it.
+- **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own button in the settings panel under **Add-ons**. Available now: two-channel colocalization, region statistics for still images, and spot counting.
+- **Not there yet:** let your own AI write it. **1. Copy request** copies text that says what you typed, describes the kind of image that is open (size, channels, stimulus names; no file name, no pixels) and explains the add-on format. Paste it into the AI you use, then put its answer back with **2. Paste add-on…**. Test the result on an image whose answer you know.
+
+**Copy my analysis for a check** copies the settings, data checks and response table as text, with region and stimulus names, so an AI or a colleague can look for problems. ZN Viewer itself sends nothing.
+
+Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. Without internet, copy the `.js` file from the [`addons`](https://github.com/shenxicao/zn-viewer/tree/main/addons) folder on another computer and use **Open add-on file…**. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
+
+ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, or a link that opens your browser.
 
 ## 2. Open data
 
@@ -48,7 +62,7 @@ The buttons at the top of the settings panel choose what is shown:
    - **Trend (optional):** removes slow bleaching. **Check** shows the fit.
    - **F₀:** one window for the whole recording, or a separate F0 **before each stimulus**.
    - **Responses (optional):** see step 8.
-3. **Name the valves (optional).** In **Signals ▾** above the plot, type a name beside each signal, such as NaCl, KCl or Water. The names appear on screen and are remembered for later files.
+3. **Name the valves (optional).** In **Signals ▾** above the plot, type a name beside each signal, such as NaCl, KCl or Water. The names are saved with this recording and written into its tables. In the next recording, ZN Viewer offers the last names but does not use them by itself.
 4. **Check the windows on the plot.** Gray bars marked F0 show the baseline frames, and colored bars show the response windows.
 5. **Drift (optional).** If the tissue moves, click **Correct drift**: the ROIs then follow the measured shift of the whole field. The background ROI stays put unless you tick **incl. background**. ROIs that already follow their own cell keep their track unless you choose to replace it. Click the button again to undo; replaced tracks come back. Use **Follow moving cell** to track a single cell instead.
 6. **Measure.** Click **Measure**. Choose **Full resolution** in Export for final numbers; Fast mode may average pixel blocks on very large movies.
@@ -68,6 +82,26 @@ The buttons at the top of the settings panel choose what is shown:
    Movies (**Save movie**) are MP4 for QuickTime, PowerPoint and Keynote, or AVI for Fiji.
 
    Every table comes with a `_processing.txt` record of the settings. Keep it with the data.
+
+### Stimuli that are not in the file
+
+Click **+ Mark stimulus** in the bar above the plot and drag across the time when the stimulus was on. Click **Done marking** when finished. For exact times, choose **Table / CSV…** under **Stimulus**: type onset and offset in seconds, a name, and if you like a concentration and trial number, or import a CSV. The first line of the CSV names the columns, for example:
+
+```
+onset_s,offset_s,stimulus,concentration
+20,25,Octanol,1e-3
+45,50,Water,
+```
+
+`duration_s` works instead of `offset_s`, and `onset_frame`, `offset_frame` count frames from 1.
+
+### Average repeated stimuli
+
+Click **Average trials**. Stimuli with the same name are lined up at their onset and averaged; the band is ± SEM. Choose one region (n = trials) or all regions (n = regions). **Save CSV…** and **Save plot…** (SVG or PNG) also write the settings beside the file. Regions from one animal are not independent animals, so report the number of animals separately.
+
+### Data check
+
+If something may affect the numbers, **Data check** appears in the bar above the plot: saturated pixels, too few baseline frames, F₀ close to the background, or a drifting baseline. These are hints; nothing is left out. When the curves and the response matrix use a different F₀ or trend setting, the matrix says so and **Match the curves** makes them agree.
 
 ### Viewing a Z stack in 3D
 
@@ -132,10 +166,10 @@ Segmentation (lasso, autofluorescence, objects and selection) saves itself besid
 
 - Measure on the original files. Bleach-corrected, 8-bit or JPEG exports are for display only.
 - Check detected ROIs by eye before analysis, especially ROIs chosen because they respond.
-- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.3_Methods_Citation.md*.
+- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.4_Methods_Citation.md*.
 
 ## 7. Troubleshooting
 
-- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.3.app"`.
+- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.4.app"`.
 - **A huge movie is slow:** draw a search area first. The viewer then keeps only that area in memory, at finer resolution.
 - **"Choose the file or folder in ZN Viewer first":** for safety the app only reads and writes inside folders you opened. Open the folder with File › Open folder.

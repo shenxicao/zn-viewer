@@ -1,12 +1,14 @@
 # ZN Viewer: free microscopy image viewer and fluorescence analysis (ND2, CZI, LIF, TIFF)
 
-**Open raw microscope files, measure fluorescence and ΔF/F0 over time, and view confocal stacks in 3D, without writing code.** For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
+**From raw microscopy files to reproducible measurements, without writing code.** Open the original file, measure fluorescence and ΔF/F0 over time, view confocal stacks in 3D. Type what you want to do and ZN Viewer shows where it is, offers a small add-on, or helps your own AI write one. For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
 
 ![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
 
 ![Touching objects separated in a computed example Z stack](docs/images/3d.png)
 
-*Both pictures show the computed files in [`examples/`](examples), not experimental data.*
+![Typing a task finds the function or add-on for it](docs/images/find.png)
+
+*All pictures show the computed files in [`examples/`](examples), not experimental data.*
 
 ## Why I made this
 
@@ -30,10 +32,21 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 
 - **Opens** Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series.
 - **Measures regions over time:** draw regions, get ΔF/F0 at once. Background, reference channel, bleaching trend and drift corrections are optional, and every step is shown above the plot.
-- **Uses the recorded stimulus:** reads the stimulus signal saved in ND2, CZI and Bruker recordings, can take F0 before each stimulus, and tabulates peak, latency and area for every region and stimulus.
+- **Uses the stimulus:** reads the signal saved in ND2, CZI and Bruker recordings, or lets you mark it on the plot or import a CSV. Tabulates peak, latency and area for every region and stimulus, and averages repeated trials with ± SEM.
+- **Points out problems:** saturated pixels, a short or drifting baseline, F0 close to the background. It only warns; you decide.
 - **Shows Z stacks in 3D:** maximum or volume view, cutting, object finding with optional splitting, and hiding of autofluorescent material by its color ratio.
 - **Follows single moving cells** and saves movies.
 - **Exports** CSV tables, one recording or a whole folder, each with a text record of every setting used.
+
+## Ask for what you need
+
+Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
+
+1. **It is built in:** ZN Viewer takes you to the control.
+2. **There is an [add-on](addons):** one click gets it. Now available: two-channel colocalization (Pearson, Manders), region statistics for still images, and spot counting.
+3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
+
+An add-on is one readable file. It runs by itself, with no access to your files or the internet, and its version, checksum and settings are saved with every result. If yours could help others, please [share it](CONTRIBUTING.md#sharing-an-add-on).
 
 ### When another tool is the better choice
 
@@ -41,7 +54,7 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 - Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
 - Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
-The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.3_Methods_and_References.txt).
+The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.4_Methods_and_References.txt).
 
 ## Install
 
@@ -54,7 +67,7 @@ Download the file for your computer from the [latest release](https://github.com
 | Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
 | Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
 
-The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.3_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
+The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.4_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
 
 To run from source instead, install [Node.js](https://nodejs.org), then:
 
@@ -69,7 +82,7 @@ npm start
 
 ## Checking the numbers
 
-ROI means, frame times, ΔF/F0 and response tables have been compared with independent calculations in NumPy, Leica files with `readlif`, and the 3D distance map with SciPy. Please still check a few results of your own before you publish them.
+ROI means, frame times, ΔF/F0 and response tables have been compared with independent calculations in NumPy, Leica files with `readlif`, the 3D distance map with SciPy, and the listed add-ons with NumPy, SciPy and scikit-image. Please still check a few results of your own before you publish them.
 
 ## Feedback is very welcome
 
@@ -93,7 +106,7 @@ ZN Viewer includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard]
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.3_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.4_Methods_Citation.md).
 
 ## For developers
 
@@ -108,9 +121,10 @@ node tests/exports_test.js                 # pictures and movies
 node tests/space_test.js                   # workspaces
 python3 tests/make_tiffs.py /tmp/tiffs && node tests/tiff_test.js /tmp/tiffs
 python3 tests/make_track.py /tmp/track && node tests/track_test.js /tmp/track
+python3 tests/addon_check.py /tmp/addons && node tests/addon_test.js /tmp/addons/two.tif   # add-ons, stimuli, Find
 ```
 
-The Python helpers need NumPy and tifffile. The other tests take your own recordings as arguments; see the first lines of each file.
+The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image. The other tests take your own recordings as arguments; see the first lines of each file.
 
 ## License
 

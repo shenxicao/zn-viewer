@@ -1,0 +1,82 @@
+/* ZN-ADDON
+{
+  "id": "colocalization",
+  "name": "Two-channel colocalization",
+  "version": "1.0.0",
+  "api": 1,
+  "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
+  "author": "ZN Viewer contributors",
+  "license": "MIT",
+  "keywords": ["colocalization", "colocalisation", "overlap", "pearson", "manders", "correlation", "two channels", "compare channels", "coexpression", "double labeling"],
+  "references": [
+    "Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x",
+    "Dunn KW, Kamocka MM, McDonald JH (2011) Am J Physiol Cell Physiol 300:C723-C742. doi:10.1152/ajpcell.00462.2010",
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"
+  ],
+  "tested": "Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images",
+  "needs": { "pixels": "frame", "channels": 2, "regions": 0 },
+  "inputs": [
+    { "key": "a", "label": "Channel A", "type": "channel", "default": 0 },
+    { "key": "b", "label": "Channel B", "type": "channel", "default": 1 },
+    { "key": "method", "label": "Thresholds", "type": "choice", "options": ["Otsu", "Typed values"], "help": "Pixels above the threshold count as labeled. Otsu is calculated from the whole image, once per channel." },
+    { "key": "ta", "label": "Threshold A", "type": "number", "default": 0, "help": "Used with Typed values" },
+    { "key": "tb", "label": "Threshold B", "type": "number", "default": 0, "help": "Used with Typed values" }
+  ]
+}
+*/
+// Otsu on 256 equal bins between the smallest and largest value; the threshold is the center of the best bin.
+function otsu(v) {
+  let lo = Infinity, hi = -Infinity;
+  for (const x of v) { if (x < lo) lo = x; if (x > hi) hi = x; }
+  if (!(hi > lo)) return lo;
+  const n = 256, w = (hi - lo) / n, h = new Float64Array(n);
+  for (const x of v) h[Math.min(n - 1, Math.floor((x - lo) / w))]++;
+  let total = 0, sum = 0;
+  for (let i = 0; i < n; i++) { total += h[i]; sum += h[i] * i; }
+  let c = 0, s = 0, best = -1, at = 0;
+  for (let i = 0; i < n - 1; i++) {
+    c += h[i]; s += h[i] * i;
+    if (!c || c === total) continue;
+    const d = s / c - (sum - s) / (total - c), between = c * (total - c) * d * d;
+    if (between > best) { best = between; at = i; }
+  }
+  return lo + (at + 0.5) * w;
+}
+function measure(A, B, idx, ta, tb) {
+  const n = idx.length;
+  let ma = 0, mb = 0;
+  for (const i of idx) { ma += A[i]; mb += B[i]; }
+  ma /= n; mb /= n;
+  let ab = 0, aa = 0, bb = 0, sa = 0, sb = 0, ca = 0, cb = 0, both = 0;
+  for (const i of idx) {
+    const x = A[i], y = B[i], inA = x > ta, inB = y > tb;
+    ab += (x - ma) * (y - mb); aa += (x - ma) ** 2; bb += (y - mb) ** 2;
+    if (inA) { sa += x; if (inB) ca += x; }
+    if (inB) { sb += y; if (inA) cb += y; }
+    if (inA && inB) both++;
+  }
+  return [n, aa > 0 && bb > 0 ? ab / Math.sqrt(aa * bb) : NaN, sa > 0 ? ca / sa : NaN, sb > 0 ? cb / sb : NaN, 100 * both / n];
+}
+function run(input) {
+  const { a, b, method } = input.params, A = input.pixels[a], B = input.pixels[b];
+  if (a === b) throw Error('Choose two different channels.');
+  const typed = method === 'Typed values', ta = typed ? input.params.ta : otsu(A), tb = typed ? input.params.tb : otsu(B);
+  const all = Int32Array.from({ length: A.length }, (_, i) => i), regions = input.regions.filter(r => !r.background && r.pixels.length);
+  const rows = [['Whole image', ...measure(A, B, all, ta, tb)], ...regions.map(r => [r.name, ...measure(A, B, r.pixels, ta, tb)])];
+  const step = Math.max(1, Math.floor(A.length / 5000)), x = [], y = [];
+  for (let i = 0; i < A.length; i += step) { x.push(A[i]); y.push(B[i]); }
+  // where both channels are above their thresholds
+  const { width, height } = input.image, data = new Uint8Array(width * height * 3);
+  for (let i = 0; i < A.length; i++) { const p = A[i] > ta, q = B[i] > tb; data[3 * i] = p ? 255 : 0; data[3 * i + 1] = q ? 255 : 0; data[3 * i + 2] = p ? 255 : 0; }
+  const ca = input.image.channels[a].name, cb = input.image.channels[b].name;
+  return {
+    notes: [
+      'A = ' + ca + ', threshold ' + +ta.toPrecision(6) + '. B = ' + cb + ', threshold ' + +tb.toPrecision(6) + '.',
+      'Pearson uses every pixel, without thresholds. M1 is the share of the A intensity that lies where B is above its threshold; M2 the reverse. Both count only pixels above their own threshold.',
+      'Overlap in one section does not show that molecules interact. Bleed-through between channels and saturated pixels raise these numbers.'
+    ],
+    tables: [{ name: 'Colocalization', columns: ['region', 'pixels', 'pearson_r', 'M1', 'M2', 'both_above_threshold_pct'], rows }],
+    plots: [{ title: 'Pixel values (' + (step > 1 ? '1 in ' + step + ' pixels' : 'all pixels') + ')', xLabel: ca, yLabel: cb, kind: 'points', series: [{ name: 'pixels', x, y }] }],
+    images: [{ name: 'Above threshold: A magenta, B green, both white', width, height, data }]
+  };
+}

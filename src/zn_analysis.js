@@ -34,7 +34,9 @@ function riSettings() {
     remove_bleaching_trend:RI.detrend, bleach:riMode(), latency:RI.latency, matrix_trend:RI.matrixTrend,
     map_variance:SD.population?'population':'sample', detection_area:SD.area || undefined,
     preview_bin:riBig(h) ? riBinFor(h) || 1 : 1, measured_bin:RI.stale?null:RI.res?.bin,
-    signal_codes:sig?.multi ? [sig.rest,...sig.multi] : undefined
+    signal_codes:sig?.multi ? [sig.rest,...sig.multi] : undefined,
+    stimulus_names:Object.keys(RI.names).length?RI.names:undefined,
+    marked_stimuli:RI.stims.length?RI.stims.map(s=>({first_time_point:s.a+1,last_time_point:s.b+1,stimulus:s.name,concentration:s.conc||undefined,trial:s.trial||undefined})):undefined
   };
 }
 function riRestoreSettings(st,h) {
@@ -46,7 +48,10 @@ function riRestoreSettings(st,h) {
   SD.population=old||st.map_variance==='population';
   const c=st.latency;
   if(c)RI.latency={frames:clamp(Math.round(+c.frames||2),1,100),sigma:clamp(+c.sigma||3,0.1,100),floor:clamp(+c.floor||0,0,1e6),seconds:clamp(+c.seconds||0,0,600),legacy:!!c.legacy};
-  if(st.rest && h.setRest) h.setRest(st.rest);
+  if(st.rest && h.setRest) {h.setRest(st.rest);stimAttach(h);}
+  RI.names={};
+  if(st.stimulus_names && typeof st.stimulus_names==='object')for(const [k,v] of Object.entries(st.stimulus_names))if(typeof v==='string'&&v)RI.names[k]=v.slice(0,80);
+  if(Array.isArray(st.marked_stimuli))stimRestore(st.marked_stimuli,h);
   if('stimulus' in st) {
     const g=st.stimulus;
     RI.sig=g?(h.signals||[]).findIndex(s=>s.name===g.name && (g.id==null || s.id===g.id)):-1;
@@ -90,25 +95,27 @@ function riAnalysisChanged() {
   if(SD.show) sdShowMap(true);
 }
 function riEvents() {
-  const h=S.h, signal=riSignal();
+  const h=S.h, signal=riSignal(), seen=new Map();
   if(!signal) return [];
   const ft=pcFileTimes(h), time=i=>ft?ft.t[i]:i;
   // A single valve still needs the other valves to delimit usable rest.
   const all=signal.zen ? h.signals.find(g=>g.multi)||signal : signal;
   const active=i=>{ const v=h.signalAt(all,i); return !Number.isFinite(v)?-1:all.multi?Math.round(v):Number(v>(all.lo+all.hi)/2); };
-  const out=[];
+  const out=[], marked=signal.manual?new Map(RI.stims.map(s=>[s.a,s])):null;
   for(let a=0;a<h.nt;) {
     const code=active(a);
     if(code<=0 || !riStimOn(a)) {a++;continue;}
-    let b=a;
-    while(b+1<h.nt && active(b+1)===code && riStimOn(b+1)) b++;
+    let b=a;const mine=marked?.get(a);
+    if(mine)b=mine.b;
+    else while(b+1<h.nt && active(b+1)===code && riStimOn(b+1)) b++;
     const base=[], response=[];
     for(let i=a-1;i>=0 && time(a)-time(i)<=RI.pre && active(i)===0;i--) base.push(i);
     base.reverse();
     // the delay moves the whole response window later; the baseline stays before the onset
     for(let i=a;i<=b;i++) if(time(i)-time(a)>=RI.delay) response.push(i);
     for(let i=b+1;i<h.nt && time(i)-time(b)<=RI.post+RI.delay && active(i)===0;i++) if(time(i)-time(a)>=RI.delay) response.push(i);
-    out.push({a,b,base,response,name:all.multi?all.multi[code-1]:signal.name});
+    const name=all.multi?all.multi[code-1]:signal.name, count=(seen.get(name)||0)+1;seen.set(name,count);
+    out.push({a,b,base,response,name,label:riAlias(name)||name,stimulus:mine?.name||riAlias(name)||name,conc:mine?.conc||'',trial:mine?.trial||String(count)});
     a=b+1;
   }
   return out;
@@ -132,13 +139,13 @@ function riMatrix(w=RI.ch) {
   }
   return {events,rows};
 }
-const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel';
+const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel,stimulus_name,concentration,trial';
 function riMatrixCSV(file,header=true,w=RI.ch) {
   const {events,rows}=riMatrix(w), unit=RI.res.times?'s':'frames', lines=[];
   if(header)lines.push(MATRIX_HEAD);
   rows.forEach(({r,stats,correction})=>stats.forEach((v,k)=>{
     const e=events[k];
-    lines.push([file,(S.h.pos||0)+1,w+1,r.name,k+1,e.name,e.a+1,e.b+1,e.base.length?e.base[0]+1:'',e.base.length,e.response.length?e.response.at(-1)+1:'',e.response.length,v.f0,v.peak,v.auc,v.delay,v.tPeak,unit,RI.res.bin,v.reason,S.ch[w]?.label||'',v.sd,v.limit,correction,v.trough,v.mean,RI.delay,v.responds,riRefOn(w)?RI.ref+1:''].map(xpCell).join(','));
+    lines.push([file,(S.h.pos||0)+1,w+1,r.name,k+1,e.name,e.a+1,e.b+1,e.base.length?e.base[0]+1:'',e.base.length,e.response.length?e.response.at(-1)+1:'',e.response.length,v.f0,v.peak,v.auc,v.delay,v.tPeak,unit,RI.res.bin,v.reason,S.ch[w]?.label||'',v.sd,v.limit,correction,v.trough,v.mean,RI.delay,v.responds,riRefOn(w)?RI.ref+1:'',e.stimulus,e.conc,e.trial].map(xpCell).join(','));
   }));
   return lines;
 }

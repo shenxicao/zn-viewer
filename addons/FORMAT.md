@@ -1,0 +1,71 @@
+# ZN Viewer add-on format, version 1
+
+An add-on is one plain JavaScript file. It starts with a JSON header in a comment, then defines `run(input)`, which returns results. ZN Viewer builds the form, runs the code, shows the results and saves them.
+
+```js
+/* ZN-ADDON
+{
+  "id": "mean-of-regions",
+  "name": "Mean of regions",
+  "version": "1.0.0",
+  "api": 1,
+  "purpose": "One sentence: what it measures and on what.",
+  "author": "Your name",
+  "license": "MIT",
+  "keywords": ["words", "people", "would", "search"],
+  "references": ["Author (year) Journal. doi:10.xxxx/xxxxx"],
+  "tested": "What the numbers were compared with",
+  "needs": { "pixels": "frame", "traces": false, "channels": 1, "regions": 1 },
+  "inputs": [
+    { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
+    { "key": "limit", "label": "Leave out pixels below", "type": "number", "default": 0, "min": 0, "step": 1, "help": "Shown as a tooltip" }
+  ]
+}
+*/
+function run(input) {
+  const P = input.pixels[input.params.ch], limit = input.params.limit;
+  const rows = input.regions.filter(r => !r.background).map(r => {
+    let s = 0, n = 0;
+    for (const i of r.pixels) if (P[i] >= limit) { s += P[i]; n++; }
+    return [r.name, n, n ? s / n : NaN];
+  });
+  return { notes: ['Raw pixel values. Pixels below ' + limit + ' were left out.'], tables: [{ name: 'Means', columns: ['region', 'pixels', 'mean'], rows }] };
+}
+```
+
+## Header
+
+- Required: `id` (small letters, digits, hyphens), `name`, `version` (like 1.0.0), `purpose`.
+- `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown) or `"none"`.
+- `needs.traces`: true to get the curves of the regions over time and the stimuli.
+- `needs.channels`, `needs.regions`: the smallest number that makes sense.
+- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`), `choice` (`options`, `default`) or `check` (`default` true or false).
+
+## `input`
+
+- `params`: the values chosen in the form, by key.
+- `image`: `{ width, height, sections, timePoints, section, timePoint, projection, pixelSizeUm: [x, y] or null, zStepUm or null, channels: [{ name }] }`. `section` and `timePoint` count from 1.
+- `pixels[channel]`: a typed array of `width * height` raw values, row by row from the top left; the pixel at (x, y) is `[y * width + x]`. With `"stack"` it is `pixels[channel][section]`, both counted from 0.
+- `regions`: `[{ name, background, pixels }]`, where `pixels` holds the indices of the pixels inside the region at this time point.
+- `traces` (when asked for): `{ time, timeUnit, curves: [{ region, background, channel, raw, corrected, dff }], stimuli: [{ name, concentration, trial, first, last, baseline, response }] }`. Times are seconds or frames. `first`, `last`, `baseline` and `response` are zero-based frame indices.
+
+## What to return
+
+Any of these, at least one. `run` may be async.
+
+- `notes`: short strings: what was calculated, with which definition, and what to watch for.
+- `tables`: `[{ name, columns, rows }]`; cells are numbers or text. Put units into the column names.
+- `plots`: `[{ title, xLabel, yLabel, kind: 'line' or 'points', series: [{ name, x, y }] }]`.
+- `images`: `[{ name, width, height, data }]`; `data` is a `Uint8Array` with red, green, blue per pixel.
+
+Throw `Error('message for the user')` when the input does not fit.
+
+## Limits
+
+The code runs by itself in a worker. It has no page, files, network or other libraries, and it cannot change the image or the regions. Everything it needs must be inside the one file.
+
+## Good practice
+
+- Use a standard, published method and cite it in `references`. Name every definition that can differ (n or n-1, threshold rule, edge handling).
+- Never leave out data silently. Say so in `notes`.
+- Check the numbers against independent code, and say in `tested` how. If nobody has checked them, leave `tested` empty.

@@ -5,16 +5,17 @@ function znSteps() {
   const h = S.h; if (!h || h.nt < 2) return [];
   const u = pcFileTimes(h) ? ' s' : ' fr', ev = riEvents(), sg = riSignal(), bgOn = RI.bgSub && (RI.bgMode === 'p2' || RI.rois.some(r => r.bg));
   const out = [
-    { g: 'znStim', name: 'Stimulus', on: !!sg, v: sg ? (sg.multi ? sg.multi.length + ' valves' : riSigName(sg)) + ' · ' + ev.length + '×' : 'none' },
+    { g: 'znStim', name: 'Stimulus', on: !!sg, v: sg ? (sg.manual ? 'marked' : sg.multi ? sg.multi.length + ' valves' : riSigName(sg)) + ' · ' + ev.length + '×' : 'none' },
     { g: 'znCorr', name: 'Background', on: bgOn, v: !RI.bgSub ? 'off' : RI.bgMode === 'p2' ? '2nd percentile' : bgOn ? 'region' : 'no region', warn: RI.bgSub && !bgOn && RI.rois.length > 0 },
   ];
   if (h.nw > 1) out.push({ g: 'znCorr', name: 'Reference', on: riRefOn(RI.ch), v: RI.ref >= 0 ? S.ch[RI.ref]?.label || 'Ch ' + (RI.ref + 1) : 'off' });
   out.push({ g: 'znCorr', name: 'Trend', on: RI.detrend, v: RI.detrend ? $('#znBleach').selectedOptions[0]?.text || riMode() : 'off' });
   out.push({ g: 'znStim', name: 'F₀', on: true, v: riLocalEvents() ? 'each · ' + RI.pre + u : riBaseText() });
   if (ev.length) out.push({ g: 'znResp', name: 'Responses', on: RI.mark !== 'off' || RI.delay > 0, v: [RI.delay > 0 ? '+' + RI.delay + u : '', RI.mark === 'off' ? '' : ({ up: '▲', down: '▼', both: '▲▼' })[RI.mark] + ' ≥ ' + (RI.latency.floor > 0 ? RI.latency.floor + ' % & ' : '') + RI.latency.sigma + ' SD'].filter(Boolean).join(' · ') || 'not marked' });
+  const qc = RI.qc?.res === RI.res && RI.qc?.notes?.length; if (qc) out.push({ g: 'znQC', name: 'Data check', on: false, warn: true, v: qc + (qc === 1 ? ' note' : ' notes') });
   return out;
 }
-function znGroups() { return ['znRegions', 'znDetect', 'znStim', 'znCorr', 'znResp', 'znExport'].map(id => document.getElementById(id)); }
+function znGroups() { return ['znRegions', 'znDetect', 'znStim', 'znCorr', 'znResp', 'znQC', 'znExport'].map(id => document.getElementById(id)); }
 function znFold(g, v) { g.classList.toggle('fold', v); const f = store.get('folds', {}) || {}; f[g.id] = v; store.set('folds', f); g.querySelector('h4').setAttribute('aria-expanded', String(!v)); }
 function znOpenStep(id, at) {
   const g = document.getElementById(id), pop = $('#znPopover'); if (!g) return;
@@ -33,14 +34,15 @@ function znPopClose() {
 function znLayoutUI() {
   const bar = $('#znPipe'); if (!bar) return;
   if (RI.open) { if (bar.previousElementSibling !== $('#riHead')) $('#riHead').after(bar); } else if (bar.previousElementSibling !== $('#riStatus')) $('#riStatus').after(bar);
-  const st = znSteps(), key = JSON.stringify(st);
+  const st = znSteps(), own = st.length && (RI.marking || RI.stims.length || !S.h.signals?.length), key = JSON.stringify([st, own, RI.marking]);
   if (bar.dataset.key !== key) {
     bar.dataset.key = key;
-    bar.replaceChildren(...st.map(s => { const b = znNew('button', 'znStep' + (s.on ? ' act' : '') + (s.warn ? ' warn' : '')); b.append(znNew('span', '', s.name), znNew('b', '', s.v)); b.title = s.name + ': ' + s.v + '. Click to change.'; b.onclick = () => znOpenStep(s.g, b); return b; }));
+    bar.replaceChildren(...st.map(s => { const b = znNew('button', 'znStep' + (s.on ? ' act' : '') + (s.warn ? ' warn' : '')); b.append(znNew('span', '', s.name), znNew('b', '', s.v)); b.title = s.name + ': ' + s.v + '. Click to change.'; b.dataset.g = s.g; b.onclick = () => znOpenStep(s.g, b); return b; }));
+    if (own) { const b = znNew('button', 'znStep znMark' + (RI.marking ? ' act' : ''), RI.marking ? 'Done marking' : '+ Mark stimulus'); b.title = RI.marking ? 'Stop marking; dragging on the plot moves through time again' : 'Then drag across the plot from the start to the end of each stimulus. Names and exact times: Stimulus, then Table / CSV.'; b.onclick = () => { stimMarking(!RI.marking); znLayoutUI(); }; bar.append(b); }
   }
   for (const g of znGroups()) {
     let sum = g.querySelector('h4 .sum'); if (!sum) continue; const mine = st.filter(s => s.g === g.id);
-    sum.textContent = g.id === 'znRegions' ? RI.rois.length + '' : g.id === 'znDetect' ? 'optional' : g.id === 'znExport' ? '' : mine.filter(s => s.on || s.warn).map(s => s.name === 'Responses' || s.name === 'Stimulus' ? s.v : s.name + ' ' + s.v).join(' · ') || 'none';
+    sum.textContent = g.id === 'znRegions' ? RI.rois.length + '' : g.id === 'znDetect' ? 'optional' : g.id === 'znExport' ? '' : mine.filter(s => s.on || s.warn).map(s => s.name === 'Responses' || s.name === 'Stimulus' || s.name === 'Data check' ? s.v : s.name + ' ' + s.v).join(' · ') || 'none';
   }
 }
 (function () {

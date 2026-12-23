@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-2V7KeZyftBrEBbKB9N1fwSlo3ow4ukWvVMehwX4tKis=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-DBZ9fGlijRyM/UR17vRvAKieCGyTuoqOaPzi5lav+vw=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZN Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMmY0ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTEyMjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImZvdiIgY3g9IjAuNDUiIGN5PSIwLjQiIHI9IjAuNjUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZDFhMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDAwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjQ4IiBoZWlnaHQ9IjI0OCIgcng9IjUyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDwhLS0gZmllbGQgb2YgdmlldyAtLT4KICA8Y2lyY2xlIGN4PSIxMDYiIGN5PSIxMDYiIHI9Ijg2IiBmaWxsPSJ1cmwoI2ZvdikiIHN0cm9rZT0iIzRlYTFmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPCEtLSBHaWFyZGlhIHRyb3Bob3pvaXRlIChhZnRlciBQYXJlZGV6IGxhYiBzY2hlbWF0aWMpIC0tPgogIDxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSI+CiAgICA8IS0tIHZlbnRyYWwgZGlzYyAtLT4KICAgIDxlbGxpcHNlIGN4PSIxMDYiIGN5PSI3MCIgcng9IjQxIiByeT0iMzUiIHN0cm9rZT0iIzNlZTg2YiIgc3Ryb2tlLXdpZHRoPSIyLjUiIG9wYWNpdHk9IjAuNTUiLz4KICAgIDwhLS0gYm9keSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDYgMjggQzEzOCAyOCAxNTggNDYgMTU4IDc2IEMxNTggMTA0IDE0OCAxMjQgMTM0IDE0MiBDMTI0IDE1NiAxMTUgMTY2IDExMSAxNzYgTDEwMSAxNzYgQzk3IDE2NiA4OCAxNTYgNzggMTQyIEM2NCAxMjQgNTQgMTA0IDU0IDc2IEM1NCA0NiA3NCAyOCAxMDYgMjggWiIKICAgICAgICAgIGZpbGw9IiMxZjhhNDMiIGZpbGwtb3BhY2l0eT0iMC4zIiBzdHJva2U9Im5vbmUiLz4KICAgICAgPCEtLSBmbGFnZWxsYSAtLT4KICAgIDxnIHN0cm9rZT0iIzlhZjdiMCIgc3Ryb2tlLXdpZHRoPSIzLjYiPgogICAgICA8IS0tIGFudGVyaW9yIHBhaXI6IGNyb3NzIGFudGVyaW9ybHksIGV4aXQgYXQgdGhlIGFudGVyb2xhdGVyYWwgbWFyZ2lucyAtLT4KICAgICAgPHBhdGggZD0iTTEwNCA2MCBDMTEwIDQ2IDEyNCAzNiAxNDAgNDAgQzE1MiA0NCAxNTYgNTIgMTU3IDY0IEMxNjggNzIgMTc2IDg2IDE4MCAxMDQiLz4KICAgICAgPHBhdGggZD0iTTEwOCA2MCBDMTAyIDQ2IDg4IDM2IDcyIDQwIEM2MCA0NCA1NiA1MiA1NSA2NCBDNDQgNzIgMzYgODYgMzIgMTA0Ii8+CiAgICAgIDwhLS0gcG9zdGVyb2xhdGVyYWwgcGFpcjogY3Jvc3MsIGV4aXQgYXQgdGhlIHBvc3Rlcm9sYXRlcmFsIG1hcmdpbnMgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDQgNjQgQzEwOCA5MiAxMjIgMTIwIDEzNSAxNDAgQzE0MyAxNTQgMTQ3IDE2OCAxNDkgMTg2Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDggNjQgQzEwNCA5MiA5MCAxMjAgNzcgMTQwIEM2OSAxNTQgNjUgMTY4IDYzIDE4NiIvPgogICAgICA8IS0tIHZlbnRyYWwgcGFpcjogZXhpdCBhdCB0aGUgdmVudHJhbCBncm9vdmUgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDMgNjYgQzEwMSAxMDQgMTAwIDEzMCAxMDAgMTQ2IEM5OCAxNjIgOTIgMTc2IDkwIDE5NiIvPgogICAgICA8cGF0aCBkPSJNMTA5IDY2IEMxMTEgMTA0IDExMiAxMzAgMTEyIDE0NiBDMTE0IDE2MiAxMjAgMTc2IDEyMiAxOTYiLz4KICAgICAgPCEtLSBjYXVkYWwgcGFpcjogcnVuIGRvd24gdGhlIHRhaWwgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDUgNjYgTDEwNSAxNzAgQzEwNCAxODIgMTAyIDE5MiAxMDEgMjA0Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDcgNjYgTDEwNyAxNzAgQzEwOCAxODIgMTEwIDE5MiAxMTEgMjA0Ii8+CiAgICA8L2c+CiAgICA8IS0tIGJvZHkgLS0+CiAgICA8cGF0aCBkPSJNMTA2IDI4IEMxMzggMjggMTU4IDQ2IDE1OCA3NiBDMTU4IDEwNCAxNDggMTI0IDEzNCAxNDIgQzEyNCAxNTYgMTE1IDE2NiAxMTEgMTc2IEwxMDEgMTc2IEM5NyAxNjYgODggMTU2IDc4IDE0MiBDNjQgMTI0IDU0IDEwNCA1NCA3NiBDNTQgNDYgNzQgMjggMTA2IDI4IFoiCiAgICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9IiMzZWU4NmIiIHN0cm9rZS13aWR0aD0iNiIvPgogIDwvZz4KICA8IS0tIG51Y2xlaSAtLT4KICA8ZWxsaXBzZSBjeD0iODUiIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKDEwIDg1IDcyKSIvPgogIDxlbGxpcHNlIGN4PSIxMjciIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKC0xMCAxMjcgNzIpIi8+CiAgPCEtLSBiYXNhbCBib2RpZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTAyIiBjeT0iNjIiIHI9IjMiIGZpbGw9IiNlOWZmZjAiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSI2MiIgcj0iMyIgZmlsbD0iI2U5ZmZmMCIvPgogIDwhLS0gbWVkaWFuIGJvZGllcyAtLT4KICA8cmVjdCB4PSI5MyIgeT0iMTA2IiB3aWR0aD0iMjYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNjOGZmZDYiIHRyYW5zZm9ybT0icm90YXRlKDE4IDEwNiAxMDkpIi8+CgogIDwhLS0gbWljcm9zY29wZSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDQgMjQ0KSBzY2FsZSgwLjg0KSB0cmFuc2xhdGUoLTI0NCAtMjQ0KSIgc3Ryb2tlPSIjMGExMjIwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiIGZpbGw9IiNlOGVjZjIiPgogICAgPCEtLSBhcm0gLS0+CiAgICA8cGF0aCBkPSJNMjE0IDIyNCBMMjE0IDE3NiBRMjE0IDE0MCAxODYgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwYTEyMjAiIHN0cm9rZS13aWR0aD0iMzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTIxNCAyMjQgTDIxNCAxNzYgUTIxNCAxNDAgMTg2IDEyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gdHViZSArIGV5ZXBpZWNlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE4MCAxNDApIj4KICAgICAgPHJlY3QgeD0iMTY2IiB5PSIxMDQiIHdpZHRoPSIyOCIgaGVpZ2h0PSI2MiIgcng9IjQiLz4KICAgICAgPHJlY3QgeD0iMTcxIiB5PSI4NiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIyIiByeD0iMyIvPgogICAgICA8cmVjdCB4PSIxNzIiIHk9IjE2NCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPgogICAgPC9nPgogICAgPCEtLSBzdGFnZSAtLT4KICAgIDxyZWN0IHg9IjE2OCIgeT0iMTg0IiB3aWR0aD0iNTYiIGhlaWdodD0iMTEiIHJ4PSIzIi8+CiAgICA8IS0tIGJhc2UgLS0+CiAgICA8cmVjdCB4PSIxNDgiIHk9IjIyMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjIwIiByeD0iOCIvPgogIDwvZz4KPC9zdmc+Cg==">
@@ -409,6 +409,27 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 #v3Sec #v3From{align-items:center;gap:4px}#v3Layer #v3From .k{display:none}#v3Sec #g3AFrow>button{flex:1}
 #v3Sec #g3AFrow{padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #helpFind{width:min(320px,70%);padding:6px 9px;margin-bottom:2px}
+
+/* 2.4: stimuli, trials, checks, tools */
+.znActions{flex-wrap:wrap}.znActions #znTrials{background:var(--accent-soft);color:var(--text);border-color:var(--accent-line)}
+.znGroup .qcList{margin:4px 0 6px;padding-left:16px;font-size:12px;line-height:1.45;color:var(--text)}.qcList li{margin:4px 0}
+#stimRow button{flex:none}
+.matchNote{display:flex;gap:10px;align-items:center;margin:0 20px 10px;padding:8px 10px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:6px;font-size:12px;max-width:760px}.matchNote span{flex:1}.matchNote button{flex:none}
+#znDialog.stimDlg{min-width:min(760px,94vw)}.stimDlg td{padding:2px 3px}.stimDlg td input{width:100%;min-width:70px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:4px 6px;color:var(--text)}.stimDlg footer{display:flex;gap:8px}.stErr{margin:4px 20px;color:#ff9b8a}[data-theme=light] .stErr{color:#b3261e}
+.trialDlg img{display:block;max-width:100%}
+.znStep.znMark{border-style:dashed;color:var(--text)}.znStep.znMark.act{border-style:solid}
+
+#znDialog.findDlg{width:min(720px,94vw)}#znDialog.adDlg{width:min(980px,94vw)}
+.fdTop{padding:4px 20px 8px}#fdQ{width:100%;font-size:15px;padding:10px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--accent-line);color:var(--text)}
+.fdList{max-height:38vh;overflow:auto;padding:0 20px}.fdList h4{margin:6px 0 2px;font-size:11px;font-weight:600;color:var(--muted)}
+.fdRow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.fdRow.dim .fdText{opacity:.55}.fdText{flex:1;min-width:0}.fdText b{display:block;font-weight:600}.fdText b small{font-weight:400;color:var(--muted);margin-left:8px;font-size:11px}.fdText span{font-size:12px;color:var(--muted);line-height:1.4}.fdRow button{flex:none;min-width:74px}.fdRow .adDel{min-width:28px}
+.fdAi{margin:12px 20px 4px;padding:12px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}.fdAi>span{display:block;font-size:12px;color:var(--muted);line-height:1.45;margin:3px 0 9px}.fdAi textarea{width:100%;height:130px;margin-top:9px;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:7px}#fdCodeRow{align-items:center;flex-wrap:nowrap;margin-top:7px}#fdCodeRow[hidden]{display:none}.findDlg footer{display:flex;align-items:center;gap:8px}
+.adLink{background:none;border:0;padding:0 2px;color:var(--accent);text-decoration:underline}.adTag{font-size:12px;color:var(--muted)}#znDialog.adDlg h2{margin:0}#znDialog.adDlg #adX{margin-left:auto}
+.adBody{display:grid;grid-template-columns:250px 1fr;gap:20px;padding:4px 20px 20px}.adBody form{display:flex;flex-direction:column;gap:9px}.adRow{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.adRow select,.adRow input[type=number]{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px}.adRow input[type=checkbox]{align-self:flex-start}.adBody details p{font-size:11px;line-height:1.45;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}
+.adOut{min-width:0;max-height:66vh;overflow:auto}.adOut canvas,.adOut img{display:block;max-width:100%}.adOut canvas{max-height:52vh;border:1px solid var(--line)}.adBar{display:flex;gap:6px;align-items:center;margin:12px 0 6px}.adBar:first-child{margin-top:0}.adBar b{flex:1;font-weight:600}.adTable{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:5px}#znDialog .adTable table{border-collapse:collapse;width:100%;font-size:12px}#znDialog .adTable th,#znDialog .adTable td{padding:4px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}#znDialog .adTable th{position:sticky;top:0;background:var(--panel2)}#znDialog .adTable td.n{text-align:right;font-variant-numeric:tabular-nums}.adKey span{border-left:10px solid;padding:0 10px 0 5px;font-size:11px}
+.znFlash{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px;animation:znFlash .65s ease-in-out 4 alternate}@keyframes znFlash{to{outline-color:transparent}}@media(prefers-reduced-motion:reduce){.znFlash{animation:none}}@media(max-width:760px){.adBody{grid-template-columns:1fr}}
+#bFind{color:var(--accent);font-weight:600}
+@media(max-width:1399px){#bFind span{display:none}}
 </style>
 </head>
 <body>
@@ -712,7 +733,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 </div></div>
 <div id="chMenu" class="menu" style="display:none;position:fixed"></div>
 <div id="helpDlg" class="modal" style="display:none"><div class="dlg help"><button id="helpClose" title="Close (Esc)">Close</button>
-<h3>ZN Viewer 2.3 help</h3>
+<h3>ZN Viewer 2.4 help</h3>
 <p class="kbd">Press <b>F1</b> (on a Mac: <b>⌘/</b>, or the Help menu) any time to open this page. Hover over any button to see what it does.</p>
 <input id="helpFind" type="text" placeholder="Search this page…" spellcheck="false">
 <p id="helpNone" class="kbd" hidden>Nothing found. Try one word, such as background or movie.</p>
@@ -886,18 +907,27 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>Folder table (CSV)</dt><dd>Saves two tables covering every scored image in the open folder and its subfolders: counts per image, and a list of every mark and measurement.</dd>
 </dl>
 
+<h4>Add-ons</h4>
+<dl>
+<dt>What they are</dt><dd>Small extra functions that you add only if you need them. Click <b>Find a function</b>, then <b>Get</b>. They come from the ZN Viewer page on GitHub and are checked against a published checksum. An add-on you use has a button under <b>Add-ons</b> in the settings panel; remove it with × in the Find window.</dd>
+<dt>What they can do</dt><dd>An add-on receives the image, regions and curves it asks for and returns tables, plots and pictures. It cannot open files, go online or change your data. It can still calculate wrongly: check a few results. Each saved result comes with a record of the add-on, its version and every setting.</dd>
+<dt>Made by your own AI</dt><dd><b>1. Copy request</b> puts text on the clipboard: your wish, the kind of image that is open and the add-on format. No file name and no pixels are included. Paste it into any AI, then use <b>2. Paste add-on…</b>. <b>Copy my analysis for a check</b> copies settings, data checks and the response table, with region and stimulus names.</dd>
+<dt>Internet use</dt><dd>ZN Viewer goes online only when you click Get, Update or Check for new add-ons. Links open in your browser.</dd>
+</dl>
+
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Added in 2.4</dt><dd><b>Find a function</b> in the top bar (Ctrl/⌘ K): type what you want to do. It shows where a function is, gets add-ons such as two-channel colocalization, region statistics and spot counting, or prepares a request for your own AI to write one. <b>+ Mark stimulus</b> above the plot, or <b>Table / CSV…</b> under Stimulus: enter stimuli that the file does not hold. <b>Average trials</b>: repeated stimuli lined up, mean ± SEM. <b>Data check</b> appears when pixels are saturated, the baseline is short or drifts, or F₀ is close to the background. Signal names now belong to each recording and are written into its tables.</dd>
 <dt>Added in 2.2</dt><dd>The bar above the plot lists every processing step in order; click one to change it. All of these are optional and off at first: <b>Reference</b> divides by a channel that does not respond, such as tdTomato (ΔR/R₀). <b>Delay</b> moves the response window later. <b>Mark</b> flags increases, decreases or both beyond a threshold you set, drawn as dashed lines on the plot. The response matrix also gives the lowest and the mean change. With the plot hidden, the same bar sits in the Regions section.</dd>
 <dt>Added in 2.1</dt><dd><b>F₀ before each stimulus</b>: click <b>F₀</b> in the bar above the plot and set <b>F₀ from</b> to <b>Before each stimulus</b> to give every stimulus its own F₀ in the curves and the CSV (the rest just before it; length set by <b>Before</b>).</dd>
-<dt>Added in 2.0</dt><dd><b>Plot views</b>: Overlaid, Stacked (one row per ROI, common scale, scale bar) and Heat map (one row per ROI, color = value). Rows follow the Regions order menu (also: <b>Position along tissue</b>). Scroll or pinch over the plot to zoom the time axis, shift-scroll to pan, double-click to show all. <b>Big plot</b> makes the plot about 60 % of the window. <b>Signal names</b>: in Signals ▾, type your own name beside each signal (NaCl, KCl, water…); it replaces the recorded name everywhere on screen. <b>Correct drift</b> (Regions, beside Follow moving cell): measures the whole tissue's shift in every time point and moves the ROIs with it; click again to undo. The background ROI moves only when <b>incl. background</b> is ticked, and ROIs that already follow their own cell keep their track unless you choose to replace it (undo brings it back). <b>Pop out ↗</b>: the separate plot window follows the theme, curve width, view and row order of the main plot, and has its own view menu; PNG and SVG exports use the same colors. <b>Look</b> (last tab of the right panel): Dark, Midnight or Light theme, accent color, interface size, image background, curve width, ROI outline, label size and color, and hiding labels that would overlap.</dd>
-<dt>Methods and references</dt><dd>The file <b>ZN_Viewer_2.3_Methods_and_References.txt</b> in the ZN_Viewer folder says exactly what each processing option does (display scaling, projections, cropping and rotation, photobleaching correction, following a cell, movies), gives literature references for each, suggests how to cite the program, and has example sentences for Methods sections.</dd>
+<dt>Added in 2.0</dt><dd><b>Plot views</b>: Overlaid, Stacked (one row per ROI, common scale, scale bar) and Heat map (one row per ROI, color = value). Rows follow the Regions order menu (also: <b>Position along tissue</b>). Scroll or pinch over the plot to zoom the time axis, shift-scroll to pan, double-click to show all. <b>Big plot</b> makes the plot about 60 % of the window. <b>Signal names</b>: in Signals ▾, type your own name beside each signal (NaCl, KCl, water…); it is saved with this recording and shown in place of the recorded name. <b>Correct drift</b> (Regions, beside Follow moving cell): measures the whole tissue's shift in every time point and moves the ROIs with it; click again to undo. The background ROI moves only when <b>incl. background</b> is ticked, and ROIs that already follow their own cell keep their track unless you choose to replace it (undo brings it back). <b>Pop out ↗</b>: the separate plot window follows the theme, curve width, view and row order of the main plot, and has its own view menu; PNG and SVG exports use the same colors. <b>Look</b> (last tab of the right panel): Dark, Midnight or Light theme, accent color, interface size, image background, curve width, ROI outline, label size and color, and hiding labels that would overlap.</dd>
+<dt>Methods and references</dt><dd>The file <b>ZN_Viewer_2.4_Methods_and_References.txt</b> in the ZN_Viewer folder says exactly what each processing option does (display scaling, projections, cropping and rotation, photobleaching correction, following a cell, movies), gives literature references for each, suggests how to cite the program, and has example sentences for Methods sections.</dd>
 <dt>Processing record</dt><dd>Next to every movie, ZN Viewer writes <i>movie name</i>_processing.txt listing the source image and every setting used. Saved TIFFs carry the same kind of record inside the file (in Fiji: Image &gt; Show Info). Keep these with the files you publish.</dd>
 <dt>What must be disclosed</dt><dd>Photobleaching correction and its method, following a cell (registration with interpolation), any manual repositioning, JPEG compression of movies and smoothing on enlargement. Do not measure intensities on bleach-corrected, 8-bit or JPEG-compressed output.</dd>
 <dt>While a file is being saved</dt><dd>Large saves (long time-lapses, especially when following a cell) can take a while. "Saving… %" is shown at the top right of the image and ZN Viewer will not open another image until it finishes. The file appears under its final name only when it is complete; while it is being written it is called <i>name</i>.tif.partial. If you ever find a .partial file left behind (for example after the program was closed during a save), it is incomplete and can be deleted.</dd>
 <dt>Quick display scaling on the toolbar</dt><dd>Each channel has a small scaling icon on the toolbar. Drag the lower end of its line to set the minimum, the upper end to set the maximum, or the middle of the slope to shift both; double-click it for Auto. This works with the side panels hidden, for quick adjustments on a large image. For finer control, open the settings panel (the button just to the right of the icons, or Tab) and use the histogram, sliders or typed values there.</dd>
 <dt>If a save fails</dt><dd>A red "NOT SAVED" message stays on screen until you click it, and says why. ZN Viewer also keeps a short log of every TIFF save (when it started, how long it took, and any error) in a text file called <b>ZN_Viewer_save_log.txt</b> in your Documents folder (or, if there is no Documents folder under your user name, in your user folder itself); send that file along when reporting a problem. While a file is being written, Windows Explorer lists it as <i>name</i>.tif.partial, often with a size of 0 KB and the type "Partial Download"; that is normal, and it turns into the finished .tif when "Saving… %" reaches the end.</dd>
-<dt>Version</dt><dd>This is ZN Viewer 2.3. Quote the version in Methods.</dd>
+<dt>Version</dt><dd>This is ZN Viewer 2.4. Quote the version in Methods.</dd>
 </dl>
 
 <h4 class="keys">Keyboard shortcuts</h4>
@@ -2140,7 +2170,6 @@ var LOOK_THEMES = {
   light: { '--bg': '#eceef1', '--panel': '#f7f8fa', '--panel2': '#ffffff', '--line': '#d3d8de', '--text': '#1c222a', '--muted': '#5d6773', '--hover': '#e5e9ef', '--nav': '#eff1f4', '--dlg': '#ffffff', '--soft': '#f0f2f5', '--shade': 'rgba(40,60,90,.09)', '--ok': '#1f7f74' },
 };
 var LOOK_ACCENTS = [['Blue', '#4ea1ff'], ['Teal', '#2ec4b6'], ['Violet', '#9b7bff'], ['Amber', '#f0a830'], ['Rose', '#ef6f8f'], ['Green', '#5cc46b']];
-var SIG_ALIAS = store.get('sigAlias') || {};
 
 function lookHex(c, a) { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 function lookApply() {
@@ -2154,11 +2183,13 @@ function lookApply() {
 }
 function lookSet(k, v) { LOOK[k] = v; store.set('look', LOOK); lookApply(); lookPanel(); }
 
-/* custom names for recorded signals (valves, voltages): shown everywhere a signal is named; remembered on this computer */
-function riSigName(sg) { if (!sg) return ''; const a = SIG_ALIAS[sg.name]; return a ? a : sg.name; }
+/* custom names for recorded signals (valves, voltages): shown everywhere a signal is named and saved with this recording (2.4).
+   The last names typed are kept on this computer only to offer them again; they are never applied by themselves. */
+function riAlias(name) { return RI.names?.[name] || ''; }
+function riSigName(sg) { return sg ? riAlias(sg.name) || sg.name : ''; }
 function riSigAliasSet(name, v) {
-  v = String(v || '').trim(); if (v && v !== name) SIG_ALIAS[name] = v; else delete SIG_ALIAS[name];
-  store.set('sigAlias', SIG_ALIAS); if (typeof riUI === 'function') riUI(); if (typeof riPlot === 'function') riPlot(); if (typeof draw === 'function' && S.h) draw();
+  v = String(v || '').trim(); if (v && v !== name) RI.names[name] = v; else delete RI.names[name];
+  store.set('sigAlias', { ...store.get('sigAlias', {}), ...RI.names }); riSave(); if (typeof riUI === 'function') riUI(); if (typeof riPlot === 'function') riPlot(); if (typeof draw === 'function' && S.h) draw();
 }
 
 /* ROI labels that do not cover each other: the selected or highlighted ROI is placed first, then the rest in order;
@@ -3596,7 +3627,7 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = '2.3'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.3_Methods_and_References.txt and the Help title
+const ZN_VERSION = '2.4'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.4_Methods_and_References.txt and the Help title
 
 /* ================= projection (max / average over chosen sections) and crop-to-new-file ================= */
 const PC = {
@@ -4662,7 +4693,7 @@ async function mvExport(opt) { // opt: axis 't'|'z', fps, zoom, jpeg, bar 'none'
       L.push('Enlargement: ' + (k > 1 ? k + 'x, ' + (PC.smooth ? 'linear interpolation (smoothed)' : 'pixels repeated (not smoothed)') : 'none (original pixels)'));
       L.push(`Frame size: ${W} x ${H} px.  Speed: ${opt.fps} frames per second.`);
       L.push('Time stamp: ' + (opt.axis === 't' && opt.times ? 'elapsed time from the first time point of the file' + (ft ? ' (' + ft.src + ')' : ` (${opt.stamp} s between frames, typed by the user)`) : 'none') + '.  Scale bar: ' + (barUm ? barUm + ' um' : 'none') + '.');
-      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.3_Methods_and_References.txt in the ZN_Viewer folder.');
+      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.4_Methods_and_References.txt in the ZN_Viewer folder.');
       await dvn.writeText(p.replace(/\.(avi|mp4)$/i, '') + '_processing.txt', L.join('\r\n') + '\r\n');
     } catch (e) { console.error(e); }
     toastOk(`Saved ${dvn.basename(p)} (${frames.length} frames)`);
@@ -4831,6 +4862,129 @@ function znCorrect(values,times,baseline,mode,rest=[]) {
   return {values:corrected,trend,status:details+(unsafe?' (legacy invalid samples left blank)':'')};
 }
 if(typeof module!=='undefined')module.exports={znReference,znCorrect,znLocalF0,znEventStats,znRestIndices};
+
+// Stimulus tables, trial alignment and data checks. Pure functions, shared by the app and the Node tests (2.4).
+function znCsvRows(text) { // quoted cells; comma, semicolon or tab, whichever the first line uses most
+  text=String(text).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  const first=text.split('\n').find(l=>l.trim())||'', sep=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<=text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else if(c===undefined)q=false,i--;else cell+=c;}
+    else if(c==='"'&&!cell.trim()){q=true;cell='';}
+    else if(c===sep||c==='\n'||c===undefined){row.push(cell.trim());cell='';if(c!==sep){if(row.some(v=>v))rows.push(row);row=[];}}
+    else cell+=c;
+  }
+  return rows;
+}
+// Turn a table of stimuli into time points. times: seconds of every frame from the first one, or null.
+// A stimulus covers the frames recorded from its onset up to (not including) its offset, and always at least one.
+function znParseStimuli(text,times,nt) {
+  const rows=znCsvRows(text);
+  if(rows.length<2)throw Error('The table needs a header line and at least one stimulus.');
+  const head=rows[0].map(h=>h.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim());
+  const col=re=>head.findIndex(h=>re.test(h));
+  const on=col(/^(on|onset|start|begin|time)\b/), off=col(/^(off|offset|end|stop)\b/), dur=col(/^(duration|dur|length)\b/);
+  const name=col(/^(stimulus|stim|name|label|odou?r|condition|drug|compound|event)\b/), conc=col(/^(conc|concentration|dose|dilution|intensity|level)\b/), trial=col(/^(trial|repeat|rep|replicate)\b/);
+  if(on<0)throw Error('No onset column. Name the first column onset_s (seconds) or onset_frame (time points).');
+  const inFrames=k=>k>=0&&/\b(frames?|time points?|timepoints?|index)\b/.test(head[k]);
+  const units=[on,off,dur].filter(k=>k>=0).map(inFrames);
+  if(units.some(u=>u!==units[0]))throw Error('Onset, offset and duration must use the same unit.');
+  const frames=units[0];
+  if(!frames&&!times)throw Error('This recording has no frame times. Enter the seconds per frame first, or give onset_frame and offset_frame.');
+  if(!frames&&[on,off,dur].some(k=>k>=0&&/\b(ms|msec|milliseconds?|min|mins|minutes?|h|hours?)\b/.test(head[k])))throw Error('Give the times in seconds.');
+  const num=(r,k,line)=>{if(k<0||r[k]===undefined||r[k]==='')return NaN;const v=Number(r[k]);if(!Number.isFinite(v))throw Error('Line '+line+': "'+r[k]+'" is not a number.');return v;};
+  const out=[];
+  rows.slice(1).forEach((r,i)=>{
+    const line=i+2,a=num(r,on,line);let b=num(r,off,line);const d=num(r,dur,line);
+    if(!Number.isFinite(a))throw Error('Line '+line+': no onset.');
+    let A,B;
+    if(frames){A=Math.round(a)-1;B=Number.isFinite(b)?Math.round(b)-1:Number.isFinite(d)?A+Math.max(1,Math.round(d))-1:A;}
+    else{
+      if(!Number.isFinite(b)&&Number.isFinite(d))b=a+d;
+      [A,B]=znSecondsToFrames(a,b,times);
+    }
+    if(A<0||A>=nt)throw Error('Line '+line+': the onset is outside the recording.');
+    if(Number.isFinite(b)&&(frames?B<A:b<a))throw Error('Line '+line+': the offset is before the onset.');
+    out.push({a:A,b:Math.min(nt-1,Math.max(A,B)),name:(name>=0&&r[name])||'Stimulus',conc:conc>=0&&r[conc]||'',trial:trial>=0&&r[trial]||''});
+  });
+  return znCheckStimuli(out);
+}
+function znSecondsToFrames(on,off,times){
+  const e=1e-6;let a=times.findIndex(t=>t>=on-e);
+  if(on<-e)a=-1;
+  let b=a;
+  if(Number.isFinite(off))while(b>=0&&b+1<times.length&&times[b+1]<off-e)b++;
+  return [a,b];
+}
+function znCheckStimuli(list){
+  const s=list.slice().sort((p,q)=>p.a-q.a);
+  for(let i=1;i<s.length;i++)if(s[i].a<=s[i-1].b)throw Error('Stimuli '+i+' and '+(i+1)+' overlap. One stimulus must end before the next begins.');
+  return s;
+}
+const znStimLabel=s=>s.name+(s.conc?' '+s.conc:'');
+
+/* ---------- repeated trials ---------- */
+// Every trial becomes dF/F0 with the F0 of its own baseline, on a common time axis with 0 at the onset. Values between
+// two frames are interpolated linearly; nothing is extrapolated, so a grid point outside a trial stays blank there.
+function znAlign(values,times,events,o={}) {
+  const T=i=>times?times[i]:i, n=values.length, steps=[];
+  for(let i=1;i<n;i++)if(T(i)>T(i-1))steps.push(T(i)-T(i-1));
+  steps.sort((p,q)=>p-q);
+  const dt=o.dt||steps[steps.length>>1]||1, use=events.filter(e=>e.base.length&&e.response.length);
+  if(!use.length)return {time:[],trials:[],dt};
+  const before=Math.max(...use.map(e=>T(e.a)-T(e.base[0]))), after=Math.max(...use.map(e=>T(e.response.at(-1))-T(e.a)));
+  const k0=-Math.floor(before/dt+1e-6), k1=Math.floor(after/dt+1e-6), time=[];
+  for(let k=k0;k<=k1;k++)time.push(+(k*dt).toPrecision(12));
+  const trials=use.map(e=>{
+    const base=e.base.map(i=>values[i]), f0=base.every(Number.isFinite)?base.reduce((s,v)=>s+v,0)/base.length:NaN;
+    const lo=e.base[0], hi=e.response.at(-1);
+    let i=lo;
+    const y=time.map(x=>{
+      const t=T(e.a)+x, eps=dt*1e-6;
+      if(!(f0>0)||t<T(lo)-eps||t>T(hi)+eps)return NaN;
+      while(i<hi&&T(i+1)<=t+eps)i++;
+      const v=i>=hi||Math.abs(T(i)-t)<=eps?values[i]:values[i]+(values[i+1]-values[i])*(t-T(i))/(T(i+1)-T(i));
+      return 100*(v-f0)/f0;
+    });
+    return {event:e,f0,y};
+  });
+  return {time,trials,dt};
+}
+function znMeanSem(curves) { // at every point: mean, standard error (sample SD / sqrt n) and how many curves have a value
+  const m=curves[0]?.length||0, mean=[],sem=[],n=[];
+  for(let k=0;k<m;k++){
+    const v=curves.map(c=>c[k]).filter(Number.isFinite), a=v.length?v.reduce((s,x)=>s+x,0)/v.length:NaN;
+    mean.push(a);n.push(v.length);
+    sem.push(v.length>1?Math.sqrt(v.reduce((s,x)=>s+(x-a)**2,0)/(v.length-1)/v.length):NaN);
+  }
+  return {mean,sem,n};
+}
+
+/* ---------- data checks: they only warn ---------- */
+const ZN_QC={base:3,f0:0.1,drift:0.2,sat:0.01};
+function znTraceChecks({raw,corrected,events,base,rest,trend}) {
+  const out=[], mean=(a,ids)=>{const v=ids.map(i=>a[i]).filter(Number.isFinite);return v.length?v.reduce((s,x)=>s+x,0)/v.length:NaN;};
+  const ids=events.length?events.flatMap(e=>e.base):base, r0=mean(raw,ids), f0=mean(corrected,ids);
+  if(ids.length&&r0>0){
+    if(!(f0>0))out.push({kind:'f0',value:f0/r0});
+    else if(f0/r0<ZN_QC.f0)out.push({kind:'f0',value:f0/r0});
+  }
+  if(events.length&&!trend&&rest.length>=9&&f0>0){
+    const k=Math.floor(rest.length/3), med=a=>{const v=a.map(i=>corrected[i]).filter(Number.isFinite).sort((p,q)=>p-q);return v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:NaN;};
+    const d=(med(rest.slice(-k))-med(rest.slice(0,k)))/f0;
+    if(Math.abs(d)>ZN_QC.drift)out.push({kind:'drift',value:d});
+  }
+  return out;
+}
+// A detector or file format tops out at 2^k - 1. Pixels exactly at such a value, when it is also the largest in the plane, are taken as saturated.
+function znSaturated(plane,indices) {
+  let top=-Infinity;for(let i=0;i<plane.length;i++)if(plane[i]>top)top=plane[i];
+  if(![255,1023,4095,16383,65535].includes(top))return {top,fraction:0};
+  let n=0;for(const i of indices)if(plane[i]===top)n++;
+  return {top,fraction:indices.length?n/indices.length:0};
+}
+if(typeof module!=='undefined')module.exports={znCsvRows,znParseStimuli,znSecondsToFrames,znCheckStimuli,znStimLabel,znAlign,znMeanSem,znTraceChecks,znSaturated};
 
 /* ================= sensillum auto-detection (ZN Viewer 1.2) ================= */
 // Finds sensilla the same way as the lab's Python pipeline (blob detection on the baseline image, then a response map):
@@ -5334,15 +5488,16 @@ function riLoad(node) {
   riResetCache(); SD.show=false; RI.picks = new Set(); RI.hot = null; RI.warned = false; RI.missing = false;
   znDefaults(); RI.bgSub = true; RI.bgMode = 'roi'; RI.window = 'each';
   RI.ch = 0; RI.den = 1; RI.pre = 5; RI.post = 3; RI.rest = null; RI.ref = -1; RI.delay = 0; RI.mark = 'off';
-  RI.provenance = null; RI.emptySaved=false;
+  RI.provenance = null; RI.emptySaved=false; RI.names = {}; RI.stims = []; RI.marking = false; RI.qc = null;
   RI.xr = null; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
   const h = S.h;
   if (node && h) {
     if(h.setRest) h.setRest();
+    RI.nameNo = false; stimAttach(h);
     RI.path = NATIVE && node.src.path ? node.src.path + znPosTag() + '.rois.json' : null;
     if (RI.ch >= h.nw) RI.ch = 0; if (RI.den >= h.nw || RI.den === RI.ch) RI.den = h.nw > 1 ? (RI.ch === 0 ? 1 : 0) : 0;
     { const sv = store.get('riSigShow'); RI.sigShow = Array.isArray(sv) && h.signals && sv.some(n => h.signals.some(g => g.name === n)) ? sv : null; }
-    if (h.signals && h.signals.length) { let i = h.signals.findIndex(g => g.multi || g.stim); if (i < 0) i = h.signals.findIndex(g => /\b(ao|do|ttl|stim|valve|trig|led|dev\d)/i.test(g.name) && !/coord|drive|temp|pfs|offset/i.test(g.name)); RI.sig = i; }
+    RI.sig = riDefaultSignal(h);
     if (RI.path) {
       const txt = dvn.readText(RI.path);
       if(txt==null && dvn.exists(RI.path)) { RI.corrupt=true; toast('Cannot read saved regions. Changes will not overwrite this record.'); }
@@ -5369,7 +5524,7 @@ function riLoad(node) {
 function riSave() {
   if (!RI.path || RI.corrupt || !S.h) return; const h = S.h, node = RI.node;
   try {
-    if (!RI.rois.length && !SD.area && !h.zenRois?.length) { if (dvn.exists(RI.path)) dvn.remove(RI.path); node.rois = false; return; }
+    if (!RI.rois.length && !SD.area && !h.zenRois?.length && !RI.stims.length && !Object.keys(RI.names).length) { if (dvn.exists(RI.path)) dvn.remove(RI.path); node.rois = false; return; }
     const doc = {
       app: 'ZN_Viewer', version: ZN_VERSION, format: 1, image: node.name, position: h.np > 1 ? h.pos + 1 : undefined, width: h.nx, height: h.ny, timepoints: h.nt,
       pixel_size_um: h.dx > 0 ? [+h.dx.toFixed(5), +(h.dy || h.dx).toFixed(5)] : null, saved_by: dvn.user, saved: new Date().toISOString(),
@@ -5382,6 +5537,9 @@ function riSave() {
 function riChanged(keepRes) { edRecord(); if(keepRes && RI.res && !RI.stale) RI.res.signature=xpSignature(); if (RI.busy && !RI.following) { RI.cancel = true; RI.again = true; keepRes = false; } if (!keepRes) RI.stale = !!RI.res; riSave(); riUI(); draw(); if (!keepRes) riAutoMeasure(); else riPlot(); }
 
 /* ---------- stimulus and baseline ---------- */
+function riDefaultSignal(h) { // the recorded signal that looks like the stimulus, or -1
+  if (!h.signals?.length) return -1; const i = h.signals.findIndex(g => g.multi || g.stim); return i >= 0 ? i : h.signals.findIndex(g => /\b(ao|do|ttl|stim|valve|trig|led|dev\d)/i.test(g.name) && !/coord|drive|temp|pfs|offset/i.test(g.name));
+}
 function riSignal() { const h = S.h; return h && h.signals && RI.sig >= 0 ? h.signals[RI.sig] || null : null; }
 function riStimOn(t) { const g = riSignal(), h = S.h; if (!g) return false; const v = h.signalAt(g, t); return v > (g.lo + g.hi) / 2; }
 function riStimSpans() { // [first, last] time points of each stretch where the recorded signal is high
@@ -5531,6 +5689,7 @@ function riTable() {
   const res = RI.res, h = S.h; if (!res) return null; const g = riSignal(), cols = [], rows = [], name = c => chanDesc(c, c.i).replace(/ — /, ' ').replace(/[,\t]/g, ' ');
   cols.push({ k: 'time_point', f: t => t + 1 }); if (res.times) cols.push({ k: 'time_s', f: t => +res.times[t].toFixed(4) });
   if (g) cols.push({ k: (g.name + (g.unit ? ' [' + g.unit + ']' : '')).replace(/[,\t]/g, ' '), f: t => +(+h.signalAt(g, t)).toPrecision(6) });
+  if (g) { const at = riLabelAt(); cols.push({ k: 'stimulus_label', f: t => riCsvCell(at(t)) }); }
   const hasBg = !!riBgTrace(0), multi = res.nw > 1, live = res.rois.filter(x => RI.rois.includes(x.r)), num = v => isFinite(v) ? +v.toPrecision(7) : '';
   for (const x of live) for (const c of S.ch) {
     const w = c.i, tag = x.r.name.replace(/[,\t]/g, ' ') + (multi ? ' | ' + name(c) : '');
@@ -5550,7 +5709,8 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
   L.push('Measured on: ' + res.src + '.', res.bin > 1 ? 'Fast preview: means of rounded integer blocks (unrounded for floats), selected by block center.' : 'Full resolution: pixel centers inside the ROI. No display adjustments.',
     'Analysis settings: ' + JSON.stringify(riSettings()), 'Raw columns never include background or bleaching corrections. The following settings describe derived values.');
   L.push('Time: ' + (res.times ? res.timeSrc + ' (seconds from the first time point).' : 'the file records no times; rows are numbered by time point.'));
-  if (g) L.push('Stimulus column: the signal "' + g.name + '" recorded by the acquisition software with every frame' + (riStimSpans().length ? '; high during time points ' + riStimSpans().map(s => (s[0] + 1) + '-' + (s[1] + 1)).join(', ') : '') + '.');
+  if (g) L.push((g.manual ? 'Stimulus column: marked by the user, not recorded by the microscope' : 'Stimulus column: the signal "' + g.name + '" recorded by the acquisition software with every frame') + (riStimSpans().length ? '; high during time points ' + riStimSpans().map(s => (s[0] + 1) + '-' + (s[1] + 1)).join(', ') : '') + '.');
+  L.push(...riStimRecord());
   L.push('', 'Background: ' + (RI.bgSub && hasBg && RI.bgMode === 'p2' ? 'the 2nd-percentile pixel value of the whole frame (same channel and time point; camera offset plus diffuse light) was subtracted.' : RI.bgSub && hasBg ? 'the mean of the background ROI in the same channel and time point was subtracted.' : hasBg ? 'a background ROI was drawn but NOT subtracted.' : 'none subtracted (no background ROI).'));
   L.push('Reference channel: ' + (RI.ref >= 0 && RI.ref < h.nw ? name(S.ch[RI.ref]) + '. After background subtraction, every other channel was divided by the reference trace of the same ROI (scaled to its own mean), so dF/F0 below is dR/R0.' : 'none.'));
   L.push('Response windows: from ' + RI.delay + ' to ' + (RI.delay + RI.post) + (res.times ? ' s' : ' frames') + ' after stimulus onset and end, respectively. Onset times count from stimulus onset + ' + RI.delay + '.',
@@ -5562,13 +5722,14 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
     L.push(x.r.name+' ch'+(w+1)+' trend fit = '+riProcess(x,w).status);
   if (res.nt > 1) L.push('dF/F0: 100 x (F - F0) / F0, after the steps above. ' + riF0Text() + '.' + (riLocalEvents() ? ' Each F0 applies from the start of its own window (or the end of the previous response window, if later) until the next one; frames before the first window use the first F0.' : ''));
   if (RI.provenance) L.push('Last detection: ' + JSON.stringify(RI.provenance));
+  L.push(...qcRecord());
   L.push('', 'ROIs (center x, y in pixels from the top-left corner of the image as displayed):');
   for (const x of res.rois) {
     if (!RI.rois.includes(x.r)) continue; const r = x.r, a = riArea(r);
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
-  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.3_Methods_and_References.txt.');
+  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.4_Methods_and_References.txt.');
   return L.join('\r\n') + '\r\n';
 }
 const riCsvCell = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -5579,7 +5740,7 @@ async function riSaveCsv() {
   const csv = '﻿' + [tb.head.map(riCsvCell).join(','), ...tb.rows.map(r => r.join(','))].join('\r\n') + '\r\n';
   if (!NATIVE) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = base; a.click(); return; }
   const dir = node.src.path ? dvn.dirname(node.src.path) : '';
-  const record=riRecord(base);
+  await qcSaturation(); const record=riRecord(base);
   let p = await dvn.saveDialog({ title: 'Save intensity table', defaultPath: dir ? dvn.join(dir, base) : base, filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
   try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
@@ -5795,7 +5956,7 @@ function riRefreshControls() {
   if (document.activeElement !== $('#riBase')) $('#riBase').value = riBaseText(); $('#riBaseN').textContent = multiT ? 'of ' + h.nt : '';
   $('#riBg').checked = RI.bgSub; $('#riBgMode').value = RI.bgMode; $('#riDetrend').checked = RI.detrend; if (typeof sdUI === 'function') sdUI(); $('#riShow').checked = RI.show;
   const ss = $('#riSig'), hasSig = on && h.signals && h.signals.length > 0; $('#riSigRow').style.display = hasSig && multiT ? '' : 'none';
-  if (hasSig) { const sg = h.signals.map(g => g.name).join('|'); if (ss.dataset.sig !== sg) { ss.dataset.sig = sg; ss.innerHTML = '<option value="-1">none</option>'; h.signals.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = riSigName(g) + (g.unit ? ' [' + g.unit + ']' : ''); ss.appendChild(o); }); } ss.value = String(RI.sig); }
+  if (hasSig) { const sg = h.signals.map(g => g.name + '=' + riSigName(g)).join('|'); if (ss.dataset.sig !== sg) { ss.dataset.sig = sg; ss.innerHTML = '<option value="-1">none</option>'; h.signals.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = riSigName(g) + (g.unit ? ' [' + g.unit + ']' : ''); ss.appendChild(o); }); } ss.value = String(RI.sig); }
   riButtons();
   const st = $('#riStatus'); if (RI.busy && !RI.following) return;
   if (!on) st.textContent = 'Open an image, choose a shape, then drag on the image to draw an ROI.';
@@ -5892,6 +6053,7 @@ function riPlot() {
   if (RI.hover >= 0 && RI.hover !== cur && RI.hover < d.X.length) { g.strokeStyle = muted; g.setLineDash([3, 3]); g.lineWidth = 1; const x = Math.round(xs(d.X[RI.hover])) + 0.5; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph + GAP + SH); g.stroke(); g.setLineDash([]); }
   g.restore();
   if (SL.length) riDrawSignals(g, SL, { L, pw, top: T + ph + GAP, sh: SH, xs, X: d.X, cur, ink, muted, line, edge, spans }); // outside the traces' clip
+  if (RI.markSpan) { const [a, b] = RI.markSpan, xa = xs(edge(a)), xb = xs(edge(b + 1)); g.fillStyle = cs.getPropertyValue('--accent').trim() || '#4ea1ff'; g.globalAlpha = 0.3; g.fillRect(xa, T, Math.max(1, xb - xa), ph); g.globalAlpha = 1; }
   if (RI.xr) { g.fillStyle = muted; g.font = '11px "Segoe UI", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('zoomed · double-click to show all', L + pw - 4, T + 2); }
   RI.geom = { L, T, pw, ph, xs, ys, X: d.X, series:d.series, i0, i1, rowMode };
 }
@@ -5932,9 +6094,9 @@ function riPlotRows(g, d, vis, mode, o) { // one row per ROI: stacked traces (co
   vis.forEach((q, k) => { const y = o.T + (k + 0.5) * bh, sel = q.r === (RI.hot || RI.sel); if (sel) { g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--sel').trim() || 'rgba(255,255,255,.08)'; g.fillRect(4, o.T + k * bh, o.L - 8, bh); } if (bh >= 9 || sel || k % Math.ceil(9 / bh) === 0) { g.fillStyle = riColor(q.r); g.textAlign = 'right'; g.font = (sel ? '600 ' : '') + (bh < 9 ? '9px' : bh < 13 ? '10px' : '11px') + ' "Segoe UI", Arial, sans-serif'; g.fillText(q.r.name, o.L - 6, mode === 'stacked' ? o.T + (k + 1) * bh - bh * 0.18 : y); } });
   g.restore(); RI.rowsG = { T: o.T, bh, list: vis };
 }
-function riSigFmt(g, v) { if (g.multi) { const n = v >= 1 ? g.multi[Math.round(v) - 1] : g.rest || 'rest'; return SIG_ALIAS[n] || n; } return isFinite(v) ? (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + (g.unit ? ' ' + g.unit : '') : '–'; }
+function riSigFmt(g, v) { if (g.multi) { const n = v >= 1 ? g.multi[Math.round(v) - 1] : g.rest || 'rest'; return riAlias(n) || n; } return isFinite(v) ? (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + (g.unit ? ' ' + g.unit : '') : '–'; }
 const RI_SETCOL = ['#e8684a', '#5b8ff9', '#5ad8a6', '#f6bd16', '#9270ca', '#ff9d4d', '#6dc8ec', '#ff99c3'];
-function riSetShort(name) { const a = SIG_ALIAS[name]; if (a) return a; return name.replace(/^valvelink\s*/i, '').replace(/^valve\s*/i, ''); }
+function riSetShort(name) { const a = riAlias(name); if (a) return a; return name.replace(/^valvelink\s*/i, '').replace(/^valve\s*/i, ''); }
 function riMultiSpans(g, sg, o) { // each setting of a multi-setting signal as its own colored block, labelled at its start
   const h = S.h, n = h.nt; let a = -1, k = 0;
   const put = (a, b, k) => { const xa = o.xs(o.edge(a)), xb = o.xs(o.edge(b + 1)), c = RI_SETCOL[(k - 1) % RI_SETCOL.length]; g.globalAlpha = o.alpha || 0.16; g.fillStyle = c; g.fillRect(xa, o.T, Math.max(1, xb - xa), o.ph); g.globalAlpha = 1;
@@ -5984,11 +6146,11 @@ function riSigOpen() { // which signals to draw, and how
     for (const sg of sigs) { const row = document.createElement('label'); row.className = 'lyRow'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = shown.includes(sg);
       cb.onchange = () => { const now = riShownSignals().map(x => x.name).filter(n => n !== sg.name); if (cb.checked) now.push(sg.name); RI.sigShow = sigs.map(x => x.name).filter(n => now.includes(n)); store.set('riSigShow', RI.sigShow); if (!RI.sigStrip && cb.checked) { RI.sigStrip = true; store.set('riSigStrip', true); $('#riSigStrip').checked = true; } riPlot(); };
       const sw = document.createElement('i'); sw.style.cssText = 'display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 6px 0 2px;background:' + (sg.multi ? 'linear-gradient(90deg,' + RI_SETCOL.slice(0, 4).join(',') + ')' : riSigColor(sg));
-      const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = riSigName(sg) + (SIG_ALIAS[sg.name] ? ' (' + sg.name + ')' : '') + (sg.unit ? ' [' + sg.unit + ']' : '') + (sg === riSignal() ? '  (stimulus used for F0 and maps)' : '');
-      const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = SIG_ALIAS[sg.name] || ''; ren.title = 'Your own name for this signal, e.g. the solution in this valve (NaCl). Shown in the plot, the readout and the response matrix; remembered on this computer for every file with a signal of this name.';
+      const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = riSigName(sg) + (riAlias(sg.name) ? ' (' + sg.name + ')' : '') + (sg.unit ? ' [' + sg.unit + ']' : '') + (sg === riSignal() ? '  (stimulus used for F0 and maps)' : '');
+      const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = riAlias(sg.name) || ''; ren.title = 'Your own name for this signal, e.g. the solution in this valve (NaCl). Shown in the plot, the readout and the response matrix; saved with this recording and written into its tables.';
       ren.onclick = e => { e.preventDefault(); e.stopPropagation(); }; ren.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ren.blur(); }; ren.onchange = () => { riSigAliasSet(sg.name, ren.value); render(); };
       row.append(cb, sw, tx, ren); d.appendChild(row); }
-    const mu = sigs.find(x => x.multi); if (mu && mu.rest) { const row = document.createElement('div'); row.className = 'lyRow'; const tx = document.createElement('span'); tx.style.flex = '1'; tx.style.color = 'var(--muted)'; tx.textContent = (SIG_ALIAS[mu.rest] || mu.rest) + ' (rest)'; const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = SIG_ALIAS[mu.rest] || ''; ren.title = 'Name for the rest setting, e.g. water'; ren.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ren.blur(); }; ren.onchange = () => { riSigAliasSet(mu.rest, ren.value); render(); }; row.append(tx, ren); d.appendChild(row); }
+    const mu = sigs.find(x => x.multi); if (mu && mu.rest) { const row = document.createElement('div'); row.className = 'lyRow'; const tx = document.createElement('span'); tx.style.flex = '1'; tx.style.color = 'var(--muted)'; tx.textContent = (riAlias(mu.rest) || mu.rest) + ' (rest)'; const ren = document.createElement('input'); ren.className = 'sigRen'; ren.placeholder = 'name…'; ren.value = riAlias(mu.rest) || ''; ren.title = 'Name for the rest setting, e.g. water'; ren.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ren.blur(); }; ren.onchange = () => { riSigAliasSet(mu.rest, ren.value); render(); }; row.append(tx, ren); d.appendChild(row); }
     const all = document.createElement('div'); all.className = 'lyRow'; for (const [t, f] of [['All', () => sigs.map(x => x.name)], ['None', () => []], ['Stimulus only', () => riSignal() ? [riSignal().name] : []]]) { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = () => { RI.sigShow = f(); store.set('riSigShow', RI.sigShow); render(); riPlot(); }; all.appendChild(bt); } d.appendChild(all);
     d.querySelector('.lyX').onclick = () => d.remove();
   };
@@ -6044,17 +6206,17 @@ function riLegend(d) { // names with the value at the time point under the point
   $('#riSigStrip').checked = RI.sigStrip; $('#riSigStrip').onchange = e => { RI.sigStrip = e.target.checked; store.set('riSigStrip', RI.sigStrip); riPlot(); };
   $('#riReadout').checked = RI.readout; $('#riReadout').onchange = e => { RI.readout = e.target.checked; store.set('riReadout', RI.readout); draw(); }; $('#riCh').onchange = e => { RI.ch = +e.target.value; if (RI.den === RI.ch && S.h) RI.den = RI.ch === 0 ? 1 : 0; riAnalysisChanged(); }; $('#riDen').onchange = e => { RI.den = +e.target.value; riSave(); riPlot(); };
   const cvp = $('#riCv'), tAt = e => { const G = RI.geom; if (!G) return -1; const r = cvp.getBoundingClientRect(), x = e.clientX - r.left; if (x < G.L - 6 || x > G.L + G.pw + 6) return -1; let best = 0, bd = Infinity; for (let t = 0; t < G.X.length; t++) { const dd = Math.abs(G.xs(G.X[t]) - x); if (dd < bd) { bd = dd; best = t; } } return best; };
-  let down = false;
+  let down = false; stimMarkInit(cvp, tAt);
   cvp.addEventListener('pointermove', e => { const t = tAt(e); if (down && t >= 0) setT(t); if (t !== RI.hover) { RI.hover = t; riPlot(); } });
   cvp.addEventListener('pointerleave', () => { if (RI.hover !== -1) { RI.hover = -1; riPlot(); } });
-  cvp.addEventListener('pointerdown', e => { const t = tAt(e); if (t < 0) return; down = true; cvp.setPointerCapture(e.pointerId); setT(t); });
+  cvp.addEventListener('pointerdown', e => { const t = tAt(e); if (t < 0 || RI.marking) return; down = true; cvp.setPointerCapture(e.pointerId); setT(t); });
   cvp.addEventListener('pointerup', () => { down = false; });
   cvp.addEventListener('wheel', e => { const G = RI.geom; if (!G) return; e.preventDefault(); const n = G.X.length, r = cvp.getBoundingClientRect(); let [a, b] = RI.xr || [0, n - 1], sp = b - a;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { const dx = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / G.pw * sp; a += dx; b += dx; if (a < 0) { b -= a; a = 0; } if (b > n - 1) { a -= b - (n - 1); b = n - 1; } }
     else { const fx = clamp((e.clientX - r.left - G.L) / G.pw, 0, 1), c = a + fx * sp, ns = clamp(sp * Math.exp(clamp(e.deltaY, -60, 60) * (e.ctrlKey ? 0.01 : 0.003)), Math.min(8, n - 1), n - 1); a = c - fx * ns; b = a + ns; if (a < 0) { b -= a; a = 0; } if (b > n - 1) { a -= b - (n - 1); b = n - 1; } a = Math.max(0, a); }
     RI.xr = b - a >= n - 1.01 ? null : [a, b]; riPlot(); }, { passive: false });
   cvp.addEventListener('dblclick', () => { if (RI.xr) { RI.xr = null; riPlot(); } });
-  cvp.addEventListener('pointerdown', e => { const R = RI.rowsG, G = RI.geom; if (!R || !G) return; const y = e.clientY - cvp.getBoundingClientRect().top, k = Math.floor((y - R.T) / R.bh); if (k >= 0 && k < R.list.length && y <= G.T + G.ph) { RI.sel = R.list[k].r; riUI(); draw(); riPlot(); } });
+  cvp.addEventListener('pointerdown', e => { const R = RI.rowsG, G = RI.geom; if (!R || !G || RI.marking) return; const y = e.clientY - cvp.getBoundingClientRect().top, k = Math.floor((y - R.T) / R.bh); if (k >= 0 && k < R.list.length && y <= G.T + G.ph) { RI.sel = R.list[k].r; riUI(); draw(); riPlot(); } });
   if ($('#riDrift')) $('#riDrift').onclick = () => { if (RI.following) { RI.cancel = true; return; } riDriftCorrect(); };
   if ($('#riView')) { $('#riView').value = RI.view; $('#riView').onchange = e => { RI.view = e.target.value; store.set('riView', RI.view); riPlot(); }; }
   // drag the top edge of the plot to resize it
@@ -6220,21 +6382,21 @@ function* xpWideLines() { // the open image
   if (res.times) head.push('time_s'); if (g) head.push((g.name + (g.unit ? ' [' + g.unit + ']' : '')).replace(/[,\t]/g, ' ')); head.push('stimulus_on');
   for (let w = 0; w < res.nw; w++) head.push('frame_2nd_percentile' + (res.nw > 1 ? ' ch' + (w + 1) : ''));
   for (const x of live) for (let w = 0; w < res.nw; w++) head.push(x.r.name.replace(/[,\t]/g, ' ') + (x.r.bg ? ' [background ROI]' : '') + ' raw_mean' + (res.nw > 1 ? ' ch' + (w + 1) : ''));
-  head.push('bin','position');yield '\uFEFF'+head.map(riCsvCell).join(',');
+  head.push('bin','position'); const at = riLabelAt(); if (g) head.push('stimulus_label');yield '\uFEFF'+head.map(riCsvCell).join(',');
   for (let t = 0; t < res.nt; t++) {
     const r = [t + 1]; if (res.times) r.push(+res.times[t].toFixed(4)); if (g) r.push(+(+h.signalAt(g, t)).toPrecision(6)); r.push(riStimOn(t) ? 1 : 0);
     for (let w = 0; w < res.nw; w++) r.push(res.p2 ? res.p2[w][t] : NaN);
     for (const x of live) for (let w = 0; w < res.nw; w++) r.push(x.F[w][t]);
-    r.push(res.bin,(h.pos||0)+1); yield r.map(xpCell).join(',');
+    r.push(res.bin,(h.pos||0)+1); if (g) r.push(at(t)); yield r.map(xpCell).join(',');
   }
 }
 function* xpLong(file,w) { // rows for the combined table
-  const res = RI.res, h = S.h, g = riSignal(), bg0 = riBgTrace(w);
+  const res = RI.res, h = S.h, g = riSignal(), bg0 = riBgTrace(w), at = riLabelAt();
   for (const x of res.rois) { if (!RI.rois.includes(x.r)) continue; const d = x.r.bg ? null : riSeries(x, 'dff', w);
-    for (let t = 0; t < res.nt; t++) yield [file, x.r.name, x.r.bg ? 1 : 0, t + 1, res.times ? +res.times[t].toFixed(4) : '', g ? +(+h.signalAt(g, t)).toPrecision(6) : '', riStimOn(t) ? 1 : 0, x.F[w][t], bg0 && RI.bgSub && !x.r.bg ? bg0[t] : '', x.F[w][t]-(bg0 && RI.bgSub && !x.r.bg ? bg0[t]:0), d ? d[t] : '', (h.pos||0)+1, w+1, S.ch[w]?.label || '', g?.name || '', res.bin].map(xpCell).join(','); }
+    for (let t = 0; t < res.nt; t++) yield [file, x.r.name, x.r.bg ? 1 : 0, t + 1, res.times ? +res.times[t].toFixed(4) : '', g ? +(+h.signalAt(g, t)).toPrecision(6) : '', riStimOn(t) ? 1 : 0, x.F[w][t], bg0 && RI.bgSub && !x.r.bg ? bg0[t] : '', x.F[w][t]-(bg0 && RI.bgSub && !x.r.bg ? bg0[t]:0), d ? d[t] : '', (h.pos||0)+1, w+1, S.ch[w]?.label || '', g?.name || '', res.bin, at(t)].map(xpCell).join(','); }
 
 }
-const XP_LONG_HEAD = 'file,roi,is_background_roi,time_point,time_s,stimulus_signal,stimulus_on,raw_mean,background_value,mean_minus_background,dFF0_pct,position,channel,channel_label,stimulus_name,bin';
+const XP_LONG_HEAD = 'file,roi,is_background_roi,time_point,time_s,stimulus_signal,stimulus_on,raw_mean,background_value,mean_minus_background,dFF0_pct,position,channel,channel_label,stimulus_name,bin,stimulus_label';
 function xpRois(file) { const h = S.h, um = h.dx > 0; return RI.rois.map(r => { const x = RI.res && RI.res.rois.find(q => q.r === r), a = riArea(r); return [file, r.name, r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand', riFix1(r.cx), riFix1(r.cy), r.shape === 'poly' ? '' : riFix1(r.rx), r.shape === 'poly' ? '' : riFix1(r.ry), riFix1(r.ang), x && RI.res.bin===1 ? x.N[0] : '', um ? +(a * h.dx * (h.dy || h.dx)).toFixed(2) : '', r.bg ? 1 : 0, r.track ? 1 : 0, (h.pos||0)+1, RI.res.bin, x && RI.res.bin>1 ? x.N[0]: ''].map(xpCell).join(','); }); }
 const XP_ROI_HEAD = 'file,roi,shape,x_px,y_px,half_width_px,half_height_px,angle_deg,pixels,area_um2,is_background_roi,followed,position,bin,blocks';
 const xpBase = node => node.name.replace(/(\.ome)?\.[^.]+$/i, '') + znPosTag().replace('.', '_');
@@ -6261,7 +6423,7 @@ async function xpOne() { // the open image, to a file you choose
   if (!S.h || !RI.rois.length) { toast('Draw or detect ROIs first.'); return; } if (!await xpReady()) return;
   const node = S.openNode, name = xpBase(node) + '_roi_raw.csv', csv = xpWide();
   if (!NATIVE) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; a.click(); return; }
-  const record=riRecord(name);
+  await qcSaturation(); const record=riRecord(name);
   let p = await dvn.saveDialog({ title: 'Save raw ROI curves', defaultPath: dvn.join(store.get('xpDir', node.src.path ? dvn.dirname(node.src.path) : ''), name), filters: [{ name: 'CSV table', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv'; store.set('xpDir', dvn.dirname(p));
   try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(name,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
@@ -6334,7 +6496,7 @@ async function xpFolder(src0,out0){
         xpCheck();
         if((S.h.pos||0)!==pos||!RI.rois.length||RI.corrupt||RI.missing||S.h.nt<2||!await xpReady(exact))throw Error('Check regions and measurement settings');
         xpCheck();
-        const channels=xpChannels();
+        const channels=xpChannels();await qcSaturation();xpCheck();
         await xpStream(dvn.wOpen(dvn.join(out,names[0])),id=>xpLines(id,xpWideLines()));
         await dvn.writeText(dvn.join(out,names[1]),riRecord(names[0])+'\r\nBatch channel IDs = '+channels.map(w=>w+1).join(', ')+'\r\n');
         await xpStream(dvn.partOpen(key,'long'),async id=>{for(const w of channels)await xpLines(id,xpLong(rel,w));});
@@ -6412,7 +6574,9 @@ function riSettings() {
     remove_bleaching_trend:RI.detrend, bleach:riMode(), latency:RI.latency, matrix_trend:RI.matrixTrend,
     map_variance:SD.population?'population':'sample', detection_area:SD.area || undefined,
     preview_bin:riBig(h) ? riBinFor(h) || 1 : 1, measured_bin:RI.stale?null:RI.res?.bin,
-    signal_codes:sig?.multi ? [sig.rest,...sig.multi] : undefined
+    signal_codes:sig?.multi ? [sig.rest,...sig.multi] : undefined,
+    stimulus_names:Object.keys(RI.names).length?RI.names:undefined,
+    marked_stimuli:RI.stims.length?RI.stims.map(s=>({first_time_point:s.a+1,last_time_point:s.b+1,stimulus:s.name,concentration:s.conc||undefined,trial:s.trial||undefined})):undefined
   };
 }
 function riRestoreSettings(st,h) {
@@ -6424,7 +6588,10 @@ function riRestoreSettings(st,h) {
   SD.population=old||st.map_variance==='population';
   const c=st.latency;
   if(c)RI.latency={frames:clamp(Math.round(+c.frames||2),1,100),sigma:clamp(+c.sigma||3,0.1,100),floor:clamp(+c.floor||0,0,1e6),seconds:clamp(+c.seconds||0,0,600),legacy:!!c.legacy};
-  if(st.rest && h.setRest) h.setRest(st.rest);
+  if(st.rest && h.setRest) {h.setRest(st.rest);stimAttach(h);}
+  RI.names={};
+  if(st.stimulus_names && typeof st.stimulus_names==='object')for(const [k,v] of Object.entries(st.stimulus_names))if(typeof v==='string'&&v)RI.names[k]=v.slice(0,80);
+  if(Array.isArray(st.marked_stimuli))stimRestore(st.marked_stimuli,h);
   if('stimulus' in st) {
     const g=st.stimulus;
     RI.sig=g?(h.signals||[]).findIndex(s=>s.name===g.name && (g.id==null || s.id===g.id)):-1;
@@ -6468,25 +6635,27 @@ function riAnalysisChanged() {
   if(SD.show) sdShowMap(true);
 }
 function riEvents() {
-  const h=S.h, signal=riSignal();
+  const h=S.h, signal=riSignal(), seen=new Map();
   if(!signal) return [];
   const ft=pcFileTimes(h), time=i=>ft?ft.t[i]:i;
   // A single valve still needs the other valves to delimit usable rest.
   const all=signal.zen ? h.signals.find(g=>g.multi)||signal : signal;
   const active=i=>{ const v=h.signalAt(all,i); return !Number.isFinite(v)?-1:all.multi?Math.round(v):Number(v>(all.lo+all.hi)/2); };
-  const out=[];
+  const out=[], marked=signal.manual?new Map(RI.stims.map(s=>[s.a,s])):null;
   for(let a=0;a<h.nt;) {
     const code=active(a);
     if(code<=0 || !riStimOn(a)) {a++;continue;}
-    let b=a;
-    while(b+1<h.nt && active(b+1)===code && riStimOn(b+1)) b++;
+    let b=a;const mine=marked?.get(a);
+    if(mine)b=mine.b;
+    else while(b+1<h.nt && active(b+1)===code && riStimOn(b+1)) b++;
     const base=[], response=[];
     for(let i=a-1;i>=0 && time(a)-time(i)<=RI.pre && active(i)===0;i--) base.push(i);
     base.reverse();
     // the delay moves the whole response window later; the baseline stays before the onset
     for(let i=a;i<=b;i++) if(time(i)-time(a)>=RI.delay) response.push(i);
     for(let i=b+1;i<h.nt && time(i)-time(b)<=RI.post+RI.delay && active(i)===0;i++) if(time(i)-time(a)>=RI.delay) response.push(i);
-    out.push({a,b,base,response,name:all.multi?all.multi[code-1]:signal.name});
+    const name=all.multi?all.multi[code-1]:signal.name, count=(seen.get(name)||0)+1;seen.set(name,count);
+    out.push({a,b,base,response,name,label:riAlias(name)||name,stimulus:mine?.name||riAlias(name)||name,conc:mine?.conc||'',trial:mine?.trial||String(count)});
     a=b+1;
   }
   return out;
@@ -6510,13 +6679,13 @@ function riMatrix(w=RI.ch) {
   }
   return {events,rows};
 }
-const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel';
+const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel,stimulus_name,concentration,trial';
 function riMatrixCSV(file,header=true,w=RI.ch) {
   const {events,rows}=riMatrix(w), unit=RI.res.times?'s':'frames', lines=[];
   if(header)lines.push(MATRIX_HEAD);
   rows.forEach(({r,stats,correction})=>stats.forEach((v,k)=>{
     const e=events[k];
-    lines.push([file,(S.h.pos||0)+1,w+1,r.name,k+1,e.name,e.a+1,e.b+1,e.base.length?e.base[0]+1:'',e.base.length,e.response.length?e.response.at(-1)+1:'',e.response.length,v.f0,v.peak,v.auc,v.delay,v.tPeak,unit,RI.res.bin,v.reason,S.ch[w]?.label||'',v.sd,v.limit,correction,v.trough,v.mean,RI.delay,v.responds,riRefOn(w)?RI.ref+1:''].map(xpCell).join(','));
+    lines.push([file,(S.h.pos||0)+1,w+1,r.name,k+1,e.name,e.a+1,e.b+1,e.base.length?e.base[0]+1:'',e.base.length,e.response.length?e.response.at(-1)+1:'',e.response.length,v.f0,v.peak,v.auc,v.delay,v.tPeak,unit,RI.res.bin,v.reason,S.ch[w]?.label||'',v.sd,v.limit,correction,v.trough,v.mean,RI.delay,v.responds,riRefOn(w)?RI.ref+1:'',e.stimulus,e.conc,e.trial].map(xpCell).join(','));
   }));
   return lines;
 }
@@ -6600,7 +6769,7 @@ function znWorkbench() {
   const layers=add('<div class="znLayers"><label title="Show or hide ROI names on the image"><input id="roiNames" type="checkbox"> Names</label></div>');
   layers.prepend($('#riShow').parentElement); layers.append($('#riReadout').parentElement);
   const listBar=add('<div class="pcrow"><span>Regions</span><select id="roiOrder" title="Sort without changing ROI identities or CSV order"><option value="draw">Draw order</option><option value="name">Name</option><option value="pos">Position along tissue</option><option value="peak">Peak ΔF/F₀</option><option value="response">Stimulus peak</option></select><button id="resetPicks" title="Clear the comparison and show every trace">Show all</button></div>');
-  const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button></div>');
+  const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button><button id="znTrials" title="Line up repeated stimuli and show their mean and SEM">Average trials</button></div>');
   actions.prepend($('#riMeasure'));actions.append($('#riPlotBtn'));
   sec.append(head,$('#riShapes'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
@@ -6609,7 +6778,12 @@ function znWorkbench() {
   const measurement=group('Stimulus & F₀','znStim');
   measurement.append(add('<div class="pcrow" id="znChannelRow"><span>Measure</span><select id="znChannel" title="Use this channel for detection, maps and the response matrix"></select></div>'),
     add('<div class="pcrow" id="znRestRow"><span>Rest valve</span><select id="znRest" title="Choose the resting state between stimuli"></select></div>'),
-    $('#riSigRow'));
+    $('#riSigRow'),
+    add('<div class="pcrow" id="nameRow" hidden><span id="nameText" style="flex:1;white-space:normal"></span><button id="nameUse" title="Copy these names to this recording">Use</button><button id="nameNo" title="Hide until another file is opened">No</button></div>'),
+    add('<div class="pcrow" id="stimRow"><span>Mark stimuli</span><button id="stimMark" title="Drag across the plot from the start to the end of each stimulus">Mark on plot</button><button id="stimTab" title="Type, name, import or export stimuli as a table">Table / CSV…</button></div>'));
+  $('#nameUse').onclick=()=>{const last=store.get('sigAlias',{})||{};for(const g of S.h.signals||[])for(const n of g.multi&&!g.manual?[g.name,...g.multi,g.rest]:[g.name])if(n&&last[n])RI.names[n]=last[n];riSave();riUI();riPlot();draw();};
+  $('#nameNo').onclick=()=>{RI.nameNo=true;riUI();};
+  $('#stimMark').onclick=()=>{stimMarking(!RI.marking);znPopClose();znLayoutUI();}; $('#stimTab').onclick=()=>{znPopClose();stimTable();};
   detect.append(add('<div class="pcrow" id="znWindowRow"><span>Map window</span><select id="znWindow" title="Pool separate windows, isolate an event, or include the gaps as in earlier versions"></select></div>'));
   measurement.append(
     add('<div class="pcrow" id="znDur"><span>Before</span><input id="znPre" type="number" min="0.01" max="600" step="0.5" title="Rest before each onset for local F₀"><span>After</span><input id="znPost" type="number" min="0" max="600" step="0.5" title="Extend each window up to the next stimulus"><span id="znUnit">s</span></div>'),
@@ -6630,6 +6804,7 @@ function znWorkbench() {
   regions.append(listBar,$('#riList'));
   const track=add('<details id="znTrack"><summary title="Follow movement over time or correct a track">Motion tracking</summary></details>');
   track.append($('#riFollowRow'),$('#riTrkOpt'));regions.append(track);
+  const qc=group('Data check','znQC'); qc.append(znNew('ul','qcList'),znNew('div','znHint','Hints only. Nothing is changed or left out.'));
   const save=group('Export','znExport');
   save.append(add('<div class="pcrow"><span>Resolution</span><select id="xpQuality" title="Full resolution reads original pixels. Fast uses the current preview when available."><option value="fast">Fast · preview</option><option value="full">Full resolution</option></select></div>'),old,raw);
   raw.append(add('<button id="znSummary" title="Save one row for every ROI and stimulus event, with peak, area and latency">Responses…</button>'));
@@ -6657,7 +6832,7 @@ function znWorkbench() {
   $('#resetPicks').onclick=()=>{RI.picks.clear();RI.only=false;$('#riOnly').checked=false;riUI();riPlot();draw();};
   $('#znChannel').onchange=e=>{RI.ch=+e.target.value; if(RI.ch===RI.den) RI.den=RI.ch?0:1;riAnalysisChanged();};
   $('#znRest').onchange=e=>{
-    const h=S.h; h.setRest(e.target.value);RI.sig=0;RI.window='each';RI.sigShow=null;
+    const h=S.h; h.setRest(e.target.value);stimAttach(h);RI.sig=0;RI.window='each';RI.sigShow=null;
     if(RI.baseAuto) RI.base=riDefaultBase(h);
     riAnalysisChanged();
   };
@@ -6675,7 +6850,7 @@ function znWorkbench() {
   $('#baseAuto').onclick=()=>{RI.baseAuto=true;RI.base=riDefaultBase(S.h);riAnalysisChanged();};
   $('#xpQuality').value=store.get('xpQuality','fast')==='full'?'full':'fast';
   $('#xpQuality').onchange=()=>{store.set('xpQuality',$('#xpQuality').value);riUI();};
-  $('#znMatrix').onclick=znMatrixOpen; $('#znSummary').onclick=znSaveMatrix;
+  $('#znMatrix').onclick=znMatrixOpen; $('#znTrials').onclick=znTrialsOpen; $('#znSummary').onclick=znSaveMatrix;
   znSettingsInit(add,measurement,save);RI.ready=true;
   if(!RI.picks) RI.picks=new Set();
   $('#riShow').parentElement.title='Show region outlines and labels on the image';
@@ -6718,6 +6893,7 @@ function znUpdate() {
     $('#riBaseRow').style.display=time&&(!riLocalEvents()||RI.detrend)?'':'none';
     $('#baseAuto').classList.toggle('on',!!RI.baseAuto);
   }
+  stimUI();
   if(!RI.busy && !SD.busy) {
     const st=$('#riStatus');
     st.title=st.textContent;
@@ -6752,6 +6928,7 @@ function znTraceHover() {
 async function znSaveMatrix() {
   if(!riSignal() || !await xpReady()) return;
   const file=S.openNode, name=xpBase(file)+'_responses.csv';
+  await qcSaturation();
   const csv='\uFEFF'+xpChannels().flatMap((w,i)=>riMatrixCSV(file.name,i===0,w)).join('\r\n')+'\r\n';
   const record=riRecord(name)+'Channels = '+xpChannels().map(w=>w+1).join(', ')+'\r\nLocal F0 is the mean of the corrected trace during available rest before each event. Signed AUC uses trapezoids from onset to the last included frame. Latency follows the onset settings above. Blank cells indicate unavailable values. The map selector does not filter this table.\r\n';
   if(!NATIVE) {const a=znNew('a');a.download=name;a.href=URL.createObjectURL(new Blob([csv]));a.click();return;}
@@ -6771,6 +6948,7 @@ async function znMatrixOpen() {
   znOptions(select,labels,'peak');
   dlg.querySelector('.meta').textContent=S.openNode.name+'  ·  Ch '+(RI.ch+1)+'  ·  '+rows.length+' regions  ×  '+events.length+(events.length===1?' event':' events')+'  ·  '+(RI.res.bin>1?RI.res.bin+' × '+RI.res.bin+' preview':'Full resolution');
   dlg.querySelector('.meta').textContent+=' · Trend '+(RI.matrixTrend?riMode():'off');
+  if(riMismatch()){const n=znNew('div','matchNote'),b=znNew('button','','Match the curves');n.append(znNew('span','',riMismatch()+' Peaks can differ.'),b);b.title='Give the curves the same F₀ and trend as this table';b.onclick=()=>{riMatch();n.remove();toastOk('The curves now use the same F₀ and trend as the table.');};dlg.querySelector('.meta').after(n);}
   const render=()=>{
     const key=select.value;
     table.replaceChildren();
@@ -6928,16 +7106,17 @@ function znSteps() {
   const h = S.h; if (!h || h.nt < 2) return [];
   const u = pcFileTimes(h) ? ' s' : ' fr', ev = riEvents(), sg = riSignal(), bgOn = RI.bgSub && (RI.bgMode === 'p2' || RI.rois.some(r => r.bg));
   const out = [
-    { g: 'znStim', name: 'Stimulus', on: !!sg, v: sg ? (sg.multi ? sg.multi.length + ' valves' : riSigName(sg)) + ' · ' + ev.length + '×' : 'none' },
+    { g: 'znStim', name: 'Stimulus', on: !!sg, v: sg ? (sg.manual ? 'marked' : sg.multi ? sg.multi.length + ' valves' : riSigName(sg)) + ' · ' + ev.length + '×' : 'none' },
     { g: 'znCorr', name: 'Background', on: bgOn, v: !RI.bgSub ? 'off' : RI.bgMode === 'p2' ? '2nd percentile' : bgOn ? 'region' : 'no region', warn: RI.bgSub && !bgOn && RI.rois.length > 0 },
   ];
   if (h.nw > 1) out.push({ g: 'znCorr', name: 'Reference', on: riRefOn(RI.ch), v: RI.ref >= 0 ? S.ch[RI.ref]?.label || 'Ch ' + (RI.ref + 1) : 'off' });
   out.push({ g: 'znCorr', name: 'Trend', on: RI.detrend, v: RI.detrend ? $('#znBleach').selectedOptions[0]?.text || riMode() : 'off' });
   out.push({ g: 'znStim', name: 'F₀', on: true, v: riLocalEvents() ? 'each · ' + RI.pre + u : riBaseText() });
   if (ev.length) out.push({ g: 'znResp', name: 'Responses', on: RI.mark !== 'off' || RI.delay > 0, v: [RI.delay > 0 ? '+' + RI.delay + u : '', RI.mark === 'off' ? '' : ({ up: '▲', down: '▼', both: '▲▼' })[RI.mark] + ' ≥ ' + (RI.latency.floor > 0 ? RI.latency.floor + ' % & ' : '') + RI.latency.sigma + ' SD'].filter(Boolean).join(' · ') || 'not marked' });
+  const qc = RI.qc?.res === RI.res && RI.qc?.notes?.length; if (qc) out.push({ g: 'znQC', name: 'Data check', on: false, warn: true, v: qc + (qc === 1 ? ' note' : ' notes') });
   return out;
 }
-function znGroups() { return ['znRegions', 'znDetect', 'znStim', 'znCorr', 'znResp', 'znExport'].map(id => document.getElementById(id)); }
+function znGroups() { return ['znRegions', 'znDetect', 'znStim', 'znCorr', 'znResp', 'znQC', 'znExport'].map(id => document.getElementById(id)); }
 function znFold(g, v) { g.classList.toggle('fold', v); const f = store.get('folds', {}) || {}; f[g.id] = v; store.set('folds', f); g.querySelector('h4').setAttribute('aria-expanded', String(!v)); }
 function znOpenStep(id, at) {
   const g = document.getElementById(id), pop = $('#znPopover'); if (!g) return;
@@ -6956,14 +7135,15 @@ function znPopClose() {
 function znLayoutUI() {
   const bar = $('#znPipe'); if (!bar) return;
   if (RI.open) { if (bar.previousElementSibling !== $('#riHead')) $('#riHead').after(bar); } else if (bar.previousElementSibling !== $('#riStatus')) $('#riStatus').after(bar);
-  const st = znSteps(), key = JSON.stringify(st);
+  const st = znSteps(), own = st.length && (RI.marking || RI.stims.length || !S.h.signals?.length), key = JSON.stringify([st, own, RI.marking]);
   if (bar.dataset.key !== key) {
     bar.dataset.key = key;
-    bar.replaceChildren(...st.map(s => { const b = znNew('button', 'znStep' + (s.on ? ' act' : '') + (s.warn ? ' warn' : '')); b.append(znNew('span', '', s.name), znNew('b', '', s.v)); b.title = s.name + ': ' + s.v + '. Click to change.'; b.onclick = () => znOpenStep(s.g, b); return b; }));
+    bar.replaceChildren(...st.map(s => { const b = znNew('button', 'znStep' + (s.on ? ' act' : '') + (s.warn ? ' warn' : '')); b.append(znNew('span', '', s.name), znNew('b', '', s.v)); b.title = s.name + ': ' + s.v + '. Click to change.'; b.dataset.g = s.g; b.onclick = () => znOpenStep(s.g, b); return b; }));
+    if (own) { const b = znNew('button', 'znStep znMark' + (RI.marking ? ' act' : ''), RI.marking ? 'Done marking' : '+ Mark stimulus'); b.title = RI.marking ? 'Stop marking; dragging on the plot moves through time again' : 'Then drag across the plot from the start to the end of each stimulus. Names and exact times: Stimulus, then Table / CSV.'; b.onclick = () => { stimMarking(!RI.marking); znLayoutUI(); }; bar.append(b); }
   }
   for (const g of znGroups()) {
     let sum = g.querySelector('h4 .sum'); if (!sum) continue; const mine = st.filter(s => s.g === g.id);
-    sum.textContent = g.id === 'znRegions' ? RI.rois.length + '' : g.id === 'znDetect' ? 'optional' : g.id === 'znExport' ? '' : mine.filter(s => s.on || s.warn).map(s => s.name === 'Responses' || s.name === 'Stimulus' ? s.v : s.name + ' ' + s.v).join(' · ') || 'none';
+    sum.textContent = g.id === 'znRegions' ? RI.rois.length + '' : g.id === 'znDetect' ? 'optional' : g.id === 'znExport' ? '' : mine.filter(s => s.on || s.warn).map(s => s.name === 'Responses' || s.name === 'Stimulus' || s.name === 'Data check' ? s.v : s.name + ' ' + s.v).join(' · ') || 'none';
   }
 }
 (function () {
@@ -7558,12 +7738,12 @@ function g3UI() {
 // Each task shows only its own sections and tools. Nothing is switched off: "All" shows every section, and switching
 // changes no measurement, ROI or setting. The choice is remembered for the file and for similar files.
 const WS = { now: 'all', tried: null };
-const WS_REST = ['v3Sec', 'riSec', 'dispSec', 'pcSec', 'pnSec', 'annSec', 'infoSec', 'shortcutsSec', 'lookSec'];
+const WS_REST = ['v3Sec', 'riSec', 'dispSec', 'pcSec', 'pnSec', 'annSec', 'infoSec', 'addSec', 'shortcutsSec', 'lookSec'];
 const wsDef = (...show) => ({ order: [...show, ...WS_REST.filter(i => !show.includes(i))], hidden: WS_REST.filter(i => !show.includes(i)) });
 const WS_DEF = {
-  calcium: { name: 'Calcium', tip: 'Calcium imaging: regions, stimuli, traces and responses', ...wsDef('riSec', 'dispSec', 'infoSec', 'lookSec') },
-  '3d': { name: '3D', tip: 'Confocal stacks: 3D view, segmentation, projection', ...wsDef('v3Sec', 'dispSec', 'pcSec', 'infoSec', 'lookSec') },
-  tracking: { name: 'Tracking', tip: 'Follow a moving cell with the crop box, side-by-side panels, marks and distances', ...wsDef('pcSec', 'dispSec', 'pnSec', 'annSec', 'infoSec', 'lookSec') },
+  calcium: { name: 'Calcium', tip: 'Calcium imaging: regions, stimuli, traces and responses', ...wsDef('riSec', 'dispSec', 'infoSec', 'addSec', 'lookSec') },
+  '3d': { name: '3D', tip: 'Confocal stacks: 3D view, segmentation, projection', ...wsDef('v3Sec', 'dispSec', 'pcSec', 'infoSec', 'addSec', 'lookSec') },
+  tracking: { name: 'Tracking', tip: 'Follow a moving cell with the crop box, side-by-side panels, marks and distances', ...wsDef('pcSec', 'dispSec', 'pnSec', 'annSec', 'infoSec', 'addSec', 'lookSec') },
   all: { name: 'All', tip: 'Every section', ...wsDef(...WS_REST) },
 };
 const wsKey = () => WS.now === 'all' ? 'layout' : 'layout:' + WS.now;
@@ -7615,6 +7795,516 @@ function wsUI() {
   $('#v3Slices').onclick = () => sw(false); $('#v3Show').onclick = () => sw(true); $('#b3D').onclick = () => sw(!V3.on); $('#v3X').onclick = () => sw(false);
   new MutationObserver(wsHome).observe($('#main'), { attributes: true, attributeFilter: ['class'] });
   const last = store.get('wsLast'); wsApply(WS_DEF[last] ? last : 'all');
+})();
+
+/* ================= marked stimuli, repeated trials, data checks (2.4) ================= */
+// Stimuli marked by hand or read from a table become one more signal of the recording, so everything that uses a recorded
+// signal (F0 windows, response table, maps, exports) works the same way. They are saved in the .rois.json record.
+function stimAttach(h = S.h) {
+  if (!h) return; const list = RI.stims || [], had = (h.signals || []).findIndex(g => g.manual), cur = RI.sig >= 0 ? h.signals?.[RI.sig] : null;
+  if (had < 0 && !list.length) return;
+  h.signals = (h.signals || []).filter(g => !g.manual);
+  if (list.length) {
+    const codes = [...new Set(list.map(znStimLabel))], v = new Float64Array(h.nt);
+    for (const s of list) v.fill(codes.indexOf(znStimLabel(s)) + 1, s.a, s.b + 1);
+    h.signals.push({ id: 'marked', name: 'Marked stimuli', unit: '', v, lo: 0, hi: 1, multi: codes, rest: 'rest', manual: true });
+    if (!h.signalAt?.marked) { const old = h.signalAt, f = (g, t) => g.manual ? g.v[t] ?? NaN : old ? old(g, t) : NaN; f.marked = true; h.signalAt = f; }
+  }
+  if (cur) RI.sig = h.signals.findIndex(g => cur.manual ? g.manual : g === cur);
+}
+function stimRestore(list, h) {
+  const s = list.map(o => ({ a: Math.round(+o.first_time_point) - 1, b: Math.round(+o.last_time_point) - 1, name: String(o.stimulus || 'Stimulus').slice(0, 80), conc: String(o.concentration ?? '').slice(0, 40), trial: String(o.trial ?? '').slice(0, 20) })).filter(o => o.a >= 0 && o.b >= o.a && o.b < h.nt);
+  try { RI.stims = znCheckStimuli(s); } catch (e) { RI.stims = []; toast('The marked stimuli saved with this image overlap and were not loaded.'); }
+  stimAttach(h);
+}
+function stimSet(list) { // throws when two overlap
+  const h = S.h, had = RI.stims.length; RI.stims = znCheckStimuli(list); stimAttach(h);
+  if (RI.stims.length && (!had || !riSignal())) RI.sig = h.signals.findIndex(g => g.manual); else if (!RI.stims.length && !riSignal()) RI.sig = riDefaultSignal(h);
+  RI.window = 'each'; if (RI.baseAuto) RI.base = riDefaultBase(h); RI.missing = false; riAnalysisChanged();
+}
+function riLabelAt() { // the name of the stimulus that is on in each time point
+  const a = new Array(S.h?.nt || 0).fill(''); for (const e of riEvents()) for (let t = e.a; t <= e.b; t++) a[t] = e.label; return t => a[t] || '';
+}
+const stimTime = (t, end) => { const ft = pcFileTimes(S.h); if (!ft) return t + 1; const x = end ? t + 1 < ft.t.length ? ft.t[t + 1] : ft.t[t] + (ft.step || 0) : ft.t[t]; return +x.toFixed(3); };
+
+/* ---------- drag on the plot ---------- */
+function stimMarkInit(cv, tAt) {
+  let from = -1;
+  cv.addEventListener('pointerdown', e => { if (!RI.marking) return; from = tAt(e); if (from < 0) return; cv.setPointerCapture(e.pointerId); RI.markSpan = [from, from]; riPlot(); });
+  cv.addEventListener('pointermove', e => { if (from < 0) return; const t = tAt(e); if (t >= 0) { RI.markSpan = [Math.min(from, t), Math.max(from, t)]; riPlot(); } });
+  cv.addEventListener('pointercancel', () => { from = -1; RI.markSpan = null; riPlot(); });
+  cv.addEventListener('pointerup', () => {
+    if (from < 0) return; from = -1; const [a, b] = RI.markSpan; RI.markSpan = null;
+    const last = RI.stims.at(-1), s = { a, b, name: last?.name || 'Stimulus', conc: last?.conc || '', trial: '' };
+    try { stimSet([...RI.stims, s]); toastOk('Marked ' + stimTime(a) + '–' + stimTime(b, true) + (pcFileTimes(S.h) ? ' s' : '') + '. Drag again for the next one, or open Table to name them.', 4000); } catch (e) { toast('This would overlap another stimulus.'); riPlot(); }
+  });
+}
+function stimMarking(on) { RI.marking = on; const b = $('#stimMark'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'Done marking' : 'Mark on plot'; } $('#riCv').style.cursor = on ? 'col-resize' : ''; if (on) { riPlotShow(true); toast('Drag across the plot from the start to the end of a stimulus.', 5000); } }
+
+/* ---------- table ---------- */
+function stimTable() {
+  if (!S.h || S.h.nt < 2 || $('#znDialog')) return; stimMarking(false);
+  const h = S.h, ft = pcFileTimes(h), dlg = znNew('dialog'), u = ft ? ' (s)' : ' (time point)'; dlg.id = 'znDialog'; dlg.className = 'stimDlg';
+  dlg.innerHTML = '<header><h2>Stimuli</h2><button id="stCsv" title="Read a table with a header line. Columns: onset_s and offset_s (or duration_s), stimulus, concentration, trial. onset_frame and offset_frame also work.">Import CSV…</button><button id="stOut" title="Save this table; it can be edited in Excel and imported again">Export CSV…</button><button id="stX" title="Close without saving changes (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><p class="stErr" hidden></p><footer class="btns"><button id="stAdd">Add row</button><button id="stClear">Remove all</button><span style="flex:1"></span><button id="stOk" class="primary">Use these stimuli</button></footer>';
+  document.body.append(dlg);
+  dlg.querySelector('.meta').textContent = ft ? 'Times count from the first frame, as on the plot. A stimulus covers the frames recorded from its onset up to its offset.' : 'This recording has no frame times, so stimuli are given in time points. Enter the seconds per frame at the top of the settings panel to use seconds.';
+  const q = s => dlg.querySelector(s), err = m => { q('.stErr').hidden = !m; q('.stErr').textContent = m || ''; };
+  const text = s => [stimTime(s.a), ft ? stimTime(s.b, true) : s.b + 1, s.name, s.conc, s.trial].map(String);
+  // untouched rows keep their exact frames; edited ones are read again
+  let rows = RI.stims.map(s => ({ s, v: text(s), t: text(s) }));
+  const fields = ['Onset' + u, 'Offset' + u, 'Stimulus', 'Concentration', 'Trial'];
+  const render = () => {
+    const tb = q('table'); tb.replaceChildren(); const th = tb.createTHead().insertRow(); for (const f of [...fields, '']) th.append(znNew('th', '', f)); const body = tb.createTBody();
+    rows.forEach((r, i) => { const tr = body.insertRow(); r.v.forEach((v, k) => { const n = znNew('input'); n.value = v; n.setAttribute('aria-label', fields[k] + ', row ' + (i + 1)); if (k === 4) n.placeholder = 'auto'; n.oninput = () => { r.v[k] = n.value; }; tr.insertCell().append(n); }); const x = znNew('button', '', '×'); x.title = 'Remove this stimulus'; x.onclick = () => { rows.splice(i, 1); render(); }; tr.insertCell().append(x); });
+    if (!rows.length) { const c = body.insertRow().insertCell(); c.colSpan = 6; c.textContent = 'No stimuli yet. Add a row, import a table, or close this and drag on the plot.'; }
+  };
+  const read = () => {
+    const out = [], fresh = [];
+    for (const r of rows) { const same = r.s && r.v[0] === r.t[0] && r.v[1] === r.t[1]; if (same) out.push({ ...r.s, name: r.v[2].trim() || 'Stimulus', conc: r.v[3].trim(), trial: r.v[4].trim() }); else fresh.push(r.v); }
+    if (fresh.length) out.push(...znParseStimuli([ft ? 'onset_s,offset_s,stimulus,concentration,trial' : 'onset_frame,offset_frame,stimulus,concentration,trial', ...fresh.map(v => v.map(riCsvCell).join(','))].join('\n'), ft?.t, h.nt));
+    return znCheckStimuli(out);
+  };
+  q('#stAdd').onclick = () => { const l = rows.at(-1)?.v; rows.push({ v: ['', '', l?.[2] || '', l?.[3] || '', ''], t: [] }); render(); q('tbody tr:last-child input').focus(); };
+  q('#stClear').onclick = () => { rows = []; render(); };
+  q('#stOk').onclick = () => { try { stimSet(read()); dlg.close(); toastOk(RI.stims.length ? RI.stims.length + (RI.stims.length === 1 ? ' stimulus' : ' stimuli') + ' in use' : 'Marked stimuli removed'); } catch (e) { err(e.message); } };
+  q('#stCsv').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.csv,.tsv,.txt'; f.id = 'stFile'; f.hidden = true; f.onchange = async () => { try { const got = znParseStimuli(await f.files[0].text(), ft?.t, h.nt); rows = got.map(s => ({ s, v: text(s), t: text(s) })); render(); err(''); } catch (e) { err(e.message); } f.remove(); }; dlg.append(f); f.click(); };
+  q('#stOut').onclick = async () => {
+    let list; try { list = read(); } catch (e) { return err(e.message); }
+    const csv = '\uFEFF' + ['onset_frame,offset_frame,' + (ft ? 'onset_time_s,offset_time_s,' : '') + 'stimulus,concentration,trial', ...list.map(s => [s.a + 1, s.b + 1, ...(ft ? [stimTime(s.a), stimTime(s.b, true)] : []), s.name, s.conc, s.trial].map(xpCell).join(','))].join('\r\n') + '\r\n';
+    await znSaveText(xpBase(S.openNode) + '_stimuli.csv', csv, null, 'Save stimuli');
+  };
+  q('#stX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal();
+}
+async function znSaveText(name, csv, record, title) { // a CSV table, with its processing record beside it when there is one
+  if (!NATIVE) { const a = znNew('a'); a.download = name; a.href = URL.createObjectURL(new Blob([csv])); a.click(); return true; }
+  const src = S.openNode?.src.path, p = await dvn.saveDialog({ title, defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (!p) return false;
+  const path = /\.csv$/i.test(p) ? p : p + '.csv';
+  try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
+}
+function riStimRecord() {
+  const L = [], g = riSignal(), n = Object.entries(RI.names); if (!g) return L;
+  if (n.length) L.push('Names typed for recorded signals: ' + n.map(([k, v]) => '"' + k + '" = ' + v).join('; ') + '.');
+  if (g.manual) L.push('Stimuli marked by the user (time points): ' + RI.stims.map(s => znStimLabel(s) + ' ' + (s.a + 1) + '-' + (s.b + 1)).join('; ') + '.');
+  if (riMismatch()) L.push('Note: ' + riMismatch() + ' Peak values read from the curves can therefore differ from the response table.');
+  return L;
+}
+
+/* ---------- the table and the curves may be calculated differently ---------- */
+function riMismatch() {
+  if (!RI.res || !riEvents().length) return ''; const p = [];
+  if (RI.f0Mode !== 'each') p.push('The response table takes F₀ just before each stimulus, but the curves use one F₀ (time points ' + riBaseText() + ').');
+  if (RI.detrend && !RI.matrixTrend) p.push('The curves are corrected for the trend, but the table is not.');
+  return p.join(' ');
+}
+function riMatch() { RI.f0Mode = 'each'; if (RI.detrend) RI.matrixTrend = true; riAnalysisChanged(); }
+
+/* ---------- plots as SVG: used for trials and by add-ons ---------- */
+const znEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const PLOT_COL = ['#4e79d7', '#e0703c', '#2f9e86', '#c79a1b', '#8a63c9', '#d0567f', '#4aa3c7', '#7a8b3a'];
+// panels: [{ title, x0, x1, bands: [[a, b]], series: [{ x, y, lo, hi, color, width, alpha, points, name }] }]
+function znSvgPlot(panels, { cols = 3, w = 250, h = 190, xLabel = '', yLabel = '', dark = false, y0, y1 } = {}) {
+  const ink = dark ? '#e1e5ea' : '#1c222a', mut = dark ? '#9aa3ae' : '#5d6773', grid = dark ? '#343a43' : '#dfe3e8', bg = dark ? '#17191e' : '#ffffff';
+  let lo = Infinity, hi = -Infinity; const see = v => { if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } };
+  for (const p of panels) for (const s of p.series) { for (const v of s.y) see(v); for (const v of s.lo || []) see(v); for (const v of s.hi || []) see(v); }
+  if (!(hi >= lo)) { lo = 0; hi = 1; } const pad = (hi - lo || 1) * 0.06; lo = y0 ?? lo - pad; hi = y1 ?? hi + pad;
+  const n = panels.length, C = Math.min(cols, n), R = Math.ceil(n / C), L = 52, T = 26, B = 24, W = L + C * w + 8, H = R * (h + T + B) + 20, o = [], f = v => +v.toFixed(2);
+  const yt = riNice(lo, hi, Math.max(3, Math.floor(h / 38)));
+  panels.forEach((p, i) => {
+    const X0 = L + (i % C) * w, Y0 = T + Math.floor(i / C) * (h + T + B), pw = w - 18; let a = p.x0, b = p.x1;
+    if (a == null) { a = Infinity; b = -Infinity; for (const s of p.series) for (const v of s.x) if (Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } } if (!(b > a)) { a = (Number.isFinite(a) ? a : 0) - 0.5; b = a + 1; }
+    const xs = v => f(X0 + (v - a) / (b - a) * pw), ys = v => f(Y0 + (1 - (v - lo) / (hi - lo)) * h), xt = riNice(a, b, Math.max(2, Math.floor(pw / 60)));
+    for (const v of yt.ticks) { o.push(`<line x1="${X0}" x2="${X0 + pw}" y1="${ys(v)}" y2="${ys(v)}" stroke="${grid}"/>`); if (i % C === 0) o.push(`<text x="${X0 - 6}" y="${ys(v) + 4}" text-anchor="end" fill="${mut}">${riNum(v, yt.step)}</text>`); }
+    for (const v of xt.ticks) if (v >= a - 1e-9 && v <= b + 1e-9) o.push(`<text x="${xs(v)}" y="${Y0 + h + 14}" text-anchor="middle" fill="${mut}">${riNum(v, xt.step)}</text>`);
+    for (const [u, v] of p.bands || []) o.push(`<rect x="${xs(u)}" y="${Y0}" width="${f(Math.max(1, xs(v) - xs(u)))}" height="${h}" fill="${mut}" fill-opacity="0.16"/>`);
+    for (const s of p.series) {
+      const seg = (Y, cmd = '') => { let pen = false; s.x.forEach((x, k) => { const v = Y[k]; if (!Number.isFinite(x) || !Number.isFinite(v)) { pen = false; return; } cmd += (pen ? 'L' : 'M') + xs(x) + ' ' + ys(v); pen = true; }); return cmd; };
+      if (s.lo) { let run = []; const flush = () => { if (run.length > 1) o.push(`<path d="M${run.map(k => xs(s.x[k]) + ' ' + ys(s.hi[k])).join('L')}L${run.slice().reverse().map(k => xs(s.x[k]) + ' ' + ys(s.lo[k])).join('L')}Z" fill="${s.color}" fill-opacity="0.25"/>`); run = []; }; s.x.forEach((_, k) => { if (Number.isFinite(s.lo[k])) run.push(k); else flush(); }); flush(); }
+      if (s.points) s.x.forEach((x, k) => { if (Number.isFinite(x) && Number.isFinite(s.y[k])) o.push(`<circle cx="${xs(x)}" cy="${ys(s.y[k])}" r="1.6" fill="${s.color}" fill-opacity="${s.alpha ?? 0.5}"/>`); });
+      else o.push(`<path d="${seg(s.y)}" fill="none" stroke="${s.color}" stroke-width="${s.width || 1.5}" stroke-opacity="${s.alpha ?? 1}" stroke-linejoin="round"/>`);
+    }
+    o.push(`<text x="${X0}" y="${Y0 - 9}" fill="${ink}" font-weight="600">${znEsc(p.title || '')}</text>`);
+  });
+  o.push(`<text x="${L + (W - L) / 2}" y="${H - 5}" text-anchor="middle" fill="${ink}">${znEsc(xLabel)}</text>`, `<text transform="translate(12 ${H / 2}) rotate(-90)" text-anchor="middle" fill="${ink}">${znEsc(yLabel)}</text>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="${bg}"/>${o.join('')}</svg>`;
+}
+const znSvgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+async function znSavePlot(name, svg, record) {
+  if (!NATIVE) { const a = znNew('a'); a.download = name + '.svg'; a.href = znSvgUrl(svg); a.click(); return; }
+  const src = S.openNode?.src.path, p = await dvn.saveDialog({ title: 'Save plot', defaultPath: src ? dvn.join(dvn.dirname(src), name + '.svg') : name + '.svg', filters: [{ name: 'SVG drawing (editable)', extensions: ['svg'] }, { name: 'PNG picture', extensions: ['png'] }] }); if (!p) return;
+  try {
+    let path = p;
+    if (/\.png$/i.test(p)) { const im = new Image(); im.src = znSvgUrl(svg); await im.decode(); const c = document.createElement('canvas'); c.width = im.width * 3; c.height = im.height * 3; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); await dvn.writeBytes(p, new Uint8Array(await (await new Promise(r => c.toBlob(r))).arrayBuffer())); }
+    else { path = /\.svg$/i.test(p) ? p : p + '.svg'; await dvn.writeText(path, svg); }
+    if (record) await dvn.writeText(path.replace(/\.(svg|png)$/i, '') + '_processing.txt', record); toastOk('Saved ' + dvn.basename(path));
+  } catch (e) { toast('Could not save: ' + e.message); }
+}
+
+/* ---------- repeated trials ---------- */
+function trialData(w = RI.ch) { // per stimulus name: every ROI's aligned trials, their mean, and the mean over ROIs
+  const groups = new Map(); for (const e of riEvents()) (groups.get(e.label) || groups.set(e.label, []).get(e.label)).push(e);
+  const list = RI.res.rois.filter(x => !x.r.bg && RI.rois.includes(x.r)).map(x => ({ r: x.r, v: riProcess(x, w, RI.matrixTrend).values }));
+  return [...groups].map(([label, events]) => {
+    const rois = list.map(({ r, v }) => { const al = znAlign(v, RI.res.times, events), good = al.trials.filter(t => t.f0 > 0); return { r, al, good, m: znMeanSem(good.map(t => t.y)) }; });
+    const time = rois[0]?.al.time || [], T = i => RI.res.times ? RI.res.times[i] : i, len = events.map(e => T(Math.min(e.b + 1, RI.res.nt - 1)) - T(e.a));
+    return { label, events, rois, time, on: Math.max(...len), varied: Math.max(...len) - Math.min(...len) > 1.5 * (rois[0]?.al.dt || 1), all: znMeanSem(rois.filter(x => x.good.length).map(x => x.m.mean)) };
+  });
+}
+async function znTrialsOpen() {
+  if (!await xpReady() || !riEvents().length || $('#znDialog')) return;
+  const data = trialData(), dlg = znNew('dialog'), unit = RI.res.times ? 's' : 'frames', ratio = riRefOn(RI.ch) ? 'ΔR/R₀ (%)' : 'ΔF/F₀ (%)'; dlg.id = 'znDialog'; dlg.className = 'trialDlg';
+  dlg.innerHTML = '<header><h2>Average trials</h2><select id="trWhat" title="One region, or the mean of all regions"></select><button id="trCsv" class="primary" title="Save every aligned trial, the means and SEM of all regions">Save CSV…</button><button id="trPlot" title="Save this figure (SVG or PNG)">Save plot…</button><button id="trX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><img alt=""></div><footer></footer>';
+  document.body.append(dlg); const q = s => dlg.querySelector(s), names = data[0].rois.map((x, i) => [i, x.r.name]);
+  znOptions(q('#trWhat'), names.length > 1 ? [['all', 'All regions (mean)'], ...names] : names, 'x'); q('#trWhat').value = String(Math.max(0, data[0].rois.findIndex(x => x.r === RI.sel)));
+  const svg = dark => {
+    const k = q('#trWhat').value;
+    return znSvgPlot(data.map(g => {
+      const x = k === 'all' ? null : g.rois[+k], m = x ? x.m : g.all, thin = x ? x.good.map(t => t.y) : g.rois.filter(r => r.good.length).map(r => r.m.mean), c = x ? riColor(x.r) : PLOT_COL[0];
+      return { title: g.label + '  (n = ' + thin.length + (x ? thin.length === 1 ? ' trial' : ' trials' : thin.length === 1 ? ' region' : ' regions') + ')', x0: g.time[0], x1: g.time.at(-1), bands: [[0, Math.min(g.on, g.time.at(-1) ?? 0)]],
+        series: [...(thin.length > 1 ? thin.map(y => ({ x: g.time, y, color: dark ? '#9aa3ae' : '#8d96a1', width: 0.8, alpha: 0.7 })) : []), { x: g.time, y: m.mean, lo: m.mean.map((v, i) => v - m.sem[i]), hi: m.mean.map((v, i) => v + m.sem[i]), color: c, width: 2.2 }] };
+    }), { xLabel: 'Time from stimulus onset (' + unit + ')', yLabel: ratio, dark, ...(data.length === 1 ? { w: 520, h: 280 } : data.length === 2 ? { w: 360, h: 230 } : {}) });
+  };
+  const render = () => {
+    const all = q('#trWhat').value === 'all'; q('img').src = znSvgUrl(svg(LOOK.theme !== 'light'));
+    q('.meta').textContent = 'Thin lines: ' + (all ? 'each region, averaged over its own trials' : 'single trials') + '. Thick line: mean. Band: ± SEM (' + (all ? 'n = regions' : 'n = trials') + '). F₀: just before each stimulus. Trend: ' + (RI.matrixTrend ? riMode() : 'off') + '.';
+    q('footer').textContent = [all ? 'Regions from one animal are not independent animals: report n for animals separately.' : '', data.some(g => g.varied) ? 'Some repeated stimuli differ in length; the shaded box shows the longest.' : '', data.some(g => g.events.some(e => !e.base.length)) ? 'Stimuli with no rest before them are left out.' : ''].filter(Boolean).join(' ') || 'Stimuli with the same name are averaged. Rename them under Signals or in the stimulus table.';
+  };
+  q('#trWhat').onchange = render; render();
+  const base = xpBase(S.openNode), record = () => riRecord(base + '_trials.csv') + '\r\nAligned trials: dF/F0 with the F0 of each trial\'s own baseline; time 0 is the first frame of the stimulus; linear interpolation between frames onto steps of the median frame interval; no extrapolation. SEM = sample SD / sqrt(n). Rows "mean" have n = trials within one region. Rows "mean_of_regions" have n = regions, each averaged over its own trials first. Trend: ' + (RI.matrixTrend ? riMode() : 'off') + '.\r\n';
+  q('#trCsv').onclick = async () => { const csv = trialCsv(S.openNode.name), rec = record(); dlg.close(); await qcSaturation(); await znSaveText(base + '_trials.csv', csv, rec, 'Save aligned trials'); };
+  q('#trPlot').onclick = async () => { const s = svg(false), rec = record(); dlg.close(); await znSavePlot(base + '_trials', s, rec); };
+  q('#trX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal();
+}
+const TRIAL_HEAD = 'file,position,channel,stimulus,kind,roi,trial,on_frame,time_from_onset,time_unit,dFF0_pct,sem_pct,n';
+function trialCsv(file) {
+  const L = [TRIAL_HEAD], u = RI.res.times ? 's' : 'frames', pos = (S.h.pos || 0) + 1, put = (...a) => L.push(a.map(xpCell).join(','));
+  for (const w of xpChannels()) for (const g of trialData(w)) {
+    for (const x of g.rois) {
+      for (const t of x.good) g.time.forEach((s, k) => { if (Number.isFinite(t.y[k])) put(file, pos, w + 1, g.label, 'trial', x.r.name, t.event.trial, t.event.a + 1, s, u, t.y[k], '', ''); });
+      g.time.forEach((s, k) => { if (x.m.n[k]) put(file, pos, w + 1, g.label, 'mean', x.r.name, '', '', s, u, x.m.mean[k], x.m.sem[k], x.m.n[k]); });
+    }
+    g.time.forEach((s, k) => { if (g.all.n[k]) put(file, pos, w + 1, g.label, 'mean_of_regions', '', '', '', s, u, g.all.mean[k], g.all.sem[k], g.all.n[k]); });
+  }
+  return '\uFEFF' + L.join('\r\n') + '\r\n';
+}
+
+/* ---------- data checks ---------- */
+function qcNotes() { // what a reader should know about these numbers; nothing is changed or left out because of it
+  const h = S.h; if (!h || h.nt < 2 || !RI.res || RI.stale) return [];
+  const key = JSON.stringify([RI.ch, RI.base, RI.bgSub, RI.bgMode, RI.ref, RI.detrend, riMode(), RI.sig, RI.pre, RI.post, RI.delay, RI.stims, RI.rois.map(r => [r.name, r.bg])]);
+  if (RI.qc?.res !== RI.res) RI.qc = { res: RI.res, sat: null }; if (RI.qc.key === key && RI.qc.satUsed === RI.qc.sat) return RI.qc.notes;
+  const events = riEvents(), out = [], base = RI.base ? Array.from({ length: RI.base[1] - RI.base[0] + 1 }, (_, i) => RI.base[0] + i) : [], rest = riSignal() ? riRest() : [], low = [], none = [], drift = [];
+  const some = a => a.slice(0, 4).join(', ') + (a.length > 4 ? ' and ' + (a.length - 4) + ' more' : ''), pct = v => Math.round(Math.abs(v) * 100) + ' %';
+  for (const x of RI.res.rois) { if (x.r.bg || !RI.rois.includes(x.r)) continue; const p = riProcess(x, RI.ch, true, false);
+    for (const c of znTraceChecks({ raw: x.F[RI.ch], corrected: p.plain, events, base, rest, trend: RI.detrend })) if (c.kind === 'drift') drift.push(x.r.name + ' (' + (c.value > 0 ? '+' : '−') + pct(c.value) + ')'); else if (c.value > 0) low.push(x.r.name + ' (' + pct(c.value) + ')'); else none.push(x.r.name); }
+  const sat = RI.qc.sat || []; if (sat.length) out.push('Saturated pixels: ' + some(sat.map(s => s.name + ' ch' + (s.w + 1) + ' (' + (s.f >= 0.995 ? 100 : (s.f * 100).toFixed(s.f < 0.1 ? 1 : 0)) + ' %)')) + '. Values that hit the camera limit make responses look smaller than they are.');
+  const short = events.map((e, i) => e.base.length < ZN_QC.base ? i + 1 : 0).filter(Boolean); if (short.length) out.push('Fewer than ' + ZN_QC.base + ' baseline frames before stimulus ' + some(short) + '. F₀ there is uncertain or missing.');
+  if (none.length) out.push('F₀ is not above the background: ' + some(none) + '. ΔF/F₀ cannot be calculated. Check the background region.');
+  if (low.length) out.push('F₀ is a small part of the raw signal: ' + some(low) + '. Small background errors then change ΔF/F₀ a lot.');
+  if (drift.length) out.push('The resting signal changes during the recording: ' + some(drift) + '. Look at the curves, and consider F₀ before each stimulus or a trend correction.');
+  Object.assign(RI.qc, { key, satUsed: RI.qc.sat, notes: out }); return out;
+}
+async function qcSaturation() { // reads the brightest frames of every region again, at full resolution (at most six per channel)
+  const h = S.h, res = RI.res; if (!h || !res || RI.stale || S.proj || h.nt < 2 || res.src !== riSrcText()) return; if (RI.qc?.res !== res) RI.qc = { res, sat: null }; const qc = RI.qc; if (qc.sat) return; if (qc.job) return qc.job;
+  const z = S.z; return qc.job = (async () => {
+    const worst = new Map(), live = res.rois.filter(x => !x.r.bg);
+    for (let w = 0; w < res.nw; w++) {
+      const best = live.map(x => { let k = 0; const F = x.F[w]; for (let t = 1; t < F.length; t++) if (F[t] > F[k] || !Number.isFinite(F[k])) k = t; return [F[k], k]; }).sort((a, b) => b[0] - a[0]);
+      for (const t of [...new Set(best.map(b => b[1]))].slice(0, 6)) {
+        const [plane] = await readSections(h, [h.sec(w, z, t)]); if (S.h !== h || RI.res !== res) return;
+        for (const x of live) { const s = znSaturated(plane, riPixels(x.r, riPose(x.r, t), h)); if (s.fraction > ZN_QC.sat) { const k = x.r.name + '|' + w, o = worst.get(k); if (!o || o.f < s.fraction) worst.set(k, { name: x.r.name, w, f: s.fraction }); } }
+      }
+    }
+    qc.sat = [...worst.values()]; if (RI.qc === qc && !XP.busy) riUI();
+  })().catch(e => { console.warn('ZN: saturation check', e); qc.sat = null; });
+}
+function qcRecord() {
+  if (!S.h || S.h.nt < 2) return []; const n = qcNotes();
+  return ['', 'Data checks (hints only; nothing was changed or left out): ' + (n.length ? '' : 'nothing noticed.'), ...n.map(s => '  - ' + s), ...(RI.qc?.sat ? [] : ['  Saturated pixels were not checked' + (S.proj ? ' (projection).' : '.')])];
+}
+function stimUI() { // called with every refresh of the settings panel
+  const h = S.h, time = h?.nt > 1, box = $('#znQC'); if (!box) return;
+  $('#stimRow').hidden = !time;
+  const last = store.get('sigAlias', {}) || {}, names = (h?.signals || []).flatMap(g => g.multi && !g.manual ? [g.name, ...g.multi, g.rest] : [g.name]).filter(n => n && last[n]), offer = time && names.length && !Object.keys(RI.names).length && !RI.nameNo;
+  $('#nameRow').hidden = !offer; if (offer) $('#nameText').textContent = 'Names used last time: ' + [...new Set(names)].map(n => n.replace(/^valvelink\s*/i, '') + ' = ' + last[n]).slice(0, 5).join(', ') + '.';
+  const notes = time && !RI.busy && !XP.busy ? qcNotes() : RI.qc?.notes || []; box.hidden = !notes.length || !time;
+  const ul = box.querySelector('ul'), k = notes.join('|'); if (ul.dataset.k !== k) { ul.dataset.k = k; ul.replaceChildren(...notes.map(n => znNew('li', '', n))); }
+  $('#znTrials').disabled = $('#znMatrix').disabled;
+  if (time && RI.res && !RI.stale && !RI.busy && !XP.busy && !RI.qc?.sat && !RI.qc?.job) { clearTimeout(stimUI.t); stimUI.t = setTimeout(() => { if (!RI.busy && !XP.busy && !S.playing) qcSaturation(); }, 700); }
+}
+
+// The add-on format: header, input values and results. Pure functions, shared by the app, dev/addons.js and the tests.
+function znAddonMeta(code) {
+  code=String(code);
+  if(code.length>400000)throw Error('The add-on is larger than 400 kB.');
+  const h=/\/\*\s*ZN-ADDON\s*(\{[\s\S]*?\})\s*\*\//.exec(code);
+  if(!h)throw Error('This is not a ZN Viewer add-on: it does not start with a /* ZN-ADDON { … } */ header.');
+  let m;try{m=JSON.parse(h[1]);}catch(e){throw Error('The add-on header is not valid JSON: '+e.message);}
+  const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'', list=(v,n)=>Array.isArray(v)?v.map(x=>str(x,n)).filter(Boolean).slice(0,40):[];
+  const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),tested:str(m.tested,300)};
+  if(!/^[a-z0-9][a-z0-9-]{1,40}$/.test(o.id))throw Error('The add-on needs an "id" of small letters, digits and hyphens.');
+  if(!o.name||!o.purpose)throw Error('The add-on needs a "name" and a "purpose".');
+  if(!/^\d+\.\d+\.\d+$/.test(o.version))throw Error('The add-on needs a "version" such as 1.0.0.');
+  if(o.api!==1)throw Error('This add-on needs a newer version of ZN Viewer.');
+  if(!/\bfunction\s+run\s*\(|\brun\s*=/.test(code))throw Error('The add-on has no run(input) function.');
+  const n=m.needs||{};
+  o.needs={pixels:['frame','stack','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0))};
+  const seen=new Set();
+  o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
+    const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};
+    if(!/^[a-zA-Z]\w*$/.test(r.key)||seen.has(r.key))throw Error('Each input needs its own "key".');seen.add(r.key);
+    if(!r.label)r.label=r.key;
+    if(r.type==='number'){r.default=Number.isFinite(+i.default)?+i.default:0;for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
+    else if(r.type==='choice'){r.options=list(i.options,80);if(!r.options.length)throw Error('Input "'+r.key+'" has no options.');r.default=r.options.includes(i.default)?i.default:r.options[0];}
+    else if(r.type==='check')r.default=!!i.default;
+    else if(r.type==='channel')r.default=Math.max(0,Math.round(+i.default)||0);
+    else throw Error('Input "'+r.key+'" must be number, choice, check or channel.');
+    return r;
+  });
+  return o;
+}
+// Results come from code the user may not know, so every field is checked and copied. Text is only ever shown as text.
+function znAddonResult(r) {
+  if(!r||typeof r!=='object')throw Error('The add-on returned nothing.');
+  const str=(v,n)=>String(v??'').slice(0,n), arr=v=>Array.isArray(v)||ArrayBuffer.isView(v)?v:[];
+  const cell=v=>typeof v==='number'||typeof v==='boolean'?v:v==null?'':str(v,500);
+  const nums=v=>Array.from(arr(v),x=>typeof x==='number'?x:NaN);
+  const out={notes:Array.from(arr(r.notes)).slice(0,50).map(n=>str(n,1000)),tables:[],plots:[],images:[]};
+  for(const t of Array.from(arr(r.tables)).slice(0,20)){
+    const columns=Array.from(arr(t?.columns)).slice(0,200).map(c=>str(c,120)),rows=arr(t?.rows);
+    if(!columns.length)throw Error('A result table has no columns.');
+    if(rows.length>300000)throw Error('A result table has more than 300,000 rows.');
+    out.tables.push({name:str(t.name||'Results',80),columns,rows:Array.from(rows,q=>columns.map((_,i)=>cell(q?.[i])))});
+  }
+  for(const p of Array.from(arr(r.plots)).slice(0,20))out.plots.push({title:str(p?.title,120),xLabel:str(p?.xLabel,120),yLabel:str(p?.yLabel,120),kind:p?.kind==='points'?'points':'line',
+    series:Array.from(arr(p?.series)).slice(0,60).map(s=>{const x=nums(s?.x).slice(0,20000),y=nums(s?.y).slice(0,20000);if(x.length!==y.length)throw Error('A plot has x and y of different length.');return {name:str(s?.name,80),x,y};})});
+  for(const m of Array.from(arr(r.images)).slice(0,8)){
+    const w=m?.width,h=m?.height;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1e8||!(m.data instanceof Uint8Array||m.data instanceof Uint8ClampedArray)||m.data.length!==w*h*3)throw Error('A result picture needs width, height and a Uint8Array with 3 bytes per pixel.');
+    out.images.push({name:str(m.name||'Picture',80),width:w,height:h,data:m.data});
+  }
+  if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length)throw Error('The add-on returned no notes, tables, plots or images.');
+  return out;
+}
+// What "What do you want to do?" searches. Words are matched by their beginning; the title counts more than the keywords.
+function znFindScore(query,item) {
+  const words=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}/ ]+/gu,' ').split(/\s+/).filter(Boolean);
+  const drop=new Set('a an the i to of in on my for and or with how do can want need get is are it from me this that each every please would like'.split(' '));
+  const stem=w=>w.length>4?w.replace(/(?:ings?|ies|ation|ers?|es|ed|s)$/,''):w;
+  const q=[...new Set(words(query).filter(w=>!drop.has(w)).map(stem))];
+  if(!q.length)return 0;
+  const sets=[[words(item.name).map(stem),3],[(item.keywords||[]).flatMap(words).map(stem),2],[words(item.purpose).map(stem),1]];
+  let score=0,hit=0;
+  for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;}
+  return hit?score*hit/q.length:0;
+}
+if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore};
+
+/* ================= "What do you want to do?", add-ons, and help from the user's own AI (2.4) ================= */
+// An add-on is one JavaScript file run in a worker of its own. The page's content policy, which the worker inherits,
+// allows no network; the worker has no page and no bridge to the main program, so no files either. It is given the
+// image, regions and curves it asks for, and only its checked results come back.
+const AD_CATALOG = {"api":1,"addons":[{"id":"colocalization","name":"Two-channel colocalization","version":"1.0.0","api":1,"purpose":"Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.","author":"ZN Viewer contributors","license":"MIT","keywords":["colocalization","colocalisation","overlap","pearson","manders","correlation","two channels","compare channels","coexpression","double labeling"],"references":["Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x","Dunn KW, Kamocka MM, McDonald JH (2011) Am J Physiol Cell Physiol 300:C723-C742. doi:10.1152/ajpcell.00462.2010","Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"],"tested":"Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images","needs":{"pixels":"frame","traces":false,"channels":2,"regions":0},"inputs":[{"key":"a","label":"Channel A","type":"channel","help":"","default":0},{"key":"b","label":"Channel B","type":"channel","help":"","default":1},{"key":"method","label":"Thresholds","type":"choice","help":"Pixels above the threshold count as labeled. Otsu is calculated from the whole image, once per channel.","options":["Otsu","Typed values"],"default":"Otsu"},{"key":"ta","label":"Threshold A","type":"number","help":"Used with Typed values","default":0},{"key":"tb","label":"Threshold B","type":"number","help":"Used with Typed values","default":0}],"sha256":"151578f4f7b5ba11c4382caf9caa6897fd4d2eadd65e8072d90ac4a532cbd1c9"},{"id":"region-statistics","name":"Region statistics","version":"1.0.0","api":1,"purpose":"A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.","author":"ZN Viewer contributors","license":"MIT","keywords":["still image","single image","measure","mean","median","standard deviation","integrated density","CTCF","area","staining","immunofluorescence","intensity","table"],"references":["NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"],"tested":"Every column against NumPy on computed images","needs":{"pixels":"frame","traces":false,"channels":1,"regions":1},"inputs":[],"sha256":"50d7c630204630bf8a123317e1f9103b189bd6310150f158c19284f700b095e9"},{"id":"count-spots","name":"Count spots","version":"1.0.0","api":1,"purpose":"Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.","author":"ZN Viewer contributors","license":"MIT","keywords":["spots","puncta","dots","count","counting","cells","nuclei","vesicles","synapses","FISH","particles","blob","detect"],"references":["Lindeberg T (1998) Int J Comput Vis 30:79-116. doi:10.1023/A:1008045108935","Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"],"tested":"Filter against SciPy gaussian_laplace; positions on computed images with known spots","needs":{"pixels":"frame","traces":false,"channels":1,"regions":0},"inputs":[{"key":"ch","label":"Channel","type":"channel","help":"","default":0},{"key":"size","label":"Spot diameter (pixels)","type":"number","help":"About the width of a typical spot","default":6,"min":2,"max":100,"step":0.5},{"key":"k","label":"Threshold (x noise)","type":"number","help":"Raise it to find fewer, clearer spots. Noise is estimated from the filtered image (1.4826 x median absolute deviation).","default":6,"min":1,"max":100,"step":0.5}],"sha256":"789100d699c368d97107dde89d387ead091238ee35cbaac03aaa30c7d8fd8a0b"}]}, AD_FORMAT = "# ZN Viewer add-on format, version 1\n\nAn add-on is one plain JavaScript file. It starts with a JSON header in a comment, then defines `run(input)`, which returns results. ZN Viewer builds the form, runs the code, shows the results and saves them.\n\n```js\n/* ZN-ADDON\n{\n  \"id\": \"mean-of-regions\",\n  \"name\": \"Mean of regions\",\n  \"version\": \"1.0.0\",\n  \"api\": 1,\n  \"purpose\": \"One sentence: what it measures and on what.\",\n  \"author\": \"Your name\",\n  \"license\": \"MIT\",\n  \"keywords\": [\"words\", \"people\", \"would\", \"search\"],\n  \"references\": [\"Author (year) Journal. doi:10.xxxx/xxxxx\"],\n  \"tested\": \"What the numbers were compared with\",\n  \"needs\": { \"pixels\": \"frame\", \"traces\": false, \"channels\": 1, \"regions\": 1 },\n  \"inputs\": [\n    { \"key\": \"ch\", \"label\": \"Channel\", \"type\": \"channel\", \"default\": 0 },\n    { \"key\": \"limit\", \"label\": \"Leave out pixels below\", \"type\": \"number\", \"default\": 0, \"min\": 0, \"step\": 1, \"help\": \"Shown as a tooltip\" }\n  ]\n}\n*/\nfunction run(input) {\n  const P = input.pixels[input.params.ch], limit = input.params.limit;\n  const rows = input.regions.filter(r => !r.background).map(r => {\n    let s = 0, n = 0;\n    for (const i of r.pixels) if (P[i] >= limit) { s += P[i]; n++; }\n    return [r.name, n, n ? s / n : NaN];\n  });\n  return { notes: ['Raw pixel values. Pixels below ' + limit + ' were left out.'], tables: [{ name: 'Means', columns: ['region', 'pixels', 'mean'], rows }] };\n}\n```\n\n## Header\n\n- Required: `id` (small letters, digits, hyphens), `name`, `version` (like 1.0.0), `purpose`.\n- `needs.pixels`: `\"frame\"` (the section or projection shown, every channel), `\"stack\"` (every Z section at the time point shown) or `\"none\"`.\n- `needs.traces`: true to get the curves of the regions over time and the stimuli.\n- `needs.channels`, `needs.regions`: the smallest number that makes sense.\n- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`), `choice` (`options`, `default`) or `check` (`default` true or false).\n\n## `input`\n\n- `params`: the values chosen in the form, by key.\n- `image`: `{ width, height, sections, timePoints, section, timePoint, projection, pixelSizeUm: [x, y] or null, zStepUm or null, channels: [{ name }] }`. `section` and `timePoint` count from 1.\n- `pixels[channel]`: a typed array of `width * height` raw values, row by row from the top left; the pixel at (x, y) is `[y * width + x]`. With `\"stack\"` it is `pixels[channel][section]`, both counted from 0.\n- `regions`: `[{ name, background, pixels }]`, where `pixels` holds the indices of the pixels inside the region at this time point.\n- `traces` (when asked for): `{ time, timeUnit, curves: [{ region, background, channel, raw, corrected, dff }], stimuli: [{ name, concentration, trial, first, last, baseline, response }] }`. Times are seconds or frames. `first`, `last`, `baseline` and `response` are zero-based frame indices.\n\n## What to return\n\nAny of these, at least one. `run` may be async.\n\n- `notes`: short strings: what was calculated, with which definition, and what to watch for.\n- `tables`: `[{ name, columns, rows }]`; cells are numbers or text. Put units into the column names.\n- `plots`: `[{ title, xLabel, yLabel, kind: 'line' or 'points', series: [{ name, x, y }] }]`.\n- `images`: `[{ name, width, height, data }]`; `data` is a `Uint8Array` with red, green, blue per pixel.\n\nThrow `Error('message for the user')` when the input does not fit.\n\n## Limits\n\nThe code runs by itself in a worker. It has no page, files, network or other libraries, and it cannot change the image or the regions. Everything it needs must be inside the one file.\n\n## Good practice\n\n- Use a standard, published method and cite it in `references`. Name every definition that can differ (n or n-1, threshold rule, edge handling).\n- Never leave out data silently. Say so in `notes`.\n- Check the numbers against independent code, and say in `tested` how. If nobody has checked them, leave `tested` empty.\n", AD_WEB = 'https://github.com/shenxicao/zn-viewer';
+const AD = { list: [], online: null, last: {} };
+{ const saved = store.get('addons', []); for (const a of Array.isArray(saved) ? saved : []) try { AD.list.push({ ...a, meta: znAddonMeta(a.code) }); } catch (e) { console.warn('ZN: add-on left out', e); } }
+const adSource = { list: 'from the ZN Viewer list', file: 'from a file, not reviewed', ai: 'pasted, not reviewed' };
+async function adHash(t) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join(''); }
+function adStore() {
+  const v = AD.list.map(({ code, source, sha256, added }) => ({ code, source, sha256, added }));
+  try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adUI();
+}
+async function adAdd(code, source) {
+  const meta = znAddonMeta(code), old = AD.list.find(a => a.meta.id === meta.id);
+  if (old && old.source !== source && !confirm('Replace "' + old.meta.name + '" ' + old.meta.version + ' (' + adSource[old.source] + ') with "' + meta.name + '" ' + meta.version + ' (' + adSource[source] + ')?')) return null;
+  const was = AD.list, a = { code, source, sha256: await adHash(code), added: new Date().toISOString().slice(0, 10), meta }; AD.list = [...was.filter(x => x !== old), a];
+  try { adStore(); } catch (e) { AD.list = was; throw e; } return a;
+}
+async function adInstall(id) { // the list on GitHub is read first, so an add-on updated since this version still matches its checksum
+  let cat, file; try { cat = JSON.parse((await dvn.addon()).text); file = await dvn.addon(id); } catch (e) { throw Error('Could not download it: ' + e.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '. Without internet, download the file elsewhere and use Open file.'); }
+  const want = cat.addons?.find(a => a.id === id); if (!want || want.sha256 !== file.sha256) throw Error('The download does not match the published checksum, so it was not installed. Try again in a few minutes.');
+  AD.online = cat.addons; const a = await adAdd(file.text, 'list'); if (a) toastOk('Added ' + a.meta.name + ' ' + a.meta.version); return a;
+}
+
+/* ---------- running ---------- */
+const AD_PRE = `(()=>{const no=['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','Worker','SharedWorker','BroadcastChannel','indexedDB','caches','FileReaderSync','Notification','RTCPeerConnection','webkitRequestFileSystem','webkitRequestFileSystemSync','webkitResolveLocalFileSystemURL','webkitResolveLocalFileSystemSyncURL'];
+for(let o=self;o;o=Object.getPrototypeOf(o))for(const k of no)if(Object.prototype.hasOwnProperty.call(o,k))try{delete o[k]}catch(e){}
+for(const k of no)try{Object.defineProperty(self,k,{value:undefined,configurable:false,writable:false})}catch(e){}
+const post=self.postMessage.bind(self);self.addEventListener('message',async e=>{e.stopImmediatePropagation();try{if(typeof run!=='function')throw Error('The add-on has no run(input) function.');post({ok:await run(e.data)})}catch(x){post({err:String(x&&x.message||x)})}},{once:true})})();\n`;
+function adRun(a, input) { // resolves with checked results; .stop() ends it
+  let w, fail; const job = new Promise((res, rej) => {
+    fail = rej; const url = URL.createObjectURL(new Blob([AD_PRE, a.code], { type: 'text/javascript' })); w = new Worker(url); URL.revokeObjectURL(url);
+    w.onmessage = e => { try { if (e.data?.err != null) throw Error(String(e.data.err).slice(0, 500)); res(znAddonResult(e.data?.ok)); } catch (x) { rej(x); } };
+    w.onerror = e => { e.preventDefault(); rej(Error((e.message || 'The add-on could not be started') + (e.lineno ? ' (line ' + Math.max(1, e.lineno - AD_PRE.split('\n').length + 1) + ')' : ''))); }; w.onmessageerror = () => rej(Error('The results could not be read.'));
+    w.postMessage(input);
+  }).finally(() => w.terminate()); job.stop = () => fail(Error('Stopped')); return job;
+}
+function adProblem(m) { // why it cannot run on what is open now
+  const h = S.h; if (!h) return 'Open an image first.';
+  if (h.nw < m.needs.channels) return 'This needs an image with at least ' + m.needs.channels + ' channels.';
+  if (RI.rois.filter(r => !r.bg).length < m.needs.regions) return m.needs.regions === 1 ? 'Draw a region first (Regions, on the right).' : 'Draw at least ' + m.needs.regions + ' regions first.';
+  if (m.needs.traces && h.nt < 2) return 'This needs a time-lapse.';
+  if (m.needs.pixels === 'stack' && h.nz * h.nw * h.nx * h.ny * 4 > 1.5e9) return 'This stack is too large for an add-on.';
+  return '';
+}
+const adUpright = (p, h) => { if (!h.flipY) return p.slice(); const o = new p.constructor(p.length); for (let y = 0; y < h.ny; y++) o.set(p.subarray((h.ny - 1 - y) * h.nx, (h.ny - y) * h.nx), y * h.nx); return o; };
+async function adInput(m, params) {
+  const h = S.h, t = S.t, z = S.z, proj = S.proj, need = m.needs, up = { nx: h.nx, ny: h.ny, flipY: false }, ws = S.ch.map((_, i) => i);
+  if (need.traces && !await xpReady()) throw Error('The regions could not be measured.');
+  const input = { params, image: { width: h.nx, height: h.ny, sections: h.nz, timePoints: h.nt, section: z + 1, timePoint: t + 1, projection: proj ? { mode: PC.mode, first: PC.z0 + 1, last: PC.z1 + 1 } : null, pixelSizeUm: h.dx > 0 ? [h.dx, h.dy || h.dx] : null, zStepUm: h.dz > 0 ? h.dz : null, channels: S.ch.map((c, i) => ({ name: chanDesc(c, i) })) }, pixels: [], regions: RI.rois.map(r => ({ name: r.name, background: !!r.bg, pixels: Int32Array.from(riPixels(r, riPose(r, t), up)) })) };
+  if (need.pixels === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, PC.mode, PC.z0, PC.z1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
+  else if (need.pixels === 'stack') for (const w of ws) { const a = []; for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h)); input.pixels.push(a); }
+  if (S.h !== h) throw Error('The image changed.');
+  if (need.traces) { const res = RI.res, live = res.rois.filter(x => RI.rois.includes(x.r)); input.traces = { time: Array.from(res.times || Array.from({ length: res.nt }, (_, i) => i)), timeUnit: res.times ? 's' : 'frames', curves: live.flatMap(x => ws.map(w => ({ region: x.r.name, background: !!x.r.bg, channel: w, raw: Float64Array.from(x.F[w]), corrected: Float64Array.from(x.r.bg ? x.F[w] : riCorrected(x, w)), dff: x.r.bg ? null : Float64Array.from(riSeries(x, 'dff', w)) }))), stimuli: riEvents().map(e => ({ name: e.stimulus, concentration: e.conc, trial: e.trial, first: e.a, last: e.b, baseline: e.base, response: e.response })) }; }
+  return input;
+}
+function adRecord(a, input) {
+  const m = a.meta, i = input.image, L = ['ZN Viewer ' + ZN_VERSION + ' - record of an add-on calculation', '', 'Add-on: ' + m.name + ' ' + m.version + ' (' + m.id + '), by ' + (m.author || 'unknown'), 'Obtained: ' + adSource[a.source] + ', ' + a.added, 'SHA-256 of its code: ' + a.sha256, 'Purpose: ' + m.purpose, 'Tested by its author: ' + (m.tested || 'not stated')];
+  L.push('Saved: ' + new Date().toString().replace(/ \(.*$/, ''), '', 'Source: ' + S.openNode.name + (S.h.np > 1 ? ' (position ' + (S.h.pos + 1) + ' of ' + S.h.np + ')' : ''), 'Image: ' + i.width + ' x ' + i.height + ' px, ' + (i.projection ? i.projection.mode + ' projection of sections ' + i.projection.first + '-' + i.projection.last : 'section ' + i.section + ' of ' + i.sections) + ', time point ' + i.timePoint + ' of ' + i.timePoints, 'Pixel size (um): ' + (i.pixelSizeUm ? i.pixelSizeUm.map(v => +v.toPrecision(6)).join(' x ') : 'not in the file'), 'Channels: ' + i.channels.map((c, k) => k + 1 + ' = ' + c.name).join('; '), 'Pixel values: raw values from the file, full resolution, no display adjustments.');
+  for (const q of m.inputs) L.push('Setting: ' + q.label + ' = ' + (q.type === 'channel' ? 'channel ' + (input.params[q.key] + 1) + ' (' + i.channels[input.params[q.key]]?.name + ')' : input.params[q.key]));
+  if (m.needs.traces) L.push('Curves were measured with: ' + JSON.stringify(riSettings()));
+  L.push('', 'Regions: ' + (input.regions.length ? '' : 'none')); for (const r of RI.rois) { const o = riToFile(r, true); L.push('  ' + JSON.stringify(o)); }
+  if (m.references.length) L.push('', 'References given by the add-on:', ...m.references.map(r => '  ' + r)); L.push('', 'The image file was not changed. Add-ons are not part of ZN Viewer itself: check the numbers before you publish them.');
+  return L.join('\r\n') + '\r\n';
+}
+const adName = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+function adOpen(a) {
+  if ($('#znDialog')) $('#znDialog').close(); const m = a.meta, dlg = znNew('dialog', 'adDlg'), saved = AD.last[m.id] || {}, get = {}; dlg.id = 'znDialog';
+  dlg.innerHTML = '<header><h2></h2><span class="adTag"></span><button id="adX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="adBody"><form></form><div class="adOut"></div></div>';
+  const q = s => dlg.querySelector(s), form = q('form'), out = q('.adOut'); q('h2').textContent = m.name; q('.adTag').textContent = m.version + ' · ' + adSource[a.source]; q('.meta').textContent = m.purpose; document.body.append(dlg);
+  for (const i of m.inputs) {
+    const row = znNew('label', 'adRow'); row.title = i.help; row.append(znNew('span', '', i.label)); let n, v = saved[i.key] ?? i.default;
+    if (i.type === 'channel' || i.type === 'choice') { n = znNew('select'); const o = i.type === 'choice' ? i.options.map(x => [x, x]) : (S.ch || []).map((c, k) => [k, chanDesc(c, k)]); n.append(...o.map(([k, t]) => new Option(t, k))); n.value = String(v); if (n.selectedIndex < 0) n.selectedIndex = 0; get[i.key] = () => i.type === 'choice' ? n.value : +n.value; }
+    else { n = znNew('input'); n.type = i.type === 'check' ? 'checkbox' : 'number'; if (i.type === 'check') { n.checked = !!v; get[i.key] = () => n.checked; } else { for (const k of ['min', 'max']) if (i[k] != null) n[k] = i[k]; n.step = i.step ?? 'any'; n.value = v; get[i.key] = () => { const x = n.valueAsNumber; if (!Number.isFinite(x)) throw Error(i.label + ' needs a number.'); return clamp(x, i.min ?? -Infinity, i.max ?? Infinity); }; } }
+    n.dataset.key = i.key; row.append(n); form.append(row);
+  }
+  const go = znNew('button', 'primary', 'Run'); go.id = 'adGo'; go.type = 'submit'; form.append(go);
+  if (m.references.length || m.tested || m.author) { const d = znNew('details'); d.append(znNew('summary', '', 'Method and references')); if (m.author) d.append(znNew('p', '', 'By ' + m.author)); d.append(znNew('p', '', 'Checked: ' + (m.tested || 'not stated. Compare a few results with another program.'))); for (const r of m.references) { const doi = /\b10\.\d{4,9}\/[^\s,;]+/.exec(r), p = znNew('p', '', r); if (doi && NATIVE) { p.append(' '); p.append(adLink('Open', 'https://doi.org/' + doi[0])); } d.append(p); } form.append(d); }
+  let job = null; const say = (t, bad) => { out.replaceChildren(znNew('p', bad ? 'stErr' : 'znHint', t)); };
+  const problem = adProblem(m); go.disabled = !!problem; say(problem || 'Choose the settings and click Run.', !!problem);
+  form.onsubmit = async e => {
+    e.preventDefault(); if (job) { job.stop(); return; }
+    try {
+      const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; go.textContent = 'Preparing…'; go.disabled = true; say('Reading the image…');
+      const input = await adInput(m, params); if (!dlg.isConnected) return; go.textContent = 'Stop'; go.disabled = false; say('Working…'); const rec = adRecord(a, input); job = adRun(a, input); const r = await job; if (dlg.isConnected) adShow(out, a, r, rec);
+    } catch (x) { if (dlg.isConnected) say(x.message, x.message !== 'Stopped'); } finally { job = null; go.textContent = 'Run'; go.disabled = false; }
+  };
+  q('#adX').onclick = () => dlg.close(); dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal(); if (!problem && !m.inputs.length) go.click();
+}
+function adShow(out, a, r, rec) {
+  const base = xpBase(S.openNode) + '_' + a.meta.id + '_', bar = (title, ...b) => { const d = znNew('div', 'adBar'); d.append(znNew('b', '', title), ...b); return d; }, btn = (t, f) => { const b = znNew('button', '', t); b.onclick = f; return b; }; out.replaceChildren();
+  const fmt = v => typeof v === 'number' ? Number.isFinite(v) ? Number.isInteger(v) ? String(v) : String(+v.toPrecision(5)) : '–' : String(v);
+  for (const t of r.tables) {
+    const csv = () => '\uFEFF' + [t.columns, ...t.rows].map(q => q.map(xpCell).join(',')).join('\r\n') + '\r\n', box = znNew('div', 'adTable'), tb = znNew('table'), th = tb.createTHead().insertRow(), body = tb.createTBody(); for (const c of t.columns) th.append(znNew('th', '', c.replace(/_/g, ' ')));
+    for (const q of t.rows.slice(0, 200)) { const tr = body.insertRow(); for (const c of q) { const d = tr.insertCell(); d.textContent = fmt(c); if (typeof c === 'number') d.className = 'n'; } } box.append(tb);
+    out.append(bar(t.name + (t.rows.length > 200 ? ' (first 200 of ' + t.rows.length + ')' : ''), btn('Copy', async () => { try { await navigator.clipboard.writeText([t.columns, ...t.rows].map(q => q.map(c => typeof c === 'number' && !Number.isFinite(c) ? '' : c).join('\t')).join('\n')); toastOk('Table copied'); } catch (e) { toast('Copy failed: ' + e.message); } }), btn('Save CSV…', () => znSaveText(base + adName(t.name) + '.csv', csv(), rec, 'Save table'))), box);
+  }
+  for (const p of r.plots) {
+    const svg = dark => znSvgPlot([{ title: p.title, series: p.series.map((s, i) => ({ ...s, color: PLOT_COL[i % PLOT_COL.length], points: p.kind === 'points', width: 1.6, alpha: p.kind === 'points' ? 0.35 : 1 })) }], { w: 460, h: 280, xLabel: p.xLabel, yLabel: p.yLabel, dark }), im = znNew('img'); im.src = znSvgUrl(svg(LOOK.theme !== 'light')); im.alt = p.title;
+    const key = znNew('div', 'adKey'); if (p.series.length > 1) p.series.forEach((s, i) => { const k = znNew('span', '', s.name); k.style.borderColor = PLOT_COL[i % PLOT_COL.length]; key.append(k); }); out.append(bar(p.title || 'Plot', btn('Save plot…', () => znSavePlot(base + adName(p.title || 'plot'), svg(false), rec))), im, key);
+  }
+  for (const m of r.images) {
+    const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const d = new ImageData(m.width, m.height); for (let i = 0, j = 0, k = 0; k < d.data.length; k += 4) { d.data[k] = m.data[i++]; d.data[k + 1] = m.data[i++]; d.data[k + 2] = m.data[i++]; d.data[k + 3] = 255; } c.getContext('2d').putImageData(d, 0, 0);
+    out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); } catch (e) { toast('Could not save: ' + e.message); } })), c);
+  }
+  if (r.notes.length) { const ul = znNew('ul', 'qcList'); for (const n of r.notes) ul.append(znNew('li', '', n)); out.append(ul); }
+}
+function adLink(text, url) { const b = znNew('button', 'adLink', text); b.type = 'button'; b.title = url; b.onclick = () => NATIVE ? dvn.web(url).catch(e => toast(e.message)) : window.open(url); return b; }
+
+/* ---------- built-in functions that can be found by describing the task ---------- */
+function adGo(ws, id, open) { // show the place in the program
+  if (ws && WS.now !== ws && WS.now !== 'all') wsApply(ws); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
+  requestAnimationFrame(() => {
+    let el = document.getElementById(id); if (!el) return; const sec = el.closest('.sec'); if (sec?.style.display === 'none') sec.style.display = ''; const g = el.closest('.znGroup'); if (g?.classList.contains('fold')) znFold(g, false);
+    const step = g && !el.getClientRects().length ? [...document.querySelectorAll('#znPipe .znStep')].find(b => b.dataset.g === g.id) : null; if (step) step.click(); for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    if (!el.getClientRects().length) { toast(S.h ? 'This appears once the image and regions it needs are there.' : 'Open an image first.'); return; }
+    el.scrollIntoView({ block: 'center' }); el.classList.remove('znFlash'); void el.offsetWidth; el.classList.add('znFlash'); setTimeout(() => el.classList.remove('znFlash'), 2600); if (open) el.click();
+  });
+}
+const AD_BUILTIN = [
+  ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
+  ['Compare responses to stimuli', 'Peak, area, latency and time to peak for every region and stimulus, in one table.', 'response peak amplitude latency auc area onset stimulus table matrix odor drug', () => adGo('calcium', 'znMatrix'), h => h.nt > 1],
+  ['Average repeated trials', 'Line up repeated stimuli and plot the mean with its standard error.', 'trial repeat average mean sem error align overlay psth stimulus', () => adGo('calcium', 'znTrials'), h => h.nt > 1],
+  ['Mark or import stimulus times', 'Drag on the plot, type times, or read a CSV when the file holds no stimulus signal.', 'stimulus stimuli mark csv import onset offset timing drug wash odor event', () => adGo('calcium', 'stimRow'), h => h.nt > 1],
+  ['Name the stimuli', 'Give recorded valves or voltages their real names; they go into every table.', 'name rename valve label signal channel stimulus odor', () => { riPlotShow(!!RI.rois.length); adGo('calcium', 'riSigPick'); }, h => h.signals?.length > 0],
+  ['Subtract background', 'Use an empty region or the darkest pixels of each frame.', 'background subtract offset empty region bkg', () => adGo('calcium', 'znBg'), h => h.nt > 1],
+  ['Correct bleaching or slow drift of the signal', 'Remove a slow trend from the curves; every fit can be inspected.', 'bleach photobleaching trend drift baseline decay fade correct', () => adGo('calcium', 'riDetrendRow'), h => h.nt > 1],
+  ['Divide by a reference channel', 'Cancel movement and focus changes with a channel that does not respond, such as tdTomato.', 'reference ratio ratiometric tdtomato normalize fura two channels movement', () => adGo('calcium', 'znRefRow'), h => h.nt > 1 && h.nw > 1],
+  ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
+  ['Find bright or responding regions automatically', 'Optional spot search in a time-lapse, inside an area you draw.', 'automatic detect find regions cells spots segmentation roi', () => adGo('calcium', 'sdDetect'), h => h.nt > 1],
+  ['See a stack in 3D', 'Turn, cut and save a confocal stack, or make a rotation movie.', '3d volume stack confocal rotate render z rotation movie', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
+  ['Count and measure objects in a stack', 'Find connected objects above a threshold in 3D, split touching ones, save volumes.', '3d objects count volume segment nuclei cells split watershed', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
+  ['Hide autofluorescence in 3D', 'Leave out material that glows in two channels at a fixed ratio.', 'autofluorescence background scale cuticle pigment remove hide', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1 && h.nw > 1],
+  ['Follow a moving cell', 'Keep one cell in the middle through a time-lapse.', 'track tracking follow cell moving migration swim crop', () => adGo('tracking', 'trkGo'), h => h.nt > 1],
+  ['Count cells by clicking', 'Number cells in named categories and save the counts of a folder.', 'count cells manual click score scoring category', () => adGo('tracking', 'annTools'), h => true],
+  ['Measure a distance', 'Drag a line; its length is shown in µm.', 'distance length measure ruler line size scale', () => adGo('tracking', 'annTools'), h => true],
+  ['Project a stack', 'Maximum or average of chosen sections.', 'projection maximum average mip z stack flatten', () => adGo('tracking', 'projBtns'), h => h.nz > 1],
+  ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
+  ['Save a movie', 'MP4 or AVI of time points or sections, with a time stamp and scale bar.', 'movie video mp4 avi save export animation', () => { $('#bFile').click(); setTimeout(() => $('#fileMenu [data-m=movie]').classList.add('znFlash')); setTimeout(() => $('#fileMenu [data-m=movie]').classList.remove('znFlash'), 2600); }, h => h.nt > 1],
+  ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop', () => $('#bSave').click(), h => true],
+  ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
+  ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
+].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
+
+/* ---------- the user's own AI ---------- */
+function adImageText() { // describes the data without names of files, folders or people
+  const h = S.h; if (!h) return 'No image is open.'; const ft = pcFileTimes(h), L = ['Image: ' + h.nx + ' x ' + h.ny + ' px, ' + h.nz + ' Z sections, ' + h.nt + ' time points, ' + h.nw + ' channels (' + S.ch.map((c, i) => chanDesc(c, i)).join('; ') + ').', 'Pixel size: ' + (h.dx > 0 ? +h.dx.toFixed(4) + ' um' : 'unknown') + (h.dz > 0 ? ', Z step ' + +h.dz.toFixed(4) + ' um' : '') + (ft ? ', about ' + +ft.step.toFixed(4) + ' s per frame' : '') + '.', 'Regions drawn: ' + RI.rois.filter(r => !r.bg).length + ' (and ' + RI.rois.filter(r => r.bg).length + ' background).'];
+  const e = h.nt > 1 ? riEvents() : []; if (e.length) L.push('Stimuli: ' + e.map(x => x.label + ' (frames ' + (x.a + 1) + '-' + (x.b + 1) + ')').join(', ') + '.'); return L.join('\n');
+}
+function adAskText(want) {
+  return 'I use ZN Viewer, a free microscope image viewer. Please write an add-on for it.\n\nWhat I want to do:\n' + (want.trim() || '[describe it here]') + '\n\nThe kind of data I have open:\n' + adImageText() + '\n\nIf ZN Viewer can already do this, tell me so instead: its functions are ' + AD_BUILTIN.map(b => b.name.toLowerCase()).join('; ') + '. Ready add-ons: ' + (AD.online || AD_CATALOG.addons).map(a => a.name).join('; ') + '.\n\nRules: ask me first if something that changes the numbers is unclear. Use a standard published method and cite only references you are sure exist. State every definition in "notes". Leave "tested" empty unless it has really been checked. Then answer with one complete JavaScript file and tell me how to check it on an image with a known answer. The format:\n\n' + AD_FORMAT;
+}
+function adReviewText() {
+  const L = ['Please check this fluorescence analysis made with ZN Viewer ' + ZN_VERSION + '. Look for settings that do not fit the data, numbers that contradict each other, and anything I should verify or report. Do not assume facts that are not here.', '', adImageText()]; if (!S.h || !RI.res || RI.stale) return L.join('\n');
+  if (S.h.nt > 1) { L.push('', 'Settings: ' + JSON.stringify(riSettings()), '', 'Data checks: ' + (qcNotes().join(' ') || 'nothing noticed.')); if (riMismatch()) L.push(riMismatch()); if (riEvents().length) { const t = riMatrixCSV('recording'); L.push('', 'Response table' + (t.length > 121 ? ' (first 120 rows of ' + (t.length - 1) + ')' : '') + ':', ...t.slice(0, 121)); } }
+  return L.join('\n');
+}
+async function adCopy(text, msg) { try { await navigator.clipboard.writeText(text); toastOk(msg, 6000); } catch (e) { toast('Copy failed: ' + e.message); } }
+
+/* ---------- the window ---------- */
+function adFind(start = '') {
+  if ($('#znDialog')) return; const dlg = znNew('dialog', 'findDlg'); dlg.id = 'znDialog';
+  dlg.innerHTML = '<header><h2>What do you want to do?</h2><button id="fdX" title="Close (Esc)">×</button></header><div class="fdTop"><input id="fdQ" type="search" spellcheck="false" placeholder="For example: compare two channels, count spots, average trials" aria-label="What do you want to do?"></div><div class="fdList" role="list"></div><p class="stErr" hidden></p>' +
+    '<div class="fdAi"><b>Not here? Ask your own AI</b><span>Copy the request into the AI you use. It says what you typed above, describes the image (no file names, no pixels) and explains the add-on format. Paste the answer back here.</span><div class="btns"><button id="fdAsk" class="primary" title="Copies text only; nothing is sent anywhere">1. Copy request</button><button id="fdPaste" title="Add the code your AI wrote">2. Paste add-on…</button><button id="fdReview" title="Copies the settings, data checks and response table, with region and stimulus names, so your AI can look for problems">Copy my analysis for a check</button></div><textarea id="fdCode" hidden spellcheck="false" placeholder="Paste the whole JavaScript file here"></textarea><div class="btns" id="fdCodeRow" hidden><button id="fdAdd" class="primary">Add</button><span class="znHint">Read what it does and test it on an image whose answer you know. An add-on cannot open files, go online or change your data, but it can calculate wrongly.</span></div></div>' +
+    '<footer class="btns"><button id="fdFile" title="Add an add-on saved on this computer (.js)">Open add-on file…</button><button id="fdNew" title="Reads the current list from GitHub">Check for new add-ons</button><span style="flex:1"></span><button id="fdIdea" class="adLink" title="Opens GitHub in your browser">Suggest a function</button></footer>';
+  document.body.append(dlg); const q = s => dlg.querySelector(s), err = t => { q('.stErr').hidden = !t; q('.stErr').textContent = t || ''; }, inp = q('#fdQ'), list = q('.fdList'); inp.value = start;
+  const items = () => {
+    const mine = new Set(AD.list.map(a => a.meta.id)), shop = (AD.online || AD_CATALOG.addons).map(m => ({ ...m, kind: 'online' }));
+    return [...AD.list.map(a => ({ ...a.meta, kind: 'mine', a, update: shop.find(m => m.id === a.meta.id && a.source === 'list' && m.sha256 !== a.sha256 && AD.online) })), ...AD_BUILTIN, ...shop.filter(m => !mine.has(m.id))];
+  };
+  const fits = i => !S.h || (i.kind === 'builtin' ? i.fits(S.h) : !(S.h.nw < i.needs.channels || i.needs.traces && S.h.nt < 2));
+  const row = i => {
+    const d = znNew('div', 'fdRow'), t = znNew('div', 'fdText'), b = znNew('button', i.kind === 'online' ? '' : 'primary', i.kind === 'builtin' ? 'Show me' : i.kind === 'mine' ? 'Open' : 'Get'); d.setAttribute('role', 'listitem'); const n = znNew('b', '', i.name); n.append(znNew('small', '', i.kind === 'builtin' ? 'built in' : i.kind === 'mine' ? 'your add-on ' + i.version : 'add-on')); t.append(n, znNew('span', '', i.purpose)); d.append(t); if (!fits(i)) { d.classList.add('dim'); d.title = 'Not for the image that is open now'; }
+    if (i.kind === 'online') b.title = 'Downloads this add-on from the ZN Viewer page on GitHub'; b.onclick = async () => {
+      err(''); if (i.kind === 'builtin') { dlg.close(); i.go(); return; } if (i.kind === 'mine') { dlg.close(); adOpen(i.a); return; }
+      b.disabled = true; b.textContent = 'Getting…'; try { await adInstall(i.id); } catch (e) { err(e.message); } render();
+    }; d.append(b);
+    if (i.update) { const u = znNew('button', '', 'Update'); u.title = 'Version ' + i.update.version + ' is available'; u.onclick = async () => { u.disabled = true; try { await adInstall(i.id); } catch (e) { err(e.message); } render(); }; d.append(u); }
+    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = () => { if (i.a.source !== 'list' && !confirm('Remove "' + i.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return; AD.list = AD.list.filter(a => a !== i.a); adStore(); render(); }; d.append(x); } return d;
+  };
+  const render = () => {
+    const w = inp.value.trim(), all = items(); let show;
+    if (w) { const s = all.map(i => [znFindScore(w, i) * (fits(i) ? 1 : 0.6), i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]), top = s[0]?.[0] || 0; show = s.filter(x => x[0] >= top * 0.25).slice(0, 7).map(x => x[1]); }
+    else { const f = all.filter(fits); show = [...f.filter(i => i.kind === 'mine'), ...f.filter(i => i.kind === 'online'), ...f.filter(i => i.kind === 'builtin')]; }
+    list.replaceChildren(...(show.length ? [] : [znNew('p', 'znHint', 'Nothing here matches. Try other words, or let your own AI write it.')])); if (!w) list.append(znNew('h4', '', S.h ? 'For the image that is open' : 'Everything')); list.append(...show.map(row)); list.scrollTop = 0;
+  };
+  inp.oninput = render; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) list.querySelector('.fdRow button')?.click(); } };
+  q('#fdAsk').onclick = () => { if (!inp.value.trim()) { err('First type above what you want to do.'); inp.focus(); return; } err(''); adCopy(adAskText(inp.value), 'Copied. Paste it into your AI, then come back with its answer.'); };
+  q('#fdReview').onclick = () => adCopy(adReviewText(), 'Copied: settings and results as text. Paste it into your AI.');
+  q('#fdPaste').onclick = () => { const on = q('#fdCode').hidden; q('#fdCode').hidden = q('#fdCodeRow').hidden = !on; if (on) q('#fdCode').focus(); };
+  const added = async (code, src) => { err(''); try { const f = /```(?:js|javascript)?\s*\n([\s\S]*?ZN-ADDON[\s\S]*?)\n```/.exec(code); const a = await adAdd((f ? f[1] : code).trim() + '\n', src); if (a) { dlg.close(); adOpen(a); } } catch (e) { err(e.message); } };
+  q('#fdAdd').onclick = () => added(q('#fdCode').value, 'ai');
+  q('#fdFile').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.js'; f.hidden = true; f.id = 'fdPick'; f.onchange = async () => { const t = await f.files[0].text(); f.remove(); added(t, 'file'); }; dlg.append(f); f.click(); };
+  q('#fdNew').onclick = async e => { const b = e.target; b.disabled = true; err(''); try { const c = JSON.parse((await dvn.addon()).text); AD.online = c.addons.filter(a => a.api === 1 && /^[a-z0-9-]+$/.test(a.id) && a.needs); toastOk('The list is up to date: ' + AD.online.length + ' add-ons.'); } catch (x) { err('Could not read the list: ' + x.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '.'); } b.disabled = false; render(); };
+  q('#fdIdea').onclick = () => NATIVE ? dvn.web(AD_WEB + '/issues/new/choose').catch(x => err(x.message)) : window.open(AD_WEB);
+  q('#fdX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal(); inp.focus();
+}
+function adUI() { // add-ons in use have their own buttons in the settings panel
+  const sec = $('#addSec'); if (!sec) return; sec.hidden = !AD.list.length; sec.querySelector('.btns').replaceChildren(...AD.list.map(a => { const b = znNew('button', '', a.meta.name); b.title = a.meta.purpose; b.onclick = () => adOpen(a); return b; }));
+}
+(function () {
+  const b = znNew('button'); b.id = 'bFind'; b.append('Find', znNew('span', '', ' a function')); b.setAttribute('aria-label', 'Find a function'); b.title = 'Say what you want to do. Finds built-in functions and add-ons, or helps your own AI write one (Ctrl+K).'; b.onclick = () => { b.blur(); adFind(); }; $('#bHelp').after(b);
+  const sec = znNew('div', 'sec'); sec.id = 'addSec'; sec.innerHTML = '<h3>Add-ons</h3><div class="btns"></div>'; $('#lookSec').before(sec); adUI();
+  const w = znNew('button', 'big', 'What can I do here?'); w.onclick = () => adFind(); $('#welcome .btns').append(w);
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !XP.busy) { e.preventDefault(); adFind(); } });
 })();
 
 /* ================= several windows ================= */

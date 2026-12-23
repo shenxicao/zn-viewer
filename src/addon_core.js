@@ -1,0 +1,66 @@
+// The add-on format: header, input values and results. Pure functions, shared by the app, dev/addons.js and the tests.
+function znAddonMeta(code) {
+  code=String(code);
+  if(code.length>400000)throw Error('The add-on is larger than 400 kB.');
+  const h=/\/\*\s*ZN-ADDON\s*(\{[\s\S]*?\})\s*\*\//.exec(code);
+  if(!h)throw Error('This is not a ZN Viewer add-on: it does not start with a /* ZN-ADDON { … } */ header.');
+  let m;try{m=JSON.parse(h[1]);}catch(e){throw Error('The add-on header is not valid JSON: '+e.message);}
+  const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'', list=(v,n)=>Array.isArray(v)?v.map(x=>str(x,n)).filter(Boolean).slice(0,40):[];
+  const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),tested:str(m.tested,300)};
+  if(!/^[a-z0-9][a-z0-9-]{1,40}$/.test(o.id))throw Error('The add-on needs an "id" of small letters, digits and hyphens.');
+  if(!o.name||!o.purpose)throw Error('The add-on needs a "name" and a "purpose".');
+  if(!/^\d+\.\d+\.\d+$/.test(o.version))throw Error('The add-on needs a "version" such as 1.0.0.');
+  if(o.api!==1)throw Error('This add-on needs a newer version of ZN Viewer.');
+  if(!/\bfunction\s+run\s*\(|\brun\s*=/.test(code))throw Error('The add-on has no run(input) function.');
+  const n=m.needs||{};
+  o.needs={pixels:['frame','stack','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0))};
+  const seen=new Set();
+  o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
+    const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};
+    if(!/^[a-zA-Z]\w*$/.test(r.key)||seen.has(r.key))throw Error('Each input needs its own "key".');seen.add(r.key);
+    if(!r.label)r.label=r.key;
+    if(r.type==='number'){r.default=Number.isFinite(+i.default)?+i.default:0;for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
+    else if(r.type==='choice'){r.options=list(i.options,80);if(!r.options.length)throw Error('Input "'+r.key+'" has no options.');r.default=r.options.includes(i.default)?i.default:r.options[0];}
+    else if(r.type==='check')r.default=!!i.default;
+    else if(r.type==='channel')r.default=Math.max(0,Math.round(+i.default)||0);
+    else throw Error('Input "'+r.key+'" must be number, choice, check or channel.');
+    return r;
+  });
+  return o;
+}
+// Results come from code the user may not know, so every field is checked and copied. Text is only ever shown as text.
+function znAddonResult(r) {
+  if(!r||typeof r!=='object')throw Error('The add-on returned nothing.');
+  const str=(v,n)=>String(v??'').slice(0,n), arr=v=>Array.isArray(v)||ArrayBuffer.isView(v)?v:[];
+  const cell=v=>typeof v==='number'||typeof v==='boolean'?v:v==null?'':str(v,500);
+  const nums=v=>Array.from(arr(v),x=>typeof x==='number'?x:NaN);
+  const out={notes:Array.from(arr(r.notes)).slice(0,50).map(n=>str(n,1000)),tables:[],plots:[],images:[]};
+  for(const t of Array.from(arr(r.tables)).slice(0,20)){
+    const columns=Array.from(arr(t?.columns)).slice(0,200).map(c=>str(c,120)),rows=arr(t?.rows);
+    if(!columns.length)throw Error('A result table has no columns.');
+    if(rows.length>300000)throw Error('A result table has more than 300,000 rows.');
+    out.tables.push({name:str(t.name||'Results',80),columns,rows:Array.from(rows,q=>columns.map((_,i)=>cell(q?.[i])))});
+  }
+  for(const p of Array.from(arr(r.plots)).slice(0,20))out.plots.push({title:str(p?.title,120),xLabel:str(p?.xLabel,120),yLabel:str(p?.yLabel,120),kind:p?.kind==='points'?'points':'line',
+    series:Array.from(arr(p?.series)).slice(0,60).map(s=>{const x=nums(s?.x).slice(0,20000),y=nums(s?.y).slice(0,20000);if(x.length!==y.length)throw Error('A plot has x and y of different length.');return {name:str(s?.name,80),x,y};})});
+  for(const m of Array.from(arr(r.images)).slice(0,8)){
+    const w=m?.width,h=m?.height;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1e8||!(m.data instanceof Uint8Array||m.data instanceof Uint8ClampedArray)||m.data.length!==w*h*3)throw Error('A result picture needs width, height and a Uint8Array with 3 bytes per pixel.');
+    out.images.push({name:str(m.name||'Picture',80),width:w,height:h,data:m.data});
+  }
+  if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length)throw Error('The add-on returned no notes, tables, plots or images.');
+  return out;
+}
+// What "What do you want to do?" searches. Words are matched by their beginning; the title counts more than the keywords.
+function znFindScore(query,item) {
+  const words=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}/ ]+/gu,' ').split(/\s+/).filter(Boolean);
+  const drop=new Set('a an the i to of in on my for and or with how do can want need get is are it from me this that each every please would like'.split(' '));
+  const stem=w=>w.length>4?w.replace(/(?:ings?|ies|ation|ers?|es|ed|s)$/,''):w;
+  const q=[...new Set(words(query).filter(w=>!drop.has(w)).map(stem))];
+  if(!q.length)return 0;
+  const sets=[[words(item.name).map(stem),3],[(item.keywords||[]).flatMap(words).map(stem),2],[words(item.purpose).map(stem),1]];
+  let score=0,hit=0;
+  for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;}
+  return hit?score*hit/q.length:0;
+}
+if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore};
