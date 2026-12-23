@@ -1,0 +1,137 @@
+// Numerical routines shared by the offline app and the Node test suite.
+function znEventStats(trace,event,times,config={}) {
+  const T=i=>times?times[i]:i, base=event.base.map(i=>trace[i]), resp=event.response;
+  const blank=reason=>({f0:NaN,peak:NaN,trough:NaN,mean:NaN,auc:NaN,delay:NaN,tPeak:NaN,responds:'',reason});
+  // mark: which direction counts as a response (off and up look for a rise); shift: delay added to the onset before timing
+  const mark=config.mark||'off', up=mark!=='down', down=mark==='down'||mark==='both', shift=config.shift||0;
+  if(!base.length||!base.every(Number.isFinite))return blank('Missing baseline');
+  const f0=base.reduce((s,x)=>s+x,0)/base.length;
+  if(!(f0>0))return blank('Nonpositive baseline');
+  if(!resp.length||!resp.every(i=>Number.isFinite(trace[i])))return blank('Missing response');
+  const pct=v=>100*(v-f0)/f0;
+  const sd=base.length<3?NaN:Math.sqrt(base.reduce((s,v)=>s+pct(v)**2,0)/(base.length-1));
+  const limit=Math.max(config.floor??0,(config.sigma??3)*sd);
+  const duration=config.seconds||0, count=config.frames??2;
+  const invalid=base.length<3?'Short baseline':!config.legacy&&!(sd>1e-12)?'Zero baseline SD':duration&&!times?'No timestamps':'';
+  let peak=-Infinity,trough=Infinity,sum=0,side=0,tPeak=NaN,auc=0,delay=NaN,last,prev,start=null;
+  for(const i of resp){
+    const v=pct(trace[i]),t=T(i)-T(event.a)-shift;
+    if(!Number.isFinite(t)||(prev!=null&&T(i)<=T(prev)))return blank('Invalid time axis');
+    if(v>peak){peak=v;tPeak=t;}
+    if(v<trough)trough=v;
+    sum+=v;
+    if(prev!=null)auc+=(v+last)*(T(i)-T(prev))/2;
+    const now=up&&v>limit?1:down&&v<-limit?-1:0;
+    if(!invalid&&!Number.isFinite(delay)&&now){
+      if(start===null||i!==prev+1||now!==side)start=i;
+      side=now;
+      if(duration?T(i)-T(start)>=duration:i-start+1>=count)delay=T(start)-T(event.a)-shift;
+    }else start=null;
+    prev=i;last=v;
+  }
+  return {f0,peak,trough,mean:sum/resp.length,responds:mark==='off'||invalid?'':Number.isFinite(delay)?(side<0?'decrease':'increase'):'no',auc:resp.length>1?auc:NaN,delay,tPeak,sd,limit,reason:invalid||(!Number.isFinite(delay)?'No sustained crossing':'')};
+}
+// F0 for every frame, taken from the rest before each event. A new F0 starts with its own baseline window, but never
+// inside the previous event's response window, so a curve and the response table agree. Events with no rest keep the last F0.
+function znLocalF0(trace,events) {
+  const f0=new Float64Array(trace.length).fill(NaN), windows=[];
+  let prevEnd=-1;
+  events.forEach((e,k)=>{
+    if(e.base.length){
+      const v=e.base.map(i=>trace[i]), m=v.every(Number.isFinite)?v.reduce((s,x)=>s+x,0)/v.length:NaN;
+      const from=windows.length?Math.max(e.base[0],prevEnd+1):0;
+      f0.fill(m>0?m:NaN,from);
+      windows.push({event:k,from,first:e.base[0],last:e.base.at(-1)});
+    }
+    prevEnd=e.response.length?e.response.at(-1):e.b;
+  });
+  return {f0,windows};
+}
+// Divide by a reference channel of the same ROI, scaled to its own mean so the units stay those of the signal.
+// (F/R)/(F0/R0) - 1 is then the usual dR/R0. Frames where the reference is not above zero are left blank.
+function znReference(values,ref) {
+  let s=0,n=0;
+  for(const r of ref)if(r>0&&Number.isFinite(r)){s+=r;n++;}
+  const m=s/n;
+  return Float64Array.from(values,(v,i)=>ref[i]>0?v*m/ref[i]:NaN);
+}
+function znRestIndices(active,times,post){
+  const indices=[];let until=-Infinity;
+  for(let i=0;i<active.length;i++){
+    const t=times?times[i]:i;
+    if(active[i]!==0)until=t+post;
+    else if(t>until)indices.push(i);
+  }
+  return indices;
+}
+function znCorrect(values,times,baseline,mode,rest=[]) {
+  const n=values.length, X=i=>times?times[i]-times[0]:i;
+  const skip=reason=>({values,trend:null,status:reason});
+  if(mode==='off')return skip('Off');
+  if(!baseline||n<3)return skip('Skipped: insufficient baseline');
+  const [a,b]=baseline,ids=[];
+  if(mode==='rest'||mode==='exp') {
+    for(const i of rest)if(Number.isFinite(values[i]))ids.push(i);
+  }else for(let i=mode==='legacy'?0:a;i<=b;i++)if(Number.isFinite(values[i]))ids.push(i);
+  if(ids.length<3)return skip('Skipped: fewer than 3 fit samples');
+  const trend=new Float64Array(n);
+  const mean=ids.reduce((s,i)=>s+values[i],0)/ids.length;
+  let details=mode+' n='+ids.length;
+  if(mode==='rest'){
+    const anchors=[];
+    for(let l=0;l<ids.length;){
+      let r=l+1;
+      while(r<ids.length&&ids[r]===ids[r-1]+1)r++;
+      if(r-l>=3){
+        const y=ids.slice(l,r).map(i=>values[i]).sort((u,v)=>u-v);
+        anchors.push([(X(ids[l])+X(ids[r-1]))/2,(y[(y.length-1)>>1]+y[y.length>>1])/2]);
+      }
+      l=r;
+    }
+    if(anchors.length<2)return skip('Skipped: need 2 resting intervals with at least 3 frames each');
+    details+=' anchors='+JSON.stringify(anchors);
+    let k=0;
+    for(let i=0;i<n;i++){
+      while(k+1<anchors.length&&X(i)>anchors[k+1][0])k++;
+      const [x,y]=anchors[k],next=anchors[k+1];
+      trend[i]=(!next||X(i)<=x)?y:y+(next[1]-y)*(X(i)-x)/(next[0]-x);
+    }
+  }else if(mode==='exp'){
+    const span=X(ids.at(-1))-X(ids[0]);
+    if(ids.length<6||!(span>0)||span<X(n-1)*0.5)return skip('Skipped: need 6 resting samples spanning half the recording');
+    let best=Infinity, fit;
+    for(let j=0;j<=96;j++){
+      const tau=span*Math.pow(10,-2+4*j/96);
+      let sx=0,sxx=0,sxy=0;
+      for(const i of ids){const x=Math.exp(-X(i)/tau);sx+=x;sxx+=x*x;sxy+=x*values[i];}
+      const den=sxx-sx*sx/ids.length;
+      if(den<=1e-12)continue;
+      let amp=Math.max(0,(sxy-mean*sx)/den),offset=mean-amp*sx/ids.length;
+      if(offset<0){offset=0;amp=Math.max(0,sxy/sxx);}
+      let err=0;
+      for(const i of ids)err+=(offset+amp*Math.exp(-X(i)/tau)-values[i])**2;
+      if(err<best){best=err;fit={amp,offset,tau};}
+    }
+    if(!fit)return skip('Skipped: ill-conditioned decay');
+    for(let i=0;i<n;i++)trend[i]=fit.offset+fit.amp*Math.exp(-X(i)/fit.tau);
+    details+=' '+JSON.stringify(fit);
+  }else{
+    const center=ids.reduce((s,i)=>s+X(i),0)/ids.length;
+    let den=0,num=0;
+    for(const i of ids){den+=(X(i)-center)**2;num+=(X(i)-center)*(values[i]-mean);}
+    if(!(den>1e-12))return skip('Skipped: singular fit');
+    const slope=num/den;
+    for(let i=0;i<n;i++)trend[i]=mean+slope*(X(i)-center);
+    details+=' slope='+slope+' intercept='+(mean-slope*center);
+    if(a>0||b<n-1)details+=' (extrapolated)';
+  }
+  let scale=0;
+  for(let i=a;i<=b;i++)scale+=trend[i];
+  scale/=b-a+1;
+  if(!(scale>0)||!Number.isFinite(scale))return skip('Skipped: invalid fit scale');
+  const unsafe=trend.some(v=>!Number.isFinite(v)||v/scale<=0.05);
+  if(unsafe&&mode!=='legacy')return skip('Skipped: unsafe extrapolation');
+  const corrected=Float64Array.from(values,(v,i)=>trend[i]/scale>0.05?v/(trend[i]/scale):NaN);
+  return {values:corrected,trend,status:details+(unsafe?' (legacy invalid samples left blank)':'')};
+}
+if(typeof module!=='undefined')module.exports={znReference,znCorrect,znLocalF0,znEventStats,znRestIndices};

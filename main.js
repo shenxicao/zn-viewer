@@ -1,0 +1,200 @@
+// ZN Viewer — main process. Opens one window showing viewer.html. (DV Viewer's main process plus macOS behavior.)
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const {Scope,atomic}=require('./io');
+const scopes=new Map();
+const viewers=()=>BrowserWindow.getAllWindows().filter(w=>scopes.has(w.webContents));
+function access(e) {
+  const scope=scopes.get(e.sender);
+  if(!scope||e.senderFrame!==e.sender.mainFrame)throw Error('Viewer required');
+  return scope;
+}
+ipcMain.handle('zn:io',(e,...args)=>access(e).run(...args));
+ipcMain.on('zn:drop',(e,p)=>{try{access(e).grant(p);e.returnValue=true;}catch{e.returnValue=false;}});
+ipcMain.handle('zn:log',async(e,line)=>{
+  access(e);
+  const file=path.join(app.getPath('userData'),'save.log');
+  if((await fs.promises.stat(file).catch(()=>null))?.size>300000)await fs.promises.rename(file,file+'.old');
+  await fs.promises.appendFile(file,new Date().toISOString()+' '+String(line).slice(0,2000)+'\n');
+});
+const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp)$/i;
+const MAC = process.platform === 'darwin' || process.env.ZN_TEST_MAC === '1'; // the second form lets the Mac menu and wording be exercised in tests on other systems
+function fileFromArgv(argv) {
+  for (const a of argv.slice(1)) {
+    if (!a || a.startsWith('-')) continue;
+    try { if (IMG_EXT.test(a) && fs.statSync(a).isFile()) return path.resolve(a); } catch (e) { }
+    try { if (fs.statSync(a).isDirectory() && a !== '.' && !/[\\/]resources[\\/]app$/i.test(path.resolve(a)) && path.resolve(a) !== app.getAppPath()) return path.resolve(a); } catch (e) { }
+  }
+  return null;
+}
+
+// arrange every ZN Viewer window side by side (a grid when there are more than three) on the screen of `ref`
+function tileWindows(ref) {
+  const wins = viewers().filter(w => !w.isDestroyed() && !w.isMinimized()).sort((a, b) => a.id - b.id);
+  if (!wins.length) return;
+  const area = screen.getDisplayMatching((ref && !ref.isDestroyed() ? ref : wins[0]).getBounds()).workArea;
+  const n = wins.length, cols = n <= 3 ? n : Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+  const w = Math.floor(area.width / cols), h = Math.floor(area.height / rows);
+  wins.forEach((win, i) => {
+    if (win.isFullScreen()) win.setFullScreen(false);
+    if (win.isMaximized()) win.unmaximize();
+    win.setBounds({ x: area.x + (i % cols) * w, y: area.y + Math.floor(i / cols) * h, width: w, height: h });
+  });
+}
+function createWindow(openPath, tile, ref) {
+  const win = new BrowserWindow({
+    width: 1500, height: 950, show: false, backgroundColor: '#121417',
+    icon: path.join(__dirname, MAC ? 'ZN_Viewer.png' : 'ZN_Viewer.ico'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: ['--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
+  });
+  const scope=new Scope(app.getPath('userData')),wc=win.webContents; scopes.set(wc,scope);
+  if(openPath)try{scope.grant(openPath);}catch{}
+  win.once('closed',()=>{scope.dispose();scopes.delete(wc);});
+  win.once('ready-to-show', () => { if (tile) { win.show(); tileWindows(ref); } else { win.maximize(); win.show(); } });
+  win.loadFile(path.join(__dirname, 'viewer.html'));
+  // never navigate away from the viewer or open new windows
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'F12') win.webContents.toggleDevTools();
+    if (input.key === 'F11') win.setFullScreen(!win.isFullScreen());
+  });
+  return win;
+}
+
+app.on('render-process-gone', (e, wc, d) => { console.error('ZN: window process gone:', d.reason, d.exitCode); });
+ipcMain.handle('zn:openDialog', async (e, opts) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const o = { title: opts.title || 'Open', properties: opts.folder ? ['openDirectory'] : ['openFile'] };
+  if (opts.defaultPath) o.defaultPath = opts.defaultPath;
+  if (!opts.folder) o.filters = [
+    { name: 'Images (Zeiss CZI, Nikon ND2, Leica LIF, DV, TIFF, PNG, JPEG)', extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp'] },
+    { name: 'All files', extensions: ['*'] }];
+  const r = await dialog.showOpenDialog(win, o);
+  if(r.canceled||!r.filePaths.length)return null;
+  access(e).grant(r.filePaths[0]);return r.filePaths[0];
+});
+ipcMain.handle('zn:saveDialog', async (e, opts) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const r = await dialog.showSaveDialog(win, { title: opts.title || 'Save', defaultPath: opts.defaultPath, filters: opts.filters || [] });
+  if(r.canceled)return null;access(e).save(r.filePath);return r.filePath;
+});
+ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).resolve(p); createWindow(p || null, tile !== false, BrowserWindow.fromWebContents(e.sender)); });
+ipcMain.handle('zn:tile', e => { tileWindows(BrowserWindow.fromWebContents(e.sender)); });
+ipcMain.handle('zn:windowCount', () => viewers().length);
+ipcMain.handle('zn:showItem', async (e, p) => { shell.showItemInFolder(await access(e).resolve(p,'stat')); });
+// Delete from the file list: always asks here first, and only ever moves things to the Recycle Bin.
+ipcMain.handle('zn:trash', async (e, p) => {
+  try {
+    p = await access(e).resolve(p); if (!fs.statSync(p).isFile()) return { ok: false, error: 'not a file' };
+    const side = p + '.scoring.json', hasSide = fs.existsSync(side);
+    // records of the image itself and of further positions of a multi-position file (name.pos2.scoring.json, name.rois.json …)
+    const base = path.basename(p), rois = fs.readdirSync(path.dirname(p)).filter(f => f.startsWith(base + '.') && /^(\.pos\d+)?\.(rois|scoring|3d)\.json$/.test(f.slice(base.length)) && f !== base + '.scoring.json').map(f => path.join(path.dirname(p), f));
+    const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender), {
+      type: 'warning', buttons: [MAC ? 'Move to Trash' : 'Move to Recycle Bin', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true, title: 'Delete file',
+      message: MAC ? 'Move this file to the Trash?' : 'Move this file to the Recycle Bin?', detail: path.basename(p) + (hasSide || rois.length ? '\n\nIts scoring, ROI and 3D records will go with it.' : '') + '\n\nFolder: ' + path.dirname(p),
+    });
+    if (r.response !== 0) return { ok: false, canceled: true };
+    await shell.trashItem(p);
+    let extra = false; if (hasSide) { try { await shell.trashItem(side); extra = true; } catch (err) { } }
+    for (const r of rois) { try { await shell.trashItem(r); extra = true; } catch (err) { } }
+    return { ok: true, extra };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
+// starting ZN Viewer again (or "Open with") adds a window to the running program, so windows can be tiled and share scaling
+// Only migrate local preferences, never Chromium cookies or permission state.
+if(app.isPackaged&&!app.commandLine.hasSwitch('user-data-dir')){
+  const dest=path.join(app.getPath('appData'),'ZN Viewer');
+  app.setPath('userData',dest);
+  const target=path.join(dest,'Local Storage');
+  for(const old of ['ZN Viewer 1.15','ZN_Viewer']){
+    const src=path.join(app.getPath('appData'),old,'Local Storage');
+    if(fs.existsSync(src)&&!fs.existsSync(target)){
+      try{fs.mkdirSync(dest,{recursive:true});fs.cpSync(src,target,{recursive:true,force:false,filter:p=>path.basename(p)!=='LOCK'});}
+      catch(e){console.warn('Could not migrate preferences',e.message);}
+    }
+  }
+}
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', (e, argv) => { if (app.isReady()) createWindow(fileFromArgv(argv), true, viewers()[0]); });
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(MAC ? macMenu() : null);
+    createWindow(pendingOpen || fileFromArgv(process.argv)); pendingOpen = null;
+  });
+}
+app.on('window-all-closed', () => app.quit());
+// macOS: a file dropped on the Dock icon, or opened with "Open With > ZN Viewer"
+let pendingOpen = null;
+app.on('open-file', (e, p) => {
+  e.preventDefault();
+  if (!app.isReady()) { pendingOpen = p; return; }
+  const wins = viewers();
+  if (wins.length === 1 && !wins[0].isDestroyed()) { scopes.get(wins[0].webContents).grant(p); wins[0].webContents.send('zn:menu', 'openPath:' + p); wins[0].focus(); } else createWindow(p, wins.length > 0, wins[0]);
+});
+app.on('activate', () => { if (app.isReady() && !viewers().length) createWindow(null); });
+// macOS expects a menu bar; without the Edit menu, Command-C/V/X/A would not work in text boxes.
+// Shortcuts the page handles itself (Command-O, -S, -Z, -C on the image) reach the page first; the menu only acts when the page lets them through.
+function macMenu() {
+  const send = cmd => () => { const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
+  return Menu.buildFromTemplate([
+    { label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
+    { label: 'File', submenu: [{ label: 'Open Image…', accelerator: 'Cmd+O', click: send('open') }, { label: 'Open Folder…', accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: 'New Window', accelerator: 'Cmd+N', click: send('newwin') }, { label: 'Tile Windows Side by Side', click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
+    { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'Cmd+Z', click: send('undo') }, { label: 'Redo', accelerator: 'Shift+Cmd+Z', click: send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { label: 'Duplicate ROI', accelerator: 'Cmd+D', click: send('duplicate') }, { role: 'selectAll' }] },
+    { label: 'View', submenu: [{ label: 'Layout…', click: send('layout') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
+    { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] },
+    { label: 'Help', submenu: [{ label: 'ZN Viewer Help', accelerator: 'Cmd+/', click: send('help') }] },
+  ]);
+}
+
+// One read-only graph window per viewer. No filesystem bridge in the graph.
+const graphs = new Map();
+ipcMain.on('zn:plot-open', event=>{
+  if(!scopes.has(event.sender))return;
+  const source=event.sender, parent=BrowserWindow.fromWebContents(source);
+  if(!parent || parent.isDestroyed()) return;
+  const existing=graphs.get(source);
+  if(existing && !existing.isDestroyed()) {existing.focus();return;}
+  const graph=new BrowserWindow({width:1040,height:610,minWidth:560,minHeight:320,show:false,
+    backgroundColor:'#12161c',webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,preload:path.join(__dirname,'plot_preload.js')}});
+  graphs.set(source,graph);
+  graph.webContents.on('will-navigate',e=>e.preventDefault());
+  graph.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  const close=()=>{if(!graph.isDestroyed())graph.destroy();};
+  parent.once('closed',close);
+  graph.once('closed',()=>{
+    graphs.delete(source); parent.removeListener('closed',close);
+    if(!source.isDestroyed())source.send('zn:plot-state',false);
+  });
+  graph.webContents.once('did-finish-load',()=>{
+    if(!source.isDestroyed()){graph.show();source.send('zn:plot-state',true);}
+  });
+  graph.loadFile(path.join(__dirname,'plot.html'));
+});
+ipcMain.on('zn:plot-data',(event,data)=>{
+  const win=graphs.get(event.sender); if(win&&!win.isDestroyed())win.webContents.send('zn:data',data);
+});
+ipcMain.on('zn:seek',(event,t)=>{
+  if(!Number.isInteger(t))return;
+  for(const [source,win] of graphs)if(win.webContents===event.sender&&!source.isDestroyed())source.send('zn:seek',t);
+});
+
+
+ipcMain.handle('zn:graph-export',async(e,format,data)=>{
+  const win=[...graphs.values()].find(w=>w.webContents===e.sender);
+  if(!win||!['svg','png','copy'].includes(format)||typeof data!=='string')throw Error('Invalid graph');
+  const svg=format==='svg',ext=svg?'svg':'png';
+  if(svg?!data.startsWith('<svg '):!data.startsWith('data:image/png;base64,'))throw Error('Invalid image');
+  const bytes=svg?Buffer.from(data):Buffer.from(data.split(',')[1],'base64');
+  if(format==='copy'){
+    const {clipboard,nativeImage}=require('electron');
+    clipboard.writeImage(nativeImage.createFromBuffer(bytes));return true;
+  }
+  const r=await dialog.showSaveDialog(win,{defaultPath:'Traces.'+ext,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});
+  if(r.canceled)return false;
+  await atomic(r.filePath.toLowerCase().endsWith('.'+ext)?r.filePath:r.filePath+'.'+ext,bytes);return true;
+});

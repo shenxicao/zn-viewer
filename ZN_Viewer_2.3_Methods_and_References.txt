@@ -1,0 +1,623 @@
+ZN Viewer 2.3.0 | Methods and references | December 2026
+
+Use the analysis settings and fit outcomes in the processing record accompanying
+each export. This section defines the 2.3 calculations. The original methods and
+bibliography are appended as a historical reference. Where the methods differ,
+use this section for 2.3. ROI measurements, delta F/F0 and the response
+matrix are calculated as in 2.2. Historical validation results apply to their named versions.
+
+Drift correction, display and ROI placement (the measurement formulas below are unchanged by these)
+Drift correction ("Correct drift", Regions > follow): one rigid shift per time
+point for the whole tissue, found by normalized cross-correlation of the search
+area (or the box around the non-background ROIs plus 24 px) against the reference
+time point shown when the button is pressed, coarse to fine, without rotation;
+the template is refreshed slowly (weight 0.1 per frame when the match is good).
+The fine search uses block means of dsFine x dsFine pixels (about 125 blocks
+along the long side of the region) and the coarse search k x k means of those
+blocks (about 56 along the long side); integer block means are rounded when the
+planes are decoded in parallel worker lanes. Each corrected ROI is then measured
+at its drawn position plus that shift in each time point. Background ROIs are
+not moved unless "incl. background" is ticked. ROIs that already follow their
+own cell ("Follow moving cell") keep their own track unless the user chooses to
+replace it; a replaced track is stored and restored when the drift correction
+is undone. The shifts are stored with each ROI as "followed" positions in the
+.rois.json file and named "Drift correction" in the processing record. Pressing
+the button again removes them.
+Signal names: names typed in the Signals menu (for example NaCl for Valvelink
+Ch1) replace the recorded names on screen, in the plot window and in the
+response matrix window. Exported tables and processing records keep the recorded
+names. The names are remembered on this computer.
+Overlaid, stacked and heat map plot views, row order (draw order, name, peak,
+stimulus peak, or position along the main axis of the non-background ROI
+centers, background ROIs last), the time-axis zoom, themes, sizes and label
+placement change the display only. Heat map colors span the 1st to 99.5th
+percentile of the values shown (from at most 0 for delta F/F0).
+
+
+Measurement and precision
+The signal is the arithmetic mean of the stored pixels whose centers fall in
+each ROI in the chosen Z plane or projection. Tracked ROIs use their per-frame
+poses. Display contrast, the independent plot window and display-only bleaching
+controls do not change measurements. Full resolution uses original samples and
+can read compressed planes sequentially in parallel worker lanes. Fast mode can
+average square blocks on large images. The bin field is the block side length,
+with 1 meaning unbinned. Integer block means are rounded. Partial edge blocks
+are excluded. Block-center inclusion and ROI pixel-center inclusion differ.
+Treat previews as estimates. Frame background percentile 2 is measured on
+the entire source plane before cropping or binning, with linear interpolation.
+The percentile is the linear-interpolation definition (the default of
+numpy.percentile). Decoding planes in parallel and reading frames ahead during
+playback affect speed only; the pixel values are the same.
+Alternatively, subtract the mean of the background ROI means per frame and
+channel. No ROI-based subtraction is applied when no background ROI exists.
+
+Bleaching and normalization
+New analyses use no trace trend correction. Let F denote the intensity after
+any background subtraction. The fit g(t) is normalized to its mean on the
+selected trace baseline. Corrected intensity is F times that mean divided by
+g(t). The time axis uses acquisition times or frame indices. Linear regression
+uses the selected baseline alone and extrapolates outside it. This can strongly
+bias late responses. The 1.15 option fits from frame one through the baseline
+end and retains the original missing-value behavior for normalized fits <= 0.05.
+Other models skip the entire fit if the baseline scale is invalid or any
+normalized prediction is nonfinite or <= 0.05. Check displays each processing
+step on its own vertical scale against frame index. Inspect skipped fits and
+the per-channel fit details in the processing record.
+
+Rest medians use contiguous intervals of at least three finite resting samples,
+omitting stimuli and the selected post-stimulus duration. The fit interpolates
+the median intensities at interval midtimes and holds the end values outside
+the anchors. At least two anchors are required. The exponential model minimizes
+squared error for C + A exp(-t/tau) with nonnegative C and A over 97 log-spaced
+tau candidates between 0.01 and 100 times the fit span. It needs six or more
+finite resting samples spanning at least half the recording. Without a signal
+the exponential fit uses all frames. Responses can bias that estimate.
+Trace delta F/F0 is 100 times (F - F0)/F0 in percent after any correction.
+F0 is the positive mean of finite samples on the selected trace baseline.
+New in 2.1: with "F0 from: Before each stimulus", every stimulus has its own F0 in the trace,
+the plot and the dF/F0 columns: the mean of the resting frames within "Before"
+seconds of its onset, as in the response matrix. Each F0 applies from the start of
+its window, or from the end of the previous response window if that is later, until
+the next one. Frames before the first window use the first F0. A stimulus with no
+rest before it keeps the F0 already in use. A nonpositive or incomplete F0 leaves
+its frames blank. The curve can step where F0 changes. The processing record lists
+the windows used. Trend corrections still use the single trace baseline.
+
+Stimulus matrix
+A ZEN valve code identifies the selected resting state or an individual active
+valve. Another valve interrupts the local baseline and recovery even when the
+analysis selects a single valve. Each event uses the immediately preceding
+contiguous rest up to the pre-window (default 5 s) and the active frames plus
+rest up to the post-window (default 3 s from the last active sample). With no
+time calibration the windows use frames. Separate map windows pool unique
+response samples and exclude them from pooled baseline indices. Continuous
+mode includes gaps. Map selection does not filter the response table.
+The matrix uses background settings and excludes trace trend adjustment unless
+Trend in matrix is enabled. Each event has its own F0. A missing, nonfinite or
+nonpositive baseline or a missing response invalidates that event. Peak is the
+largest signed percent change. Time to peak uses the first maximum. Signed AUC
+uses trapezoids over observed response samples, in percent seconds or percent
+frames. A single observation has no AUC. Onset is the start of the first
+qualifying run strictly above the larger of the minimum percent change and
+the SD multiplier times baseline sample SD in percent. Defaults are 0 percent,
+3 SD and 2 consecutive frames. A duration rule uses elapsed time between the
+first and last qualifying observations and requires timestamps. At least three
+baseline samples and positive SD are required. An unavailable latency is blank,
+with an explanation in status. Historical onset allows a single crossing even
+with zero SD. Latency and time to peak are relative to the first active sample.
+
+Optional steps (new in 2.2; off by default)
+Order: background, reference channel, trend, F0. With a reference channel, the
+background-subtracted trace of each ROI is divided by the background-subtracted
+trace of the reference channel in the same ROI, scaled to its own mean over the
+recording. dF/F0 is then (F/R)/(F0/R0) - 1, that is dR/R0. Frames with a reference
+at or below zero are blank. A response delay d moves each response window to run
+from onset + d to offset + d + the post-window, ending earlier at the next stimulus;
+onset and peak times then count from onset + d. Baselines do not move. Marked
+responses use the onset rule above: a run beyond the larger of the minimum change
+and the SD multiple, upward, downward or either. The table lists the direction or
+"no", and the lowest and mean percent change over the response window. The mean is
+the plain average of the frames. The rule is a threshold, not a significance test.
+
+Detection and export
+Detection preserves trace settings. The stimulus z map uses whole-plane p2
+subtraction, Welford variance with divisor n-1 (legacy n), and a 0.001 SD
+stabilizer. A single baseline sample does not define a sample z map. The
+whole-movie activity map is a separate exploratory measure. Inspect detection
+results before use, particularly when selecting ROIs by their own response.
+The 1.15 preset selects p2, historical trend, matrix trend, population map
+SD and historical latency. Older saved settings use compatibility defaults.
+All channels are written in wide raw tables. Batch long and event tables
+include all channels by default or the selected channel for each position.
+Positions, channels and frames in exports are one-based. Resuming uses the
+same output directory, source path, size and modification time, annotation
+metadata, timing settings, channel scope, application version and resolution.
+The .zn-batch-v2 directory contains measurement fragments and completion
+records. Include it in data handling precautions. Remove it to force a fresh
+export if files have been replaced while retaining their timestamps.
+
+Historical reference follows
+==========================================================================
+ZN VIEWER — CITING THE PROGRAM AND DESCRIBING ITS IMAGE PROCESSING
+===================================================================
+For ZN Viewer version 1.0 (December 2026). Paredez Lab, University of Washington.
+ZN Viewer 1.0 is DV Viewer 3.9 with readers for Zeiss .czi and Nikon .nd2 files and a tool for
+measuring fluorescence in regions of interest over time. Sections 1-5 are the DV Viewer
+text and apply unchanged; sections 6 and 7 cover what ZN Viewer adds.
+
+This file is for Methods sections, figure/movie legends and reviewer questions. It says
+exactly what each processing option does, with the numbers the program uses, and gives
+references for the underlying approach. If the program is changed later, check that the
+version number in Help (F1) still matches the top of this file.
+
+Every option described here is applied only to what is shown and to the NEW files that are
+saved. ZN Viewer never changes the original image file.
+
+
+1. HOW TO CITE ZN VIEWER
+------------------------
+ZN Viewer is custom, in-house software. It has no publication of its own, so cite it as
+software, with its version, and state what was done with it. Suggested wording:
+
+  "Images and movies were prepared with ZN Viewer (v1.0), custom software written in the
+  Paredez laboratory with the assistance of the AI model Claude (Anthropic)."
+
+Three things most journals now ask for, which this covers or which you should add:
+
+  - Disclose every processing step applied to a published image or movie (section 4 gives
+    ready-made sentences).
+  - Disclose AI assistance. The program code was written by an AI model (Claude, Anthropic)
+    under the direction of A. Paredez, who specified and tested the behavior. Journal
+    policies on how to word this differ; check the journal's policy on AI-generated code.
+  - Make custom code available. The whole program is three plain-text files in
+    the "source" folder beside the program (viewer.html, main.js, preload.js; the same files
+    are inside ZN_Viewer.app/Contents/Resources/app). Depositing those files with
+    the paper's data (for example on Zenodo or Dryad, which give a DOI) lets you cite a
+    permanent copy of the exact version used and lets reviewers read the code.
+
+ZN Viewer does not use ImageJ/Fiji code. Its bleach correction offers the same three kinds
+of method as the Fiji "Bleach Correction" plugin (ref. 1) but is a separate implementation
+with differences noted below, so say "ZN Viewer", not the Fiji plugin, when you used it.
+
+
+2. WHAT EACH PROCESSING STEP DOES
+---------------------------------
+
+2.1 Display scaling, colors and 8-bit conversion
+  Each channel is scaled linearly between the Minimum and Maximum shown under Display
+  scaling: values at or below Minimum become 0, values at or above Maximum become 255, and
+  values in between are mapped in proportion. No gamma or other nonlinear adjustment is
+  applied. The scaled value is multiplied by the channel's color and channels are added;
+  sums above 255 are clipped. "Auto" only chooses Minimum and Maximum; the mapping is still
+  linear. 8-bit pictures, 8-bit composites and movies are made this way. 16-bit TIFFs keep
+  the original pixel values (unless a step below says otherwise) and store the display
+  range and colors as viewing settings.
+  Green/magenta output for color-vision-deficient readers follows ref. 8.
+
+2.2 Projections
+  Maximum-intensity or average-intensity projection along Z, computed separately for each
+  time point and channel over the Z sections chosen in the "Z sections" box. Projections
+  never combine different time points. Average projections of integer data are rounded.
+
+2.3 Selecting channels, Z sections and time points
+  Saved files contain only the channels that are switched on and the Z sections and time
+  points typed in the dialog. No other change is made; the file name records the selection.
+
+2.4 Cropping and rotation
+  The crop box defines a rectangle of fixed size in pixels. If it is not rotated, or is
+  rotated by a multiple of 90 degrees, pixels are copied exactly. For any other angle, and
+  for a followed cell (2.6), each output pixel is computed by bilinear interpolation of the
+  four nearest input pixels. Parts of the box outside the image are filled with 0.
+
+2.5 Photobleaching correction (time-lapse only; for appearance, not for intensity
+    measurement)
+  Purpose: later time points are rescaled so the movie does not fade.
+  Measurement, done separately for each channel and each time point: about 120,000 pixel
+  values are sampled from evenly spaced Z sections (one section for long time-lapses; the
+  number is 900 / (time points x channels), at least 1 and at most all sections).
+  Background B(t) is the 5th percentile of the sampled values. Signal S(t) is the mean of
+  the brightest 5% of sampled values minus B(t). Background is measured at every time point
+  because background fluorescence fades too.
+
+  Three methods use these measurements. They correspond to the simple-ratio, exponential-
+  fitting and histogram-matching methods of the Fiji Bleach Correction plugin (ref. 1), with
+  the differences stated.
+
+  Ratio (default). B(t) and S(t) are lightly smoothed over time (median of 5 time points,
+    then mean of 5; not smoothed if there are fewer than 20 time points). Each pixel value I
+    at time t becomes  (I - B(t)) x S(0)/S(t) + B(0).  The factor S(0)/S(t) is limited to
+    between 0.2 and 10.
+    Difference from ref. 1: there the ratio is of whole-frame mean intensities after
+    subtracting one background value given by the user; here background is estimated from
+    the image at every time point and the signal is the brightest 5% of pixels.
+
+  Exponential fit. B(t) and S(t) are each fitted by least squares with
+    a x exp(-b x t) + c  (t = time-point number), and the fitted curves are used in the same
+    formula as above. Frame-to-frame fluctuations are therefore not corrected, only the
+    smooth decay.
+
+  Histogram matching. For each time point the sampled values are reduced to 513 quantiles.
+    Each pixel is given the value that occupies the same quantile in the first time point.
+    Outside the 1st-99th percentile range, values are not matched one-to-one; the gain
+    between the 1st-5th (or 95th-99th) percentiles is continued linearly, so that a few very
+    bright pixels in the first time point cannot saturate later ones. This changes relative
+    brightness between structures more than the other two methods.
+
+  For all three methods the correction is measured on the sampled sections and applied to
+  every Z section of that time point. Files saved with correction on have "_bleachcorr" in
+  the name and record the method inside the TIFF. Corrected values must not be used for
+  intensity measurements.
+
+2.6 Following a cell (tracking and registration)
+  Purpose: hold one cell still in a time-lapse by moving and rotating the crop box with it.
+  This is rigid registration (translation and rotation only; no scaling or warping) by
+  template matching with normalized cross-correlation (refs. 2-4).
+
+  - One channel (chosen by the user) and one Z section, or the projection on screen, are
+    used to find the cell. The same translation and rotation are then applied to every
+    channel and every Z section of that time point.
+  - The picture inside the crop box at the starting time point is the template. Points are
+    weighted by a soft-edged ellipse inscribed in the box, so neighbors in the corners count
+    little. Matching is by weighted normalized cross-correlation, which is insensitive to
+    overall brightness and therefore to photobleaching.
+  - Search, time point by time point, forwards and backwards from the starting time point.
+    Coarse stage: the image is block-averaged so the box is about 56 samples on its long
+    side; shifts up to 30% of the box's short side and rotations up to 30 degrees are tried
+    (5-degree steps), with a small penalty on displacement. If the best correlation is below
+    0.9 the rotation range is widened to 90 degrees; if below 0.75 the shift range is widened
+    2.5-fold. The three best candidates are refined by stepwise search.
+    Fine stage: on a less-averaged image (about 125 samples on the long side), position is
+    refined to 0.25 pixel and angle to 0.125 degree.
+  - Template update: after each time point the template is replaced by 70% old template +
+    30% the newly matched picture (10% new if the correlation was 0.3-0.5; no update below
+    0.3). This lets the match follow a cell that changes shape, at the cost of possible slow
+    drift (the "template update problem", ref. 4).
+  - The path is used as found, with no smoothing over time. Output pixels are computed by
+    bilinear interpolation (2.4), so followed crops are interpolated data.
+  - The user can re-frame (shift or rotate the box identically at every time point) and can
+    manually reposition the box at a time point and re-run the following from there
+    ("Fix from here"). Manual repositioning should be disclosed if it was used.
+  - Movement within a Z stack of one time point is not corrected, and movement in Z is not
+    followed.
+  Files saved from a followed cell have "_followed" in the name.
+
+2.7 Enlargement and smoothing
+  "Enlarge" in Save movie repeats each pixel (2x, 3x, 4x). If "Smooth pixels when enlarged"
+  is ticked, enlargement uses the browser engine's high-quality linear interpolation
+  instead. This affects appearance only.
+
+2.8 Movies
+  MP4 files (H.264; lossy, with color at half resolution) or AVI files. Each frame is the
+  8-bit color picture from 2.1 (after 2.2-2.7 as selected).
+  "JPEG-compressed" stores frames as Motion-JPEG at quality 0.93, which is lossy;
+  "uncompressed" stores exact 24-bit frames. Playback speed is the chosen frames per second.
+  Time stamps are elapsed time from the first time point of the file, taken from the time
+  recorded for each frame (.dv files) or the frame interval stored in the file (ImageJ
+  TIFFs); if the file has neither, the interval typed by the user. Scale bars are drawn from
+  the pixel size stored in the file. Side-by-side panels show the same region with different
+  channels.
+  Next to every movie ZN Viewer writes "<movie name>_processing.txt" listing the source
+  file and every setting used. Keep it with the movie.
+
+2.9 Scoring, counting and measuring
+  Marks are placed by hand; nothing is detected automatically. Lengths are the straight-line
+  distance in pixels multiplied by the pixel size stored in the file. Records are saved as
+  "<image name>.scoring.json" with the scorer's Windows user name and the time.
+
+2.10 3D view (new in 2.3; Z stacks; for appearance, not for measurement)
+  The stack is drawn on the graphics card by casting one ray per screen pixel through the
+  voxels (orthographic projection, so the scale bar holds at every depth). Voxels have their
+  recorded size in x, y and z; if a file lacks the Z step, it is taken as the pixel size and
+  the program says so. Values are interpolated trilinearly (see Maximum for the exception) and scaled linearly with the
+  display range of each channel. Section 1 is nearest to the viewer in the front view.
+  - Maximum: the largest value along each ray, per channel. Straight from the front, side or
+    top it is the largest stored value of each column of voxels, interpolated bilinearly
+    between columns; interpolating before taking the maximum would lower it between voxel
+    centers and lay a grid over noisy images. With full detail and one screen
+    pixel per image pixel, the front view equals the 2D maximum projection.
+  - Volume: emission-absorption rendering from front to back (refs. 11, 12). At each step of
+    length s the opacity is 1 - exp(-k v s), with v the brightest channel (0-1 in its display
+    range) and k set by Opacity; the color is the sum of the channels divided by the square
+    root of v, which makes weak signal easier to see. Shading, if on,
+    multiplies the color by 0.3 + 0.7 |cos a|, a being the angle between the local brightness
+    gradient and the line of sight.
+  - Standard detail averages blocks of n x n pixels in x and y in large stacks (n is in the
+    record); this lowers small bright peaks. Full detail uses every pixel. The view while
+    turning is coarser.
+  - Transmitted light: unless shown as recorded, each section I is replaced by B0 (1 - I/B), cut
+    at zero. B is a quadratic surface fitted by least squares to the bright pixels of that
+    section (four refits without pixels below 93 % of the fit); B0 is the 80th percentile of
+    the first section. Empty areas become black and absorbing parts bright. The largest
+    value d along the ray (0-1 in its display range) is drawn behind the fluorescence.
+    Natural: the picture background is multiplied by 1 - strength x d, so the specimen is
+    dark. Inverted: strength x d is added, so it is bright.
+    Hide loose specks (on at first, noted in the record): in the maximum projection of this
+    channel, connected patches of at least 0.15 B0 that are smaller than 1/50 of the largest
+    patch are left out through all sections.
+  - Background: the gray level behind everything. Fluorescence covers it with an opacity
+    equal to its own (Volume) or to its brightest color component (Maximum).
+  - Objects: voxels at or above the threshold that touch (26 neighbors) form an object.
+    Before that, unless switched off, the stack is smoothed with weights 1-2-1 in x, y and z.
+    Auto uses Otsu's threshold (ref. 13). Objects below the minimum volume are ignored
+    (at first about 60 voxels, but not less than 20 um^3). They are found at
+    Standard detail. Volume = voxels x voxel volume, so it depends on the threshold and is
+    stretched by blur along z. Mean and maximum come from the original
+    pixels, without background subtraction.
+  - Split touching (off at first): a watershed (after ref. 15) on the Euclidean distance d of
+    each object voxel to the nearest voxel outside the object, in um with the true voxel size
+    (ref. 14); the border of the stack does not count as an edge. Voxels are added from the
+    largest d down. Where two parts meet at depth d, they are joined if d is at least s times
+    the depth of the shallower part, or if one of them is still below the minimum volume;
+    otherwise they stay separate. s is the slider (70 % at first). No voxel is removed.
+    Checked: d equals SciPy's distance_transform_edt within 1e-6 um, and two touching balls
+    come out within 0.2 % of their volumes. On real palp stacks, tightly stacked scales
+    come apart in groups, not one by one.
+  - Record: <image>.3d.json keeps thresholds, outlines, ratios and the selection. Opening the
+    image repeats the same steps, which gives the same objects.
+  - Autofluorescence: for two channels A and B (Standard detail, 1-2-1 smoothing, median of
+    the stack subtracted), voxels are hidden when log2(A/B) is within w of r, when the
+    smaller of A and 2^r B is at least T, and when they form a 26-connected piece of at least
+    200 um^3. Voxels within 2 um along each axis are added if log2(A/B) is within w + 0.4.
+    r is the peak of the histogram of log2(A/B) among voxels above 10 % of the bright level
+    (99.9th percentile of the smaller channel), or the median of 3 x 3 x 3 voxels at a point
+    the user clicks. T is Reach x bright level; w is Color range. This is a selection by
+    color ratio, not spectral unmixing: no intensities are subtracted.
+  - Lasso: voxels whose centers fall inside the outline on the screen, within the visible
+    depth and sections, are hidden and left out of the objects.
+  Each saved picture, movie or table has a "_processing.txt" with all of these settings.
+
+2.11 File reading and writing
+  DeltaVision .dv/.r3d files (the MRC-derived format of the IVE/Priism software, ref. 5)
+  and TIFF files, including ImageJ hyperstacks, are read directly. 16-bit output is written
+  as ImageJ-format TIFF hyperstacks (refs. 6, 7) with pixel size, channel colors and display
+  ranges, plus a text record of source file, region, sections, time points and any
+  correction.
+
+
+3. WHAT TO DISCLOSE
+-------------------
+General guidance on acceptable image processing and on reporting it: refs. 9 and 10. In
+short: adjustments must be applied to the whole image, linear adjustments are generally
+acceptable, and nonlinear or selective adjustments must be disclosed. In ZN Viewer terms:
+
+  Always state:      display scaling was linear; which projection and which Z sections;
+                     crop and rotation; green/magenta recoloring if used.
+  Must be disclosed: photobleaching correction and its method (histogram matching is
+                     nonlinear); following a cell (registration with interpolation); any
+                     manual repositioning; JPEG compression of movies; smoothing on
+                     enlargement.
+  Do not:            measure intensities on bleach-corrected, 8-bit or JPEG-compressed
+                     output. Use the original files or uncorrected 16-bit TIFFs.
+
+
+4. EXAMPLE SENTENCES FOR METHODS AND LEGENDS
+--------------------------------------------
+Edit to match what was actually done; the "_processing.txt" file next to each movie lists
+the settings.
+
+  Basic: "Images were viewed, cropped and exported with ZN Viewer v3.9 (custom software;
+  see Data and code availability). Display ranges were adjusted linearly and identically
+  across the whole image; no nonlinear adjustments were applied."
+
+  Projection: "Maximum-intensity projections of Z sections 3-11 are shown."
+
+  3D view: "Three-dimensional views are orthographic [maximum-intensity / emission-absorption
+  volume (refs. 11, 12)] renderings of the confocal stack (voxel size [0.43 x 0.43 x 0.43] um)
+  made in ZN Viewer, with linear display ranges. They were not used for quantification."
+
+  Autofluorescence: "For display, autofluorescent scales were hidden in ZN Viewer by their
+  [FITC/TRITC] intensity ratio ([value], within a factor of [value]); no intensities were
+  subtracted."
+
+  3D objects: "Objects were segmented in ZN Viewer as 26-connected voxels above a threshold
+  of [value] ([Otsu / set by eye], ref. 13) after 1-2-1 smoothing, with a minimum volume of
+  [20] um^3. [Touching objects were separated by a watershed on the Euclidean distance
+  transform (refs. 14, 15), where the neck was narrower than [70] % of the smaller part.]"
+
+  Bleach correction: "For display, photobleaching in time-lapse movies was compensated in
+  ZN Viewer by rescaling each channel at each time point so that signal above background
+  matched the first time point (ratio method; background, 5th percentile; signal, mean of
+  the brightest 5% of pixels; compare ref. 1). Corrected images were not used for
+  quantification."
+
+  Following a cell: "To keep the cell in a fixed position and orientation, movies were
+  registered in ZN Viewer by rigid (translation and rotation) template matching using
+  normalized cross-correlation on the [mNeonGreen] channel of a single optical section
+  (refs. 2-4); the same transformation was applied to all channels, with bilinear
+  interpolation."
+
+  Movies: "Movies were exported as [H.264 MP4 / Motion-JPEG AVI] at [8] frames per second; time stamps
+  show elapsed time (h:min:s)."
+
+
+5. REFERENCES
+-------------
+ 1. Miura K (2020) Bleach correction ImageJ plugin for compensating the photobleaching of
+    time-lapse sequences. F1000Research 9:1494. doi:10.12688/f1000research.27171.1
+ 2. Zitova B, Flusser J (2003) Image registration methods: a survey. Image and Vision
+    Computing 21(11):977-1000. doi:10.1016/S0262-8856(03)00137-9
+ 3. Lewis JP (1995) Fast template matching. Vision Interface 95, pp. 120-123. (Expanded
+    version, "Fast normalized cross-correlation", at scribblethink.org/Work/nvisionInterface)
+ 4. Matthews I, Ishikawa T, Baker S (2003) The template update problem. Proceedings of the
+    British Machine Vision Conference (BMVC 2003).
+ 5. Chen H, Hughes DD, Chan TA, Sedat JW, Agard DA (1996) IVE (Image Visualization
+    Environment): a software platform for all three-dimensional microscopy applications.
+    Journal of Structural Biology 116(1):56-60. doi:10.1006/jsbi.1996.0010
+ 6. Schneider CA, Rasband WS, Eliceiri KW (2012) NIH Image to ImageJ: 25 years of image
+    analysis. Nature Methods 9(7):671-675. doi:10.1038/nmeth.2089
+ 7. Schindelin J, et al. (2012) Fiji: an open-source platform for biological-image analysis.
+    Nature Methods 9(7):676-682. doi:10.1038/nmeth.2019
+ 8. Wong B (2011) Points of view: Color blindness. Nature Methods 8(6):441.
+    doi:10.1038/nmeth.1618
+ 9. Rossner M, Yamada KM (2004) What's in a picture? The temptation of image manipulation.
+    Journal of Cell Biology 166(1):11-15. doi:10.1083/jcb.200406019
+10. Schmied C, et al. (2024) Community-developed checklists for publishing images and image
+    analyses. Nature Methods 21(2):170-181. doi:10.1038/s41592-023-01987-9
+11. Levoy M (1988) Display of surfaces from volume data. IEEE Computer Graphics and
+    Applications 8(3):29-37. doi:10.1109/38.511
+12. Max N (1995) Optical models for direct volume rendering. IEEE Transactions on
+    Visualization and Computer Graphics 1(2):99-108. doi:10.1109/2945.468400
+13. Otsu N (1979) A threshold selection method from gray-level histograms. IEEE Transactions
+    on Systems, Man, and Cybernetics 9(1):62-66. doi:10.1109/TSMC.1979.4310076
+14. Felzenszwalb PF, Huttenlocher DP (2012) Distance transforms of sampled functions. Theory
+    of Computing 8:415-428. doi:10.4086/toc.2012.v008a019
+15. Vincent L, Soille P (1991) Watersheds in digital spaces: an efficient algorithm based on
+    immersion simulations. IEEE Transactions on Pattern Analysis and Machine Intelligence
+    13(6):583-598. doi:10.1109/34.87344
+
+References 1 and 5-10 were checked against PubMed, and 2-4 against the publishers' or
+authors' pages, when this file was written; 11-13 were checked against Crossref,
+and 14-15 by web search. Check them once more against the journal's reference style before
+submission.
+
+
+6. ZEISS AND NIKON FILES
+------------------------
+ZN Viewer reads the pixel values straight from the acquisition file. Nothing is resampled,
+rescaled or converted on opening; a plane shown or measured is the plane stored in the file.
+
+Zeiss .czi (ZEN)
+  - Read: uncompressed and Zstd-compressed (lossless) sub-blocks; 8-bit, 16-bit and 32-bit
+    float gray, and 24/48-bit color-camera data (shown as three channels R, G, B).
+  - Not read: JPEG XR and JPEG compressed files (the program says so and does not guess).
+  - Tile scans: every tile is placed at the pixel position recorded for it; where tiles
+    overlap, the later tile (higher tile index) is shown. There is no blending, flat-field
+    or stitching correction. Reduced-resolution pyramid copies are ignored.
+  - Channels with different bit depths in one file are shown at the larger depth; values
+    are not changed.
+  - Pixel size, Z step, channel names, emission wavelengths, colors, objective and the
+    per-time-point time stamps are taken from the file's metadata.
+
+Nikon .nd2 (NIS-Elements)
+  - Read: uncompressed and lossless (zlib) files, 8-bit, 16-bit and 32-bit float, any
+    number of channels, Z stacks, time loops (including "non-equidistant" loops with
+    several phases) and XY positions. Color-camera files are shown as R, G, B; the
+    component order of such files was not checked against NIS-Elements.
+  - Not read: lossy-compressed files, tiled files, and the old JPEG 2000 based .nd2 format
+    (before about 2009).
+  - Time: the acquisition time NIS-Elements stored for every frame is used, so uneven
+    frame intervals are kept. In a file with Z stacks the time of a time point is the time
+    of its first Z section.
+  - Recorded signals: values NIS-Elements stored with every frame (for example an analog
+    output driving a stimulus valve) are read as stored. A stimulus is treated as "on" in
+    frames where the chosen signal is above the midpoint between its lowest and highest
+    value.
+
+Leica .lif (LAS AF, LAS X; new in 2.3)
+  - Read: 8-bit, 9 to 16-bit and 32-bit float images, any number of channels, Z stacks, time
+    series, tiles, and xz or xt scans. Every image ("series") in the file is listed; the first
+    stack or time series is shown at first. Tiles are shown one by one, not stitched.
+  - Pixel size and Z step: the recorded length of a dimension divided by the number of steps
+    (elements minus one). Frame times come from the time stamp stored with every image.
+  - How it was checked: 163 planes in 8 series of 4 files recorded on a Leica DM6000 confocal
+    were identical to those read by the "readlif" Python package, as were the pixel sizes.
+    Time series, 12 and 16-bit, float, tiled, interleaved, padded and xz files were checked
+    with synthetic files only.
+
+TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series (extended in 2.3)
+  - Read: strips and tiles; uncompressed, LZW, Deflate, PackBits and Zstd, with horizontal or
+    floating-point predictors. Other compressions are reported, not guessed.
+  - Sizes, pixel size, channels and frame times come from the OME-XML or ImageJ description.
+  - Series with one file per image open as one recording. For Bruker/Prairie View, frame
+    times come from the series .xml file and recorded voltages from the VoltageRecording
+    .csv file.
+  - A plain TIFF stack does not say whether its pages are Z sections or time points. The user
+    chooses, and types the seconds per frame if times are needed. State the interval used.
+
+How the readers were checked (December 2026): planes read by ZN Viewer were compared, value
+for value, with the same planes read by independent software: Zeiss's own libCZI (through
+pylibCZIrw 5) for 16 .czi files, and the "nd2" Python package (v0.12) for 14 .nd2 files.
+Thirteen of the .czi and eleven of the .nd2 files were written by ZEN and NIS-Elements
+(public test files: time-lapses, Z stacks, multi-channel, multi-position, tile scans,
+color; and one of the lab's own Nikon movies); three of each were made for the test, to
+cover Zstd and zlib compression and padded rows. All agreed. No Zeiss file from the lab's
+own microscope has been tried yet.
+
+
+7. MEASURING INTENSITY OVER TIME (ROIs)
+---------------------------------------
+What is measured
+  For every ROI, channel and time point: the arithmetic mean of the stored (raw) pixel values
+  of the pixels whose centers lie inside the ROI. It is measured on the Z section shown, or,
+  if a projection is shown, on that projection (maximum, or average rounded to whole numbers
+  for integer data, over the chosen Z sections). Display scaling and the photobleaching
+  correction of section 2 are NOT applied to measurements.
+
+ROIs
+  Oval, box or freehand outline, drawn by hand; an ROI may be turned. Its shape and size are
+  the same in every time point. No pixels are excluded (saturated pixels are not removed).
+
+Following a moving cell (optional)
+  The ROI is moved from time point to time point by the same rigid template tracking used
+  for the crop box (section 2, "Following a cell"): a square search area around the ROI
+  (1.6 times its size, at least 32 pixels) is matched by weighted normalized cross-
+  correlation, for shifts only or for shifts and turns. The position found for every time
+  point is saved in the ROI record and in the table (x, y columns). Tracking uses one
+  channel and one Z section (or projection), named in the processing record.
+
+Background subtraction (optional)
+  The mean of the ROI marked as background, in the same channel and time point, is
+  subtracted from the mean of every other ROI. With several background ROIs their means are
+  averaged.
+
+Bleaching trend (optional, off by default)
+  A straight line is fitted by least squares to the (background-subtracted) trace from the
+  first time point to the last baseline time point, against time. The line is divided by
+  its own mean over the baseline time points, and the whole trace is divided by the result.
+  This extrapolates the pre-stimulus fading across the recording; it is only as good as
+  that assumption.
+
+dF/F0
+  dF/F0 (%) = 100 x (F - F0) / F0, where F is the trace after the steps above and F0 is its
+  mean over the baseline time points. The baseline is typed by the user; it starts as the 5
+  seconds before stimulus onset when the file records a stimulus signal, otherwise as the
+  first tenth of the time points (at most 20).
+
+Ratio
+  (mean of channel A after the steps above) / (mean of channel B after the steps above).
+
+What is saved
+  "<image>.rois.json" beside the image: the ROIs, their followed positions and the settings.
+  "<name>_intensity.csv": one row per time point with the time, the stimulus signal, and for
+  every ROI and channel the raw mean, the corrected mean and dF/F0.
+  "<name>_intensity_processing.txt": the source image, ROI geometry and pixel counts, and
+  every setting used.
+
+How it was checked (December 2026): on a Nikon recording of 131 frames the raw
+means, background-subtracted dF/F0 and bleaching-corrected dF/F0 of an oval ROI agreed with
+an independent calculation in Python (numpy) in all 131 frames (differences below 1e-9),
+and the frame times and stimulus frames agreed with those read by the "nd2" package. On a
+synthetic movie of a cell drifting 1.5 pixels per frame, a followed ROI stayed within half a
+pixel of the true position.
+
+How it was checked again for 2.3 (December 2026): two Nikon recordings, one Bruker series and
+one synthetic file were measured independently in Python (nd2 or tifffile, and numpy). ROI
+means were identical, frame times agreed within 1e-12 s, delta F/F0 within 5e-13 %, and the
+response table within its 7-digit rounding. The check is in tests/measure_check.js and
+tests/measure_check.py of the source code.
+
+What to disclose
+  ROI shape and how ROIs were chosen; whether ROIs were followed; the background ROI; the
+  baseline window; whether the bleaching trend was removed; the Z section or projection.
+
+Example sentences
+  "Fluorescence was measured with ZN Viewer (v1.0), custom software written in the Paredez
+  laboratory with the assistance of the AI model Claude (Anthropic). For each hand-drawn
+  oval ROI the mean raw pixel value was taken in every frame, and the mean of a background
+  ROI in the same frame was subtracted. dF/F0 was calculated as (F - F0)/F0, with F0 the
+  mean over the 5 s before stimulus onset. Stimulus timing was taken from the analog output
+  recorded with each frame by NIS-Elements."
+  If used, add: "Slow photobleaching was removed by dividing each trace by a straight line
+  fitted to its pre-stimulus period." and/or "ROIs were moved with the cell in each frame by
+  rigid template matching (normalized cross-correlation)."
+
+Additional references for sections 6 and 7
+  - ZEISS. CZI file format and the libCZI library. https://github.com/ZEISS/libczi
+  - Lambert, T. nd2: a Python reader for Nikon ND2 files. https://github.com/tlambert03/nd2
+    (used here as the reference for the file layout and for checking the reader).
+  - Collet, Y. and Kucherawy, M. Zstandard Compression and the 'application/zstd' Media
+    Type. RFC 8878 (2021). Decoded in ZN Viewer with the Zstandard 1.5.7
+    decoder (Meta Platforms, BSD License) as compiled in zstddec 0.3.4
+    (D. McCurdy, MIT License); fzstd 0.1.1 (A. Barrett, MIT License) is
+    used where WebAssembly is not available.
+

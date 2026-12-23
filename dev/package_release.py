@@ -1,0 +1,98 @@
+"""Build every release package into a new, empty folder (run on an Apple-silicon Mac).
+
+  python3 dev/package_release.py OUTPUT_DIRECTORY
+
+Makes: macOS Apple-silicon and Intel .dmg, Windows installer (.exe) and portable .zip,
+Linux AppImage, .deb and .tar.gz, the source archive and SHA256SUMS.txt.
+Needs: Node/npx (electron-builder 25 is fetched by npx), Homebrew `makensis` and `squashfs`
+(electron-builder's own NSIS and fpm helpers are Intel-only and fail without Rosetta).
+None of the packages is code-signed with a paid certificate; macOS apps are signed ad hoc.
+"""
+from pathlib import Path
+import hashlib, json, os, plistlib, shutil, subprocess, sys, tempfile, urllib.request
+
+root = Path(__file__).resolve().parents[1]
+if len(sys.argv) != 2: raise SystemExit(__doc__)
+out = Path(sys.argv[1]).resolve()
+if out.exists() and any(out.iterdir()): raise SystemExit(f'Output folder is not empty: {out}')
+out.mkdir(parents=True, exist_ok=True)
+for tool in ['npx', 'makensis', 'mksquashfs', 'hdiutil', 'codesign']:
+    if not shutil.which(tool): raise SystemExit(f'Missing tool: {tool}')
+
+def run(*cmd, **kw):
+    print('$', ' '.join(map(str, cmd)), flush=True); subprocess.run(list(map(str, cmd)), check=True, **kw)
+
+run('node', 'dev/sync.js', cwd=root)
+pkg = json.loads((root / 'package.json').read_text())
+v = pkg['version']; short = v.removesuffix('.0'); credit = 'Paredez Lab and Laursen Lab, University of Washington'
+methods = f'ZN_Viewer_{short}_Methods_and_References.txt'
+files = ['io.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png']
+electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
+work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True)
+for f in files: shutil.copyfile(root / f, stage / f)
+shutil.copyfile(root / 'icon/ZN_Viewer.ico', stage / 'res/icon.ico'); shutil.copyfile(root / 'icon/ZN_Viewer.icns', stage / 'res/icon.icns'); shutil.copyfile(root / 'ZN_Viewer.png', stage / 'res/icon.png')
+extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
+(stage / 'package.json').write_text(json.dumps({
+    'name': 'zn-viewer', 'productName': 'ZN Viewer', 'version': v, 'description': pkg['description'], 'main': 'main.js',
+    'author': {'name': credit, 'email': 'noreply@example.org'}, 'homepage': 'https://example.org/zn-viewer',
+    'build': {
+        'appId': 'edu.washington.paredezlab.znviewer', 'productName': 'ZN Viewer', 'copyright': credit, 'electronVersion': electron,
+        'asar': False, 'files': files, 'directories': {'output': 'dist', 'buildResources': 'res'},
+        'artifactName': 'ZN-Viewer-${version}-${os}-${arch}.${ext}',
+        'fileAssociations': [{'ext': ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff'], 'name': 'Microscope image', 'role': 'Viewer', 'rank': 'Alternate'}],
+        'mac': {'target': [{'target': 'dir', 'arch': ['x64']}], 'icon': 'res/icon.icns', 'identity': None, 'category': 'public.app-category.education',
+                'extendInfo': dict(extra, CFBundleName=f'ZN Viewer {short}', CFBundleDisplayName=f'ZN Viewer {short}')},
+        'win': {'target': [{'target': 'nsis', 'arch': ['x64']}, {'target': 'zip', 'arch': ['x64']}], 'icon': 'res/icon.ico', 'signAndEditExecutable': False},
+        'nsis': {'oneClick': False, 'perMachine': False, 'allowToChangeInstallationDirectory': True, 'createDesktopShortcut': True, 'shortcutName': 'ZN Viewer'},
+        'linux': {'target': [{'target': 'tar.gz', 'arch': ['x64']}], 'icon': 'res/icon.png', 'category': 'Science', 'maintainer': credit,
+                  'executableName': 'zn-viewer', 'synopsis': 'Calcium imaging viewer and ROI analysis'}}}, indent=2))
+
+# electron-builder's bundled makensis is an Intel binary: use a private copy of its NSIS cache whose makensis calls Homebrew's
+# (and does not treat newer NSIS's missing-translation warnings as errors). The user's own cache is not changed.
+real_cache = Path.home() / 'Library/Caches/electron-builder'; cache = work / 'ebcache'; cache.mkdir()
+env = dict(os.environ, ELECTRON_BUILDER_CACHE=str(cache))
+run('npx', '-y', 'electron-builder@25.1.8', '--win', 'zip', '--linux', 'tar.gz', '--mac', 'dir', '--x64', cwd=stage, env=env)
+nsis_dirs = sorted(cache.glob('nsis/nsis-*/mac')) or sorted(real_cache.glob('nsis/nsis-*/mac'))
+if not nsis_dirs or not (cache / 'nsis').exists():
+    # first run: let electron-builder fetch its NSIS bundle (the build then fails on the Intel makensis), then wrap it
+    subprocess.run(['npx', '-y', 'electron-builder@25.1.8', '--win', 'nsis', '--x64', '--prepackaged', 'dist/win-unpacked'], cwd=stage, env=env)
+for mac in cache.glob('nsis/nsis-*/mac'):
+    mk = mac / 'makensis'
+    if mk.exists() and not mk.read_bytes().startswith(b'#!'): mk.rename(mac / 'makensis.intel')
+    mk.write_text('#!/bin/bash\nunset NSISDIR NSISCONFDIR\na=(); for x in "$@"; do [[ "$x" == "-WX" ]] || a+=("$x"); done\nexec ' + shutil.which('makensis') + ' "${a[@]}"\n'); mk.chmod(0o755)
+run('npx', '-y', 'electron-builder@25.1.8', '--win', 'nsis', '--x64', '--prepackaged', 'dist/win-unpacked', cwd=stage, env=env)
+dist = stage / 'dist'
+
+# Linux .deb (no fpm) and AppImage (squashfs + the official type-2 runtime)
+run(sys.executable, root / 'dev/mkdeb.py', dist / 'linux-unpacked', stage / 'res/icon.png', out / f'ZN-Viewer-{v}-linux-amd64.deb', v)
+runtime = work / 'runtime-x86_64'
+urllib.request.urlretrieve('https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64', runtime)
+if not runtime.read_bytes()[:4] == b'\x7fELF': raise SystemExit('AppImage runtime download is not an ELF file')
+print('AppImage runtime sha256', hashlib.sha256(runtime.read_bytes()).hexdigest())
+appdir = work / 'AppDir'; shutil.copytree(dist / 'linux-unpacked', appdir, symlinks=True)
+shutil.copyfile(stage / 'res/icon.png', appdir / 'zn-viewer.png'); os.symlink('zn-viewer.png', appdir / '.DirIcon')
+(appdir / 'zn-viewer.desktop').write_text('[Desktop Entry]\nName=ZN Viewer\nExec=zn-viewer %U\nTerminal=false\nType=Application\nIcon=zn-viewer\nStartupWMClass=ZN Viewer\nComment=Calcium imaging viewer and ROI analysis\nCategories=Science;\n')
+(appdir / 'AppRun').write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/zn-viewer" --no-sandbox "$@"\n'); (appdir / 'AppRun').chmod(0o755)
+run('mksquashfs', appdir, work / 'app.sqfs', '-root-owned', '-noappend', '-no-xattrs', '-comp', 'zstd', '-quiet', '-no-progress')
+ai = out / f'ZN-Viewer-{v}-linux-x86_64.AppImage'; ai.write_bytes(runtime.read_bytes() + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755)
+for f, g in [(f'ZN-Viewer-{v}-win-x64.exe', None), (f'ZN-Viewer-{v}-win-x64.zip', None), (f'ZN-Viewer-{v}-linux-x64.tar.gz', None)]: shutil.copyfile(dist / f, out / f)
+
+# macOS: Apple silicon from the installed Electron (dev/package_mac.py), Intel from electron-builder; both signed ad hoc, as .dmg
+def dmg(app, arch):
+    d = work / ('dmg-' + arch); d.mkdir(); target = d / f'ZN Viewer {short}.app'
+    run('ditto', app, target); run('codesign', '--force', '--deep', '--sign', '-', target); run('codesign', '--verify', '--deep', '--strict', target)
+    os.symlink('/Applications', d / 'Applications')
+    guide = root / 'docs' / f'ZN_Viewer_{short}_User_Guide.md'
+    if guide.exists(): shutil.copyfile(guide, d / guide.name)
+    run('hdiutil', 'create', '-quiet', '-volname', f'ZN Viewer {short}', '-srcfolder', d, '-ov', '-format', 'UDZO', out / f'ZN-Viewer-{v}-mac-{arch}.dmg')
+arm = work / 'arm'; run(sys.executable, root / 'dev/package_mac.py', arm)
+dmg(arm / f'ZN Viewer {short}.app', 'arm64'); dmg(dist / 'mac' / 'ZN Viewer.app', 'x64')
+
+# source archive of the committed tree
+run('git', 'archive', '--format=zip', f'--prefix=zn-viewer-{v}/', '-o', out / f'ZN-Viewer-{v}-source.zip', 'HEAD', cwd=root)
+for doc in (root / 'docs').glob('*'): shutil.copyfile(doc, out / doc.name)
+shutil.copyfile(root / methods, out / methods)
+with open(out / 'SHA256SUMS.txt', 'w') as fh:
+    for f in sorted(out.glob('ZN-Viewer-*')): fh.write(hashlib.sha256(f.read_bytes()).hexdigest() + '  ' + f.name + '\n')
+shutil.rmtree(work, ignore_errors=True)
+print('Release in', out)

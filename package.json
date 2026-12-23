@@ -1,0 +1,21 @@
+{
+  "name": "zn-viewer",
+  "productName": "ZN Viewer",
+  "version": "2.3.0-preview.9",
+  "description": "Open microscope image files, measure fluorescence in ROIs over time and view Z stacks in 3D",
+  "main": "main.js",
+  "author": "Paredez Lab and Laursen Lab, University of Washington",
+  "devDependencies": {
+    "electron": "33.4.11",
+    "playwright": "^1.65.2"
+  },
+  "scripts": {
+    "sync": "node dev/sync.js",
+    "start": "node dev/sync.js && electron .",
+    "test": "node dev/sync.js && node --test tests/core.test.js",
+    "build": "python3 dev/package_mac.py release"
+  },
+  "private": true,
+  "license": "BSD-3-Clause",
+  "repository": "github:shenxicao/zn-viewer"
+}
