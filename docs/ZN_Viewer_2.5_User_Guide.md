@@ -53,10 +53,11 @@ The same settings are used for every image. Automatic thresholds are still found
 
 The sample table also works for time-lapses: choose it under **Export**, and **Batch CSV** adds its columns to the combined tables.
 
-### Line profile and nuclear to cytoplasmic ratio
+### Line profile, nuclear to cytoplasmic ratio, spontaneous events
 
 - **Line profile:** draw one or more lines with the Measure tool (**M**), then run the add-on. It plots every channel along each line. A wider line averages out noise. On a folder it uses the lines saved in each image.
 - **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei count as one.
+- **Spontaneous calcium events:** needs a time-lapse with regions. It finds events in each curve without a stimulus and gives their number, rate, amplitude, duration and area. Look at the plots, and at **negative events** in the table: they show how often noise or movement passes the threshold. Set the baseline window several times longer than your longest event. It cannot run on a folder yet.
 
 ### How far was an add-on checked?
 

@@ -160,7 +160,7 @@ const AD_GAPS = [
   ['Average across animals or groups', 'Average trials only combines repeats within one recording. To compare animals, add a sample table (animal, group) to Batch CSV or to an add-on run on a folder, then average one value per animal in a statistics program.', 'average mean across animal mice flies group condition genotype replicate biological statistics compare between experiment'],
   ['Kymograph', 'Intensity along a line over time is not available.', 'kymograph line time axonal transport velocity'],
   ['Count small spots in 3D', 'Count spots works on one section or projection. Count objects in 3D finds connected objects above a threshold, which suits larger, separate objects.', 'count spots puncta 3d stack volume synapses vesicles detect'],
-  ['Spontaneous calcium events or spikes', 'Events are measured only for stimuli that are recorded or marked. Spikes are not inferred.', 'spontaneous calcium spike spikes event transient frequency rate burst deconvolution detect neuron firing'],
+  ['Infer spikes from calcium', 'Spontaneous calcium events finds calcium transients, but single spikes are not inferred.', 'infer spike spikes deconvolution action potential train'],
   ['FRAP recovery', 'Region curves can be exported, but no recovery curve is fitted.', 'frap recovery photobleaching half-time mobile fraction bleach diffusion'],
   ['Neurite length or Sholl analysis', 'Fiji (SNT) does this.', 'neurite dendrite axon length branch sholl tracing trace morphology skeleton'],
   ['Local neuropil correction', 'One background region can be subtracted from all regions, but not a ring around each cell.', 'neuropil surround ring local contamination correction'],

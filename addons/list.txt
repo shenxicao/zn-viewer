@@ -4,3 +4,4 @@ region-statistics
 count-spots
 line-profile
 nuclear-cytoplasmic-ratio
+calcium-events

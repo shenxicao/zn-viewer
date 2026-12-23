@@ -400,6 +400,103 @@
     }
    ],
    "sha256": "feeebfbc524a8757459f02da11b91712726ce5c4225b7a89dd7970cbe4d09fd5"
+  },
+  {
+   "id": "calcium-events",
+   "name": "Spontaneous calcium events",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Finds calcium events in the curve of each region without needing a stimulus, and gives their number, rate, amplitude, duration and area.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "spontaneous",
+    "calcium",
+    "event",
+    "events",
+    "transient",
+    "transients",
+    "frequency",
+    "rate",
+    "peak",
+    "detect",
+    "activity",
+    "firing",
+    "neuron",
+    "amplitude",
+    "duration"
+   ],
+   "references": [
+    "Dong C, Madar AD, Sheffield MEJ (2021) Nat Commun 12:2977 (sliding 8th percentile, start at 2 SD and end at 0.5 SD, comparison with negative events). doi:10.1038/s41467-021-23260-3",
+    "Dombeck DA, Harvey CD, Tian L, Looger LL, Tank DW (2010) Nat Neurosci 13:1433-1440. doi:10.1038/nn.2648"
+   ],
+   "tested": "Every event and summary value against a separate NumPy version, and events of known time and size on computed curves",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "window",
+     "label": "Baseline window (s; frames if no times)",
+     "type": "number",
+     "help": "F0 at each moment is the 8th percentile of the curve in this window around it. Make it several times longer than your longest event.",
+     "default": 20,
+     "min": 1,
+     "max": 100000,
+     "step": 1
+    },
+    {
+     "key": "start",
+     "label": "An event starts above (x noise SD)",
+     "type": "number",
+     "help": "Raise it if there are negative events or if the plot marks noise",
+     "default": 3,
+     "min": 1,
+     "max": 50,
+     "step": 0.5
+    },
+    {
+     "key": "end",
+     "label": "and ends below (x noise SD)",
+     "type": "number",
+     "help": "",
+     "default": 0.5,
+     "min": 0,
+     "max": 50,
+     "step": 0.1
+    },
+    {
+     "key": "frames",
+     "label": "Shortest event (frames)",
+     "type": "number",
+     "help": "",
+     "default": 2,
+     "min": 1,
+     "max": 10000,
+     "step": 1
+    },
+    {
+     "key": "rest",
+     "label": "Leave out stimulus and response times",
+     "type": "check",
+     "help": "Events that start during a stimulus or its response window are not counted, and that time is not part of the rate",
+     "default": true
+    }
+   ],
+   "sha256": "f8c75f1965b8f5a0b9e427df30e4be5bd1cc22cf26491a1c0265244dc7d8b357"
   }
  ]
 }

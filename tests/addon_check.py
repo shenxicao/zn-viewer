@@ -69,3 +69,38 @@ for j, i in enumerate(keep):
     ring = (own == j) & (d > 2) & (d <= 7); cy, cx = ndi.center_of_mass(m); x, y = s2[m].mean() - bg, s2[ring].mean() - bg; rows.append([cx + .5, cy + .5, m.sum(), m.sum() * .0625, ring.sum(), x, y, x / y])
 same('nuclear to cytoplasmic ratio, %d nuclei' % len(rows), [q[2:] for q in r[1]['rows']], rows)
 v = np.array(rows)[:, -1]; same('its summary', r[0]['rows'][0][1:], [len(v), len(v), np.median(v), v.mean(), v.std(ddof=1)]); assert len(rows) == 10
+
+# spontaneous calcium events: curves with drift, noise and events of known time and size, uneven frame times and missing values
+rng = np.random.default_rng(11); n = 3000; t = np.cumsum(rng.uniform(.09, .11, n)); curves, truth = [], []
+for k in range(4):
+    at = np.sort(rng.choice(np.arange(5, t[-1] - 10, 9), 12, replace=False)) + rng.uniform(0, 2, 12); amp = rng.uniform(.4, 1.2, 12) if k < 3 else np.zeros(12)
+    f = sum(a * np.where(t >= s, (1 - np.exp(-np.clip(t - s, 0, None) / .15)) * np.exp(-np.clip(t - s, 0, None) / .8), 0) for s, a in zip(at, amp)); F = 500 * (1 - .15 * t / t[-1]) * (1 + f) + rng.normal(0, 15, n)
+    if k == 1: F[700:705] = np.nan
+    curves.append(F); truth.append(at if k < 3 else at[:0])
+stim = [{'name': 's', 'first': 1000, 'last': 1040, 'response': list(range(1041, 1100))}]
+P = dict(ch=0, window=20, start=4, end=.5, frames=3, rest=True)
+doc = {'image': {}, 'pixels': [], 'regions': [], 'lines': [], 'traces': {'time': t.tolist(), 'timeUnit': 's', 'stimuli': stim, 'curves': [{'region': 'r%d' % k, 'background': False, 'channel': 0, 'corrected': [None if np.isnan(v) else v for v in F]} for k, F in enumerate(curves)]}}
+(out / 'in3.json').write_text(json.dumps(doc))
+js3 = js[:js.index('console.log')].replace("i.pixels=", "i.traces.curves.forEach(c=>c.corrected=Float64Array.from(c.corrected,v=>v===null?NaN:v));i.pixels=") + "console.log(JSON.stringify(r('calcium-events'," + json.dumps(P) + ")))"
+r = json.loads(subprocess.run(['node', '-e', js3, str(out / 'in3.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout)
+blocked = np.zeros(n, bool); blocked[1000:1100] = True; every, summary = [], []
+def spans(d, sd):
+    res, state, s = [], False, 0
+    for i, v in enumerate(d):
+        if not state and v > 4 * sd: state, s = True, i
+        elif state and v < .5 * sd:
+            state = False
+            if i - s >= 3: res.append((s, i))
+    if state and len(d) - s >= 3: res.append((s, len(d) - 1))
+    return res
+for k, F in enumerate(curves):
+    ok = ~np.isnan(F); T, G, bl = t[ok], F[ok], blocked[ok]; B = np.array([np.percentile(G[np.abs(T - x) <= 10], 8) for x in T]); d = 100 * (G - B) / B; d = d - np.median(d); sd = 1.4826 * np.median(-d[d < 0])
+    up = [e for e in spans(d, sd) if not bl[e[0]]]; down = [e for e in spans(-d, sd) if not bl[e[0]]]; amp = [d[a:b + 1].max() for a, b in up]
+    every += [[T[a], T[a + d[a:b + 1].argmax()], T[b], x, T[b] - T[a], np.trapezoid(d[a:b + 1], T[a:b + 1])] for (a, b), x in zip(up, amp)]
+    seen = (~bl).sum() * np.median(np.diff(t)); summary.append([len(up), seen, 60 * len(up) / seen, len(down), sd])
+    want = [x for x in truth[k] if not t[1000] <= x <= t[1099]]; hit = sum(any(abs(T[a] - x) < .6 for a, _ in up) for x in want); print('  region', k, 'true events', len(want), 'found', hit, 'extra', len(up) - hit, 'negative', len(down)); assert hit == len(want) and len(up) - hit <= 1 and len(down) <= 1
+same('calcium events, %d events' % len(every), [[q[2], q[3], q[4], q[6], q[7], q[9]] for q in r[1]['rows']], every)
+same('their summary', [[q[1], q[2], q[3], q[10], q[9]] for q in r[0]['rows']], summary)
+# the same kind of curve as a small movie, to open in the app: events start at frames 100, 220 and 400, 10 frames a second
+i = np.arange(600); f = sum(np.where(i >= s, np.exp(-np.clip(i - s, 0, None) / 8.), 0) for s in (100, 220, 400)); m = 300 + rng.normal(0, 6, (600, 40, 60)); m[:, 10:30, 15:40] += (400 * (1 + f))[:, None, None]
+tifffile.imwrite(out / 'events.tif', np.round(m).astype(np.uint16), imagej=True, metadata={'axes': 'TYX', 'finterval': .1, 'unit': 'um'}, resolution=(4, 4))

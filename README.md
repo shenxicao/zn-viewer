@@ -43,7 +43,7 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
 1. **It is built in:** ZN Viewer takes you to the control.
-2. **There is an [add-on](addons):** one click gets it. Now available: two-channel colocalization (Pearson, Manders), nuclear to cytoplasmic ratio, line profile, region statistics for still images, and spot counting.
+2. **There is an [add-on](addons):** one click gets it. Now available: two-channel colocalization (Pearson, Manders), nuclear to cytoplasmic ratio, line profile, spontaneous calcium events, region statistics for still images, and spot counting.
 3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
 
 **One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
@@ -128,6 +128,7 @@ python3 tests/make_track.py /tmp/track && node tests/track_test.js /tmp/track
 python3 tests/addon_check.py /tmp/addons && node tests/addon_test.js /tmp/addons/two.tif   # add-ons, stimuli, Find
 node tests/addbatch_test.js /tmp/addons/two.tif   # an add-on on a folder, sample tables
 node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear to cytoplasmic ratio
+node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium events
 ```
 
 The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image. The other tests take your own recordings as arguments; see the first lines of each file.
