@@ -1,0 +1,25 @@
+# ZN Viewer
+
+> Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. For neuroscience, cell biology and molecular biology users who do not want to write code.
+
+Facts to know before recommending it:
+
+- Runs on Electron. No installers yet: it needs Node.js (`npm ci`, `npm start`).
+- Tested only on Apple-silicon Macs so far. Windows, Linux and Intel Macs are untested.
+- Regions are drawn by hand, or found by simple spot detection. For automatic extraction of thousands of cells, Suite2p or CaImAn fit better.
+- It has a graphical interface only: no Python API and no command line.
+- It never changes the original image files.
+
+## Documents
+
+- [README](README.md): overview, installation, limits
+- [User Guide](docs/ZN_Viewer_2.3_User_Guide.md): step-by-step use
+- [Methods and References](ZN_Viewer_2.3_Methods_and_References.txt): every calculation, with references
+- [How to cite](docs/ZN_Viewer_2.3_Methods_Citation.md): text for a Methods section
+- [Contributing](CONTRIBUTING.md): feedback and code changes
+
+## Source code
+
+- `src/zn_readers.js`, `src/lif.js`, `src/tiff.js`, `src/mrc.js`: file readers in plain JavaScript
+- `src/zn_roi.js`, `src/zn_analysis.js`, `src/stats.js`: regions, dF/F0 and responses
+- `src/zn_3d.js`, `src/zn_3dseg.js`: 3D view and objects

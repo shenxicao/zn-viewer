@@ -1,14 +1,24 @@
-# ZN Viewer
+# ZN Viewer: free microscopy image viewer and fluorescence analysis (ND2, CZI, LIF, TIFF)
 
-A desktop program for looking at microscope image files and measuring fluorescence in them. It opens the raw files directly, needs no Python or MATLAB, and never changes them.
-
-ZN Viewer started as a hobby project for calcium imaging of insect sensory organs. It is meant for any fluorescence time-lapse or confocal Z stack.
+**Open raw microscope files, measure fluorescence and ΔF/F0 over time, and view confocal stacks in 3D, without writing code.** For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
 
 ![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
 
 ![Touching objects separated in a computed example Z stack](docs/images/3d.png)
 
 *Both pictures show the computed files in [`examples/`](examples), not experimental data.*
+
+## Who it is for
+
+ZN Viewer works on fluorescence images, whatever the organism or tissue. For example:
+
+- **Calcium imaging** of neurons, sensory cells, tissue or cultured cells, with GCaMP or a calcium dye: ΔF/F0 traces, response size and latency for each stimulus.
+- **Other fluorescent reporters over time:** the mean intensity of any region, or the ratio of two channels.
+- **Confocal Z stacks:** 3D views, turning movies, and counting and measuring labeled objects.
+- **Moving cells:** follow one cell through a time-lapse and measure it as it moves.
+- **Just looking:** open an ND2, CZI or LIF file on a computer without the microscope maker's software, and save pictures and movies.
+
+So far it has mostly been used on calcium imaging and confocal stacks of insect sensory organs. If you try it on something else, [tell us how it went](#feedback-is-very-welcome).
 
 ## What it does
 
@@ -18,6 +28,12 @@ ZN Viewer started as a hobby project for calcium imaging of insect sensory organ
 - **Shows Z stacks in 3D:** maximum or volume view, cutting, object finding with optional splitting, and hiding of autofluorescent material by its color ratio.
 - **Follows single moving cells** and saves movies.
 - **Exports** CSV tables, one recording or a whole folder, each with a text record of every setting used.
+
+### When another tool is the better choice
+
+- Thousands of cells in two-photon or miniscope movies, found automatically: [Suite2p](https://github.com/MouseLand/suite2p) or [CaImAn](https://github.com/flatironinstitute/CaImAn).
+- Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
+- Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
 The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.3_Methods_and_References.txt).
 
@@ -34,11 +50,22 @@ npm start
 
 Then open the `examples` folder, or one of your own files. The [User Guide](docs/ZN_Viewer_2.3_User_Guide.md) explains the rest; its installation table describes the packages that `dev/package_release.py` builds.
 
-**Tested so far:** only on Macs with Apple silicon. Windows, Linux and Intel Macs should work but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested. If a file does not open or a number looks wrong, please open an issue.
+**Tested so far:** only on Macs with Apple silicon. Windows, Linux and Intel Macs should work but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 
 ## Checking the numbers
 
 ROI means, frame times, ΔF/F0 and response tables have been compared with independent calculations in NumPy, Leica files with `readlif`, and the 3D distance map with SciPy. Please still check a few results of your own before you publish them.
+
+## Feedback is very welcome
+
+You do not need to know how to program to help:
+
+- **Tell us what you think:** what worked, what was confusing, what your field needs. Use [Discussions](https://github.com/shenxicao/zn-viewer/discussions).
+- **Report a problem or ask for a feature:** use [Issues](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+- **Try it on your system:** a note that it works (or not) on Windows, Linux, an Intel Mac or your microscope's files is a real help.
+- **Improve the code:** see [CONTRIBUTING](CONTRIBUTING.md). You are also free to take any part of it for your own tool.
+
+This is a hobby project, so answers may take a while.
 
 ## Acknowledgements
 
@@ -72,4 +99,4 @@ The Python helpers need NumPy and tifffile. The other tests take your own record
 
 ## License
 
-[BSD 3-Clause](LICENSE)
+[MIT](LICENSE): use it, change it and share it for any purpose, including commercial work. Just keep the license text with copies of the code.

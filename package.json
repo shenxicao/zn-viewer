@@ -2,7 +2,7 @@
   "name": "zn-viewer",
   "productName": "ZN Viewer",
   "version": "2.3.0-preview.9",
-  "description": "Open microscope image files, measure fluorescence in ROIs over time and view Z stacks in 3D",
+  "description": "Free desktop viewer and fluorescence analysis for ND2, CZI, LIF and TIFF microscopy files: ROI intensity, dF/F0, calcium imaging, 3D confocal stacks",
   "main": "main.js",
   "author": "Paredez Lab and Laursen Lab, University of Washington",
   "devDependencies": {
@@ -16,6 +16,22 @@
     "build": "python3 dev/package_mac.py release"
   },
   "private": true,
-  "license": "BSD-3-Clause",
-  "repository": "github:shenxicao/zn-viewer"
+  "license": "MIT",
+  "repository": "github:shenxicao/zn-viewer",
+  "keywords": [
+    "microscopy",
+    "calcium-imaging",
+    "fluorescence",
+    "neuroscience",
+    "cell-biology",
+    "nd2",
+    "czi",
+    "lif",
+    "tiff",
+    "roi",
+    "dff",
+    "confocal",
+    "3d",
+    "image-analysis"
+  ]
 }

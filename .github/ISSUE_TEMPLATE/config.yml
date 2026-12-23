@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or general feedback
+    url: https://github.com/shenxicao/zn-viewer/discussions
+    about: Ask anything, or tell us what you think.
