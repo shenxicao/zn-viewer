@@ -8,6 +8,12 @@
 
 *Both pictures show the computed files in [`examples/`](examples), not experimental data.*
 
+## Why I made this
+
+Calcium imaging, electrical recordings, tissue staining: every paper seems to process, name and report this kind of data in its own way, and there is little common standard. I think this is also what holds back AI in biology. What is missing is real, standardized data, and checkers that can tell whether a result is right.
+
+ZN Viewer is a small step in that direction for microscope images. It reads the original file, uses the same written-down calculations every time, saves every setting beside the result, and has had its main measurements checked against independent code. It is far from a finished answer, and it does not handle electrical recordings. I am sharing it as much for the idea as for the tool, and I hope it prompts others to build something better.
+
 ## Who it is for
 
 ZN Viewer works on fluorescence images, whatever the organism or tissue. For example:

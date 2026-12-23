@@ -2,6 +2,8 @@
 
 > Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. For neuroscience, cell biology and molecular biology users who do not want to write code.
 
+Why it exists: imaging and recording data in biology lack common standards, and AI in biology needs real, standardized data and ways to check results. ZN Viewer is an early, imperfect step for microscope images: written-down calculations, and a record of every setting beside each exported result.
+
 Facts to know before recommending it:
 
 - Runs on Electron. No installers yet: it needs Node.js (`npm ci`, `npm start`).
