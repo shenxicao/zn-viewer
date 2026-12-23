@@ -75,8 +75,8 @@ This is a hobby project, so answers may take a while.
 
 ## Acknowledgements
 
-- **Alex Paredez** made the foundation of version 1.0, using Claude Fable.
-- **Willem Laursen and everyone in the Laursen lab** gave us real experiments to try it on, and advice.
+- **[Alexander (Alex) Paredez](https://biology.washington.edu/people/alexander-paredez)** made the foundation of version 1.0, using Claude Fable.
+- **[Willem Laursen](https://biology.washington.edu/people/willem-laursen) and everyone in the [Laursen lab](https://sites.uw.edu/wlaursen/)** gave us real experiments to try it on, and advice.
 
 Both laboratories are at the University of Washington. Most of the code was written with the help of Claude (Anthropic), directed and tested by people in these labs.
 
