@@ -1,10 +1,10 @@
-ZN Viewer 2.4.1 | Methods and references | December 2026
+ZN Viewer 2.5.0 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
-each export. This section defines the 2.4 calculations. The original methods and
+each export. This section defines the 2.5 calculations. The original methods and
 bibliography are appended as a historical reference. Where the methods differ,
-use this section for 2.4. ROI measurements, delta F/F0 and the response
-matrix are calculated as in 2.2 and 2.3. Historical validation results apply to their named versions.
+use this section for 2.5. ROI measurements, delta F/F0 and the response
+matrix are calculated as in 2.2 to 2.4. Historical validation results apply to their named versions.
 
 Drift correction, display and ROI placement (the measurement formulas below are unchanged by these)
 Drift correction ("Correct drift", Regions > follow): one rigid shift per time
@@ -148,6 +148,14 @@ asks, curves, and returns tables and plots. It is not part of these methods. Its
 name, version, source and SHA-256 checksum, its settings, the values it calculated
 and used (such as automatic thresholds; from 2.4.1) and its references are
 written in the processing record of every result. Cite its references and give its version.
+On a folder (new in 2.5) the same add-on and settings are applied to every image, at the first
+time point, on the middle Z section (number floor(n/2)+1 of n) or the maximum over all
+sections. Channels are chosen by their number. Regions are those saved beside each image.
+Automatic values such as Otsu thresholds are found separately for each image and listed
+in calculated_values.csv. images.csv names every image, also those skipped, with the
+reason; it warns about other channels or pixel size than the first image, and about more than
+1 % of pixels at 255, 1023, 4095, 16383 or 65535 when that is the largest value of a channel. Nothing is averaged
+across images. A sample table only adds its columns; it changes no number.
 
 Detection and export
 Detection preserves trace settings. The stimulus z map uses whole-plane p2

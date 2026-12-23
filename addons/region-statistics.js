@@ -2,7 +2,7 @@
 {
   "id": "region-statistics",
   "name": "Region statistics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
   "author": "ZN Viewer contributors",
@@ -10,6 +10,7 @@
   "keywords": ["still image", "single image", "measure", "mean", "median", "standard deviation", "integrated density", "CTCF", "area", "staining", "immunofluorescence", "intensity", "table"],
   "references": ["NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"],
   "tested": "Every column against NumPy on computed images",
+  "checked": "independent",
   "needs": { "pixels": "frame", "channels": 1, "regions": 1 },
   "inputs": []
 }
@@ -35,4 +36,9 @@ function run(input) {
     notes: [bkg.length ? 'Background: mean of the regions ticked bkg, per channel. total_minus_background = total - background x pixels (also called corrected total fluorescence).' : 'No region is ticked bkg, so the background columns are empty.', 'Pixels whose centers lie inside the region are counted. Values are the raw numbers in the file.'],
     tables: [{ name: 'Region statistics', columns: ['region', 'channel', 'pixels', 'area_um2', 'mean', 'median', 'sd', 'min', 'max', 'total', 'background', 'mean_minus_background', 'total_minus_background'], rows }]
   };
+}
+function check() {
+  const P = Uint16Array.from([1, 2, 3, 4, 10, 10]), region = (name, pixels, background) => ({ name, pixels: Int32Array.from(pixels), background });
+  const r = run({ params: {}, image: { width: 6, height: 1, pixelSizeUm: [0.5, 0.5], channels: [{ name: 'c' }] }, pixels: [P], regions: [region('a', [0, 1, 2, 3], false), region('b', [4, 5], true)] }).tables[0].rows[0];
+  return [['area of 4 pixels of 0.25 um2', 3, 1], ['mean of 1, 2, 3, 4', 4, 2.5], ['median', 5, 2.5], ['sample SD', 6, Math.sqrt(5 / 3)], ['total', 9, 10], ['total minus background of 10', 12, -30]].map(([name, i, expected]) => ({ name, got: r[i], expected, tolerance: 1e-12 }));
 }

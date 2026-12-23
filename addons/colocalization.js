@@ -2,7 +2,7 @@
 {
   "id": "colocalization",
   "name": "Two-channel colocalization",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api": 1,
   "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
   "author": "ZN Viewer contributors",
@@ -14,6 +14,7 @@
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"
   ],
   "tested": "Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images",
+  "checked": "independent",
   "needs": { "pixels": "frame", "channels": 2, "regions": 0 },
   "inputs": [
     { "key": "a", "label": "Channel A", "type": "channel", "default": 0 },
@@ -80,4 +81,16 @@ function run(input) {
     plots: [{ title: 'Pixel values (' + (step > 1 ? '1 in ' + step + ' pixels' : 'all pixels') + ')', xLabel: ca, yLabel: cb, kind: 'points', series: [{ name: 'pixels', x, y }] }],
     images: [{ name: 'Above threshold: A magenta, B green, both white', width, height, data }]
   };
+}
+// Two 4 x 4 images small enough to work out by hand.
+function check() {
+  const A = Uint16Array.from([0, 0, 0, 0, 0, 10, 20, 0, 0, 30, 40, 0, 0, 0, 0, 0]), B = Uint16Array.from([0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 40, 0, 0, 0, 60, 0]);
+  const image = { width: 4, height: 4, channels: [{ name: 'A' }, { name: 'B' }] }, params = { a: 0, b: 1, method: 'Typed values', ta: 5, tb: 5 };
+  const r = run({ params, image, pixels: [A, B], regions: [] }).tables[0].rows[0], same = run({ params, image, pixels: [A, A], regions: [] }).tables[0].rows[0];
+  // sums: A 100, B 120, A*A 3000, B*B 5600, A*B 2000 over 16 pixels
+  const expected = (2000 - 100 * 120 / 16) / Math.sqrt((3000 - 100 * 100 / 16) * (5600 - 120 * 120 / 16));
+  return [
+    { name: 'Pearson, by hand', got: r[2], expected, tolerance: 1e-12 }, { name: 'M1: 60 of 100', got: r[3], expected: 0.6, tolerance: 1e-12 }, { name: 'M2: 60 of 120', got: r[4], expected: 0.5, tolerance: 1e-12 },
+    { name: 'Pearson of an image with itself', got: same[2], expected: 1, tolerance: 1e-12 }, { name: 'Otsu threshold between two values, 0 and 256', got: otsu([0, 0, 0, 256, 256]), expected: 0.5, tolerance: 1e-9 }
+  ];
 }

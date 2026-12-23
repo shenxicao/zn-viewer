@@ -17,7 +17,7 @@ Comments from people who only use the program are as useful as code.
 
 An add-on is the easiest way to contribute a method: one JavaScript file, described in [addons/FORMAT.md](addons/FORMAT.md). It does not matter whether you or an AI wrote it, as long as it has been checked.
 
-1. Check it against independent code or an image with a known answer, and say how under `"tested"` in its header.
+1. Check it against independent code or an image with a known answer, and say how under `"tested"` in its header. Set `"checked"` to match, and add a `check()` function (see [FORMAT](addons/FORMAT.md)).
 2. Cite a published method under `"references"`, and make sure each reference exists.
 3. Put the file in `addons/`, add its id to `addons/list.txt` and run `node dev/sync.js`, which updates `addons/catalog.json`.
 4. Open a pull request. If that is unfamiliar, attach the file to an [issue](https://github.com/shenxicao/zn-viewer/issues/new/choose) instead.

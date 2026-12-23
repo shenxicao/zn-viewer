@@ -2,3 +2,5 @@
 colocalization
 region-statistics
 count-spots
+line-profile
+nuclear-cytoplasmic-ratio

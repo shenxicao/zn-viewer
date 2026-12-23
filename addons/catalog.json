@@ -4,7 +4,7 @@
   {
    "id": "colocalization",
    "name": "Two-channel colocalization",
-   "version": "1.0.1",
+   "version": "1.1.0",
    "api": 1,
    "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
    "author": "ZN Viewer contributors",
@@ -29,11 +29,14 @@
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"
    ],
    "tested": "Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images",
+   "checked": "independent",
+   "selfCheck": true,
    "needs": {
     "pixels": "frame",
     "traces": false,
     "channels": 2,
-    "regions": 0
+    "regions": 0,
+    "lines": 0
    },
    "inputs": [
     {
@@ -84,12 +87,12 @@
      "default": 0
     }
    ],
-   "sha256": "12641a648b5478de96c6522a21ac67e197bc78789b8c25dffef7d1d25172e348"
+   "sha256": "8fe3c5a3c67c47708538945c259eef25ba596599048f12a664a47d42afd02019"
   },
   {
    "id": "region-statistics",
    "name": "Region statistics",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "api": 1,
    "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
    "author": "ZN Viewer contributors",
@@ -113,19 +116,22 @@
     "NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"
    ],
    "tested": "Every column against NumPy on computed images",
+   "checked": "independent",
+   "selfCheck": true,
    "needs": {
     "pixels": "frame",
     "traces": false,
     "channels": 1,
-    "regions": 1
+    "regions": 1,
+    "lines": 0
    },
    "inputs": [],
-   "sha256": "50d7c630204630bf8a123317e1f9103b189bd6310150f158c19284f700b095e9"
+   "sha256": "728e6c23e3ea373c622e64c81276667ad9208b7b5a94231c89431dd5d3d79999"
   },
   {
    "id": "count-spots",
    "name": "Count spots",
-   "version": "1.0.1",
+   "version": "1.1.0",
    "api": 1,
    "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
    "author": "ZN Viewer contributors",
@@ -150,11 +156,14 @@
     "Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"
    ],
    "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
+   "checked": "independent",
+   "selfCheck": true,
    "needs": {
     "pixels": "frame",
     "traces": false,
     "channels": 1,
-    "regions": 0
+    "regions": 0,
+    "lines": 0
    },
    "inputs": [
     {
@@ -185,7 +194,212 @@
      "step": 0.5
     }
    ],
-   "sha256": "2c29000252a185aa4555b5bc21da3a6cc6d73bffc810478fee8f98a21f09a089"
+   "sha256": "80b433cbeda20ae122a86c0f7a4ad23ebf15844230579a3534a7d8e8919f1e10"
+  },
+  {
+   "id": "line-profile",
+   "name": "Line profile",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Intensity along each line you drew with the Measure tool, for every channel, as a plot and a table. The line can be widened to average out noise.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "line",
+    "profile",
+    "linescan",
+    "scan",
+    "plot",
+    "along",
+    "cross",
+    "section",
+    "intensity",
+    "distance",
+    "membrane",
+    "gradient",
+    "edge"
+   ],
+   "references": [
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Plot Profile). doi:10.1038/nmeth.2089"
+   ],
+   "tested": "Every value against SciPy map_coordinates (bilinear) on a computed image, with tilted and widened lines",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 1
+   },
+   "inputs": [
+    {
+     "key": "width",
+     "label": "Line width (pixels)",
+     "type": "number",
+     "help": "Averages this many parallel lines, one pixel apart, centred on the line you drew",
+     "default": 1,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "key": "scale",
+     "label": "Plot each channel from 0 to 1",
+     "type": "check",
+     "help": "Changes only the plot, to compare shapes. The table keeps the measured values.",
+     "default": false
+    }
+   ],
+   "sha256": "fea9512f24507cc139434015f32899a41a820c72ac80b3979a5e3de5611c068b"
+  },
+  {
+   "id": "nuclear-cytoplasmic-ratio",
+   "name": "Nuclear to cytoplasmic ratio",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "nuclear",
+    "nucleus",
+    "nuclei",
+    "cytoplasmic",
+    "cytoplasm",
+    "nucleocytoplasmic",
+    "ratio",
+    "translocation",
+    "localization",
+    "n/c",
+    "ring",
+    "DAPI",
+    "Hoechst",
+    "transcription",
+    "factor"
+   ],
+   "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039"
+   ],
+   "tested": "Nuclei, rings, means and ratios against SciPy and scikit-image on a computed image",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 2,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "nuc",
+     "label": "Nuclear stain",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "sig",
+     "label": "Channel to compare",
+     "type": "channel",
+     "help": "",
+     "default": 1
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels.",
+     "default": 1.5,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "method",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "Otsu finds a value for each image. Type a value to use the same one for all.",
+     "options": [
+      "Otsu",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "level",
+     "label": "Threshold value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed value"
+     },
+     "default": 500
+    },
+    {
+     "key": "small",
+     "label": "Smallest nucleus (diameter, pixels)",
+     "type": "number",
+     "help": "Smaller objects are ignored",
+     "default": 10,
+     "min": 1,
+     "max": 2000,
+     "step": 1
+    },
+    {
+     "key": "large",
+     "label": "Largest nucleus (diameter, pixels; 0 = any)",
+     "type": "number",
+     "help": "Leaves out clumps of touching nuclei. No ring runs through them.",
+     "default": 0,
+     "min": 0,
+     "max": 5000,
+     "step": 1
+    },
+    {
+     "key": "gap",
+     "label": "Gap around the nucleus (pixels)",
+     "type": "number",
+     "help": "Keeps blurred nuclear light out of the ring",
+     "default": 2,
+     "min": 0,
+     "max": 30,
+     "step": 1
+    },
+    {
+     "key": "ring",
+     "label": "Ring width (pixels)",
+     "type": "number",
+     "help": "The ring must stay inside the cell: check the picture",
+     "default": 5,
+     "min": 1,
+     "max": 50,
+     "step": 1
+    },
+    {
+     "key": "bg",
+     "label": "Background to subtract",
+     "type": "choice",
+     "help": "The ratio depends strongly on this. A region without cells is best.",
+     "options": [
+      "Darkest 2% of the image",
+      "Regions ticked bkg",
+      "None"
+     ],
+     "default": "Darkest 2% of the image"
+    },
+    {
+     "key": "edge",
+     "label": "Leave out nuclei cut by the image edge",
+     "type": "check",
+     "help": "",
+     "default": true
+    }
+   ],
+   "sha256": "feeebfbc524a8757459f02da11b91712726ce5c4225b7a89dd7970cbe4d09fd5"
   }
  ]
 }

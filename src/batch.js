@@ -20,7 +20,7 @@ async function xpFolder(src0,out0){
   if(!src)return;
   const files=[],parts=[],used=new Set(),done=[],skipped=[],reused=[];
   const exact=xpExact(),scope=$('#znScope').value,back=S.openNode,prevPos=S.h?.pos||0,prevT=S.t;
-  let changed=false,out=out0;
+  let changed=false,out=out0;const smp=XP.samples,smpTail=(rel,pos)=>{const r=smp&&smpAt.of(rel,pos+1);return smp?','+smp.columns.map((_,i)=>xpCell(r?r.cells[i]:'')).join(','):'';};let smpAt=null;const tailed=function*(lines,tail){for(const l of lines)yield l+tail;};
   Object.assign(XP,{busy:true,cancel:false,index:0,total:0,label:'Scanning',last:null});
   stopPlay();clearTimeout(riAutoMeasure._t);xpUI();$('#main').inert=true;$('#top').inert=true;
   const walk=async dir=>{
@@ -36,6 +36,7 @@ async function xpFolder(src0,out0){
     await dvn.flush();await walk(src);
     files.sort((a,b)=>a.p.localeCompare(b.p)||a.pos-b.pos);
     if(!files.length){toast('No images with saved regions.');return;}
+    if(smp){smpAt=znMatchSamples(smp,[...new Set(files.map(f=>dvn.relative(src,f.p)))]);if(smpAt.ambiguous.length)throw Error('Several images are named '+smpAt.ambiguous[0]+'. Give their folder in the sample table, for example day1/'+smpAt.ambiguous[0]+'.');}
     out=out||await dvn.openDialog({folder:true,title:'Save tables for '+files.length+' images',defaultPath:store.get('xpDir',src)});
     if(!out)return;
     store.set('xpDir',out);XP.total=files.length;
@@ -48,7 +49,7 @@ async function xpFolder(src0,out0){
       used.add(base.toLowerCase());
       const names=[base+'_roi_raw.csv',base+'_roi_raw_processing.txt'];
       try{
-        const identity=async()=>[ZN_VERSION,p,rel,pos,await dvn.stat(p),await dvn.stat(side),exact,scope,store.get('fints',{}),store.get('tiffTime',{}),names];
+        const identity=async()=>[ZN_VERSION,p,rel,pos,await dvn.stat(p),await dvn.stat(side),exact,scope,store.get('fints',{}),store.get('tiffTime',{}),names,...(smp?[smp.columns,smpTail(rel,pos)]:[])];
         const sig=await identity(),{key,done:ready}=await dvn.resume(out,sig,names);
         if(ready){parts.push(key);done.push(tag);reused.push(tag);continue;}
         const target=new Node(dvn.basename(p),'file',null,{path:p});
@@ -58,12 +59,12 @@ async function xpFolder(src0,out0){
         xpCheck();
         if((S.h.pos||0)!==pos||!RI.rois.length||RI.corrupt||RI.missing||S.h.nt<2||!await xpReady(exact))throw Error('Check regions and measurement settings');
         xpCheck();
-        const channels=xpChannels();await qcSaturation();xpCheck();
+        const tail=smpTail(rel,pos),channels=xpChannels();await qcSaturation();xpCheck();
         await xpStream(dvn.wOpen(dvn.join(out,names[0])),id=>xpLines(id,xpWideLines()));
         await dvn.writeText(dvn.join(out,names[1]),riRecord(names[0])+'\r\nBatch channel IDs = '+channels.map(w=>w+1).join(', ')+'\r\n');
-        await xpStream(dvn.partOpen(key,'long'),async id=>{for(const w of channels)await xpLines(id,xpLong(rel,w));});
-        await xpStream(dvn.partOpen(key,'rois'),id=>xpLines(id,xpRois(rel)));
-        await xpStream(dvn.partOpen(key,'responses'),async id=>{for(const w of channels)await xpLines(id,riMatrixCSV(rel,false,w));});
+        await xpStream(dvn.partOpen(key,'long'),async id=>{for(const w of channels)await xpLines(id,tailed(xpLong(rel,w),tail));});
+        await xpStream(dvn.partOpen(key,'rois'),id=>xpLines(id,tailed(xpRois(rel),tail)));
+        await xpStream(dvn.partOpen(key,'responses'),async id=>{for(const w of channels)await xpLines(id,tailed(riMatrixCSV(rel,false,w),tail));});
         if(JSON.stringify(sig)!==JSON.stringify(await identity()))throw Error('Source changed during export');
         await dvn.checkpoint(out,sig,names);parts.push(key);done.push(tag);
       }catch(e){xpCheck();skipped.push(tag+' ('+e.message+')');}
@@ -76,7 +77,7 @@ async function xpFolder(src0,out0){
     try{
       for(const [name,kind,head] of tables){
         const id=await dvn.wOpen(dvn.join(out,name));ids.push(id);
-        await dvn.tWrite(id,'\uFEFF'+head+'\r\n');
+        await dvn.tWrite(id,'\uFEFF'+(smp?znHeads([['',head.split(',')],['sample',smp.columns]]).map(xpCell).join(','):head)+'\r\n');
         for(const key of parts){xpCheck();await dvn.appendPart(id,key,kind);}
       }
       xpCheck();XP.label='Finishing';
@@ -93,6 +94,7 @@ async function xpFolder(src0,out0){
       if(XP.last?.error)toast(XP.last.cancelled?'Stopped. Run again to resume.':'Export stopped. '+XP.last.error,9000);
       else if(XP.last){
         const msg='Exported '+done.length+' · reused '+reused.length;
+        if(smp){const none=[...new Set(files.filter(f=>!smpAt.of(dvn.relative(src,f.p),f.pos+1)).map(f=>dvn.relative(src,f.p)))];if(none.length)toast(none.length+' images are not in the sample table: '+none.slice(0,3).join(', '),9000);}
         if(skipped.length)stickyError(msg+' · skipped '+skipped.length+' — '+skipped.slice(0,3).join(', '));
         else toastOk(msg);
       }

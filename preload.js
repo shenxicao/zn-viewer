@@ -59,6 +59,7 @@ contextBridge.exposeInMainWorld('dvn',{
   tDone:(id,tmp,final,size)=>io('close',id,size),tAbort:id=>id&&io('abort',id),
   wOpen:p=>io('open',p),wWrite:(id,v,pos)=>io('chunk',id,v,pos),wClose:id=>io('close',id),
   log:line=>ipcRenderer.invoke('zn:log',line).catch(()=>{}),
+  results:(...args)=>io('results',...args),
   resume:(...args)=>io('resume',...args),checkpoint:(...args)=>io('checkpoint',...args),
   partOpen:(...args)=>io('partOpen',...args),appendPart:(...args)=>io('appendPart',...args)
 });

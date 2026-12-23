@@ -43,8 +43,12 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
 1. **It is built in:** ZN Viewer takes you to the control.
-2. **There is an [add-on](addons):** one click gets it. Now available: two-channel colocalization (Pearson, Manders), region statistics for still images, and spot counting.
+2. **There is an [add-on](addons):** one click gets it. Now available: two-channel colocalization (Pearson, Manders), nuclear to cytoplasmic ratio, line profile, region statistics for still images, and spot counting.
 3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
+
+**One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
+
+**How far was it checked?** Each add-on says whether its numbers were checked against independent code, tested on computed images, or not verified, and can bring tests that you run with one click.
 
 An add-on is one readable file. It runs by itself, with no access to your files or the internet, and its version, checksum and settings are saved with every result. If yours could help others, please [share it](CONTRIBUTING.md#sharing-an-add-on).
 
@@ -54,7 +58,7 @@ An add-on is one readable file. It runs by itself, with no access to your files 
 - Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
 - Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
-The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.4_Methods_and_References.txt).
+The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.5_Methods_and_References.txt).
 
 ## Install
 
@@ -67,7 +71,7 @@ Download the file for your computer from the [latest release](https://github.com
 | Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
 | Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
 
-The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.4_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
+The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.5_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
 
 To run from source instead, install [Node.js](https://nodejs.org), then:
 
@@ -106,7 +110,7 @@ ZN Viewer includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard]
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.4_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.5_Methods_Citation.md).
 
 ## For developers
 
@@ -122,6 +126,8 @@ node tests/space_test.js                   # workspaces
 python3 tests/make_tiffs.py /tmp/tiffs && node tests/tiff_test.js /tmp/tiffs
 python3 tests/make_track.py /tmp/track && node tests/track_test.js /tmp/track
 python3 tests/addon_check.py /tmp/addons && node tests/addon_test.js /tmp/addons/two.tif   # add-ons, stimuli, Find
+node tests/addbatch_test.js /tmp/addons/two.tif   # an add-on on a folder, sample tables
+node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear to cytoplasmic ratio
 ```
 
 The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image. The other tests take your own recordings as arguments; see the first lines of each file.

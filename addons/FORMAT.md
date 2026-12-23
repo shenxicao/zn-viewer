@@ -15,6 +15,7 @@ An add-on is one plain JavaScript file. It starts with a JSON header in a commen
   "keywords": ["words", "people", "would", "search"],
   "references": ["Author (year) Journal. doi:10.xxxx/xxxxx"],
   "tested": "What the numbers were compared with",
+  "checked": "computed",
   "needs": { "pixels": "frame", "traces": false, "channels": 1, "regions": 1 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
@@ -39,6 +40,7 @@ function run(input) {
 - `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown) or `"none"`.
 - `needs.traces`: true to get the curves of the regions over time and the stimuli.
 - `needs.channels`, `needs.regions`: the smallest number that makes sense.
+- `needs.lines` (from ZN Viewer 2.5): the smallest number of lines drawn with the Measure tool.
 - `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`), `choice` (`options`, `default`) or `check` (`default` true or false). `"when": { "key": "method", "is": "Typed values" }` shows an input only for that value of an earlier input.
 
 ## `input`
@@ -47,6 +49,7 @@ function run(input) {
 - `image`: `{ width, height, sections, timePoints, section, timePoint, projection, pixelSizeUm: [x, y] or null, zStepUm or null, channels: [{ name }] }`. `section` and `timePoint` count from 1.
 - `pixels[channel]`: a typed array of `width * height` raw values, row by row from the top left; the pixel at (x, y) is `[y * width + x]`. With `"stack"` it is `pixels[channel][section]`, both counted from 0.
 - `regions`: `[{ name, background, pixels }]`, where `pixels` holds the indices of the pixels inside the region at this time point.
+- `lines` (from ZN Viewer 2.5): `[{ name, x1, y1, x2, y2 }]`, the lines drawn with the Measure tool on this section, in pixels from the top left corner of the image. The centre of the first pixel is (0.5, 0.5).
 - `traces` (when asked for): `{ time, timeUnit, curves: [{ region, background, channel, raw, corrected, dff }], stimuli: [{ name, concentration, trial, first, last, baseline, response }] }`. Times are seconds or frames. `first`, `last`, `baseline` and `response` are zero-based frame indices.
 
 ## What to return
@@ -61,6 +64,16 @@ At least one of `notes`, `tables`, `plots` and `images`. `run` may be async.
 
 Throw `Error('message for the user')` when the input does not fit.
 
+## Checking itself
+
+Add a function `check()` that calculates small images with a known answer and returns `[{ name, got, expected, tolerance }]`. Users can run it with **Run its own check**. Work the expected values out by hand or with other software, never with the add-on's own code.
+
+`checked` in the header says how far the numbers have been verified: `"computed"` (on computed images with a known answer), `"independent"` (against separate code or a reference program), or leave it out. ZN Viewer shows it only for add-ons in its own list; anything pasted or opened from a file is shown as unverified.
+
+## Running on a folder
+
+An add-on that does not need `traces` can be run on a folder without any extra code. `run(input)` is called once per image, and tables with the same name and columns are joined. So keep columns the same for every image, and put values that differ between images into `used` or a table, not into column names.
+
 ## Limits
 
 The code runs by itself in a worker. It has no page, files, network or other libraries, and it cannot change the image or the regions. Everything it needs must be inside the one file.
@@ -69,4 +82,4 @@ The code runs by itself in a worker. It has no page, files, network or other lib
 
 - Use a standard, published method and cite it in `references`. Name every definition that can differ (n or n-1, threshold rule, edge handling).
 - Never leave out data silently. Say so in `notes`.
-- Check the numbers against independent code, and say in `tested` how. If nobody has checked them, leave `tested` empty.
+- Check the numbers against independent code, and say in `tested` how. If nobody has checked them, leave `tested` and `checked` empty.

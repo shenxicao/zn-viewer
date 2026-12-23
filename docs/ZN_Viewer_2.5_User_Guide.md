@@ -1,4 +1,4 @@
-# ZN Viewer 2.4 — User Guide
+# ZN Viewer 2.5 — User Guide
 
 ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), DeltaVision (.dv/.r3d) and TIFF image stacks. It measures fluorescence in regions of interest (ROIs) over time, and links the measurements to the stimulus signals saved with the movie. It never changes the original image files.
 
@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.4.1-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.4** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.4.1-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.4.1-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.4.1-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.4.1-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.5.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.5** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.5.0-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.5.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.5.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.5.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -39,6 +39,28 @@ Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, o
 - **Your own:** let your own AI write it. **1. Copy request** copies text that says what you typed, describes the kind of image that is open (size, channels, stimulus names; no file name, no pixels) and explains the add-on format. Paste it into the AI you use, then put its answer back with **2. Paste add-on…**. Test the result on an image whose answer you know.
 
 **Copy my analysis for a check** copies the settings, data checks and response table as text, with region and stimulus names, so an AI or a colleague can look for problems. ZN Viewer itself sends nothing.
+
+### Run an add-on on many images
+
+Open the add-on, choose the settings on one image, then click **Run on a folder…**.
+
+1. **Choose folder…** lists the images. Untick those you do not want.
+2. **Sample table** (optional): a CSV with a column `file` and any others, such as `animal`, `group`, `sex` or `treatment`. **Make one…** saves a table with the file names filled in, ready for Excel. For files with several positions, add a column `position`.
+3. **Preview 3** runs the first three ticked images so that you can check the settings. Nothing is saved.
+4. **Run** asks where to put the results and makes a new folder there. It holds one joined table for all images, `images.csv` (every image, with the reason if it was skipped, and warnings), `calculated_values.csv` (for example the automatic threshold of each image), result pictures and the processing record.
+
+The same settings are used for every image. Automatic thresholds are still found for each image separately; to compare groups by a fixed threshold, choose typed values. Regions must have been drawn and saved in each image beforehand. Average the images of one animal before you compare groups.
+
+The sample table also works for time-lapses: choose it under **Export**, and **Batch CSV** adds its columns to the combined tables.
+
+### Line profile and nuclear to cytoplasmic ratio
+
+- **Line profile:** draw one or more lines with the Measure tool (**M**), then run the add-on. It plots every channel along each line. A wider line averages out noise. On a folder it uses the lines saved in each image.
+- **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei count as one.
+
+### How far was an add-on checked?
+
+Each add-on shows **Checked against independent code**, **Tested on computed images** or **Unverified**. Anything that you paste or open from a file is unverified. **Method and references**, **Run its own check** recalculates examples whose answer is known.
 
 Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. Without internet, copy the `.js` file from the [`addons`](https://github.com/shenxicao/zn-viewer/tree/main/addons) folder on another computer and use **Open add-on file…**. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
 
@@ -167,10 +189,10 @@ Segmentation (lasso, autofluorescence, objects and selection) saves itself besid
 
 - Measure on the original files. Bleach-corrected, 8-bit or JPEG exports are for display only.
 - Check detected ROIs by eye before analysis, especially ROIs chosen because they respond.
-- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.4_Methods_Citation.md*.
+- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.5_Methods_Citation.md*.
 
 ## 7. Troubleshooting
 
-- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.4.app"`.
+- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.5.app"`.
 - **A huge movie is slow:** draw a search area first. The viewer then keeps only that area in memory, at finer resolution.
 - **"Choose the file or folder in ZN Viewer first":** for safety the app only reads and writes inside folders you opened. Open the folder with File › Open folder.

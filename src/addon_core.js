@@ -6,14 +6,15 @@ function znAddonMeta(code) {
   if(!h)throw Error('This is not a ZN Viewer add-on: it does not start with a /* ZN-ADDON { … } */ header.');
   let m;try{m=JSON.parse(h[1]);}catch(e){throw Error('The add-on header is not valid JSON: '+e.message);}
   const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'', list=(v,n)=>Array.isArray(v)?v.map(x=>str(x,n)).filter(Boolean).slice(0,40):[];
-  const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),tested:str(m.tested,300)};
+  const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),tested:str(m.tested,300),checked:['computed','independent'].includes(m.checked)?m.checked:''};
+  o.selfCheck=/\bfunction\s+check\s*\(|\bcheck\s*=/.test(code);
   if(!/^[a-z0-9][a-z0-9-]{1,40}$/.test(o.id))throw Error('The add-on needs an "id" of small letters, digits and hyphens.');
   if(!o.name||!o.purpose)throw Error('The add-on needs a "name" and a "purpose".');
   if(!/^\d+\.\d+\.\d+$/.test(o.version))throw Error('The add-on needs a "version" such as 1.0.0.');
   if(o.api!==1)throw Error('This add-on needs a newer version of ZN Viewer.');
   if(!/\bfunction\s+run\s*\(|\brun\s*=/.test(code))throw Error('The add-on has no run(input) function.');
   const n=m.needs||{};
-  o.needs={pixels:['frame','stack','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0))};
+  o.needs={pixels:['frame','stack','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
   const seen=new Set();
   o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
     const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};
@@ -52,6 +53,40 @@ function znAddonResult(r) {
   if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length)throw Error('The add-on returned no notes, tables, plots or images.');
   return out;
 }
+// Results of an add-on's own check(): what it got on data with a known answer, and how far off that may be.
+function znAddonCases(list) {
+  if(!Array.isArray(list)||!list.length)throw Error('check() returned no cases.');
+  return list.slice(0,100).map(c=>{
+    const got=+c?.got,expected=+c?.expected,tolerance=Math.abs(+c?.tolerance||0);
+    return {name:String(c?.name??'').slice(0,200),got,expected,tolerance,ok:Number.isFinite(got)&&Number.isFinite(expected)&&Math.abs(got-expected)<=tolerance+1e-12*Math.abs(expected)};
+  });
+}
+// A sample table says which animal, group and so on every image belongs to: one line per image, any columns.
+function znParseSamples(text,csvRows) {
+  const rows=csvRows(text);if(rows.length<2)throw Error('The sample table needs a header line and at least one image.');
+  const low=rows[0].map(h=>h.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()),f=low.findIndex(h=>/^(file|file ?name|image|image ?file|path)$/.test(h)),p=low.findIndex(h=>/^(position|scene|series|pos)$/.test(h));
+  if(f<0)throw Error('The sample table needs a column named file.');
+  const keep=low.map((h,i)=>i).filter(i=>i!==f&&i!==p&&rows[0][i]);
+  if(!keep.length)throw Error('The sample table has no column besides file, such as animal or group.');
+  if(keep.length>40)throw Error('The sample table has more than 40 columns.');
+  const names=keep.map(i=>rows[0][i]);if(new Set(names.map(n=>n.toLowerCase())).size<names.length)throw Error('Two columns of the sample table have the same name.');
+  const out=rows.slice(1).map((r,i)=>{const pos=p>=0&&r[p]?Number(r[p]):0;if(!Number.isInteger(pos)||pos<0)throw Error('Line '+(i+2)+': the position must be a whole number.');return {file:(r[f]||'').replace(/\\/g,'/').replace(/^\.\//,''),pos,cells:keep.map(k=>r[k]||''),line:i+2};}).filter(r=>r.file);
+  const seen=new Map();for(const r of out){const k=r.file+'|'+r.pos;if(seen.has(k))throw Error('Lines '+seen.get(k)+' and '+r.line+' are for the same image: '+r.file);seen.set(k,r.line);}
+  return {columns:names,rows:out};
+}
+// The full path below the folder decides; a bare file name is enough when only one image has it. Never guesses.
+function znMatchSamples(samples,files) {
+  const base=p=>p.split('/').at(-1),count=new Map(),byPath=new Map(),byName=new Map();
+  for(const f of files)count.set(base(f),(count.get(base(f))||0)+1);
+  const add=(m,k,r)=>m.set(k,[...(m.get(k)||[]),r]);
+  for(const r of samples.rows)files.includes(r.file)?add(byPath,r.file,r):!r.file.includes('/')&&add(byName,r.file,r);
+  const used=new Set(),of=(file,pos)=>{const l=byPath.get(file)||(count.get(base(file))===1?byName.get(base(file)):null);if(!l)return null;const r=l.find(x=>x.pos===pos)||l.find(x=>!x.pos);return r||null;};
+  for(const f of files)for(const r of byPath.get(f)||(count.get(base(f))===1?byName.get(base(f)):null)||[])used.add(r);
+  return {of,unused:samples.rows.filter(r=>!used.has(r)),ambiguous:[...byName.keys()].filter(n=>count.get(n)>1)};
+}
+function znHeads(groups) { // column names of several sources side by side; a repeated one gets its source in front
+  const seen=new Set();return groups.flatMap(([prefix,names])=>names.map(n=>{let k=n;if(seen.has(k.toLowerCase()))k=prefix+'_'+n;for(let i=2;seen.has(k.toLowerCase());i++)k=prefix+'_'+n+'_'+i;seen.add(k.toLowerCase());return k;}));
+}
 // What "What do you want to do?" searches. Words are matched by their beginning; the title counts more than the keywords.
 function znFindScore(query,item) {
   const words=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}/ ]+/gu,' ').split(/\s+/).filter(Boolean);
@@ -64,4 +99,4 @@ function znFindScore(query,item) {
   for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;if(best>=1.4)strong++;}
   return hit?{score:score*hit/q.length,full:strong===q.length}:{score:0,full:false};
 }
-if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore};
+if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znHeads};

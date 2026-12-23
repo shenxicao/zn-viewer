@@ -2,7 +2,7 @@
 {
   "id": "count-spots",
   "name": "Count spots",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api": 1,
   "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
   "author": "ZN Viewer contributors",
@@ -13,6 +13,7 @@
     "Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"
   ],
   "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
+  "checked": "independent",
   "needs": { "pixels": "frame", "channels": 1, "regions": 0 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
@@ -68,4 +69,12 @@ function run(input) {
     ],
     images: [{ name: 'Spots found', width: w, height: h, data }]
   };
+}
+// Nine round spots of known position on a flat background with a small, fixed ripple.
+function check() {
+  const w = 90, h = 90, P = new Float32Array(w * h), at = [];
+  for (const y of [15, 45, 75]) for (const x of [15, 45, 75]) at.push([x, y]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 100 + 2 * Math.sin(x * 12.9898 + y * 78.233); for (const [a, b] of at) v += 200 * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / 8); P[y * w + x] = v; }
+  const t = run({ params: { ch: 0, size: 5.7, k: 20 }, image: { width: w, height: h, pixelSizeUm: null, channels: [{ name: 'c' }] }, pixels: [P], regions: [] }).tables, far = Math.max(...at.map(([a, b]) => Math.min(...t[1].rows.map(r => Math.hypot(r[1] - 0.5 - a, r[2] - 0.5 - b)))));
+  return [{ name: 'Spots found', got: t[0].rows[0][1], expected: 9, tolerance: 0 }, { name: 'Largest distance from the true position (px)', got: far, expected: 0, tolerance: 1 }];
 }

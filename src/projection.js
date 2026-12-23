@@ -273,8 +273,8 @@ function tiffHeader(o) { // o: w,h,bytes,sf,rgb,nc,nz,nt, then either {ij:true,d
 }
 /* ---------- the Save as TIFF dialog ---------- */
 const XD = { colors: [] };
-function chanDesc(c, i) { // e.g. "Ch1 — 523 nm FITC / GFP", "Ch2 — POL (transmitted light)"
-  if (c.name && S.h && /^(czi|nd2|lif)$/.test(S.h.kind)) return 'Ch' + (i + 1) + ' — ' + c.name + (c.w > 0 && !c.name.includes(String(c.w)) ? ' (' + c.w + ' nm)' : '');
+function chanDesc(c, i, of) { // e.g. "Ch1 — 523 nm FITC / GFP", "Ch2 — POL (transmitted light)"
+  if (c.name && /^(czi|nd2|lif)$/.test((of?.kind ? of : S.h)?.kind)) return 'Ch' + (i + 1) + ' — ' + c.name + (c.w > 0 && !c.name.includes(String(c.w)) ? ' (' + c.w + ' nm)' : '');
   const what = c.w > 0 ? `${c.w} nm ${dyeName(c.w)}`.trim() : c.w < 0 ? 'POL (transmitted light)' : (/^c(h)?\s*\d+$/i.test(c.label) ? '' : c.label);
   return 'Ch' + (i + 1) + (what ? ' — ' + what : '');
 }

@@ -32,7 +32,7 @@ async function metadata(p) {
 }
 class Scope {
   constructor(profile){this.profile=profile;}
-  roots=new Set(); saves=new Set(); streams=new Map(); parts=new Map();
+  roots=new Set(); saves=new Set(); streams=new Map(); parts=new Map(); results=new Set(); // folders made by ZN Viewer for one batch run
   grant(p) {
     const real=fs.realpathSync(p),dir=fs.statSync(real).isDirectory()?real:path.dirname(real);
     this.roots.add(dir);
@@ -53,7 +53,7 @@ class Scope {
           (dest.startsWith(s)&&/^\.(csv|avi|png|svg|tiff?)$/i.test(dest.slice(s.length)))))return dest;
       }
     }
-    if(!permitted || (kind==='save' && (dest!==real||!records.test(dest)&&!/(?:\.csv|_processing\.txt)$/i.test(dest))))throw Error('Choose the file or folder in ZN Viewer first');
+    if(!permitted || (kind==='save' && (dest!==real||!records.test(dest)&&!/(?:\.csv|_processing\.txt)$/i.test(dest)&&!(/\.png$/i.test(dest)&&this.results.has(path.dirname(dest))))))throw Error('Choose the file or folder in ZN Viewer first');
     return real;
   }
   async run(op,p,a,b) {
@@ -111,6 +111,12 @@ class Scope {
       let done=false;
       try{done=!(await f.lstat(marker)).isSymbolicLink()&&await f.readFile(marker,'utf8')===await signature();}catch{}
       return {key,done};
+    }
+    if(op==='results'){ // a new, empty folder for one batch run: never an existing one
+      if(typeof a!=='string'||!/^[a-z0-9-]{2,41}_results_\d{8}_\d{6}$/.test(a))throw Error('Invalid folder name');
+      const parent=await this.resolve(p);let dir=path.join(parent,a);
+      for(let i=2;;i++)try{await f.mkdir(dir);break;}catch(e){if(e.code!=='EEXIST'||i>50)throw e;dir=path.join(parent,a+'_'+i);}
+      this.results.add(dir);return dir;
     }
     const kind=['textWrite','remove','open','bytes'].includes(op)?'save':op==='stat'?'stat':'read';
     let file;
