@@ -419,7 +419,7 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
-  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.7_Methods_and_References.txt.');
+  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.8_Methods_and_References.txt.');
   return L.join('\r\n') + '\r\n';
 }
 const riCsvCell = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -433,7 +433,7 @@ async function riSaveCsv() {
   await qcSaturation(); const record=riRecord(base);
   let p = await dvn.saveDialog({ title: 'Save intensity table', defaultPath: dir ? dvn.join(dir, base) : base, filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
-  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
+  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); pvMake([p, pvBeside(p)]); } catch (e) { toast('Could not save: ' + e.message, 8000); }
 }
 async function riCopy() {
   if (!S.h || !RI.rois.length) return; if (!await xpReady()) return;

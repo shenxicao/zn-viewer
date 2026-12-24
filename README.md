@@ -39,6 +39,7 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 - **Makes gel and blot figures:** straighten, crop, name the lanes, label the marker, save a picture or a slide, with [GelFigure](https://github.com/BiosickQiuence/GelFigure) built in and offline.
 - **Shows only what you use:** tasks, add-ons and your own tabs sit in one row. Add or remove them, and choose what each one shows.
 - **Exports** CSV tables, one recording or a whole folder, each with a text record of every setting used.
+- **Shows whether files have changed:** every export gets the SHA-256 fingerprints of the raw file and of the results. **Verify** reads them again later and names each file that is no longer the same. It all stays on your computer. This shows changes since the export; it cannot prove that data are genuine.
 
 ## Ask for what you need
 
@@ -62,7 +63,7 @@ An add-on is one readable file. It runs by itself, with no access to your files 
 - Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
 - Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
-The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.7_Methods_and_References.txt).
+The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.8_Methods_and_References.txt).
 
 ## Install
 
@@ -75,7 +76,7 @@ Download the file for your computer from the [latest release](https://github.com
 | Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
 | Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
 
-The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.7_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
+The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
 
 To run from source instead, install [Node.js](https://nodejs.org), then:
 
@@ -118,7 +119,7 @@ ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstan
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.7_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md).
 
 ## For developers
 
@@ -139,6 +140,7 @@ node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear t
 node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium events
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
+node tests/proof_test.js   # fingerprints and Verify
 node tests/gel_test.js GEL.tif   # the gel window; needs a picture of a gel with 8 lanes
 ```
 

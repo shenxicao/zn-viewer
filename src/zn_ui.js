@@ -218,7 +218,7 @@ async function znSaveMatrix() {
   const p=await dvn.saveDialog({title:'Save stimulus responses',defaultPath:dvn.join(dvn.dirname(file.src.path),name),filters:[{name:'CSV',extensions:['csv']}]});
   if(!p) return;
   const path=/\.csv$/i.test(p)?p:p+'.csv';
-  try{await dvn.writeText(path,csv);await dvn.writeText(path.slice(0,-4)+'_processing.txt',record.replace(name,dvn.basename(path)));toastOk('Responses saved');}
+  try{await dvn.writeText(path,csv);await dvn.writeText(path.slice(0,-4)+'_processing.txt',record.replace(name,dvn.basename(path)));toastOk('Responses saved');pvMake([path,pvBeside(path)]);}
   catch(e){toast(e.message);}
 }
 async function znMatrixOpen() {

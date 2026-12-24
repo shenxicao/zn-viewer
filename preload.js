@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld('dvn',{
   newWindow: (p, tile) => ipcRenderer.invoke('zn:newWindow', p || null, tile !== false),
   tileWindows: () => ipcRenderer.invoke('zn:tile'),
   gel:p=>ipcRenderer.invoke('zn:gel',p),
+  proof:(...a)=>ipcRenderer.invoke('zn:proof',...a),onProof:cb=>ipcRenderer.on('zn:proof-state',(_,m)=>cb(m)),
   addonFiles:(...a)=>ipcRenderer.invoke('zn:addonFiles',...a),
   addon:id=>ipcRenderer.invoke('zn:addon',id??null),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),

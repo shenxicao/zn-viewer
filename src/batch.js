@@ -20,7 +20,7 @@ async function xpFolder(src0,out0){
   if(!src)return;
   const files=[],parts=[],used=new Set(),done=[],skipped=[],reused=[];
   const exact=xpExact(),scope=$('#znScope').value,back=S.openNode,prevPos=S.h?.pos||0,prevT=S.t;
-  let changed=false,out=out0;const smp=XP.samples,smpTail=(rel,pos)=>{const r=smp&&smpAt.of(rel,pos+1);return smp?','+smp.columns.map((_,i)=>xpCell(r?r.cells[i]:'')).join(','):'';};let smpAt=null;const tailed=function*(lines,tail){for(const l of lines)yield l+tail;};
+  let changed=false,out=out0;const made=[],raws=[];const smp=XP.samples,smpTail=(rel,pos)=>{const r=smp&&smpAt.of(rel,pos+1);return smp?','+smp.columns.map((_,i)=>xpCell(r?r.cells[i]:'')).join(','):'';};let smpAt=null;const tailed=function*(lines,tail){for(const l of lines)yield l+tail;};
   Object.assign(XP,{busy:true,cancel:false,index:0,total:0,label:'Scanning',last:null});
   stopPlay();clearTimeout(riAutoMeasure._t);xpUI();$('#main').inert=true;$('#top').inert=true;
   const walk=async dir=>{
@@ -51,7 +51,7 @@ async function xpFolder(src0,out0){
       try{
         const identity=async()=>[ZN_VERSION,p,rel,pos,await dvn.stat(p),await dvn.stat(side),exact,scope,store.get('fints',{}),store.get('tiffTime',{}),names,...(smp?[smp.columns,smpTail(rel,pos)]:[])];
         const sig=await identity(),{key,done:ready}=await dvn.resume(out,sig,names);
-        if(ready){parts.push(key);done.push(tag);reused.push(tag);continue;}
+        if(ready){made.push(...names);raws.push(p);parts.push(key);done.push(tag);reused.push(tag);continue;}
         const target=new Node(dvn.basename(p),'file',null,{path:p});
         changed=true;await openNode(target);xpCheck();
         if(!S.h||S.openNode!==target||S.openNode.src.path!==p||pos<0||pos>=(S.h.np||1))throw Error('Image or position unavailable');
@@ -66,7 +66,7 @@ async function xpFolder(src0,out0){
         await xpStream(dvn.partOpen(key,'rois'),id=>xpLines(id,tailed(xpRois(rel),tail)));
         await xpStream(dvn.partOpen(key,'responses'),async id=>{for(const w of channels)await xpLines(id,tailed(riMatrixCSV(rel,false,w),tail));});
         if(JSON.stringify(sig)!==JSON.stringify(await identity()))throw Error('Source changed during export');
-        await dvn.checkpoint(out,sig,names);parts.push(key);done.push(tag);
+        await dvn.checkpoint(out,sig,names);made.push(...names);raws.push(p,...(S.h.setFiles||[]));parts.push(key);done.push(tag);
       }catch(e){xpCheck();skipped.push(tag+' ('+e.message+')');}
     }
     xpCheck();
@@ -83,7 +83,7 @@ async function xpFolder(src0,out0){
       xpCheck();XP.label='Finishing';
       for(const id of ids)await dvn.wClose(id);
     }catch(e){for(const id of ids)await dvn.tAbort(id).catch(()=>{});throw e;}
-    XP.last={done,skipped,reused,out};
+    const noPrint=await pvMake([...tables.map(t=>t[0]),...made].map(n=>dvn.join(out,n)),{sources:[...new Set(raws)],name:'all',quiet:true});XP.last={done,skipped,reused,out,noPrint};
   }catch(e){XP.last={done,skipped,reused,out,cancelled:XP.cancel,error:e.message};}
   finally{
     try{
@@ -94,7 +94,7 @@ async function xpFolder(src0,out0){
       if(XP.last?.error)toast(XP.last.cancelled?'Stopped. Run again to resume.':'Export stopped. '+XP.last.error,9000);
       else if(XP.last){
         const msg='Exported '+done.length+' · reused '+reused.length;
-        const gaps=[];if(smp&&smpAt){const seen=files.map(f=>({file:dvn.relative(src,f.p),pos:f.pos+1})),used=new Set(seen.map(f=>smpAt.of(f.file,f.pos))),few=l=>l.slice(0,3).join(', ')+(l.length>3?' and '+(l.length-3)+' more':'');
+        const gaps=XP.last.noPrint?[XP.last.noPrint]:[];if(smp&&smpAt){const seen=files.map(f=>({file:dvn.relative(src,f.p),pos:f.pos+1})),used=new Set(seen.map(f=>smpAt.of(f.file,f.pos))),few=l=>l.slice(0,3).join(', ')+(l.length>3?' and '+(l.length-3)+' more':'');
           const none=seen.filter(f=>!smpAt.of(f.file,f.pos)).map(f=>f.file+(f.pos>1?' position '+f.pos:'')),left=smp.rows.filter(r=>!used.has(r)).map(r=>r.file+(r.pos?' position '+r.pos:''));
           if(none.length)gaps.push('not in the sample table: '+few(none));if(left.length)gaps.push('in the sample table, but without an image that has saved regions: '+few(left));}
         XP.last.gaps=gaps;

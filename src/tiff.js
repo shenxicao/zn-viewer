@@ -359,6 +359,7 @@ async function openTIFF(file) {
     h.mm[i] = L.bits === 8 ? [0, 255] : [NaN, NaN];
   }
   h.ranges = ranges;
+  if (plan && folder && file.native) h.setFiles = [...new Set(plan.filter(p => p && p.file).map(p => p.file))].filter(n => folder.has(n) && n !== file.name).map(n => dvn.join(dvn.dirname(file.path), n));
   if (plan && folder) { h.set = plan.filter(p => p && p.file).length; if (/_Cycle\d+_/.test(file.name)) await prairieRead(h, folder, plan, stride, t => { times = t; }).catch(e => console.warn(e)); }
   return h;
 }

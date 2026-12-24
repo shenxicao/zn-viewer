@@ -51,6 +51,11 @@ function createWindow(openPath, tile, ref) {
   });
   const scope=new Scope(app.getPath('userData')),wc=win.webContents; scopes.set(wc,scope);
   if(openPath)try{scope.grant(openPath);}catch{}
+  win.on('close',e=>{ // reading a very large raw file can take minutes
+    if(!proofs?.left||proofs.leave||viewers().length>1)return;
+    const n=dialog.showMessageBoxSync(win,{type:'question',buttons:['Keep open','Close anyway'],defaultId:0,cancelId:0,noLink:true,message:'ZN Viewer is still reading a raw file for its fingerprint.',detail:'If you close now, the record beside your results will have no fingerprint of the raw file. The results themselves are saved.'});
+    if(n===0)e.preventDefault();else proofs.leave=true;
+  });
   win.once('closed',()=>{scope.dispose();scopes.delete(wc);});
   win.once('ready-to-show', () => { if (tile) { win.show(); tileWindows(ref); } else { win.maximize(); win.show(); } });
   win.loadFile(path.join(__dirname, 'viewer.html'));
@@ -125,6 +130,27 @@ ipcMain.handle('zn:addonFiles',async(e,op,name,text,was)=>{
   if(op==='export'){if(!/\.js$/i.test(name))throw Error('The file name must end in .js');await atomic(await scope.exportTo(name),body());return true;}
   throw Error('Unknown request');
 });
+// Fingerprints of raw files and results (proof.js). The page names only files it may already use; what a record names is
+// opened here, read only to compare it, and the page gets no path and no content.
+const {Proofs}=require('./proof');let proofs=null;
+const proofStore=()=>proofs||=new Proofs(path.join(app.getPath('userData'),'fingerprints.json'),atomic,m=>{for(const w of viewers())if(!w.isDestroyed())w.webContents.send('zn:proof-state',m);});
+ipcMain.handle('zn:proof',async(e,op,...a)=>{
+  const scope=access(e),P=proofStore(),win=BrowserWindow.fromWebContents(e.sender),tell=(n,size)=>{if(!e.sender.isDestroyed())e.sender.send('zn:proof-state',{check:true,done:n,size});};
+  if(op==='make'){
+    const [outputs,sources,info,name]=a;if(!Array.isArray(outputs)||!outputs.length||!Array.isArray(sources)||name&&!/^[\w.-]{1,80}$/.test(name)||JSON.stringify(info).length>1e5)throw Error('Invalid record');
+    const out=[],src=[];for(const p of outputs)out.push(await scope.resolve(p,'save'));for(const p of sources)src.push(await scope.resolve(p));
+    if(out.some(p=>path.dirname(p)!==path.dirname(out[0])))throw Error('Results must be in one folder');
+    const {program,addon,view}=info;return P.make(out,src,{program,addon,view},name);
+  }
+  if(op==='stop')return P.stop();if(op==='halt')return P.halt();if(op==='close')return P.close(a[0]);
+  if(op==='open'){
+    const r=await dialog.showOpenDialog(win,{title:'Choose a fingerprint record or one of the results',properties:['openFile'],filters:[{name:'Records and results',extensions:['json','csv','txt','png','svg','tif','tiff','avi','mp4']},{name:'All files',extensions:['*']}]});
+    return r.canceled||!r.filePaths.length?null:P.open(r.filePaths[0],[...scope.roots]);
+  }
+  if(op==='check')return P.check(a[0],a[1],null,tell);
+  if(op==='find'){const r=await dialog.showOpenDialog(win,{title:'Find the file',properties:['openFile']});return r.canceled||!r.filePaths.length?null:P.check(a[0],a[1],r.filePaths[0],tell);}
+  throw Error('Unknown operation');
+});
 ipcMain.handle('zn:web',(e,url)=>{
   access(e);
   if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/shenxicao\/zn-viewer(?:\/|$)|doi\.org\/10\.)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');
@@ -190,7 +216,7 @@ function macMenu() {
   const send = cmd => () => { const g = BrowserWindow.getFocusedWindow(); if (gels.has(g)) { if (cmd === 'undo' || cmd === 'redo') { g.webContents[cmd](); return; } if (cmd !== 'open' && cmd !== 'folder' && cmd !== 'newwin') return; } const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
   return Menu.buildFromTemplate([
     { label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
-    { label: 'File', submenu: [{ label: 'Open Image…', accelerator: 'Cmd+O', click: send('open') }, { label: 'Open Folder…', accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: 'New Window', accelerator: 'Cmd+N', click: send('newwin') }, { label: 'Tile Windows Side by Side', click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
+    { label: 'File', submenu: [{ label: 'Open Image…', accelerator: 'Cmd+O', click: send('open') }, { label: 'Open Folder…', accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: 'Verify Results…', click: send('verify') }, { type: 'separator' }, { label: 'New Window', accelerator: 'Cmd+N', click: send('newwin') }, { label: 'Tile Windows Side by Side', click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
     { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'Cmd+Z', click: send('undo') }, { label: 'Redo', accelerator: 'Shift+Cmd+Z', click: send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { label: 'Duplicate ROI', accelerator: 'Cmd+D', click: send('duplicate') }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ label: 'Layout…', click: send('layout') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
     { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] },

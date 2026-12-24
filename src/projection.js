@@ -394,6 +394,7 @@ async function pcExport(opt) { // opt: what ('current'|'stack'|'max'|'avg'), bit
     for (const o of outs) if (o.fd !== undefined) { const fd = o.fd; o.fd = undefined; $('#busy').textContent = 'Finishing the file…'; await new Promise(r => setTimeout(r, 30)); how = await dvn.tDone(fd, o.tmp, o.path, o.size); o.tmp = null; }
     saveLog('TIFF done in ' + ((Date.now() - tStart) / 1000).toFixed(1) + ' s' + (typeof how === 'string' ? ' (' + how + ')' : ''));
     toastOk(outs.length === 1 ? 'Saved ' + dvn.basename(outs[0].path) : `Saved ${outs.length} files: ` + outs.map(o => dvn.basename(o.path)).join(', '));
+    pvMake(outs.map(o => o.path));
     if (S.root && S.root.src.path === dvn.dirname(p)) await nativeRefresh();
   } catch (e) {
     console.error(e); let gone = !!dvn.tOpen;

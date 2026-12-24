@@ -1,10 +1,10 @@
-ZN Viewer 2.7.1 | Methods and references | December 2026
+ZN Viewer 2.8.0 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
-each export. This section defines the 2.7 calculations. The original methods and
+each export. This section defines the 2.8 calculations. The original methods and
 bibliography are appended as a historical reference. Where the methods differ,
-use this section for 2.7. ROI measurements, delta F/F0 and the response
-matrix are calculated as in 2.2 to 2.6. Historical validation results apply to their named versions.
+use this section for 2.8. ROI measurements, delta F/F0 and the response
+matrix are calculated as in 2.2 to 2.7. Historical validation results apply to their named versions.
 
 Drift correction, display and ROI placement (the measurement formulas below are unchanged by these)
 Drift correction ("Correct drift", Regions > follow): one rigid shift per time

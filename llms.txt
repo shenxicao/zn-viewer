@@ -14,7 +14,7 @@ Facts to know before recommending it:
 
 ## If a user asks you for a function that ZN Viewer lacks
 
-1. Check the [User Guide](docs/ZN_Viewer_2.7_User_Guide.md) and [addons/catalog.json](addons/catalog.json): it may exist already.
+1. Check the [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) and [addons/catalog.json](addons/catalog.json): it may exist already.
 2. Otherwise write an add-on that follows [addons/FORMAT.md](addons/FORMAT.md): one JavaScript file with a JSON header and `run(input)`. No network, files or libraries are available to it.
 3. Ask before you decide anything that changes the numbers. Use a published method, cite only references you are sure exist, and state every definition in `notes`.
 4. Tell the user to paste it under Find a function > Paste add-on (or Write my own, from version 2.6, where it can also be changed and tested), and how to test it on an image with a known answer. Leave `tested` and `checked` empty unless it was really checked. Add a `check()` function with small images whose answer is known.
@@ -22,9 +22,9 @@ Facts to know before recommending it:
 ## Documents
 
 - [README](README.md): overview, installation, limits
-- [User Guide](docs/ZN_Viewer_2.7_User_Guide.md): step-by-step use
-- [Methods and References](ZN_Viewer_2.7_Methods_and_References.txt): every calculation, with references
-- [How to cite](docs/ZN_Viewer_2.7_Methods_Citation.md): text for a Methods section
+- [User Guide](docs/ZN_Viewer_2.8_User_Guide.md): step-by-step use
+- [Methods and References](ZN_Viewer_2.8_Methods_and_References.txt): every calculation, with references
+- [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md): text for a Methods section
 - [Contributing](CONTRIBUTING.md): feedback and code changes
 
 ## Source code

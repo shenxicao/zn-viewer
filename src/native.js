@@ -108,7 +108,7 @@ async function nativeSavePng(blob) {
   const dir = S.openNode && S.openNode.src.path ? dvn.dirname(S.openNode.src.path) : '';
   let p = await dvn.saveDialog({ title: 'Save picture', defaultPath: dir ? dvn.join(dir, exportName()) : exportName(), filters: [{ name: 'PNG image', extensions: ['png'] }] });
   if (!p) return; if (!/\.png$/i.test(p)) p += '.png';
-  try { await dvn.writeBytes(p, new Uint8Array(await blob.arrayBuffer())); toastOk('Saved ' + dvn.basename(p)); } catch (e) { toast('Could not save: ' + e.message); }
+  try { await dvn.writeBytes(p, new Uint8Array(await blob.arrayBuffer())); toastOk('Saved ' + dvn.basename(p)); pvMake([p], { view: pvView() }); } catch (e) { toast('Could not save: ' + e.message); }
 }
 
 

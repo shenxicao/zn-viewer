@@ -81,11 +81,11 @@ function stimTable() {
   };
   q('#stX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal();
 }
-async function znSaveText(name, csv, record, title) { // a CSV table, with its processing record beside it when there is one
+async function znSaveText(name, csv, record, title, addon) { // a CSV table, with its processing record beside it when there is one
   if (!NATIVE) { const a = znNew('a'); a.download = name; a.href = URL.createObjectURL(new Blob([csv])); a.click(); return true; }
   const src = S.openNode?.src.path, p = await dvn.saveDialog({ title, defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (!p) return false;
   const path = /\.csv$/i.test(p) ? p : p + '.csv';
-  try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
+  try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); if (record) pvMake([path, pvBeside(path)], { addon }); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
 }
 function riStimRecord() {
   const L = [], g = riSignal(), n = Object.entries(RI.names); if (!g) return L;
@@ -134,14 +134,14 @@ function znSvgPlot(panels, { cols = 3, w = 250, h = 190, xLabel = '', yLabel = '
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="${bg}"/>${o.join('')}</svg>`;
 }
 const znSvgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-async function znSavePlot(name, svg, record) {
+async function znSavePlot(name, svg, record, addon) {
   if (!NATIVE) { const a = znNew('a'); a.download = name + '.svg'; a.href = znSvgUrl(svg); a.click(); return; }
   const src = S.openNode?.src.path, p = await dvn.saveDialog({ title: 'Save plot', defaultPath: src ? dvn.join(dvn.dirname(src), name + '.svg') : name + '.svg', filters: [{ name: 'SVG drawing (editable)', extensions: ['svg'] }, { name: 'PNG picture', extensions: ['png'] }] }); if (!p) return;
   try {
     let path = p;
     if (/\.png$/i.test(p)) { const im = new Image(); im.src = znSvgUrl(svg); await im.decode(); const c = document.createElement('canvas'); c.width = im.width * 3; c.height = im.height * 3; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); await dvn.writeBytes(p, new Uint8Array(await (await new Promise(r => c.toBlob(r))).arrayBuffer())); }
     else { path = /\.svg$/i.test(p) ? p : p + '.svg'; await dvn.writeText(path, svg); }
-    if (record) await dvn.writeText(path.replace(/\.(svg|png)$/i, '') + '_processing.txt', record); toastOk('Saved ' + dvn.basename(path));
+    if (record) await dvn.writeText(path.replace(/\.(svg|png)$/i, '') + '_processing.txt', record); toastOk('Saved ' + dvn.basename(path)); pvMake([path, ...(record ? [pvBeside(path)] : [])], { addon });
   } catch (e) { toast('Could not save: ' + e.message); }
 }
 

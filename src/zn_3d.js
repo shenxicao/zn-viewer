@@ -242,7 +242,7 @@ async function v3Save(movie) { // movie: '' (picture), 'y' (turn left-right) or 
       for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; const o = await v3Shot(W, H, { ...view, R: v3Mul(movie === 'y' ? v3Ry(a) : v3Rx(a), view.R) }, k); if (mp4) await avi.add(o); else { const b = await new Promise(r => o.toBlob(r, 'image/jpeg', 0.93)); await avi.add(new Uint8Array(await b.arrayBuffer())); } v3Msg(`Saving movie… ${Math.round(100 * (i + 1) / N)} %`); }
       await avi.finish(); avi = null;
     }
-    await dvn.writeText(p.slice(0, -4) + '_processing.txt', v3Record(movie ? `rotation movie, 360 degrees about the ${movie === 'y' ? 'vertical' : 'horizontal'} screen axis in ${N} frames at 30 frames per second (${mp4 ? 'MP4, H.264' : 'AVI, Motion-JPEG'}); the rotation below is the first frame` : '3D picture', W, H)); toastOk('Saved ' + dvn.basename(p), 4000);
+    await dvn.writeText(p.slice(0, -4) + '_processing.txt', v3Record(movie ? `rotation movie, 360 degrees about the ${movie === 'y' ? 'vertical' : 'horizontal'} screen axis in ${N} frames at 30 frames per second (${mp4 ? 'MP4, H.264' : 'AVI, Motion-JPEG'}); the rotation below is the first frame` : '3D picture', W, H)); toastOk('Saved ' + dvn.basename(p), 4000); pvMake([p, pvBeside(p)]);
   } catch (e) { console.error(e); if (avi) await avi.abort(); toast('Could not save: ' + e.message, 9000); }
   finally { V3.saving = false; PC.busy = false; PC.saving = ''; v3Msg(''); pcUI(); v3UI(); V3.key = ''; if (S.h) draw(); }
 }

@@ -162,3 +162,17 @@ test('sample table gaps and repeated region names',()=>{
   assert.deepEqual(znSampleGaps(s,m,seen.filter(x=>x.file==='c.tif')),[]);
   assert.deepEqual(znUnique(['cell','cell','cell (2)','b']),['cell','cell (3)','cell (2)','b']);
 });
+
+test('fingerprints cover every file of a Bruker recording',async()=>{
+  const {Proofs,codeOf}=require('../proof'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'zn-pf-')),keep=setInterval(()=>{},500);
+  try{
+    const names=['T-1_Cycle00001_Ch1_000001.ome.tif','T-1_Cycle00001_Ch1_000002.ome.tif','T-1_Cycle00002_Ch2_000001.ome.tif','T-1.xml','T-1_Cycle00001_VoltageRecording_001.csv'];
+    for(const n of [...names,'T-2_Cycle00001_Ch1_000001.ome.tif','notes.txt','r.csv'])fs.writeFileSync(path.join(dir,n),n);
+    let done;const end=new Promise(r=>done=r),P=new Proofs(path.join(dir,'cache'),(p,t)=>fs.promises.writeFile(p,t),m=>m.finished&&done());
+    await P.make([path.join(dir,'r.csv')],[path.join(dir,names[0])],{program:'x'});await end;
+    const d=JSON.parse(fs.readFileSync(path.join(dir,'r_fingerprint.json'),'utf8'));
+    assert.deepEqual(d.raw.map(e=>e.name).sort(),[...names].sort());assert.equal(d.state,'finished');assert.equal(d.code,codeOf(d));
+    assert.ok(d.raw.every(e=>e.sha256===require('node:crypto').createHash('sha256').update(e.name).digest('hex')));
+    assert.ok(!fs.readFileSync(path.join(dir,'cache'),'utf8').includes('T-1'));
+  }finally{clearInterval(keep);fs.rmSync(dir,{recursive:true,force:true});}
+});

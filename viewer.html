@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-pbcrFmwu62loC7ZEVD7rXRb8caZNwcbs5n4rbZ7uUf4=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-ctmFO/G1LxRIUFAoxvYmJ3sDEPZowmjQT3PzTBDrR78=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZN Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMmY0ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTEyMjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImZvdiIgY3g9IjAuNDUiIGN5PSIwLjQiIHI9IjAuNjUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZDFhMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDAwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjQ4IiBoZWlnaHQ9IjI0OCIgcng9IjUyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDwhLS0gZmllbGQgb2YgdmlldyAtLT4KICA8Y2lyY2xlIGN4PSIxMDYiIGN5PSIxMDYiIHI9Ijg2IiBmaWxsPSJ1cmwoI2ZvdikiIHN0cm9rZT0iIzRlYTFmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPCEtLSBHaWFyZGlhIHRyb3Bob3pvaXRlIChhZnRlciBQYXJlZGV6IGxhYiBzY2hlbWF0aWMpIC0tPgogIDxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSI+CiAgICA8IS0tIHZlbnRyYWwgZGlzYyAtLT4KICAgIDxlbGxpcHNlIGN4PSIxMDYiIGN5PSI3MCIgcng9IjQxIiByeT0iMzUiIHN0cm9rZT0iIzNlZTg2YiIgc3Ryb2tlLXdpZHRoPSIyLjUiIG9wYWNpdHk9IjAuNTUiLz4KICAgIDwhLS0gYm9keSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDYgMjggQzEzOCAyOCAxNTggNDYgMTU4IDc2IEMxNTggMTA0IDE0OCAxMjQgMTM0IDE0MiBDMTI0IDE1NiAxMTUgMTY2IDExMSAxNzYgTDEwMSAxNzYgQzk3IDE2NiA4OCAxNTYgNzggMTQyIEM2NCAxMjQgNTQgMTA0IDU0IDc2IEM1NCA0NiA3NCAyOCAxMDYgMjggWiIKICAgICAgICAgIGZpbGw9IiMxZjhhNDMiIGZpbGwtb3BhY2l0eT0iMC4zIiBzdHJva2U9Im5vbmUiLz4KICAgICAgPCEtLSBmbGFnZWxsYSAtLT4KICAgIDxnIHN0cm9rZT0iIzlhZjdiMCIgc3Ryb2tlLXdpZHRoPSIzLjYiPgogICAgICA8IS0tIGFudGVyaW9yIHBhaXI6IGNyb3NzIGFudGVyaW9ybHksIGV4aXQgYXQgdGhlIGFudGVyb2xhdGVyYWwgbWFyZ2lucyAtLT4KICAgICAgPHBhdGggZD0iTTEwNCA2MCBDMTEwIDQ2IDEyNCAzNiAxNDAgNDAgQzE1MiA0NCAxNTYgNTIgMTU3IDY0IEMxNjggNzIgMTc2IDg2IDE4MCAxMDQiLz4KICAgICAgPHBhdGggZD0iTTEwOCA2MCBDMTAyIDQ2IDg4IDM2IDcyIDQwIEM2MCA0NCA1NiA1MiA1NSA2NCBDNDQgNzIgMzYgODYgMzIgMTA0Ii8+CiAgICAgIDwhLS0gcG9zdGVyb2xhdGVyYWwgcGFpcjogY3Jvc3MsIGV4aXQgYXQgdGhlIHBvc3Rlcm9sYXRlcmFsIG1hcmdpbnMgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDQgNjQgQzEwOCA5MiAxMjIgMTIwIDEzNSAxNDAgQzE0MyAxNTQgMTQ3IDE2OCAxNDkgMTg2Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDggNjQgQzEwNCA5MiA5MCAxMjAgNzcgMTQwIEM2OSAxNTQgNjUgMTY4IDYzIDE4NiIvPgogICAgICA8IS0tIHZlbnRyYWwgcGFpcjogZXhpdCBhdCB0aGUgdmVudHJhbCBncm9vdmUgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDMgNjYgQzEwMSAxMDQgMTAwIDEzMCAxMDAgMTQ2IEM5OCAxNjIgOTIgMTc2IDkwIDE5NiIvPgogICAgICA8cGF0aCBkPSJNMTA5IDY2IEMxMTEgMTA0IDExMiAxMzAgMTEyIDE0NiBDMTE0IDE2MiAxMjAgMTc2IDEyMiAxOTYiLz4KICAgICAgPCEtLSBjYXVkYWwgcGFpcjogcnVuIGRvd24gdGhlIHRhaWwgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDUgNjYgTDEwNSAxNzAgQzEwNCAxODIgMTAyIDE5MiAxMDEgMjA0Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDcgNjYgTDEwNyAxNzAgQzEwOCAxODIgMTEwIDE5MiAxMTEgMjA0Ii8+CiAgICA8L2c+CiAgICA8IS0tIGJvZHkgLS0+CiAgICA8cGF0aCBkPSJNMTA2IDI4IEMxMzggMjggMTU4IDQ2IDE1OCA3NiBDMTU4IDEwNCAxNDggMTI0IDEzNCAxNDIgQzEyNCAxNTYgMTE1IDE2NiAxMTEgMTc2IEwxMDEgMTc2IEM5NyAxNjYgODggMTU2IDc4IDE0MiBDNjQgMTI0IDU0IDEwNCA1NCA3NiBDNTQgNDYgNzQgMjggMTA2IDI4IFoiCiAgICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9IiMzZWU4NmIiIHN0cm9rZS13aWR0aD0iNiIvPgogIDwvZz4KICA8IS0tIG51Y2xlaSAtLT4KICA8ZWxsaXBzZSBjeD0iODUiIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKDEwIDg1IDcyKSIvPgogIDxlbGxpcHNlIGN4PSIxMjciIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKC0xMCAxMjcgNzIpIi8+CiAgPCEtLSBiYXNhbCBib2RpZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTAyIiBjeT0iNjIiIHI9IjMiIGZpbGw9IiNlOWZmZjAiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSI2MiIgcj0iMyIgZmlsbD0iI2U5ZmZmMCIvPgogIDwhLS0gbWVkaWFuIGJvZGllcyAtLT4KICA8cmVjdCB4PSI5MyIgeT0iMTA2IiB3aWR0aD0iMjYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNjOGZmZDYiIHRyYW5zZm9ybT0icm90YXRlKDE4IDEwNiAxMDkpIi8+CgogIDwhLS0gbWljcm9zY29wZSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDQgMjQ0KSBzY2FsZSgwLjg0KSB0cmFuc2xhdGUoLTI0NCAtMjQ0KSIgc3Ryb2tlPSIjMGExMjIwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiIGZpbGw9IiNlOGVjZjIiPgogICAgPCEtLSBhcm0gLS0+CiAgICA8cGF0aCBkPSJNMjE0IDIyNCBMMjE0IDE3NiBRMjE0IDE0MCAxODYgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwYTEyMjAiIHN0cm9rZS13aWR0aD0iMzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTIxNCAyMjQgTDIxNCAxNzYgUTIxNCAxNDAgMTg2IDEyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gdHViZSArIGV5ZXBpZWNlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE4MCAxNDApIj4KICAgICAgPHJlY3QgeD0iMTY2IiB5PSIxMDQiIHdpZHRoPSIyOCIgaGVpZ2h0PSI2MiIgcng9IjQiLz4KICAgICAgPHJlY3QgeD0iMTcxIiB5PSI4NiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIyIiByeD0iMyIvPgogICAgICA8cmVjdCB4PSIxNzIiIHk9IjE2NCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPgogICAgPC9nPgogICAgPCEtLSBzdGFnZSAtLT4KICAgIDxyZWN0IHg9IjE2OCIgeT0iMTg0IiB3aWR0aD0iNTYiIGhlaWdodD0iMTEiIHJ4PSIzIi8+CiAgICA8IS0tIGJhc2UgLS0+CiAgICA8cmVjdCB4PSIxNDgiIHk9IjIyMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjIwIiByeD0iOCIvPgogIDwvZz4KPC9zdmc+Cg==">
@@ -438,6 +438,10 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 .aeDlg>.stErr{padding:0 20px;margin:8px 0 0}.aeFormat{white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0;user-select:text}.aeShare p{font-size:12px;line-height:1.5;color:var(--muted)}@media(max-width:860px){.aeBody{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
 #znWs{flex-wrap:wrap}#znWs button{flex:1 0 auto;max-width:128px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#znWs #wsPlus{flex:none;font-size:15px;line-height:1;color:var(--accent)}.toolText{font-size:12px;line-height:1.5;color:var(--muted);margin:6px 0 8px}#toolSec .adBadge{display:inline-block;margin-top:8px}.lyDel{padding:0 7px;font-size:11px}#znCust{display:block;margin:4px 8px 0 auto;padding:2px 8px;border:0;background:none;color:var(--accent);font-size:11px}#znCust:hover{text-decoration:underline}
 .lyDlg{width:340px}.lyName{flex:1;min-width:0}.lyFn{margin-left:24px;color:var(--muted)}.lyMore{color:var(--accent)}.lyOwn{display:flex;gap:4px}.lyOwn input{flex:1;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px}.lyDlg .lyPre{flex-direction:row;margin-top:6px}.lyNote{margin:10px 0 2px;font-size:11px;line-height:1.5;color:var(--muted)}
+
+.pvDlg{width:min(760px,94vw)}.pvDlg .pvBody{padding:4px 20px 12px;overflow:auto;max-height:70vh}#pvSum{font-size:15px;font-weight:600;margin:10px 0 4px}.pvList{max-height:34vh;overflow:auto;margin:10px 0;border:1px solid var(--line,#8884);border-radius:6px}.pvRow{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line,#8883)}.pvRow:last-child{border:0}.pvName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvRow b{min-width:104px;text-align:right;font-weight:600}.pvCode{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;margin:6px 0}.pvCode input{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;padding:4px 6px;width:100%;box-sizing:border-box}
+#pvRow{flex-wrap:wrap}#pvRow button{margin-left:auto}#pvChip{padding:1px 8px;font-size:11px;margin-left:10px}
+.pv_same{color:var(--ok)}.pv_changed{color:#ff7b72}.pv_missing,.pv_unknown,.pv_stopped,.pv_error{color:#e3b341}[data-theme=light] .pv_changed{color:#b42318}[data-theme=light] .pv_missing,[data-theme=light] .pv_unknown,[data-theme=light] .pv_stopped,[data-theme=light] .pv_error{color:#8a5a00}
 </style>
 </head>
 <body>
@@ -464,6 +468,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
         <button data-m="xpone" class="need"><span>Save raw ROI curves (CSV)…</span></button>
         <button data-m="xpall"><span>Save raw ROI curves for a whole folder…</span></button>
         <hr>
+        <button data-m="verify" class="nat"><span>Verify results…</span><kbd>unchanged since export?</kbd></button>
         <button data-m="show" class="need nat"><span>Show this image in File Explorer</span></button>
         <button data-m="refresh" class="nat"><span>Re-read folder</span><kbd>F5</kbd></button>
         <hr>
@@ -741,7 +746,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 </div></div>
 <div id="chMenu" class="menu" style="display:none;position:fixed"></div>
 <div id="helpDlg" class="modal" style="display:none"><div class="dlg help"><button id="helpClose" title="Close (Esc)">Close</button>
-<h3>ZN Viewer 2.7.1 help</h3>
+<h3>ZN Viewer 2.8 help</h3>
 <p class="kbd">Press <b>F1</b> (on a Mac: <b>⌘/</b>, or the Help menu) any time to open this page. Hover over any button to see what it does.</p>
 <input id="helpFind" type="text" placeholder="Search this page…" spellcheck="false">
 <p id="helpNone" class="kbd" hidden>Nothing found. Try one word, such as background or movie.</p>
@@ -925,6 +930,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Added in 2.8</dt><dd><b>Fingerprints with every export</b>: a small file ending in <b>_fingerprint.json</b> holds the SHA-256 of the raw file and of the results, with the versions of ZN Viewer and of the add-on. <b>Verify…</b> (Export, or the File menu) tells later which files have changed. This shows changes; it does not prove that data are genuine. Note the record code in your lab notebook on the day of the export: a record made later has another code.</dd>
 <dt>Corrected in 2.7.1</dt><dd><b>Sample tables</b>: lines that fit no image or position are now named after a run and after <b>Batch CSV</b>. <b>Regions with the same name</b> are kept apart in add-ons. Add-ons <b>Spontaneous calcium events</b> 1.1.0 (gaps, changing frame rate, events that run into a stimulus) and <b>Nuclear to cytoplasmic ratio</b> 1.0.1.</dd>
 <dt>Added in 2.7</dt><dd><b>Tabs for what you use</b>: every task, every add-on and tabs of your own sit at the top of the settings panel; <b>+</b> adds and removes them, <b>Customize</b> chooses what each one shows. <b>Gel</b>: turn a picture of a DNA or protein gel into a labelled figure with GelFigure 2.0.3 by BiosickQiuence and poplarity (MIT License), offline in its own window.</dd>
 <dt>Added in 2.6</dt><dd><b>Your own add-ons</b>: write or change one in ZN Viewer (<b>Find a function</b>, <b>Write my own…</b>), test it on the open image, keep it in a folder on this computer and share it as a file or on GitHub. New add-on: <b>Spontaneous calcium events</b>.</dd>
@@ -933,13 +939,13 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>Added in 2.2</dt><dd>The bar above the plot lists every processing step in order; click one to change it. All of these are optional and off at first: <b>Reference</b> divides by a channel that does not respond, such as tdTomato (ΔR/R₀). <b>Delay</b> moves the response window later. <b>Mark</b> flags increases, decreases or both beyond a threshold you set, drawn as dashed lines on the plot. The response matrix also gives the lowest and the mean change. With the plot hidden, the same bar sits in the Regions section.</dd>
 <dt>Added in 2.1</dt><dd><b>F₀ before each stimulus</b>: click <b>F₀</b> in the bar above the plot and set <b>F₀ from</b> to <b>Before each stimulus</b> to give every stimulus its own F₀ in the curves and the CSV (the rest just before it; length set by <b>Before</b>).</dd>
 <dt>Added in 2.0</dt><dd><b>Plot views</b>: Overlaid, Stacked (one row per ROI, common scale, scale bar) and Heat map (one row per ROI, color = value). Rows follow the Regions order menu (also: <b>Position along tissue</b>). Scroll or pinch over the plot to zoom the time axis, shift-scroll to pan, double-click to show all. <b>Big plot</b> makes the plot about 60 % of the window. <b>Signal names</b>: in Signals ▾, type your own name beside each signal (NaCl, KCl, water…); it is saved with this recording and shown in place of the recorded name. <b>Correct drift</b> (Regions, beside Follow moving cell): measures the whole tissue's shift in every time point and moves the ROIs with it; click again to undo. The background ROI moves only when <b>incl. background</b> is ticked, and ROIs that already follow their own cell keep their track unless you choose to replace it (undo brings it back). <b>Pop out ↗</b>: the separate plot window follows the theme, curve width, view and row order of the main plot, and has its own view menu; PNG and SVG exports use the same colors. <b>Look</b> (last tab of the right panel): Dark, Midnight or Light theme, accent color, interface size, image background, curve width, ROI outline, label size and color, and hiding labels that would overlap.</dd>
-<dt>Methods and references</dt><dd>The file <b>ZN_Viewer_2.7_Methods_and_References.txt</b> in the ZN_Viewer folder says exactly what each processing option does (display scaling, projections, cropping and rotation, photobleaching correction, following a cell, movies), gives literature references for each, suggests how to cite the program, and has example sentences for Methods sections.</dd>
+<dt>Methods and references</dt><dd>The file <b>ZN_Viewer_2.8_Methods_and_References.txt</b> in the ZN_Viewer folder says exactly what each processing option does (display scaling, projections, cropping and rotation, photobleaching correction, following a cell, movies), gives literature references for each, suggests how to cite the program, and has example sentences for Methods sections.</dd>
 <dt>Processing record</dt><dd>Next to every movie, ZN Viewer writes <i>movie name</i>_processing.txt listing the source image and every setting used. Saved TIFFs carry the same kind of record inside the file (in Fiji: Image &gt; Show Info). Keep these with the files you publish.</dd>
 <dt>What must be disclosed</dt><dd>Photobleaching correction and its method, following a cell (registration with interpolation), any manual repositioning, JPEG compression of movies and smoothing on enlargement. Do not measure intensities on bleach-corrected, 8-bit or JPEG-compressed output.</dd>
 <dt>While a file is being saved</dt><dd>Large saves (long time-lapses, especially when following a cell) can take a while. "Saving… %" is shown at the top right of the image and ZN Viewer will not open another image until it finishes. The file appears under its final name only when it is complete; while it is being written it is called <i>name</i>.tif.partial. If you ever find a .partial file left behind (for example after the program was closed during a save), it is incomplete and can be deleted.</dd>
 <dt>Quick display scaling on the toolbar</dt><dd>Each channel has a small scaling icon on the toolbar. Drag the lower end of its line to set the minimum, the upper end to set the maximum, or the middle of the slope to shift both; double-click it for Auto. This works with the side panels hidden, for quick adjustments on a large image. For finer control, open the settings panel (the button just to the right of the icons, or Tab) and use the histogram, sliders or typed values there.</dd>
 <dt>If a save fails</dt><dd>A red "NOT SAVED" message stays on screen until you click it, and says why. ZN Viewer also keeps a short log of every TIFF save (when it started, how long it took, and any error) in a text file called <b>ZN_Viewer_save_log.txt</b> in your Documents folder (or, if there is no Documents folder under your user name, in your user folder itself); send that file along when reporting a problem. While a file is being written, Windows Explorer lists it as <i>name</i>.tif.partial, often with a size of 0 KB and the type "Partial Download"; that is normal, and it turns into the finished .tif when "Saving… %" reaches the end.</dd>
-<dt>Version</dt><dd>This is ZN Viewer 2.7.1. Quote the version in Methods.</dd>
+<dt>Version</dt><dd>This is ZN Viewer 2.8. Quote the version in Methods.</dd>
 </dl>
 
 <h4 class="keys">Keyboard shortcuts</h4>
@@ -1506,6 +1512,7 @@ async function openTIFF(file) {
     h.mm[i] = L.bits === 8 ? [0, 255] : [NaN, NaN];
   }
   h.ranges = ranges;
+  if (plan && folder && file.native) h.setFiles = [...new Set(plan.filter(p => p && p.file).map(p => p.file))].filter(n => folder.has(n) && n !== file.name).map(n => dvn.join(dvn.dirname(file.path), n));
   if (plan && folder) { h.set = plan.filter(p => p && p.file).length; if (/_Cycle\d+_/.test(file.name)) await prairieRead(h, folder, plan, stride, t => { times = t; }).catch(e => console.warn(e)); }
   return h;
 }
@@ -3250,7 +3257,7 @@ async function nativeSavePng(blob) {
   const dir = S.openNode && S.openNode.src.path ? dvn.dirname(S.openNode.src.path) : '';
   let p = await dvn.saveDialog({ title: 'Save picture', defaultPath: dir ? dvn.join(dir, exportName()) : exportName(), filters: [{ name: 'PNG image', extensions: ['png'] }] });
   if (!p) return; if (!/\.png$/i.test(p)) p += '.png';
-  try { await dvn.writeBytes(p, new Uint8Array(await blob.arrayBuffer())); toastOk('Saved ' + dvn.basename(p)); } catch (e) { toast('Could not save: ' + e.message); }
+  try { await dvn.writeBytes(p, new Uint8Array(await blob.arrayBuffer())); toastOk('Saved ' + dvn.basename(p)); pvMake([p], { view: pvView() }); } catch (e) { toast('Could not save: ' + e.message); }
 }
 
 
@@ -3639,7 +3646,7 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = '2.7.1'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.7_Methods_and_References.txt and the Help title
+const ZN_VERSION = '2.8'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
 
 /* ================= projection (max / average over chosen sections) and crop-to-new-file ================= */
 const PC = {
@@ -4037,6 +4044,7 @@ async function pcExport(opt) { // opt: what ('current'|'stack'|'max'|'avg'), bit
     for (const o of outs) if (o.fd !== undefined) { const fd = o.fd; o.fd = undefined; $('#busy').textContent = 'Finishing the file…'; await new Promise(r => setTimeout(r, 30)); how = await dvn.tDone(fd, o.tmp, o.path, o.size); o.tmp = null; }
     saveLog('TIFF done in ' + ((Date.now() - tStart) / 1000).toFixed(1) + ' s' + (typeof how === 'string' ? ' (' + how + ')' : ''));
     toastOk(outs.length === 1 ? 'Saved ' + dvn.basename(outs[0].path) : `Saved ${outs.length} files: ` + outs.map(o => dvn.basename(o.path)).join(', '));
+    pvMake(outs.map(o => o.path));
     if (S.root && S.root.src.path === dvn.dirname(p)) await nativeRefresh();
   } catch (e) {
     console.error(e); let gone = !!dvn.tOpen;
@@ -4705,8 +4713,8 @@ async function mvExport(opt) { // opt: axis 't'|'z', fps, zoom, jpeg, bar 'none'
       L.push('Enlargement: ' + (k > 1 ? k + 'x, ' + (PC.smooth ? 'linear interpolation (smoothed)' : 'pixels repeated (not smoothed)') : 'none (original pixels)'));
       L.push(`Frame size: ${W} x ${H} px.  Speed: ${opt.fps} frames per second.`);
       L.push('Time stamp: ' + (opt.axis === 't' && opt.times ? 'elapsed time from the first time point of the file' + (ft ? ' (' + ft.src + ')' : ` (${opt.stamp} s between frames, typed by the user)`) : 'none') + '.  Scale bar: ' + (barUm ? barUm + ' um' : 'none') + '.');
-      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.7_Methods_and_References.txt in the ZN_Viewer folder.');
-      await dvn.writeText(p.replace(/\.(avi|mp4)$/i, '') + '_processing.txt', L.join('\r\n') + '\r\n');
+      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.8_Methods_and_References.txt in the ZN_Viewer folder.');
+      await dvn.writeText(p.replace(/\.(avi|mp4)$/i, '') + '_processing.txt', L.join('\r\n') + '\r\n'); pvMake([p, pvBeside(p)]);
     } catch (e) { console.error(e); }
     toastOk(`Saved ${dvn.basename(p)} (${frames.length} frames)`);
     if (S.root && S.root.src.path === dvn.dirname(p)) await nativeRefresh();
@@ -5755,7 +5763,7 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
-  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.7_Methods_and_References.txt.');
+  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.8_Methods_and_References.txt.');
   return L.join('\r\n') + '\r\n';
 }
 const riCsvCell = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -5769,7 +5777,7 @@ async function riSaveCsv() {
   await qcSaturation(); const record=riRecord(base);
   let p = await dvn.saveDialog({ title: 'Save intensity table', defaultPath: dir ? dvn.join(dir, base) : base, filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
-  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
+  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); pvMake([p, pvBeside(p)]); } catch (e) { toast('Could not save: ' + e.message, 8000); }
 }
 async function riCopy() {
   if (!S.h || !RI.rois.length) return; if (!await xpReady()) return;
@@ -6464,7 +6472,7 @@ async function xpOne() { // the open image, to a file you choose
   await qcSaturation(); const record=riRecord(name);
   let p = await dvn.saveDialog({ title: 'Save raw ROI curves', defaultPath: dvn.join(store.get('xpDir', node.src.path ? dvn.dirname(node.src.path) : ''), name), filters: [{ name: 'CSV table', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv'; store.set('xpDir', dvn.dirname(p));
-  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(name,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
+  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(name,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); pvMake([p, pvBeside(p)]); } catch (e) { toast('Could not save: ' + e.message, 8000); }
 }
 const XP = { busy: false, last: null };
 function xpUI() { const a = $('#xpOne'), b = $('#xpAll'); if (!a) return; a.disabled = !S.h || !RI.rois.length || RI.busy || XP.busy; b.disabled = XP.busy || RI.busy || !NATIVE; b.textContent = XP.busy ? 'Exporting…' : 'Batch CSV…'; }
@@ -6496,7 +6504,7 @@ async function xpFolder(src0,out0){
   if(!src)return;
   const files=[],parts=[],used=new Set(),done=[],skipped=[],reused=[];
   const exact=xpExact(),scope=$('#znScope').value,back=S.openNode,prevPos=S.h?.pos||0,prevT=S.t;
-  let changed=false,out=out0;const smp=XP.samples,smpTail=(rel,pos)=>{const r=smp&&smpAt.of(rel,pos+1);return smp?','+smp.columns.map((_,i)=>xpCell(r?r.cells[i]:'')).join(','):'';};let smpAt=null;const tailed=function*(lines,tail){for(const l of lines)yield l+tail;};
+  let changed=false,out=out0;const made=[],raws=[];const smp=XP.samples,smpTail=(rel,pos)=>{const r=smp&&smpAt.of(rel,pos+1);return smp?','+smp.columns.map((_,i)=>xpCell(r?r.cells[i]:'')).join(','):'';};let smpAt=null;const tailed=function*(lines,tail){for(const l of lines)yield l+tail;};
   Object.assign(XP,{busy:true,cancel:false,index:0,total:0,label:'Scanning',last:null});
   stopPlay();clearTimeout(riAutoMeasure._t);xpUI();$('#main').inert=true;$('#top').inert=true;
   const walk=async dir=>{
@@ -6527,7 +6535,7 @@ async function xpFolder(src0,out0){
       try{
         const identity=async()=>[ZN_VERSION,p,rel,pos,await dvn.stat(p),await dvn.stat(side),exact,scope,store.get('fints',{}),store.get('tiffTime',{}),names,...(smp?[smp.columns,smpTail(rel,pos)]:[])];
         const sig=await identity(),{key,done:ready}=await dvn.resume(out,sig,names);
-        if(ready){parts.push(key);done.push(tag);reused.push(tag);continue;}
+        if(ready){made.push(...names);raws.push(p);parts.push(key);done.push(tag);reused.push(tag);continue;}
         const target=new Node(dvn.basename(p),'file',null,{path:p});
         changed=true;await openNode(target);xpCheck();
         if(!S.h||S.openNode!==target||S.openNode.src.path!==p||pos<0||pos>=(S.h.np||1))throw Error('Image or position unavailable');
@@ -6542,7 +6550,7 @@ async function xpFolder(src0,out0){
         await xpStream(dvn.partOpen(key,'rois'),id=>xpLines(id,tailed(xpRois(rel),tail)));
         await xpStream(dvn.partOpen(key,'responses'),async id=>{for(const w of channels)await xpLines(id,tailed(riMatrixCSV(rel,false,w),tail));});
         if(JSON.stringify(sig)!==JSON.stringify(await identity()))throw Error('Source changed during export');
-        await dvn.checkpoint(out,sig,names);parts.push(key);done.push(tag);
+        await dvn.checkpoint(out,sig,names);made.push(...names);raws.push(p,...(S.h.setFiles||[]));parts.push(key);done.push(tag);
       }catch(e){xpCheck();skipped.push(tag+' ('+e.message+')');}
     }
     xpCheck();
@@ -6559,7 +6567,7 @@ async function xpFolder(src0,out0){
       xpCheck();XP.label='Finishing';
       for(const id of ids)await dvn.wClose(id);
     }catch(e){for(const id of ids)await dvn.tAbort(id).catch(()=>{});throw e;}
-    XP.last={done,skipped,reused,out};
+    const noPrint=await pvMake([...tables.map(t=>t[0]),...made].map(n=>dvn.join(out,n)),{sources:[...new Set(raws)],name:'all',quiet:true});XP.last={done,skipped,reused,out,noPrint};
   }catch(e){XP.last={done,skipped,reused,out,cancelled:XP.cancel,error:e.message};}
   finally{
     try{
@@ -6570,7 +6578,7 @@ async function xpFolder(src0,out0){
       if(XP.last?.error)toast(XP.last.cancelled?'Stopped. Run again to resume.':'Export stopped. '+XP.last.error,9000);
       else if(XP.last){
         const msg='Exported '+done.length+' · reused '+reused.length;
-        const gaps=[];if(smp&&smpAt){const seen=files.map(f=>({file:dvn.relative(src,f.p),pos:f.pos+1})),used=new Set(seen.map(f=>smpAt.of(f.file,f.pos))),few=l=>l.slice(0,3).join(', ')+(l.length>3?' and '+(l.length-3)+' more':'');
+        const gaps=XP.last.noPrint?[XP.last.noPrint]:[];if(smp&&smpAt){const seen=files.map(f=>({file:dvn.relative(src,f.p),pos:f.pos+1})),used=new Set(seen.map(f=>smpAt.of(f.file,f.pos))),few=l=>l.slice(0,3).join(', ')+(l.length>3?' and '+(l.length-3)+' more':'');
           const none=seen.filter(f=>!smpAt.of(f.file,f.pos)).map(f=>f.file+(f.pos>1?' position '+f.pos:'')),left=smp.rows.filter(r=>!used.has(r)).map(r=>r.file+(r.pos?' position '+r.pos:''));
           if(none.length)gaps.push('not in the sample table: '+few(none));if(left.length)gaps.push('in the sample table, but without an image that has saved regions: '+few(left));}
         XP.last.gaps=gaps;
@@ -6978,7 +6986,7 @@ async function znSaveMatrix() {
   const p=await dvn.saveDialog({title:'Save stimulus responses',defaultPath:dvn.join(dvn.dirname(file.src.path),name),filters:[{name:'CSV',extensions:['csv']}]});
   if(!p) return;
   const path=/\.csv$/i.test(p)?p:p+'.csv';
-  try{await dvn.writeText(path,csv);await dvn.writeText(path.slice(0,-4)+'_processing.txt',record.replace(name,dvn.basename(path)));toastOk('Responses saved');}
+  try{await dvn.writeText(path,csv);await dvn.writeText(path.slice(0,-4)+'_processing.txt',record.replace(name,dvn.basename(path)));toastOk('Responses saved');pvMake([path,pvBeside(path)]);}
   catch(e){toast(e.message);}
 }
 async function znMatrixOpen() {
@@ -7448,7 +7456,7 @@ async function v3Save(movie) { // movie: '' (picture), 'y' (turn left-right) or 
       for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; const o = await v3Shot(W, H, { ...view, R: v3Mul(movie === 'y' ? v3Ry(a) : v3Rx(a), view.R) }, k); if (mp4) await avi.add(o); else { const b = await new Promise(r => o.toBlob(r, 'image/jpeg', 0.93)); await avi.add(new Uint8Array(await b.arrayBuffer())); } v3Msg(`Saving movie… ${Math.round(100 * (i + 1) / N)} %`); }
       await avi.finish(); avi = null;
     }
-    await dvn.writeText(p.slice(0, -4) + '_processing.txt', v3Record(movie ? `rotation movie, 360 degrees about the ${movie === 'y' ? 'vertical' : 'horizontal'} screen axis in ${N} frames at 30 frames per second (${mp4 ? 'MP4, H.264' : 'AVI, Motion-JPEG'}); the rotation below is the first frame` : '3D picture', W, H)); toastOk('Saved ' + dvn.basename(p), 4000);
+    await dvn.writeText(p.slice(0, -4) + '_processing.txt', v3Record(movie ? `rotation movie, 360 degrees about the ${movie === 'y' ? 'vertical' : 'horizontal'} screen axis in ${N} frames at 30 frames per second (${mp4 ? 'MP4, H.264' : 'AVI, Motion-JPEG'}); the rotation below is the first frame` : '3D picture', W, H)); toastOk('Saved ' + dvn.basename(p), 4000); pvMake([p, pvBeside(p)]);
   } catch (e) { console.error(e); if (avi) await avi.abort(); toast('Could not save: ' + e.message, 9000); }
   finally { V3.saving = false; PC.busy = false; PC.saving = ''; v3Msg(''); pcUI(); v3UI(); V3.key = ''; if (S.h) draw(); }
 }
@@ -7922,11 +7930,11 @@ function stimTable() {
   };
   q('#stX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal();
 }
-async function znSaveText(name, csv, record, title) { // a CSV table, with its processing record beside it when there is one
+async function znSaveText(name, csv, record, title, addon) { // a CSV table, with its processing record beside it when there is one
   if (!NATIVE) { const a = znNew('a'); a.download = name; a.href = URL.createObjectURL(new Blob([csv])); a.click(); return true; }
   const src = S.openNode?.src.path, p = await dvn.saveDialog({ title, defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (!p) return false;
   const path = /\.csv$/i.test(p) ? p : p + '.csv';
-  try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
+  try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); if (record) pvMake([path, pvBeside(path)], { addon }); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
 }
 function riStimRecord() {
   const L = [], g = riSignal(), n = Object.entries(RI.names); if (!g) return L;
@@ -7975,14 +7983,14 @@ function znSvgPlot(panels, { cols = 3, w = 250, h = 190, xLabel = '', yLabel = '
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="${bg}"/>${o.join('')}</svg>`;
 }
 const znSvgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-async function znSavePlot(name, svg, record) {
+async function znSavePlot(name, svg, record, addon) {
   if (!NATIVE) { const a = znNew('a'); a.download = name + '.svg'; a.href = znSvgUrl(svg); a.click(); return; }
   const src = S.openNode?.src.path, p = await dvn.saveDialog({ title: 'Save plot', defaultPath: src ? dvn.join(dvn.dirname(src), name + '.svg') : name + '.svg', filters: [{ name: 'SVG drawing (editable)', extensions: ['svg'] }, { name: 'PNG picture', extensions: ['png'] }] }); if (!p) return;
   try {
     let path = p;
     if (/\.png$/i.test(p)) { const im = new Image(); im.src = znSvgUrl(svg); await im.decode(); const c = document.createElement('canvas'); c.width = im.width * 3; c.height = im.height * 3; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); await dvn.writeBytes(p, new Uint8Array(await (await new Promise(r => c.toBlob(r))).arrayBuffer())); }
     else { path = /\.svg$/i.test(p) ? p : p + '.svg'; await dvn.writeText(path, svg); }
-    if (record) await dvn.writeText(path.replace(/\.(svg|png)$/i, '') + '_processing.txt', record); toastOk('Saved ' + dvn.basename(path));
+    if (record) await dvn.writeText(path.replace(/\.(svg|png)$/i, '') + '_processing.txt', record); toastOk('Saved ' + dvn.basename(path)); pvMake([path, ...(record ? [pvBeside(path)] : [])], { addon });
   } catch (e) { toast('Could not save: ' + e.message); }
 }
 
@@ -8304,15 +8312,15 @@ function adShow(out, a, r, rec) {
   const base = xpBase(S.openNode) + '_' + a.meta.id + '_', bar = (title, ...b) => { const d = znNew('div', 'adBar'); d.append(znNew('b', '', title), ...b); return d; }, btn = (t, f) => { const b = znNew('button', '', t); b.onclick = f; return b; }; out.replaceChildren();
   for (const t of r.tables) {
     const csv = () => '\uFEFF' + [t.columns, ...t.rows].map(q => q.map(xpCell).join(',')).join('\r\n') + '\r\n', box = adTable(t, 200);
-    out.append(bar(t.name + (t.rows.length > 200 ? ' (first 200 of ' + t.rows.length + ')' : ''), btn('Copy', async () => { try { await navigator.clipboard.writeText([t.columns, ...t.rows].map(q => q.map(c => typeof c === 'number' && !Number.isFinite(c) ? '' : c).join('\t')).join('\n')); toastOk('Table copied'); } catch (e) { toast('Copy failed: ' + e.message); } }), btn('Save CSV…', () => znSaveText(base + adName(t.name) + '.csv', csv(), rec, 'Save table'))), box);
+    out.append(bar(t.name + (t.rows.length > 200 ? ' (first 200 of ' + t.rows.length + ')' : ''), btn('Copy', async () => { try { await navigator.clipboard.writeText([t.columns, ...t.rows].map(q => q.map(c => typeof c === 'number' && !Number.isFinite(c) ? '' : c).join('\t')).join('\n')); toastOk('Table copied'); } catch (e) { toast('Copy failed: ' + e.message); } }), btn('Save CSV…', () => znSaveText(base + adName(t.name) + '.csv', csv(), rec, 'Save table', a))), box);
   }
   for (const p of r.plots) {
     const svg = dark => znSvgPlot([{ title: p.title, series: p.series.map((s, i) => ({ ...s, color: PLOT_COL[i % PLOT_COL.length], points: p.kind === 'points', width: 1.6, alpha: p.kind === 'points' ? 0.35 : 1 })) }], { w: 460, h: 280, xLabel: p.xLabel, yLabel: p.yLabel, dark }), im = znNew('img'); im.src = znSvgUrl(svg(LOOK.theme !== 'light')); im.alt = p.title;
-    const key = znNew('div', 'adKey'); if (p.series.length > 1) p.series.forEach((s, i) => { const k = znNew('span', '', s.name); k.style.borderColor = PLOT_COL[i % PLOT_COL.length]; key.append(k); }); out.append(bar(p.title || 'Plot', btn('Save plot…', () => znSavePlot(base + adName(p.title || 'plot'), svg(false), rec))), im, key);
+    const key = znNew('div', 'adKey'); if (p.series.length > 1) p.series.forEach((s, i) => { const k = znNew('span', '', s.name); k.style.borderColor = PLOT_COL[i % PLOT_COL.length]; key.append(k); }); out.append(bar(p.title || 'Plot', btn('Save plot…', () => znSavePlot(base + adName(p.title || 'plot'), svg(false), rec, a))), im, key);
   }
   for (const m of r.images) {
     const c = adCanvas(m);
-    out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); } catch (e) { toast('Could not save: ' + e.message); } })), c);
+    out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); pvMake([path, pvBeside(path)], { addon: a }); } catch (e) { toast('Could not save: ' + e.message); } })), c);
   }
   if (r.notes.length) { const ul = znNew('ul', 'qcList'); for (const n of r.notes) ul.append(znNew('li', '', n)); out.append(ul); }
 }
@@ -8354,6 +8362,7 @@ const AD_BUILTIN = [
   ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
   ['Save a movie', 'MP4 or AVI of time points or sections, with a time stamp and scale bar.', 'movie video mp4 avi save export animation', () => { $('#bFile').click(); setTimeout(() => $('#fileMenu [data-m=movie]').classList.add('znFlash')); setTimeout(() => $('#fileMenu [data-m=movie]').classList.remove('znFlash'), 2600); }, h => h.nt > 1],
   ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop', () => $('#bSave').click(), h => true],
+  ['Verify results', 'See whether exported results and the raw file are the same as on the day of the export.', 'verify check hash fingerprint sha256 checksum integrity changed unchanged original raw data tampered fraud reproducible provenance', () => pvVerify(), () => NATIVE],
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
@@ -8491,7 +8500,7 @@ async function abRun(a, params, files, o) { // o: {z, stop(), job(j), step(text,
         if (h.np > 1) h.setPos(p); const rois = await abRegions(f.path, h);
         if (h.nw < m.needs.channels) throw Error('needs at least ' + m.needs.channels + ' channels, has ' + h.nw); for (const [l, c] of Object.entries(chans)) if (c >= h.nw) throw Error(l + ' is channel ' + (c + 1) + ', but the image has ' + h.nw);
         if (rois.filter(r => !r.bg).length < m.needs.regions) throw Error('no saved regions'); if (m.needs.pixels === 'stack' && h.nz * h.nw * h.nx * h.ny * 4 > 1.5e9) throw Error('the stack is too large');
-        const input = await abInput(m, params, h, rois, o.z, f.path), sat = abSaturated(input); Object.assign(it, { image: input.image, nreg: rois.length, sat }); const j = adRun(a, input); o.job(j); it.result = await j; it.status = 'done';
+        const input = await abInput(m, params, h, rois, o.z, f.path), sat = abSaturated(input); Object.assign(it, { image: input.image, nreg: rois.length, sat, setFiles: h.setFiles }); const j = adRun(a, input); o.job(j); it.result = await j; it.status = 'done';
       } catch (e) { it.why = e.message; if (o.stop()) it.status = 'not run'; } finally { o.job(null); }
       await add(it);
     }
@@ -8541,11 +8550,11 @@ function abOpen(a, params) {
     if (busy) { halt = true; job?.stop(); return; } if (match?.ambiguous.length) return; const set = on();
     try {
       const to = await dvn.openDialog({ folder: true, title: 'Where to put the results (a new folder is made there)', defaultPath: store.get('xpDir', AB.src) }); if (!to) return; store.set('xpDir', to);
-      const d = new Date(), two = v => String(v).padStart(2, '0'), dir = await dvn.results(to, m.id + '_results_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds())), pics = AB.pics, names = new Set();
-      const items = await run(set, async i => { if (!pics || !i.result) return; for (const g of i.result.images) { const stem = i.file.replace(/\//g, '__') + (i.pos > 1 ? '_pos' + i.pos : '') + '_' + adName(g.name); let n = stem; for (let k = 2; names.has(n.toLowerCase()); k++) n = stem + '_' + k; names.add(n.toLowerCase()); await dvn.writeBytes(dvn.join(dir, n + '.png'), new Uint8Array(await (await new Promise(f => adCanvas(g).toBlob(f))).arrayBuffer())); } i.result.images = []; i.result.plots = []; });
-      for (const t of abTables(items, match)) { const id = await dvn.wOpen(dvn.join(dir, t.file + '.csv')); try { await dvn.tWrite(id, '\uFEFF' + t.columns.map(xpCell).join(',') + '\r\n'); let c = ''; for (const r of t.rows) { c += r.map(xpCell).join(',') + '\r\n'; if (c.length > 1e5) { await dvn.tWrite(id, c); c = ''; } } if (c) await dvn.tWrite(id, c); await dvn.wClose(id); } catch (e) { await dvn.tAbort(id).catch(() => {}); throw e; } }
-      await dvn.writeText(dvn.join(dir, m.id + '_processing.txt'), abRecord(a, params, items, { ...AB, gaps: abGaps(items, match) }));
-      if (!dlg.isConnected) return; const n = s => items.filter(i => i.status === s).length, warn = items.filter(i => i.warn).length, box = q('.abOut'), b = znNew('button', '', 'Show folder'); b.onclick = () => dvn.showItem(dvn.join(dir, 'images.csv')); box.append(znNew('b', '', n('done') + ' done, ' + n('skipped') + ' skipped' + (n('not run') ? ', ' + n('not run') + ' not run' : '') + (warn ? ', ' + warn + ' with a warning' : '') + '. '), b); const ul = znNew('ul', 'qcList'); for (const i of items.filter(i => i.status === 'skipped' || i.warn).slice(0, 50)) ul.append(znNew('li', '', i.file + (i.pos > 1 ? ' (position ' + i.pos + ')' : '') + ': ' + (i.why || i.warn))); for (const t of abGaps(items, match)) box.append(znNew('p', 'stErr', t)); box.append(ul, znNew('p', 'znHint', (items.some(i => i.result?.used.length) ? 'The add-on worked out some values, such as thresholds, for each image separately: see calculated_values.csv before you compare images. ' : '') + 'Several images of one animal are not independent animals. Average them per animal before you compare groups.'));
+      const d = new Date(), two = v => String(v).padStart(2, '0'), dir = await dvn.results(to, m.id + '_results_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds())), pics = AB.pics, names = new Set(), shots = [];
+      const items = await run(set, async i => { if (!pics || !i.result) return; for (const g of i.result.images) { const stem = i.file.replace(/\//g, '__') + (i.pos > 1 ? '_pos' + i.pos : '') + '_' + adName(g.name); let n = stem; for (let k = 2; names.has(n.toLowerCase()); k++) n = stem + '_' + k; names.add(n.toLowerCase()); shots.push(n + '.png'); await dvn.writeBytes(dvn.join(dir, n + '.png'), new Uint8Array(await (await new Promise(f => adCanvas(g).toBlob(f))).arrayBuffer())); } i.result.images = []; i.result.plots = []; });
+      const wrote = []; for (const t of abTables(items, match)) { wrote.push(t.file + '.csv'); const id = await dvn.wOpen(dvn.join(dir, t.file + '.csv')); try { await dvn.tWrite(id, '\uFEFF' + t.columns.map(xpCell).join(',') + '\r\n'); let c = ''; for (const r of t.rows) { c += r.map(xpCell).join(',') + '\r\n'; if (c.length > 1e5) { await dvn.tWrite(id, c); c = ''; } } if (c) await dvn.tWrite(id, c); await dvn.wClose(id); } catch (e) { await dvn.tAbort(id).catch(() => {}); throw e; } }
+      await dvn.writeText(dvn.join(dir, m.id + '_processing.txt'), abRecord(a, params, items, { ...AB, gaps: abGaps(items, match) })); const noPrint = await pvMake([m.id + '_processing.txt', ...wrote, ...shots].map(n => dvn.join(dir, n)), { sources: [...new Set(items.filter(i => i.status === 'done').flatMap(i => [dvn.join(AB.src, i.file), ...(i.setFiles || [])]))], addon: a, name: m.id, quiet: true });
+      if (!dlg.isConnected) return; const n = s => items.filter(i => i.status === s).length, warn = items.filter(i => i.warn).length, box = q('.abOut'), b = znNew('button', '', 'Show folder'); b.onclick = () => dvn.showItem(dvn.join(dir, 'images.csv')); box.append(znNew('b', '', n('done') + ' done, ' + n('skipped') + ' skipped' + (n('not run') ? ', ' + n('not run') + ' not run' : '') + (warn ? ', ' + warn + ' with a warning' : '') + '. '), b); const ul = znNew('ul', 'qcList'); for (const i of items.filter(i => i.status === 'skipped' || i.warn).slice(0, 50)) ul.append(znNew('li', '', i.file + (i.pos > 1 ? ' (position ' + i.pos + ')' : '') + ': ' + (i.why || i.warn))); for (const t of [...abGaps(items, match), ...(noPrint ? [noPrint] : [])]) box.append(znNew('p', 'stErr', t)); box.append(ul, znNew('p', 'znHint', (items.some(i => i.result?.used.length) ? 'The add-on worked out some values, such as thresholds, for each image separately: see calculated_values.csv before you compare images. ' : '') + 'Several images of one animal are not independent animals. Average them per animal before you compare groups.'));
     } catch (e) { if (dlg.isConnected) err(e.message); else toast(e.message); }
   };
   q('#abX').onclick = () => dlg.close(); dlg.oncancel = e => { if (busy) e.preventDefault(); }; dlg.onclose = () => { halt = true; job?.stop(); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); list(); ui(); dlg.showModal(); scan();
@@ -8686,6 +8695,57 @@ function adEdit(a) { // a: an add-on to change, or nothing for a new one. Add-on
   const leave = () => !dirty() || confirm('Close without saving your changes?'); q('#aeX').onclick = () => { if (leave()) dlg.close(); }; dlg.oncancel = e => { if (!leave()) e.preventDefault(); }; dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.showModal(); t.focus(); t.setSelectionRange(0, 0); t.scrollTop = 0;
 }
 adFolder().catch(e => console.warn('ZN: add-on folder', e));
+
+/* ================= fingerprints of raw files and results, and Verify (2.8) ================= */
+// Every export gets NAME_fingerprint.json beside it: SHA-256 of the results and of the raw file, with the version of the
+// program and of the add-on. It shows later whether a file has changed. It cannot show that data are genuine.
+const pvOn = () => NATIVE && store.get('proof', true) !== false;
+function pvView() { // how a saved picture was displayed; tables and movies have this in their processing record
+  const h = S.h; return { section: S.proj ? 'projection of sections ' + (PC.z0 + 1) + '-' + (PC.z1 + 1) + ' (' + PC.mode + ')' : 'section ' + (S.z + 1) + ' of ' + h.nz, time_point: S.t + 1, channels: S.ch.filter(c => c.on).map(c => chanDesc(c, c.i) + ', ' + c.color + ', display ' + c.min + '-' + c.max) };
+}
+async function pvMake(outputs, o = {}) { // o: { sources, addon, name, view, quiet }; never makes an export fail. Returns what went wrong
+  if (!pvOn()) return '';
+  try {
+    const src = o.sources || [S.openNode?.src?.path, ...(S.h?.setFiles || [])].filter(Boolean), a = o.addon;
+    const info = { program: 'ZN Viewer ' + ZN_VERSION, ...(a ? { addon: { id: a.meta.id, version: a.meta.version, sha256: a.sha256, from: a.source } } : {}), ...(o.view ? { view: o.view } : {}) };
+    await dvn.proof('make', outputs, src, info, o.name || null); return '';
+  } catch (e) { const t = 'Saved, but without fingerprints: ' + pvErr(e); if (!o.quiet) toast(t, 8000); return t; }
+}
+const pvBeside = p => p.replace(/\.[^.\\/]+$/, '') + '_processing.txt';
+const PV_SAY = { same: 'Unchanged', changed: 'Changed', missing: 'Not found', unknown: 'No fingerprint', stopped: 'Not checked', error: 'Could not be read' };
+async function pvVerify() {
+  let r; try { r = await dvn.proof('open'); } catch (e) { toast(pvErr(e), 9000); return; } if (!r) return;
+  if ($('#znDialog')) $('#znDialog').close(); const dlg = znNew('dialog', 'pvDlg'); dlg.id = 'znDialog'; let halt = false, busy = false; const res = r.items.map(() => null);
+  dlg.innerHTML = '<header><h2>Verify results</h2><button id="pvX" title="Close (Esc)">×</button></header><div class="pvBody"><p id="pvSum" role="status"></p><p id="pvInfo" class="znHint"></p><div class="pvList"></div><label class="pvCode">Record code<input id="pvC" readonly></label><label class="pvCode">Code you noted earlier<input id="pvN" spellcheck="false" placeholder="Paste it to compare"></label><p id="pvM" class="znHint"></p><details><summary>What does this show?</summary><p>“Unchanged” means that the file is the same, byte for byte, as when the record was made. Opening a CSV in Excel and saving it changes the file, even if you edit nothing.</p><p>It does not show that the data are genuine. Whoever changes a file can also make a new record. To rule that out, note the record code in your lab notebook, or send it to someone, on the day of the export: a new record has another code.</p></details></div><footer><button id="pvCopy">Copy report</button><span style="flex:1"></span><button id="pvGo" class="primary"></button></footer>';
+  const q = s => dlg.querySelector(s), list = q('.pvList'), many = r.items.length > 300, rows = [];
+  q('#pvInfo').textContent = r.file + ' · made ' + new Date(r.made).toLocaleString() + ' with ' + (r.program || 'an unknown version') + (r.addon ? ', add-on ' + r.addon.id + ' ' + r.addon.version : ''); q('#pvC').value = r.code; q('#pvC').onclick = () => q('#pvC').select();
+  r.items.forEach((it, i) => { const d = znNew('div', 'pvRow'), n = znNew('span', 'pvName', it.name), k = znNew('span', 'znHint', it.kind === 'raw' ? 'raw file' : 'result'), s = znNew('b', ''), b = znNew('button', '', 'Find…'); n.title = it.name; b.hidden = true; b.title = 'Choose this file if it was moved or renamed'; b.onclick = () => one(i, true); d.append(n, k, s, b); if (!many || it.kind === 'result') list.append(d); rows.push({ d, s, b }); });
+  const put = (i, x) => { res[i] = x; const { d, s, b } = rows[i], c = x.result; s.textContent = PV_SAY[c]; s.className = 'pv_' + c; s.title = x.why || (c === 'unknown' ? r.items[i].note || 'ZN Viewer was closed before this file had been read' : ''); b.hidden = c !== 'missing'; if (many && c !== 'same' && !d.isConnected && list.childElementCount < 400) list.append(d); sum(); };
+  const sum = () => {
+    const n = k => res.filter(x => x?.result === k).length, bad = n('changed'), open = res.filter(x => !x || !['same', 'changed'].includes(x.result)).length, p = q('#pvSum'), files = k => k + (k === 1 ? ' file' : ' files'); let t, c;
+    if (!r.intact) { t = 'The record itself was edited after it was made, so it proves nothing.'; c = 'pv_changed'; }
+    else if (bad) { t = files(bad) + (bad === 1 ? ' is' : ' are') + ' not the same as when this record was made.' + (open ? ' ' + files(open) + ' not checked.' : ''); c = 'pv_changed'; }
+    else if (busy) { t = 'Checking… ' + n('same') + ' of ' + res.length + ' unchanged so far.'; c = ''; }
+    else if (open) { t = files(n('same')) + ' unchanged, ' + open + ' not checked.'; c = 'pv_missing'; }
+    else { t = res.length === 1 ? 'The file is unchanged since this record was made.' : 'All ' + res.length + ' files are unchanged since this record was made.'; c = 'pv_same'; }
+    p.textContent = t; p.className = c; q('#pvGo').textContent = busy ? 'Stop' : 'Check again';
+  };
+  const one = async (i, find) => { const { s } = rows[i]; if (!find) { s.className = ''; s.textContent = 'Reading…'; } PV.show = m => { s.textContent = 'Reading… ' + Math.floor(100 * m.done / Math.max(1, m.size)) + ' %'; }; try { const x = await dvn.proof(find ? 'find' : 'check', r.id, i); if (x) put(i, x); } catch (e) { put(i, { result: 'error', why: pvErr(e) }); } PV.show = null; };
+  const all = async () => { busy = true; halt = false; res.fill(null); sum(); for (let i = 0; i < res.length && !halt && dlg.isConnected; i++) await one(i); for (let i = 0; i < res.length; i++) if (!res[i]) put(i, { result: 'stopped' }); busy = false; sum(); };
+  q('#pvGo').onclick = () => { if (busy) { halt = true; dvn.proof('halt'); } else all(); }; q('#pvX').onclick = () => dlg.close();
+  q('#pvN').oninput = e => { const v = e.target.value.replace(/\s/g, '').toLowerCase(), m = q('#pvM'); m.className = !v ? 'znHint' : v === r.code ? 'pv_same' : 'pv_changed'; m.textContent = !v ? '' : v === r.code ? 'The codes are the same: this is the record you noted.' : 'The codes differ: this is not the record you noted.'; };
+  q('#pvCopy').onclick = () => adCopy(['ZN Viewer ' + ZN_VERSION + ': check of ' + r.file, 'Record made: ' + r.made + (r.program ? ' with ' + r.program : ''), 'Checked: ' + new Date().toISOString(), 'Record code: ' + r.code, q('#pvSum').textContent, '', ...r.items.map((it, i) => (PV_SAY[res[i]?.result] || 'Not checked') + '\t' + it.name)].join('\n') + '\n', 'Report copied');
+  dlg.onclose = () => { halt = true; dvn.proof('halt'); dvn.proof('close', r.id); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); document.body.append(dlg); dlg.showModal(); all();
+}
+const pvErr = e => String(e.message).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+const PVF = { show: null };
+(function () {
+  if (!NATIVE || !dvn.proof) return;
+  const chip = znNew('button', '', ''); chip.id = 'pvChip'; chip.hidden = true; chip.title = 'The raw file is read once to get its fingerprint. You can go on working. Click to stop.'; $('#status').append(chip);
+  chip.onclick = () => { if (confirm('Stop reading the raw files? The records will then have no fingerprint of them.')) dvn.proof('stop'); };
+  dvn.onProof(m => { if (m.check) { PV.show?.(m); return; } if (m.finished) { if (m.error) toast('The fingerprint of the raw file could not be saved: ' + m.error, 9000); if (!m.left) chip.hidden = true; return; } chip.hidden = false; chip.textContent = 'Fingerprint of ' + m.name + ' ' + Math.floor(100 * m.done / Math.max(1, m.size)) + ' %' + (m.left > 1 ? ' · ' + m.left + ' files' : ''); });
+  const at = $('#smpRow') || $('#znScope')?.closest('.pcrow'); if (at) { const r = znNew('div', 'pcrow'); r.id = 'pvRow'; r.innerHTML = '<label class="chk" style="margin:0" title="Saves a small file ending in _fingerprint.json with every export. It holds the SHA-256 of the raw file and of the results, so that you can check later whether they have changed."><input type="checkbox" id="pvOn"> Fingerprints with every export</label><button id="pvB" title="Checks whether results and raw files are the same as when they were exported">Verify…</button>'; at.after(r); $('#pvOn').checked = pvOn(); $('#pvOn').onchange = e => store.set('proof', e.target.checked); $('#pvB').onclick = pvVerify; }
+})();
 
 /* ================= customize the settings panel (2.7); the list of functions is in zn_edit.js ================= */
 /* ---------- tabs of your own ---------- */
@@ -8873,13 +8933,14 @@ function chMenuOpen(i, x, y) {
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
     csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
-    show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, exit: () => window.close(),
+    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, exit: () => window.close(),
   };
   menu.querySelectorAll('button').forEach(b => b.onclick = () => { close(); act[b.dataset.m](); });
 })();
 
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => {
   if (cmd === 'open') nativePickFile(); else if (cmd === 'folder') nativePickFolder(); else if (cmd === 'help') $('#bHelp').click(); else if (cmd === 'newwin') mwNew(); else if (cmd === 'tile') dvn.tileWindows();
+  else if (cmd === 'verify') pvVerify();
   else if (typeof cmd === 'string' && cmd.startsWith('openPath:')) nativeOpenPath(cmd.slice(9));
 });
 /* ================= keyboard ================= */

@@ -54,7 +54,7 @@ async function xpOne() { // the open image, to a file you choose
   await qcSaturation(); const record=riRecord(name);
   let p = await dvn.saveDialog({ title: 'Save raw ROI curves', defaultPath: dvn.join(store.get('xpDir', node.src.path ? dvn.dirname(node.src.path) : ''), name), filters: [{ name: 'CSV table', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv'; store.set('xpDir', dvn.dirname(p));
-  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(name,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
+  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(name,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); pvMake([p, pvBeside(p)]); } catch (e) { toast('Could not save: ' + e.message, 8000); }
 }
 const XP = { busy: false, last: null };
 function xpUI() { const a = $('#xpOne'), b = $('#xpAll'); if (!a) return; a.disabled = !S.h || !RI.rois.length || RI.busy || XP.busy; b.disabled = XP.busy || RI.busy || !NATIVE; b.textContent = XP.busy ? 'Exporting…' : 'Batch CSV…'; }

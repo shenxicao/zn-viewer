@@ -1,4 +1,4 @@
-# ZN Viewer 2.7 — User Guide
+# ZN Viewer 2.8 — User Guide
 
 ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), DeltaVision (.dv/.r3d) and TIFF image stacks. It measures fluorescence in regions of interest (ROIs) over time, and links the measurements to the stimulus signals saved with the movie. It never changes the original image files.
 
@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.7.1-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.7** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.7.1-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.7.1-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.7.1-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.7.1-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.8.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.8** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.8.0-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.8.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.8.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.8.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -76,6 +76,20 @@ The sample table also works for time-lapses: choose it under **Export**, and **B
 - **Line profile:** draw one or more lines with the Measure tool (**M**), then run the add-on. It plots every channel along each line. A wider line averages out noise. On a folder it uses the lines saved in each image.
 - **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei count as one.
 - **Spontaneous calcium events:** needs a time-lapse with regions. It finds events in each curve without a stimulus and gives their number, rate, amplitude, duration and area. Look at the plots, and at **negative events** in the table: they show how often noise or movement passes the threshold. **Sensitivity** has three fixed choices: Balanced is the start, Sensitive finds more weak events but marks more noise, Strict the opposite; **Typed values** lets you set the limits. Use one choice for all recordings you compare. An event is not followed into a stimulus or across a pause in the recording: it is cut there, counted, and left out of the mean values (column `cut_by`). Set the baseline window several times longer than your longest event. It cannot run on a folder yet.
+
+### Fingerprints: show that files have not changed (new in 2.8)
+
+With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It holds the SHA-256 checksum of the raw file, of the results and of the processing record, the date, and the versions of ZN Viewer and of the add-on. One changed byte gives another checksum. Nothing leaves your computer.
+
+- **To check later:** **Verify…** under **Export**, or **File > Verify results…**. Choose the `_fingerprint.json` or one of the results. Every file is read again and shown as *Unchanged*, *Changed* or *Not found*.
+- **On the day of the export, note the record code** (shown in the Verify window) in your lab notebook, or send it to a colleague. A record made later has another code, so this shows that nobody exchanged the files and the record together.
+- **What it does not show:** that the data are genuine. It only shows that files are the same as when the record was made.
+- **Excel changes a CSV when it saves it,** even if you edit nothing. Work on a copy and keep the exported file.
+- Very large raw files are read in the background; the progress is at the bottom of the window. The next export of the same file needs no second reading. Verify always reads the file again.
+- Results saved from the Gel window, scoring tables and pictures that you copy have no fingerprints.
+- To switch it off, untick **Fingerprints with every export**.
+
+Without ZN Viewer: `shasum -a 256 FILE` (macOS, Linux) or `certutil -hashfile FILE SHA256` (Windows) gives the same checksums. The record code is the SHA-256 of the JSON without spaces and without the entry `code`.
 
 ### Write, change and share your own add-ons (new in 2.6)
 
@@ -216,10 +230,10 @@ Segmentation (lasso, autofluorescence, objects and selection) saves itself besid
 
 - Measure on the original files. Bleach-corrected, 8-bit or JPEG exports are for display only.
 - Check detected ROIs by eye before analysis, especially ROIs chosen because they respond.
-- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.7_Methods_Citation.md*.
+- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.8_Methods_Citation.md*.
 
 ## 7. Troubleshooting
 
-- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.7.app"`.
+- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.8.app"`.
 - **A huge movie is slow:** draw a search area first. The viewer then keeps only that area in memory, at finer resolution.
 - **"Choose the file or folder in ZN Viewer first":** for safety the app only reads and writes inside folders you opened. Open the folder with File › Open folder.
