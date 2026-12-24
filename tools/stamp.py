@@ -1,0 +1,13 @@
+# Last step before a push: puts a short code of each file's content behind its name, so that a browser never mixes a kept old file with a new page.
+# python3 stamp.py THIS_FOLDER
+import sys,re,hashlib
+d=sys.argv[1]+'/'; code=lambda f:hashlib.sha256(open(d+f,'rb').read()).hexdigest()[:8]
+def put(page,names,quote):
+    s=open(d+page).read()
+    for n in names:
+        s,k=re.subn(quote+re.escape(n)+r'(\?v=\w+)?'+quote,lambda m:m[0][0]+n+'?v='+code(n)+m[0][0],s); assert k,(page,n)
+    open(d+page,'w').write(s)
+put('demo.js',['cells.js','cells.bin','view3d.js','stack.bin','track.js','track.bin','gel.js','gel.tif'],"'")
+put('index.html',['style.css','measure.js','demo.js'],'"')
+for p,h in [('3d','3d'),('track','track'),('gel','gel'),('cells','cells')]:
+    f=p+'/index.html'; s=open(d+f).read(); s,k=re.subn(r'\.\./(\?v=\w+)?#'+h,'../?v='+code('index.html')+'#'+h,s); assert k==2,p; open(d+f,'w').write(s)

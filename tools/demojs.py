@@ -170,7 +170,7 @@ async function load() {
     const code = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cells.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
     const [data] = await Promise.all([fetch('cells.bin').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), code]);
     pixels = [new Uint16Array(data, 0, 90000), new Uint16Array(data, 180000, 90000)]; count();
-  } catch { $('cnote').textContent = 'The demo could not be loaded. Please reload the page.'; }
+  } catch { $('cnote').textContent = noDemo(); }
   loading = false;
 }
 const size2 = new ResizeObserver(later); size2.observe($('cplot'));
@@ -252,11 +252,12 @@ async function load3() {
     try { V.gl || await p.v3Load(); } catch (e) { say3('This browser cannot show 3D graphics. The program itself can.'); return; }
     await p.g3AF(); ratio3 = p.G3.afr; volume3 = p.G3.afum; await p.g3AFOff(); // measured once for the diagram, then shown as recorded
     v3 = p; say3(''); $('hide3').disabled = false; tell3(); start3(); again3();
-  } catch { say3('The demo could not be loaded. Please reload the page.'); }
+  } catch { say3(noDemo()); }
   finally { busy3 = false; }
 }
 new ResizeObserver(() => { if (v3 && shown === '3d') { plot3(); again3(); } }).observe($('plot3'));
 
+const noDemo = () => window.DecompressionStream ? 'The demo could not be loaded. Please reload the page.' : 'This browser is too old for the demo. Please update it, or use Chrome, Edge, Firefox or Safari 16.4 or newer.';
 /* tracking: the functions with which the program follows a cell (track.js), on a computed movie */
 const ct = $('ct'), picT = ct.getContext('2d'), cl = $('cl'), picL = cl.getContext('2d'), TN = 240, TT = 60, TB = 48, UM = .5;
 let film = null, frames = [], box = null, path = null, atT = 0, runT = 0, playT = false, holdT = null, busyT = false, toldT = false, lastT = 0;
@@ -332,7 +333,7 @@ async function loadT() {
     const a = new Uint8Array(data);
     for (let t = 0; t < TT; t++) { const c = document.createElement('canvas'); c.width = c.height = TN; const im = new ImageData(TN, TN); for (let i = 0; i < TN * TN; i++) { const v = Math.min(255, Math.max(0, (a[t * TN * TN + i] - 6) * 1.7)); im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = v; im.data[4 * i + 3] = 255; } c.getContext('2d').putImageData(im, 0, 0); frames.push(c); }
     film = a; busyT = false; const p = window.trackTruth[0][0]; placeT(p[0], p[1]);
-  } catch { busyT = false; $('st').textContent = 'The demo could not be loaded. Please reload the page.'; }
+  } catch { busyT = false; $('st').textContent = noDemo(); }
 }
 new ResizeObserver(() => drawT()).observe($('plott'));
 
@@ -401,11 +402,11 @@ async function loadG() {
   if (busyG) return; busyG = true; $('sg').textContent = 'Loading the gel…';
   try {
     const [buffer] = await Promise.all([fetch('gel.tif').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), load1('gel.js')]);
-    const g = window.gelfigure; if (!await g.App.load({ name: 'gel.tif', buffer })) throw Error('gel');
+    const g = window.gelfigure; if (!await g.App.load({ name: 'gel', buffer })) throw Error('gel');
     const s = g.App.src, c = document.createElement('canvas'), im = new ImageData(s.w, s.h); c.width = s.w; c.height = s.h;
     for (let i = 0; i < s.data.length; i++) { im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = s.data[i] * 255; im.data[4 * i + 3] = 255; } c.getContext('2d').putImageData(im, 0, 0);
     gel = g; rawG = c; $('sg').textContent = ''; $('make').disabled = false; tellG(); drawG();
-  } catch { $('sg').textContent = 'The demo could not be loaded. Please reload the page.'; }
+  } catch { $('sg').textContent = noDemo(); }
   busyG = false;
 }
 new ResizeObserver(() => drawG()).observe(cg);
@@ -420,8 +421,9 @@ function open(d, link) {
 }
 document.querySelector('.pick').hidden = false;
 demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: demos.length - 1 }[e.key]; if (s) { const n = demos[(i + s) % demos.length]; open(n, true); $('pick-' + n).focus(); } }; });
-const fromLink = () => { const d = location.hash.slice(1); if (demos.includes(d)) { open(d); $('demo').scrollIntoView({ block: 'nearest' }); } };
-open('calcium'); fromLink(); addEventListener('hashchange', fromLink);
+const fromLink = () => { const d = location.hash.slice(1); if (demos.includes(d)) { open(d); const b = $('demo').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - 12, behavior: 'instant' }); } };
+open('calcium'); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
+if (location.search.startsWith('?v=')) history.replaceState(null, '', location.pathname + location.hash); addEventListener('hashchange', fromLink);
 async function copy(button, url) {
   const old = button.dataset.t || (button.dataset.t = button.textContent);
   try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; setTimeout(() => { button.textContent = old; }, 2500); }

@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://shenxicao.github.io/zn-viewer/">
 <meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=48611430">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZN Viewer","applicationCategory":"ScientificApplication","operatingSystem":"macOS, Windows, Linux","url":"https://shenxicao.github.io/zn-viewer/","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Opens Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision and TIFF microscope files, measures fluorescence over time, shows confocal stacks in 3D, counts cells and labels gel pictures."}</script>
 </head>
 <body>
@@ -34,6 +34,7 @@
 <div id="demo">
 <div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-3d" aria-controls="3d">3D stack</button><button type="button" role="tab" id="pick-track" aria-controls="track">Tracking</button><button type="button" role="tab" id="pick-gel" aria-controls="gel">Gel figure</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
 
+<p id="nodemo" style="margin:0;padding:16px 20px 0" hidden>The demos did not start in this browser. Please reload the page once. If that does not help, try Chrome, Edge, Firefox or Safari 16.4 or newer. The downloads below work without them.</p>
 <div class="demo" id="calcium" role="tabpanel" aria-labelledby="pick-calcium">
 <div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out, then drag a circle and watch the curve follow. This is a computed movie with two stimuli, A and B.</p></div>
 <div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="Computed movie of nine cells, most of which light up after two stimuli"></canvas><div class="stim" id="stim"></div></div>
@@ -198,6 +199,7 @@ function run(input) {
 <p>The microscope and gel images on this page are computed, not experimental data. This page sets no cookies and does not track you.</p></div>
 <ul><li><a href="https://github.com/shenxicao/zn-viewer">Source code on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/releases">All versions</a></li><li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">Send feedback</a></li><li><a href="https://github.com/shenxicao/zn-viewer/discussions">Discussions on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/blob/main/THIRD_PARTY_LICENSES.md">Licenses of included software</a></li></ul>
 </div></footer>
-<script src="measure.js"></script>
-<script src="demo.js"></script>
+<script src="measure.js?v=c9e7e38d"></script>
+<script src="demo.js?v=7e667882"></script>
+<script>if(!window.demoReady)document.getElementById("nodemo").hidden=false</script>
 </body></html>
