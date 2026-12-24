@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZN Viewer: open microscope files and measure them, free</title>
+<meta name="description" content="Free desktop program for biologists. Open Nikon ND2, Zeiss CZI, Leica LIF and TIFF files, measure calcium imaging (ΔF/F0), view confocal stacks in 3D, count cells and label gels. No coding, no account.">
+<link rel="canonical" href="https://shenxicao.github.io/zn-viewer/">
+<link rel="icon" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ZN Viewer: open microscope files and measure them">
+<meta property="og:description" content="A free desktop program for everyday microscopy in biology. No coding, no account.">
+<meta property="og:url" content="https://shenxicao.github.io/zn-viewer/">
+<meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZN Viewer","applicationCategory":"ScientificApplication","operatingSystem":"macOS, Windows, Linux","url":"https://shenxicao.github.io/zn-viewer/","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Opens Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision and TIFF microscope files, measures fluorescence over time, shows confocal stacks in 3D, counts cells and labels gel pictures."}</script>
+</head>
+<body>
+<a class="skip" href="#download">Skip to download</a>
+
+<section class="band night" id="top"><div class="in">
+<header>
+<a class="name" href="#top"><img src="img/icon.png" width="38" height="38" alt="">ZN Viewer</a>
+<nav aria-label="Page"><a href="#does">What it does</a><a href="#samples">Samples</a><a href="#download">Download</a><a href="#questions">Questions</a></nav>
+</header>
+<div class="lead">
+<div><h1>Open your microscope files and measure them</h1>
+<p class="sub">A free desktop program for everyday microscopy in biology. No coding and no account. Your images stay on your computer and are never changed.</p></div>
+<div class="get"><a class="btn" id="get" href="#download">Download ZN Viewer<small>Mac, Windows or Linux</small></a>
+<p id="getnote">Free. <a href="#download">Choose your system</a></p></div>
+</div>
+
+<div class="demo" id="demo">
+<div><div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="Computed movie of nine cells that light up after two stimuli"></canvas><div class="stim" id="stim"></div></div>
+<div class="play"><button type="button" id="pp">Play</button><input type="range" id="t" min="0" max="59" value="0" aria-label="Time in the movie"></div></div>
+<div class="right"><h2>Click a cell to see how it responds</h2>
+<p class="say">This is the first sample in ZN Viewer: a computed movie with two stimuli, A and B. You outline the cells and click Measure. The curves and values come from that.</p>
+<svg id="plot" role="img" aria-label="Fluorescence change of the chosen cell over time"></svg>
+<div class="vals"><div><b id="va">71.2%</b>peak after A</div><div><b id="vb">64.2%</b>peak after B</div><p id="note" aria-live="polite">Each peak is compared with the rest just before that stimulus. One table holds the values of every cell.</p></div>
+</div></div>
+<noscript><p style="margin-top:16px">The small demo needs JavaScript. The downloads below work without it.</p></noscript>
+</div></section>
+
+<main>
+<div style="padding-inline:max(5vw,18px)"><div class="in formats"><b>Opens the original file</b><span>Nikon .nd2</span><span>Zeiss .czi</span><span>Leica .lif</span><span>DeltaVision .dv, .r3d</span><span>TIFF and OME-TIFF</span><span>Bruker series</span></div></div>
+
+<section class="band" id="does"><div class="in">
+<div class="two"><div><h2>What it saves you</h2><p>Fewer exports, fewer programs and less copying between the microscope and the figure.</p></div>
+<table class="saves"><thead><tr><th>You have</th><th>Often</th><th>With ZN Viewer</th></tr></thead><tbody>
+<tr><td>A microscope file, but no microscope software on your laptop</td><td data-l="Often">Wait for the analysis computer</td><td data-l="With ZN Viewer">Open the original, look, measure, save a picture</td></tr>
+<tr><td>A recording with several stimuli</td><td data-l="Often">Match frames and stimulus times in a spreadsheet</td><td data-l="With ZN Viewer">Peak, latency and area for every cell and stimulus</td></tr>
+<tr><td>Regions drawn in Fiji, or masks as TIFF or PNG</td><td data-l="Often">Draw them again</td><td data-l="With ZN Viewer">Import them, and take them back later</td></tr>
+<tr><td>A folder of stained images</td><td data-l="Often">Repeat the same clicks for each one</td><td data-l="With ZN Viewer">The same settings for all, in one table</td></tr>
+</tbody></table></div>
+
+<div class="job"><div><h3>Turn a gel picture into a figure</h3><p>Straighten and crop it, name the lanes, label the marker. Save a picture or a PowerPoint slide. An unpublished gel is not uploaded anywhere.</p><p>Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p></div>
+<img src="img/gel.webp" width="1500" height="1188" loading="lazy" alt="A computed gel with named lanes and marker sizes from 75 bp to 10 kb"></div>
+
+<div class="job flip"><div><h3>See a confocal stack in 3D</h3><p>Turn it, cut into it, and separate touching objects. Save a table of volumes, positions and intensities, or a turning movie.</p></div>
+<img src="img/3d.webp" width="1700" height="972" loading="lazy" alt="Seven round objects in a computed stack, each in its own color, beside the 3D settings"></div>
+
+<div class="job"><div><h3>Type what you want to do</h3><p>Say it in your own words and ZN Viewer shows you the control, or offers a small add-on: positive cells, colocalization, FRAP, kymograph, Sholl analysis and others.</p><p>Every function shows its method and its source code, so you or your own AI can check how a number is made.</p></div>
+<img src="img/find.webp" width="1300" height="992" loading="lazy" alt="Typing count spots lists three matching functions"></div>
+
+<div class="job flip"><div><h3>Know what was done to last year’s result</h3><p>Exported tables come with a record of the settings. Verify reads the files again later and names each one that has changed since the export.</p><p>It finds changes. It cannot prove that data are genuine.</p></div>
+<img src="img/verify.webp" width="1200" height="702" loading="lazy" alt="Verify marks one table as changed and two files as unchanged"></div>
+
+<div class="fold"><h3>It also does this</h3><ul class="more">
+<li><b>Count cells by clicking,</b> in categories you name</li>
+<li><b>Follow a moving cell</b> through a time-lapse</li>
+<li><b>Correct</b> background, bleaching and drift, each step optional and visible</li>
+<li><b>Measure distances</b> in µm</li>
+<li><b>Save pictures and movies</b> with scale bar and time stamp</li>
+<li><b>Exchange regions</b> with ImageJ and Fiji, as .roi or RoiSet.zip</li>
+</ul></div>
+</div></section>
+
+<section class="band night" id="samples"><div class="in two">
+<div><h2>Try it before you have data</h2><p style="color:var(--nsoft)">On the start page, click <b style="color:#fff">Try a sample image</b>. There are 16 computed samples, one for each kind of task, and you can check each result against its known answer.</p><p style="color:var(--nsoft)">There are also 8 published images, with credit to their authors. ZN Viewer downloads one when you ask for it, up to 36 MB.</p></div>
+<table style="--line:var(--nline)"><thead><tr><th>Sample</th><th>The known answer</th></tr></thead><tbody>
+<tr><td>Calcium imaging</td><td>8 of the 9 cells respond, at 20 s and at 45 s. Cell 5 does not.</td></tr>
+<tr><td>3D objects</td><td>7 cell bodies. Without splitting there are 5, because two pairs touch.</td></tr>
+<tr><td>Positive cells</td><td>15 of 48 cells carry the first marker, 21 of 48 the second.</td></tr>
+<tr><td>FRAP recovery</td><td>Half-time 9.9 s, mobile fraction 0.70.</td></tr>
+<tr><td>Gel figure</td><td>8 lanes. The marker is lane 1, and lane 5 is empty.</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band grey" id="download"><div class="in">
+<div class="head"><h2>Download and open it</h2><p>These buttons always give you the newest version, about 100 to 130 MB. The first time, your computer will warn you. The steps below take about a minute.</p></div>
+<div class="files" id="files">
+<a data-os="mac" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg">Mac, Apple silicon<small>M1 or newer. Tested.</small></a>
+<a data-os="win" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe">Windows<small>10 or 11. Not tested yet.</small></a>
+<a data-os="mac" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg">Mac, Intel<small>Not tested yet.</small></a>
+<a data-os="linux" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage">Linux<small>AppImage. Not tested yet.</small></a>
+</div>
+<p class="started" id="started" role="status" hidden>Your download should start now. When it is done, follow these steps.</p>
+<div id="install">
+<div class="tabs" role="tablist" aria-label="Steps for your system" hidden><button type="button" role="tab" id="tab-mac" aria-controls="os-mac">Mac</button><button type="button" role="tab" id="tab-win" aria-controls="os-win">Windows</button><button type="button" role="tab" id="tab-linux" aria-controls="os-linux">Linux</button></div>
+<div class="steps" id="os-mac" role="tabpanel" aria-labelledby="tab-mac"><ol>
+<li>Open the downloaded file and drag <b>ZN Viewer</b> onto <b>Applications</b>.</li>
+<li>Open ZN Viewer from Applications. Your Mac stops it. Click <b>Done</b>, not <i>Move to Trash</i>.</li>
+<li>Open <b>System Settings → Privacy &amp; Security</b>, scroll down to <b>Security</b>, click <b>Open Anyway</b> and enter your Mac password.</li></ol>
+<p>The Open Anyway button stays for about an hour after step 2. If the Mac asks once more, click <b>Open</b>.</p>
+<p>Which Mac do you have? Apple menu → <b>About This Mac</b>. “Chip: Apple M…” is Apple silicon, “Processor: Intel” is Intel.</p></div>
+<div class="steps" id="os-win" role="tabpanel" aria-labelledby="tab-win"><ol>
+<li>Open the downloaded file.</li>
+<li>If Windows says that it protected your PC, click <b>More info</b>.</li>
+<li>Click <b>Run anyway</b> and follow the installer.</li></ol>
+<p>May you not install programs on this computer? Take the <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip">version without installer</a>, unzip it and start ZN Viewer.exe.</p></div>
+<div class="steps" id="os-linux" role="tabpanel" aria-labelledby="tab-linux"><ol>
+<li>Download the AppImage.</li><li>Open its file properties and allow it to run as a program.</li><li>Double-click it.</li></ol>
+<p>Also available: <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb">.deb for Debian and Ubuntu</a> and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz">.tar.gz</a>.</p></div>
+</div>
+<p class="why"><b>Why the warning?</b> Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its source code is public, and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt">checksums</a> let you confirm that your download is complete. On a computer managed by your institute, ask its IT staff first.</p>
+</div></section>
+
+<section class="band" id="questions"><div class="in two">
+<div><h2>Questions</h2><p>Something missing? The <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User Guide</a> explains every function step by step.</p></div>
+<div>
+<details open><summary>Has it been tested on my computer?</summary><p>So far only on Macs with Apple silicon. The versions for Windows, Linux and Intel Macs are made the same way, but nobody has tried them on a real machine yet. If you do, please <a href="https://github.com/shenxicao/zn-viewer/discussions">tell us how it went</a>.</p></details>
+<details><summary>Can I trust the numbers?</summary><p>The main measurements were compared with independent calculations, and the <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">methods are written out with references</a>. Please still check a few of your own results before you publish them.</p></details>
+<details><summary>Are my images uploaded?</summary><p>No. They are opened and measured on your computer. ZN Viewer uses the internet only to get things for you, such as add-ons and published sample images.</p></details>
+<details><summary>Does it replace Fiji?</summary><p>No. Fiji is the better choice for macros, plugins and general image processing, and regions can go back and forth. To find thousands of cells automatically in two-photon movies, use <a href="https://github.com/MouseLand/suite2p">Suite2p</a> or <a href="https://github.com/flatironinstitute/CaImAn">CaImAn</a>.</p></details>
+<details><summary>What if my file does not open?</summary><p>Please <a href="https://github.com/shenxicao/zn-viewer/issues/new/choose">report it</a>. Leica time-lapses and DeltaVision files in particular have had little testing. Writing a report needs a free GitHub account. Downloading does not.</p></details>
+<details><summary>How do I cite it?</summary><p>Name the program and its version number. There is a <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_Methods_Citation.md">text for your Methods section</a>.</p></details>
+</div></div></section>
+</main>
+
+<footer class="band night"><div class="in foot">
+<div><p>ZN Viewer is a free hobby project under the MIT license. Prof. Alexander Paredez built version 1.0, the foundation of this program. Prof. Willem Laursen and everyone in the Laursen lab gave it real experiments and advice. Both labs are at the University of Washington.</p>
+<p>Most of the code was written with the help of Claude (Anthropic), directed and tested by people in these labs. Gel figures are made with GelFigure by BiosickQiuence and poplarity.</p>
+<p>The microscope and gel images on this page are computed, not experimental data. This page sets no cookies and does not track you.</p></div>
+<ul><li><a href="https://github.com/shenxicao/zn-viewer">Source code on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/releases">All versions</a></li><li><a href="https://github.com/shenxicao/zn-viewer/discussions">Ask or tell us something</a></li><li><a href="https://github.com/shenxicao/zn-viewer/blob/main/THIRD_PARTY_LICENSES.md">Licenses of included software</a></li></ul>
+</div></footer>
+<script src="demo.js"></script>
+</body></html>
