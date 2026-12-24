@@ -155,3 +155,10 @@ test('a stimulus table with times and frame numbers that disagree is never read 
   assert.throws(()=>znParseStimuli(csv,null,240),/no frame times/);
   const t=at(1/3), r=x=>+x.toFixed(2);assert.deepEqual(ab(znParseStimuli('onset_frame,offset_frame,onset_s,offset_s\n12,20,'+r(t[11])+','+r(t[20]),t,240)),[[11,19]]);
 });
+test('sample table gaps and repeated region names',()=>{
+  const {znMatchSamples,znSampleGaps,znUnique}=require('../src/addon_core.js'),row=(file,pos)=>({file,pos,cells:['x']}),files=['a.tif','b.tif','c.tif'];
+  const s={columns:['animal'],rows:[row('a.tif',99),row('b.tif',1),row('b.tif',2),row('c.tif',0)]},m=znMatchSamples(s,files),seen=[['a.tif',1],['b.tif',1],['b.tif',2],['b.tif',3],['c.tif',1],['c.tif',2]].map(([file,pos])=>({file,pos}));
+  const g=znSampleGaps(s,m,seen);assert.equal(g.length,2);assert.match(g[0],/a\.tif position 99\.$/);assert.match(g[1],/: a\.tif position 1, b\.tif position 3\.$/);
+  assert.deepEqual(znSampleGaps(s,m,seen.filter(x=>x.file==='c.tif')),[]);
+  assert.deepEqual(znUnique(['cell','cell','cell (2)','b']),['cell','cell (3)','cell (2)','b']);
+});

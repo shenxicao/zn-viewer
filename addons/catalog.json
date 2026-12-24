@@ -256,7 +256,7 @@
   {
    "id": "nuclear-cytoplasmic-ratio",
    "name": "Nuclear to cytoplasmic ratio",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "api": 1,
    "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio.",
    "author": "ZN Viewer contributors",
@@ -399,12 +399,12 @@
      "default": true
     }
    ],
-   "sha256": "feeebfbc524a8757459f02da11b91712726ce5c4225b7a89dd7970cbe4d09fd5"
+   "sha256": "b1ed50f12a9eb4cb38c10148e233120b1c86bd3f50e9ec207a39f45c60027fc0"
   },
   {
    "id": "calcium-events",
    "name": "Spontaneous calcium events",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "api": 1,
    "purpose": "Finds calcium events in the curve of each region without needing a stimulus, and gives their number, rate, amplitude, duration and area.",
    "author": "ZN Viewer contributors",
@@ -459,10 +459,27 @@
      "step": 1
     },
     {
+     "key": "level",
+     "label": "Sensitivity",
+     "type": "choice",
+     "help": "How far above the noise an event must rise, and for how many frames. Sensitive finds more weak events and marks more noise; Strict does the opposite. Use the same choice for all recordings you compare.",
+     "options": [
+      "Balanced (3 SD, 3 frames)",
+      "Sensitive (3 SD, 2 frames)",
+      "Strict (4 SD, 3 frames)",
+      "Typed values"
+     ],
+     "default": "Balanced (3 SD, 3 frames)"
+    },
+    {
      "key": "start",
      "label": "An event starts above (x noise SD)",
      "type": "number",
-     "help": "Raise it if there are negative events or if the plot marks noise",
+     "help": "",
+     "when": {
+      "key": "level",
+      "is": "Typed values"
+     },
      "default": 3,
      "min": 1,
      "max": 50,
@@ -473,6 +490,10 @@
      "label": "and ends below (x noise SD)",
      "type": "number",
      "help": "",
+     "when": {
+      "key": "level",
+      "is": "Typed values"
+     },
      "default": 0.5,
      "min": 0,
      "max": 50,
@@ -483,7 +504,21 @@
      "label": "Shortest event (frames)",
      "type": "number",
      "help": "",
-     "default": 2,
+     "when": {
+      "key": "level",
+      "is": "Typed values"
+     },
+     "default": 3,
+     "min": 1,
+     "max": 10000,
+     "step": 1
+    },
+    {
+     "key": "gap",
+     "label": "A pause longer than this cuts the curve (frames)",
+     "type": "number",
+     "help": "Missing frames or a break in the recording. No event is followed across a longer one, and that time is not part of the rate.",
+     "default": 3,
      "min": 1,
      "max": 10000,
      "step": 1
@@ -492,11 +527,11 @@
      "key": "rest",
      "label": "Leave out stimulus and response times",
      "type": "check",
-     "help": "Events that start during a stimulus or its response window are not counted, and that time is not part of the rate",
+     "help": "Nothing is counted during a stimulus or its response window, and that time is not part of the rate. An event that runs into a stimulus is cut there.",
      "default": true
     }
    ],
-   "sha256": "f8c75f1965b8f5a0b9e427df30e4be5bd1cc22cf26491a1c0265244dc7d8b357"
+   "sha256": "4fe381f45ea937d97156dd8baf7c06926779b854fc8d90b43a0ddb92fffc686d"
   }
  ]
 }

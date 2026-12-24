@@ -6,7 +6,7 @@ This document is for manuscripts, theses and reviewer questions. The full techni
 
 ZN Viewer is custom laboratory software with no publication of its own, so cite it as software with its version number. Suggested wording:
 
-> Calcium imaging data were analysed with ZN Viewer v2.7 (custom software, Paredez and Laursen laboratories, University of Washington; source code available at https://github.com/shenxicao/zn-viewer; the source archive ZN-Viewer-2.7.0-source.zip is part of the release).
+> Calcium imaging data were analysed with ZN Viewer v2.7 (custom software, Paredez and Laursen laboratories, University of Washington; source code available at https://github.com/shenxicao/zn-viewer; the source archive ZN-Viewer-2.7.1-source.zip is part of the release).
 
 Most journals also ask for the following:
 

@@ -84,6 +84,17 @@ function znMatchSamples(samples,files) {
   for(const f of files)for(const r of byPath.get(f)||(count.get(base(f))===1?byName.get(base(f)):null)||[])used.add(r);
   return {of,unused:samples.rows.filter(r=>!used.has(r)),ambiguous:[...byName.keys()].filter(n=>count.get(n)>1)};
 }
+// After a run: lines of the sample table whose position the file does not have, and positions that have no line.
+function znSampleGaps(samples,match,seen) { // seen: {file,pos} of every position that was found
+  const used=new Set(seen.map(s=>match.of(s.file,s.pos))),files=[...new Set(seen.map(s=>s.file))],at=x=>x.file+' position '+x.pos,few=l=>l.slice(0,5).join(', ')+(l.length>5?' and '+(l.length-5)+' more':'');
+  const rows=samples.rows.filter(r=>r.pos&&!used.has(r)&&files.some(f=>match.of(f,r.pos)===r)),none=seen.filter(s=>!match.of(s.file,s.pos)),out=[];
+  if(rows.length)out.push('Lines of the sample table that were not used, because there is no such position: '+few(rows.map(at))+'.');
+  if(none.length)out.push('Not in the sample table, so without animal, group and so on: '+few(none.map(at))+'.');
+  return out;
+}
+function znUnique(names) { // a repeated name gets a number: cell, cell (2)
+  const all=new Set(names),seen=new Set();return names.map(n=>{let k=n;for(let i=2;seen.has(k)||k!==n&&all.has(k);i++)k=n+' ('+i+')';seen.add(k);return k;});
+}
 function znHeads(groups) { // column names of several sources side by side; a repeated one gets its source in front
   const seen=new Set();return groups.flatMap(([prefix,names])=>names.map(n=>{let k=n;if(seen.has(k.toLowerCase()))k=prefix+'_'+n;for(let i=2;seen.has(k.toLowerCase());i++)k=prefix+'_'+n+'_'+i;seen.add(k.toLowerCase());return k;}));
 }
@@ -99,4 +110,4 @@ function znFindScore(query,item) {
   for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;if(best>=1.4)strong++;}
   return hit?{score:score*hit/q.length,full:strong===q.length}:{score:0,full:false};
 }
-if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znHeads};
+if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};

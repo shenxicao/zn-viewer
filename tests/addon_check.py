@@ -70,37 +70,54 @@ for j, i in enumerate(keep):
 same('nuclear to cytoplasmic ratio, %d nuclei' % len(rows), [q[2:] for q in r[1]['rows']], rows)
 v = np.array(rows)[:, -1]; same('its summary', r[0]['rows'][0][1:], [len(v), len(v), np.median(v), v.mean(), v.std(ddof=1)]); assert len(rows) == 10
 
-# spontaneous calcium events: curves with drift, noise and events of known time and size, uneven frame times and missing values
-rng = np.random.default_rng(11); n = 3000; t = np.cumsum(rng.uniform(.09, .11, n)); curves, truth = [], []
+# two regions with one name must not be pooled
+half = [{'name': 'cell', 'background': False, 'pixels': np.flatnonzero(z).tolist()} for z in (xx < 150, xx >= 150)]; doc = json.loads((out / 'in2.json').read_text()); doc['regions'] = half; (out / 'in2b.json').write_text(json.dumps(doc))
+r = json.loads(subprocess.run(['node', '-e', js2, str(out / 'in2b.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout); x = np.array(rows)[:, 0] - .5
+same('two regions with one name', [q[1] for q in r[0]['rows']], [(np.round(x) < 150).sum(), (np.round(x) >= 150).sum()])
+
+# spontaneous calcium events: curves with drift, noise and events of known time and size, uneven frame times, missing values,
+# a pause, two frame rates and a stimulus; for each of the three settings
+rng = np.random.default_rng(11); n = 3000; t = np.cumsum(rng.uniform(.09, .11, n)); t[1800:] += 25; t[2500:] = t[2499] + np.cumsum(rng.uniform(.27, .33, n - 2500)); curves, truth = [], []
 for k in range(4):
     at = np.sort(rng.choice(np.arange(5, t[-1] - 10, 9), 12, replace=False)) + rng.uniform(0, 2, 12); amp = rng.uniform(.4, 1.2, 12) if k < 3 else np.zeros(12)
     f = sum(a * np.where(t >= s, (1 - np.exp(-np.clip(t - s, 0, None) / .15)) * np.exp(-np.clip(t - s, 0, None) / .8), 0) for s, a in zip(at, amp)); F = 500 * (1 - .15 * t / t[-1]) * (1 + f) + rng.normal(0, 15, n)
-    if k == 1: F[700:705] = np.nan
+    if k == 1: F[700:705] = np.nan; F[900:902] = np.nan
     curves.append(F); truth.append(at if k < 3 else at[:0])
 stim = [{'name': 's', 'first': 1000, 'last': 1040, 'response': list(range(1041, 1100))}]
-P = dict(ch=0, window=20, start=4, end=.5, frames=3, rest=True)
+LV = {'Balanced (3 SD, 3 frames)': (3, 3), 'Sensitive (3 SD, 2 frames)': (3, 2), 'Strict (4 SD, 3 frames)': (4, 3)}
 doc = {'image': {}, 'pixels': [], 'regions': [], 'lines': [], 'traces': {'time': t.tolist(), 'timeUnit': 's', 'stimuli': stim, 'curves': [{'region': 'r%d' % k, 'background': False, 'channel': 0, 'corrected': [None if np.isnan(v) else v for v in F]} for k, F in enumerate(curves)]}}
 (out / 'in3.json').write_text(json.dumps(doc))
-js3 = js[:js.index('console.log')].replace("i.pixels=", "i.traces.curves.forEach(c=>c.corrected=Float64Array.from(c.corrected,v=>v===null?NaN:v));i.pixels=") + "console.log(JSON.stringify(r('calcium-events'," + json.dumps(P) + ")))"
-r = json.loads(subprocess.run(['node', '-e', js3, str(out / 'in3.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout)
-blocked = np.zeros(n, bool); blocked[1000:1100] = True; every, summary = [], []
-def spans(d, sd):
-    res, state, s = [], False, 0
-    for i, v in enumerate(d):
-        if not state and v > 4 * sd: state, s = True, i
-        elif state and v < .5 * sd:
-            state = False
-            if i - s >= 3: res.append((s, i))
-    if state and len(d) - s >= 3: res.append((s, len(d) - 1))
+blocked = np.zeros(n, bool); blocked[1000:1100] = True
+def pieces(T, bl): # split where a step is longer than 3 times the usual one on both sides, and at the stimulus
+    st = np.diff(T); br = [i + 1 for i in range(len(st)) if st[i] > 3 * max(np.median(st[max(0, i - 5):i]) if i else 0, np.median(st[i + 1:i + 6]) if i + 1 < len(st) else 0)]
+    lab = np.zeros(len(T), int); lab[br] = 1; lab[1:] += bl[1:] != bl[:-1]; lab = np.cumsum(lab > 0)
+    return [np.flatnonzero((lab == q) & ~bl) for q in np.unique(lab[~bl])], set(br)
+def spans(d, sd, parts, hi, least):
+    res = []
+    for p in parts:
+        settled, s = False, None
+        for i in p:
+            if not settled: settled = d[i] <= .5 * sd; continue
+            if s is None and d[i] > hi * sd: s = i
+            elif s is not None and d[i] < .5 * sd:
+                if i - s >= least: res.append((s, i, 0))
+                s = None
+        if s is not None and p[-1] + 1 - s >= least: res.append((s, p[-1], 1))
     return res
-for k, F in enumerate(curves):
-    ok = ~np.isnan(F); T, G, bl = t[ok], F[ok], blocked[ok]; B = np.array([np.percentile(G[np.abs(T - x) <= 10], 8) for x in T]); d = 100 * (G - B) / B; d = d - np.median(d); sd = 1.4826 * np.median(-d[d < 0])
-    up = [e for e in spans(d, sd) if not bl[e[0]]]; down = [e for e in spans(-d, sd) if not bl[e[0]]]; amp = [d[a:b + 1].max() for a, b in up]
-    every += [[T[a], T[a + d[a:b + 1].argmax()], T[b], x, T[b] - T[a], np.trapezoid(d[a:b + 1], T[a:b + 1])] for (a, b), x in zip(up, amp)]
-    seen = (~bl).sum() * np.median(np.diff(t)); summary.append([len(up), seen, 60 * len(up) / seen, len(down), sd])
-    want = [x for x in truth[k] if not t[1000] <= x <= t[1099]]; hit = sum(any(abs(T[a] - x) < .6 for a, _ in up) for x in want); print('  region', k, 'true events', len(want), 'found', hit, 'extra', len(up) - hit, 'negative', len(down)); assert hit == len(want) and len(up) - hit <= 1 and len(down) <= 1
-same('calcium events, %d events' % len(every), [[q[2], q[3], q[4], q[6], q[7], q[9]] for q in r[1]['rows']], every)
-same('their summary', [[q[1], q[2], q[3], q[10], q[9]] for q in r[0]['rows']], summary)
+for level, (hi, least) in LV.items():
+    P = dict(ch=0, window=20, level=level, gap=3, rest=True); every, summary = [], []; tot = np.zeros(4, int)
+    js3 = js[:js.index('console.log')].replace("i.pixels=", "i.traces.curves.forEach(c=>c.corrected=Float64Array.from(c.corrected,v=>v===null?NaN:v));i.pixels=") + "console.log(JSON.stringify(r('calcium-events'," + json.dumps(P) + ")))"
+    r = json.loads(subprocess.run(['node', '-e', js3, str(out / 'in3.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout)
+    for k, F in enumerate(curves):
+        ok = ~np.isnan(F); T, G, bl = t[ok], F[ok], blocked[ok]; B = np.array([np.percentile(G[np.abs(T - x) <= 10], 8) for x in T]); d = 100 * (G - B) / B; d = d - np.median(d); sd = 1.4826 * np.median(-d[d < 0]); parts, br = pieces(T, bl)
+        up, down = spans(d, sd, parts, hi, least), spans(-d, sd, parts, hi, least); amp = [d[a:b + 1].max() for a, b, _ in up]
+        every += [[T[a], T[a + d[a:b + 1].argmax()], T[b], x, T[b] - T[a], np.trapezoid(d[a:b + 1], T[a:b + 1])] for (a, b, _), x in zip(up, amp)]
+        last = np.array([i + 1 in br or i + 1 == len(T) for i in range(len(T))]); st = np.diff(T, append=T[-1]); st[last] = np.diff(T, prepend=T[0])[last]; seen = st[~bl].sum(); whole = [x for x, e in zip(amp, up) if not e[2]]
+        summary.append([len(up), seen, 60 * len(up) / seen, np.mean(whole) if whole else np.nan, len(up) - len(whole), len(down), sd])
+        gone = lambda x: t[1000] <= x <= t[1099] or t[1799] - .5 < x < t[1800] + .5 or (k == 1 and t[699] - .5 < x < t[705] + .5); want = [x for x in truth[k] if not gone(x)]; hit = sum(any(abs(T[a] - x) < .6 for a, _, _ in up) for x in want); tot += [len(want), hit, len(up) - hit, len(down)]
+    print('  ', level, 'true events', tot[0], 'found', tot[1], 'extra', tot[2], 'negative', tot[3]); assert tot[1] == tot[0] and (least < 3 or hi < 4 or tot[2] <= 2)
+    same('calcium events, %d events' % len(every), [[q[2], q[3], q[4], q[6], q[7], q[9]] for q in r[1]['rows']], every)
+    num = lambda q: [np.nan if v is None else v for v in q]; A, S2 = np.array([num([q[1], q[2], q[3], q[5], q[9], q[11], q[10]]) for q in r[0]['rows']], float), np.array(summary, float); assert (np.isnan(A) == np.isnan(S2)).all(); same('their summary', np.nan_to_num(A), np.nan_to_num(S2))
 # the same kind of curve as a small movie, to open in the app: events start at frames 100, 220 and 400, 10 frames a second
 i = np.arange(600); f = sum(np.where(i >= s, np.exp(-np.clip(i - s, 0, None) / 8.), 0) for s in (100, 220, 400)); m = 300 + rng.normal(0, 6, (600, 40, 60)); m[:, 10:30, 15:40] += (400 * (1 + f))[:, None, None]
 tifffile.imwrite(out / 'events.tif', np.round(m).astype(np.uint16), imagej=True, metadata={'axes': 'TYX', 'finterval': .1, 'unit': 'um'}, resolution=(4, 4))

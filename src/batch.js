@@ -94,8 +94,11 @@ async function xpFolder(src0,out0){
       if(XP.last?.error)toast(XP.last.cancelled?'Stopped. Run again to resume.':'Export stopped. '+XP.last.error,9000);
       else if(XP.last){
         const msg='Exported '+done.length+' · reused '+reused.length;
-        if(smp){const none=[...new Set(files.filter(f=>!smpAt.of(dvn.relative(src,f.p),f.pos+1)).map(f=>dvn.relative(src,f.p)))];if(none.length)toast(none.length+' images are not in the sample table: '+none.slice(0,3).join(', '),9000);}
-        if(skipped.length)stickyError(msg+' · skipped '+skipped.length+' — '+skipped.slice(0,3).join(', '));
+        const gaps=[];if(smp&&smpAt){const seen=files.map(f=>({file:dvn.relative(src,f.p),pos:f.pos+1})),used=new Set(seen.map(f=>smpAt.of(f.file,f.pos))),few=l=>l.slice(0,3).join(', ')+(l.length>3?' and '+(l.length-3)+' more':'');
+          const none=seen.filter(f=>!smpAt.of(f.file,f.pos)).map(f=>f.file+(f.pos>1?' position '+f.pos:'')),left=smp.rows.filter(r=>!used.has(r)).map(r=>r.file+(r.pos?' position '+r.pos:''));
+          if(none.length)gaps.push('not in the sample table: '+few(none));if(left.length)gaps.push('in the sample table, but without an image that has saved regions: '+few(left));}
+        XP.last.gaps=gaps;
+        if(skipped.length||gaps.length)stickyError([msg,...(skipped.length?['skipped '+skipped.length+' — '+skipped.slice(0,3).join(', ')]:[]),...gaps].join(' · '));
         else toastOk(msg);
       }
     }

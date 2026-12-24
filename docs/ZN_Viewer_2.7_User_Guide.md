@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.7.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.7** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.7.0-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.7.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.7.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.7.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.7.1-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.7** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.7.1-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.7.1-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.7.1-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.7.1-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -63,7 +63,7 @@ Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, o
 Open the add-on, choose the settings on one image, then click **Run on a folder…**.
 
 1. **Choose folder…** lists the images. Untick those you do not want.
-2. **Sample table** (optional): a CSV with a column `file` and any others, such as `animal`, `group`, `sex` or `treatment`. **Make one…** saves a table with the file names filled in, ready for Excel. For files with several positions, add a column `position`.
+2. **Sample table** (optional): a CSV with a column `file` and any others, such as `animal`, `group`, `sex` or `treatment`. **Make one…** saves a table with the file names filled in, ready for Excel. For files with several positions, add a column `position`. After the run, ZN Viewer names table lines that fit no position and positions without a line.
 3. **Preview 3** runs the first three ticked images so that you can check the settings. Nothing is saved.
 4. **Run** asks where to put the results and makes a new folder there. It holds one joined table for all images, `images.csv` (every image, with the reason if it was skipped, and warnings), `calculated_values.csv` (for example the automatic threshold of each image), result pictures and the processing record.
 
@@ -75,7 +75,7 @@ The sample table also works for time-lapses: choose it under **Export**, and **B
 
 - **Line profile:** draw one or more lines with the Measure tool (**M**), then run the add-on. It plots every channel along each line. A wider line averages out noise. On a folder it uses the lines saved in each image.
 - **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei count as one.
-- **Spontaneous calcium events:** needs a time-lapse with regions. It finds events in each curve without a stimulus and gives their number, rate, amplitude, duration and area. Look at the plots, and at **negative events** in the table: they show how often noise or movement passes the threshold. Set the baseline window several times longer than your longest event. It cannot run on a folder yet.
+- **Spontaneous calcium events:** needs a time-lapse with regions. It finds events in each curve without a stimulus and gives their number, rate, amplitude, duration and area. Look at the plots, and at **negative events** in the table: they show how often noise or movement passes the threshold. **Sensitivity** has three fixed choices: Balanced is the start, Sensitive finds more weak events but marks more noise, Strict the opposite; **Typed values** lets you set the limits. Use one choice for all recordings you compare. An event is not followed into a stimulus or across a pause in the recording: it is cut there, counted, and left out of the mean values (column `cut_by`). Set the baseline window several times longer than your longest event. It cannot run on a folder yet.
 
 ### Write, change and share your own add-ons (new in 2.6)
 

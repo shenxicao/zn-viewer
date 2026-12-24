@@ -2,7 +2,7 @@
 {
   "id": "nuclear-cytoplasmic-ratio",
   "name": "Nuclear to cytoplasmic ratio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio.",
   "author": "ZN Viewer contributors",
@@ -90,7 +90,7 @@ function run(input) {
   const bkg = input.regions.filter(r => r.background && r.pixels.length);
   if (q.bg === 'Regions ticked bkg' && !bkg.length) throw Error('There is no region ticked bkg. Draw one without cells, or choose another background.');
   const back = q.bg === 'None' ? 0 : q.bg === 'Regions ticked bkg' ? bkg.reduce((s, r) => s + mean(S, r.pixels), 0) / bkg.length : percentile(S, 2);
-  const places = input.regions.filter(r => !r.background && r.pixels.length).map(r => ({ name: r.name, set: new Set(r.pixels) })), rows = [], drawn = new Set();
+  const places = input.regions.filter(r => !r.background && r.pixels.length).map((r, k) => ({ name: r.name, k, set: new Set(r.pixels) })), rows = [], from = [], drawn = new Set();
   let big = 0, cut = 0, away = 0, bad = 0;
   nuclei.forEach((n, k) => {
     if (q.large > 0 && n.px.length > area(q.large)) { big++; return; }
@@ -98,15 +98,16 @@ function run(input) {
     let x = 0, y = 0;
     for (const i of n.px) { x += i % w; y += Math.floor(i / w); }
     x /= n.px.length; y /= n.px.length;
-    const c = Math.round(y) * w + Math.round(x), where = places.length ? places.filter(p => p.set.has(c)).map(p => p.name) : ['Whole image'];
+    const c = Math.round(y) * w + Math.round(x), where = places.length ? places.filter(p => p.set.has(c)) : [{ name: 'Whole image', k: 0 }];
     if (!where.length) { away++; return; }
     const N = mean(S, n.px) - back, C = rings[k].length ? mean(S, rings[k]) - back : NaN, ratio = C > 0 ? N / C : NaN;
     if (!Number.isFinite(ratio)) bad++;
     drawn.add(k + 1);
-    for (const p of where) rows.push([p, k + 1, x + 0.5, y + 0.5, n.px.length, um ? n.px.length * um[0] * um[1] : NaN, rings[k].length, N, C, ratio]);
+    for (const p of where) { from.push(p.k); rows.push([p.name, k + 1, x + 0.5, y + 0.5, n.px.length, um ? n.px.length * um[0] * um[1] : NaN, rings[k].length, N, C, ratio]); }
   });
-  const names = places.length ? places.map(p => p.name) : ['Whole image'], sum = names.map(p => {
-    const v = rows.filter(r => r[0] === p), g = v.map(r => r[9]).filter(Number.isFinite), m = g.length ? g.reduce((a, b) => a + b, 0) / g.length : NaN;
+  const names = places.length ? places.map(p => p.name) : ['Whole image'], sum = names.map((p, k) => {
+    const v = rows.filter((_, i) => from[i] === k), // by region, not by name: two regions may have the same name
+       g = v.map(r => r[9]).filter(Number.isFinite), m = g.length ? g.reduce((a, b) => a + b, 0) / g.length : NaN;
     return [p, v.length, g.length, g.length ? percentile(g, 50) : NaN, m, g.length > 1 ? Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / (g.length - 1)) : NaN];
   });
   // Picture: compared channel in gray, outline of measured nuclei in cyan, their rings in yellow, nuclei left out in red.
@@ -133,6 +134,8 @@ function run(input) {
 function check() {
   const w = 120, h = 60, N = new Uint16Array(w * h).fill(10), S = new Uint16Array(w * h).fill(50);
   [[30, 300], [90, 100]].forEach(([cx, v]) => { for (let y = 10; y < 50; y++) for (let x = cx - 20; x < cx + 20; x++) S[y * w + x] = 200; for (let y = 25; y < 35; y++) for (let x = cx - 5; x < cx + 5; x++) { N[y * w + x] = 1000; S[y * w + x] = v; } });
-  const t = run({ params: { nuc: 0, sig: 1, sigma: 0, method: 'Otsu', small: 5, large: 0, gap: 2, ring: 3, bg: 'Darkest 2% of the image', edge: true }, image: { width: w, height: h, pixelSizeUm: null, channels: [{ name: 'n' }, { name: 's' }] }, pixels: [N, S], regions: [] }).tables, r = t[1].rows;
-  return [{ name: 'Nuclei found', got: r.length, expected: 2, tolerance: 0 }, { name: 'Pixels of a nucleus', got: r[0][4], expected: 100, tolerance: 0 }, { name: 'Ratio (300 - 50) / (200 - 50)', got: r[0][9], expected: 5 / 3, tolerance: 1e-9 }, { name: 'Ratio (100 - 50) / (200 - 50)', got: r[1][9], expected: 1 / 3, tolerance: 1e-9 }, { name: 'Ring pixels: 4 sides of 10 x 3 and 4 corners of 14', got: r[0][6], expected: 4 * 10 * 3 + 4 * 14, tolerance: 0 }];
+  const go = regions => run({ params: { nuc: 0, sig: 1, sigma: 0, method: 'Otsu', small: 5, large: 0, gap: 2, ring: 3, bg: 'Darkest 2% of the image', edge: true }, image: { width: w, height: h, pixelSizeUm: null, channels: [{ name: 'n' }, { name: 's' }] }, pixels: [N, S], regions }).tables;
+  const half = right => { const l = []; for (let i = 0; i < w * h; i++) if ((i % w >= 60) === right) l.push(i); return { name: 'cell', background: false, pixels: l }; };
+  const go2 = go([half(false), half(true)]), t = go([]), r = t[1].rows;
+  return [{ name: 'Nuclei found', got: r.length, expected: 2, tolerance: 0 }, { name: 'Pixels of a nucleus', got: r[0][4], expected: 100, tolerance: 0 }, { name: 'Ratio (300 - 50) / (200 - 50)', got: r[0][9], expected: 5 / 3, tolerance: 1e-9 }, { name: 'Ratio (100 - 50) / (200 - 50)', got: r[1][9], expected: 1 / 3, tolerance: 1e-9 }, { name: 'Ring pixels: 4 sides of 10 x 3 and 4 corners of 14', got: r[0][6], expected: 4 * 10 * 3 + 4 * 14, tolerance: 0 }, { name: 'Nuclei in the second of two regions with one name', got: go2[0].rows[1][1], expected: 1, tolerance: 0 }];
 }
