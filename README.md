@@ -103,8 +103,10 @@ This is a hobby project, so answers may take a while.
 
 ## Acknowledgements
 
-- **[Alexander (Alex) Paredez](https://biology.washington.edu/people/alexander-paredez)** made the foundation of version 1.0, using Claude Fable.
-- **[Willem Laursen](https://biology.washington.edu/people/willem-laursen) and everyone in the [Laursen lab](https://sites.uw.edu/wlaursen/)** gave us real experiments to try it on, and advice.
+- **[Alexander (Alex) Paredez](https://biology.washington.edu/people/alexander-paredez)** first spotted the problem and generously used Claude Fable 5.2 to build version 1.0, the foundation of this program.
+- **[Willem Laursen](https://biology.washington.edu/people/willem-laursen)**, my advisor, gave me the opportunity to do the experiments and the data analysis. Willem **and everyone in the [Laursen lab](https://sites.uw.edu/wlaursen/)** gave us real experiments to try it on, and advice.
+- **Dr. Takuro Ohashi** introduced me to calcium imaging signal processing.
+- **The University of Washington** gave me teaching resources in computational neuroscience and R, and room to try out AI.
 
 Both laboratories are at the University of Washington. Most of the code was written with the help of Claude (Anthropic), directed and tested by people in these labs.
 
