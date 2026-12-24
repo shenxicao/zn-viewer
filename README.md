@@ -13,7 +13,7 @@
 <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage"><img src="docs/images/get-linux.svg" alt="Download for Linux (AppImage)" height="54"></a>
 </p>
 
-The first time, your computer will warn you, because the program has no paid certificate. [What to click](#install) takes a minute. So far it is tested on Macs with Apple silicon and on one Windows 11 computer; if you try another system, [please tell us](https://github.com/shenxicao/zn-viewer/discussions).
+The first time, your computer will warn you, because the program has no paid certificate. [What to click](#install) takes a minute. So far it is tested on Macs with Apple silicon, one Windows 11 computer and one Ubuntu machine; if you try another system, [please tell us](https://github.com/shenxicao/zn-viewer/discussions).
 
 ## Try it without any data of your own
 
@@ -53,7 +53,7 @@ You do not need a GitHub account.
 
 *Why the warning?* Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its whole source code is on this page, and [checksums](https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt) let you confirm that a download is complete. You do these steps once for each version. On a computer managed by your institute, ask its IT staff.
 
-**Tested so far:** on Macs with Apple silicon, and on one computer with Windows 11. The packages for Linux and Intel Macs are made the same way but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+**Tested so far:** on Macs with Apple silicon, on one computer with Windows 11, and, with version 2.8.4, the AppImage on one Ubuntu 24.04 machine in the cloud. A real Linux desktop, the other Linux packages, microscope files such as ND2 on Linux, and Intel Macs have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 
 The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) explains the rest. To run from source, see [For developers](#for-developers).
 
