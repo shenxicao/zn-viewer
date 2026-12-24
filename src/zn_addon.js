@@ -124,13 +124,18 @@ function adLink(text, url) { const b = znNew('button', 'adLink', text); b.type =
 
 /* ---------- built-in functions that can be found by describing the task ---------- */
 function adGo(ws, id, open) { // show the place in the program
+  if (ws && !wsShown(ws)) ws = 'all';
   if (ws && WS.now !== ws && WS.now !== 'all') wsApply(ws); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
   requestAnimationFrame(() => {
-    let el = document.getElementById(id); if (!el) return; const sec = el.closest('.sec'); if (sec?.style.display === 'none') sec.style.display = ''; const g = el.closest('.znGroup'); if (g?.classList.contains('fold')) znFold(g, false);
+    let el = document.getElementById(id); if (!el) return; fnReveal(el); const g = el.closest('.znGroup'); if (g?.classList.contains('fold')) znFold(g, false);
     const step = g && !el.getClientRects().length ? [...document.querySelectorAll('#znPipe .znStep')].find(b => b.dataset.g === g.id) : null; if (step) step.click(); for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     if (!el.getClientRects().length) { toast(S.h ? 'This appears once the image and regions it needs are there.' : 'Open an image first.'); return; }
     el.scrollIntoView({ block: 'center' }); el.classList.remove('znFlash'); void el.offsetWidth; el.classList.add('znFlash'); setTimeout(() => el.classList.remove('znFlash'), 2600); if (open) el.click();
   });
+}
+function gelFile() { const p = S.openNode?.src?.path, h = S.h; return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null; }
+async function gelOpen() { // GelFigure in its own window, with the open image when it is a single picture
+  try { await dvn.gel(gelFile()); } catch (e) { toast(adErr(e)); }
 }
 const AD_BUILTIN = [
   ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
@@ -156,6 +161,7 @@ const AD_BUILTIN = [
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
+  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker. Opens GelFigure in its own window.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => { if (wsShown('gel')) wsPick('gel'); gelOpen(); }, h => h.nt === 1 && h.nz === 1]] : [])
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
 // Questions ZN Viewer cannot answer yet. Saying so is better than offering something with another meaning.
@@ -205,7 +211,7 @@ function adFind(start = '') {
       b.disabled = true; b.textContent = 'Getting…'; try { await adInstall(i.id); } catch (e) { err(e.message); } render();
     }; d.append(b);
     if (i.update) { const u = znNew('button', '', 'Update'); u.title = 'Version ' + i.update.version + ' is available'; u.onclick = async () => { u.disabled = true; try { await adInstall(i.id); } catch (e) { err(e.message); } render(); }; d.append(u); }
-    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = async () => { if (i.a.source === 'folder') { if (!confirm('Move "' + i.a.file + '" to the Trash?')) return; try { await dvn.addonFiles('remove', i.a.file); await adFolder(); } catch (e) { err(adErr(e)); } render(); return; } if (i.a.source !== 'list' && !confirm('Remove "' + i.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return; AD.list = AD.list.filter(a => a !== i.a); adStore(); render(); }; d.append(x); } return d;
+    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = async () => { try { await adRemove(i.a); } catch (e) { err(adErr(e)); } render(); }; d.append(x); } return d;
   };
   const render = () => {
     const w = inp.value.trim(), all = items(); let show;
@@ -228,12 +234,15 @@ function adFind(start = '') {
   q('#fdIdea').onclick = () => NATIVE ? dvn.web(AD_WEB + '/issues/new/choose').catch(x => err(x.message)) : window.open(AD_WEB);
   q('#fdX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal(); inp.focus();
 }
-function adUI() { // add-ons in use have their own buttons in the settings panel
-  const sec = $('#addSec'); if (!sec) return; const more = znNew('button', '', AD.list.length ? 'More…' : 'Get or write add-ons…'); more.id = 'addMore'; more.title = 'Find an add-on, get one from the list, or write your own'; more.onclick = () => adFind(); sec.querySelector('.btns').replaceChildren(...AD.list.map(a => { const b = znNew('button', '', a.meta.name); b.title = a.meta.purpose; b.onclick = () => adOpen(a); return b; }), more);
+async function adRemove(a) { // true when it is gone
+  if (a.source === 'folder') { if (!confirm('Move "' + a.file + '" to the Trash?')) return false; await dvn.addonFiles('remove', a.file); await adFolder(); return true; }
+  if (a.source !== 'list' && !confirm('Remove "' + a.meta.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return false;
+  AD.list = AD.list.filter(x => x !== a); adStore(); return true;
 }
+function adUI() { wsTabs(); } // every add-on has a tab at the top of the settings panel
 (function () {
   const b = znNew('button'); b.id = 'bFind'; b.append('Find', znNew('span', '', ' a function')); b.setAttribute('aria-label', 'Find a function'); b.title = 'Say what you want to do. Finds built-in functions and add-ons, or helps your own AI write one (Ctrl+K).'; b.onclick = () => { b.blur(); adFind(); }; $('#bHelp').after(b);
-  const sec = znNew('div', 'sec'); sec.id = 'addSec'; sec.innerHTML = '<h3>Add-ons</h3><div class="btns"></div>'; $('#lookSec').before(sec); adUI();
+  adUI();
   const w = znNew('button', 'big', 'What can I do here?'); w.onclick = () => adFind(); $('#welcome .btns').append(w);
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !XP.busy) { e.preventDefault(); adFind(); } });
 })();

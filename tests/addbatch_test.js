@@ -17,7 +17,7 @@ const csv = f => { const r = znCsvRows(fs.readFileSync(f, 'utf8')); return r.sli
   try {
     await p.waitForFunction(() => typeof S !== 'undefined' && S.h && S.planes?.[0]); await p.setViewportSize({ width: 1440, height: 900 });
     const code = id => fs.readFileSync(root + '/addons/' + id + '.js', 'utf8'), add = id => p.evaluate(async c => { await adAdd(c, 'list'); }, code(id)); for (const id of ['region-statistics', 'colocalization', 'count-spots']) await add(id);
-    await p.click('#addSec button >> text=Two-channel'); ok('the badge tells how it was checked', /independent/.test(await p.locator('.adBadge').textContent())); await shot('b0');
+    await p.click('#znWs button >> text=Two-channel'); await p.click('#toolGo'); ok('the badge tells how it was checked', /independent/.test(await p.locator('#znDialog .adBadge').textContent())); await shot('b0');
     await p.click('.adBody summary'); await p.click('#adCheck'); await p.waitForSelector('.adOut table'); ok('its own check runs', /5 of 5/.test(await p.locator('.adOut h4').textContent()));
     await p.click('#adGo'); await p.waitForSelector('.adOut canvas'); const single = await p.evaluate(async () => (await adRun(AD.list[1], await adInput(AD.list[1].meta, AD.last.colocalization))).tables[0].rows);
     await p.click('#adFolder'); await say(src); await p.click('#abDir'); await p.waitForFunction(() => document.querySelectorAll('.abList tbody tr').length === 6); ok('six images found, other files left out', true);

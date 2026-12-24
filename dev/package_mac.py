@@ -24,7 +24,8 @@ with tempfile.TemporaryDirectory(dir=dest.parent) as staging:
     app.mkdir()
     config=json.loads((root/'package.json').read_text())
     (app/'package.json').write_text(json.dumps({k:config[k] for k in ['name','productName','version','description','author','main']},indent=2))
-    for f in ['io.js','ZN_Viewer_2.6_Methods_and_References.txt','viewer.html','main.js','preload.js','plot_preload.js','plot.html','plot.js','ZN_Viewer.png']:
+    for f in ['io.js','ZN_Viewer_2.7_Methods_and_References.txt','viewer.html','main.js','preload.js','plot_preload.js','plot.html','plot.js','ZN_Viewer.png','gel/GelFigure.html','gel/LICENSE.txt','gel/FONT_LICENSE.txt']:
+        (app/f).parent.mkdir(exist_ok=True)
         shutil.copyfile(root/f,app/f)
     subprocess.run(['codesign','--force','--deep','--sign','-',str(bundle)],check=True)
     subprocess.run(['codesign','--verify','--deep','--strict',str(bundle)],check=True)

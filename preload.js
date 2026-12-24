@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('dvn',{
   release:flush,
   newWindow: (p, tile) => ipcRenderer.invoke('zn:newWindow', p || null, tile !== false),
   tileWindows: () => ipcRenderer.invoke('zn:tile'),
+  gel:p=>ipcRenderer.invoke('zn:gel',p),
   addonFiles:(...a)=>ipcRenderer.invoke('zn:addonFiles',...a),
   addon:id=>ipcRenderer.invoke('zn:addon',id??null),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),

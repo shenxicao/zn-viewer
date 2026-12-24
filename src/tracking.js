@@ -176,7 +176,7 @@ function pcTrackInfo() {
 function pcFollowUI() {
   if (!$('#trkGo')) return; const h = S.h, on = !!h, T = !!PC.track, can = on && h.nt > 1 && !!PC.crop && !PC.busy;
   const sel = $('#trkCh'), sig = on ? S.ch.map((c, i) => chanDesc(c, i)).join('|') : ''; if (on && sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = ''; S.ch.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = chanDesc(c, i); sel.appendChild(o); }); sel.value = String(clamp(S.selCh || 0, 0, S.ch.length - 1)); }
-  $('#trkGo').style.display = !T || PC.fix ? '' : 'none'; $('#trkGo').textContent = PC.busy && PC.following ? 'Following…' : PC.fix ? 'Follow from here' : 'Follow cell through time'; $('#trkGo').disabled = !can; $('#trkGo').classList.toggle('primary', can && document.body.dataset.ws === 'tracking'); $('#trkGo').hidden = on && h.nt < 2;
+  $('#pcSec').classList.toggle('znFollowing', !!T); $('#trkGo').style.display = !T || PC.fix ? '' : 'none'; $('#trkGo').textContent = PC.busy && PC.following ? 'Following…' : PC.fix ? 'Follow from here' : 'Follow cell through time'; $('#trkGo').disabled = !can; $('#trkGo').classList.toggle('primary', can && document.body.dataset.ws === 'tracking'); $('#trkGo').hidden = on && h.nt < 2;
   $('#trkFix').style.display = T && !PC.fix ? '' : 'none'; $('#trkFix').disabled = !can;
   $('#trkStop').style.display = T || (PC.busy && PC.following) ? '' : 'none'; $('#trkStop').textContent = PC.busy && PC.following ? 'Cancel' : PC.fix ? 'Cancel fix' : 'Stop following';
   $('#trkOpt').style.display = on && h.nt > 1 && !!PC.crop && (!T || PC.fix) ? '' : 'none';

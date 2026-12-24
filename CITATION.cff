@@ -4,7 +4,7 @@ title: "ZN Viewer: microscopy image viewer and fluorescence analysis"
 type: software
 authors:
   - name: The ZN Viewer contributors
-version: 2.6.0
+version: 2.7.0
 date-released: 2026-12-23
 license: MIT
 repository-code: https://github.com/shenxicao/zn-viewer

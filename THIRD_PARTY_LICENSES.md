@@ -3,6 +3,8 @@
 - **Zstandard 1.5.7 decoder**, Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License; full text at the top of `src/zstd_wasm.js`.
 - **zstddec 0.3.4**, Copyright (c) Don McCurdy. MIT License, below.
 - **fzstd 0.1.1**, Copyright (c) 2020 Arjun Barrett. MIT License, below.
+- **GelFigure 2.0.3**, Copyright (c) 2026 poplarity and GelFigure contributors; Copyright (c) 2026 BiosickQiuence for modifications. MIT License, full text in `gel/LICENSE.txt`. Included unchanged as `gel/GelFigure.html`, from https://github.com/BiosickQiuence/GelFigure.
+- **Noto Serif SC** (a subset inside GelFigure), Copyright Adobe. SIL Open Font License 1.1, full text in `gel/FONT_LICENSE.txt`.
 
 ## MIT License
 

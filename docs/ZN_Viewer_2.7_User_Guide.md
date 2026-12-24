@@ -1,4 +1,4 @@
-# ZN Viewer 2.6 — User Guide
+# ZN Viewer 2.7 — User Guide
 
 ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), DeltaVision (.dv/.r3d) and TIFF image stacks. It measures fluorescence in regions of interest (ROIs) over time, and links the measurements to the stimulus signals saved with the movie. It never changes the original image files.
 
@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.6.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.6** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.6.0-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.6.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.6.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.6.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.7.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.7** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.7.0-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.7.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.7.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.7.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -29,12 +29,30 @@ The buttons at the top of the settings panel choose what is shown:
 - In 3D, **Slices** returns to single sections. That choice is remembered too, so later stacks then open as slices.
 - Switching changes no ROI, measurement or setting. **Layout** on the toolbar adds, removes or reorders sections separately for each workspace.
 
+## Make the settings panel yours (new in 2.7)
+
+**The tabs.** Every task and every tool has a tab at the top of the settings panel: Calcium, 3D, Tracking, Gel, each add-on you use, and tabs of your own. Click **+** to choose which ones you see, to get or write add-ons, to remove them, or to create a tab. Unticking a tab only takes it out of the row.
+
+**Customize**, just below the tabs, lists every section of the tab that is open. Untick what you do not use, move sections with ▲▼, and open a section with ▸ to choose single functions. Each tab keeps its own choice.
+
+**Save as my own tab** adds a tab with your name for it, for example *Staining*, that starts with what is shown now. ZN Viewer remembers which tab you used for a kind of file and opens similar files in it.
+
+Hiding a function changes no setting and no result. The steps that are applied to the curves (background, reference, trend, F₀) always stay visible above the plot. A crop box, a followed cell or a photobleaching correction that is in use brings its controls back. **Find a function** also finds hidden functions and shows them again.
+
+## Gel figures (new in 2.7)
+
+The **Gel** tab turns a picture of a DNA or protein gel into a labelled figure: straighten, crop, name the lanes, label the marker, export PNG, TIFF, SVG or PowerPoint. It opens [GelFigure](https://github.com/BiosickQiuence/GelFigure) 2.0.3 by poplarity, BiosickQiuence and contributors (MIT License) in a window of its own. If the open image is a single TIFF, PNG, JPG or BMP picture, it is handed over; the file itself is not changed.
+
+- **Check the marker.** GelFigure starts with a common marker, not with yours. Choose your marker before you use the sizes.
+- **Nothing is uploaded.** The window has no internet access. GelFigure's optional AI service would send the gel to a company, so it is switched off here. It is available on the GelFigure website.
+- **Keep the original image** and save a `.gelfig` project if you want to continue later. If you use the figure in a paper, name GelFigure as well as ZN Viewer.
+
 ## Find a function, or add one
 
 Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has these kinds of answers:
 
 - **Built in:** **Show me** goes to the control and highlights it.
-- **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own button in the settings panel under **Add-ons**. Available now: two-channel colocalization, region statistics for still images, and spot counting.
+- **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own tab at the top of the settings panel. Available now: two-channel colocalization, region statistics for still images, and spot counting.
 - **Not available yet:** for common questions it cannot answer, such as averaging across animals, ZN Viewer says so and names what comes closest.
 - **Your own:** let your own AI write it. **1. Copy request** copies text that says what you typed, describes the kind of image that is open (size, channels, stimulus names; no file name, no pixels) and explains the add-on format. Paste it into the AI you use, then put its answer back with **2. Paste add-on…**. Test the result on an image whose answer you know.
 
@@ -61,7 +79,7 @@ The sample table also works for time-lapses: choose it under **Export**, and **B
 
 ### Write, change and share your own add-ons (new in 2.6)
 
-**Find a function**, **Write my own…** opens an editor. Pick something to start from, change it, and click **Test** to run it on the open image. **Save and use** gives it a button like any other add-on. To change an add-on from the list, open it and click **Make my own version…**; the original stays as it is.
+**Find a function**, **Write my own…** opens an editor. Pick something to start from, change it, and click **Test** to run it on the open image. **Save and use** gives it a tab like any other add-on. To change an add-on from the list, open it and click **Make my own version…**; the original stays as it is.
 
 Your add-ons are plain `.js` files in one folder on your computer (**Show folder**). You can copy files into it or edit them in another program; ZN Viewer reads them again before every run. No internet is needed.
 
@@ -198,10 +216,10 @@ Segmentation (lasso, autofluorescence, objects and selection) saves itself besid
 
 - Measure on the original files. Bleach-corrected, 8-bit or JPEG exports are for display only.
 - Check detected ROIs by eye before analysis, especially ROIs chosen because they respond.
-- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.6_Methods_Citation.md*.
+- Report the ZN Viewer version and the settings from the `_processing.txt` file. See *ZN_Viewer_2.7_Methods_Citation.md*.
 
 ## 7. Troubleshooting
 
-- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.6.app"`.
+- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.7.app"`.
 - **A huge movie is slow:** draw a search area first. The viewer then keeps only that area in memory, at finer resolution.
 - **"Choose the file or folder in ZN Viewer first":** for safety the app only reads and writes inside folders you opened. Open the folder with File › Open folder.

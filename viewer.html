@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-El4W9Hycmu491fyUSkMmr5SQAlCTPhxvu+vLO80p804=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-JPQJayHtXAPkjhH57t5YzzjoxhyP8ZxLUk9FgGgaxqc=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZN Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMmY0ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTEyMjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImZvdiIgY3g9IjAuNDUiIGN5PSIwLjQiIHI9IjAuNjUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZDFhMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDAwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjQ4IiBoZWlnaHQ9IjI0OCIgcng9IjUyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDwhLS0gZmllbGQgb2YgdmlldyAtLT4KICA8Y2lyY2xlIGN4PSIxMDYiIGN5PSIxMDYiIHI9Ijg2IiBmaWxsPSJ1cmwoI2ZvdikiIHN0cm9rZT0iIzRlYTFmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPCEtLSBHaWFyZGlhIHRyb3Bob3pvaXRlIChhZnRlciBQYXJlZGV6IGxhYiBzY2hlbWF0aWMpIC0tPgogIDxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSI+CiAgICA8IS0tIHZlbnRyYWwgZGlzYyAtLT4KICAgIDxlbGxpcHNlIGN4PSIxMDYiIGN5PSI3MCIgcng9IjQxIiByeT0iMzUiIHN0cm9rZT0iIzNlZTg2YiIgc3Ryb2tlLXdpZHRoPSIyLjUiIG9wYWNpdHk9IjAuNTUiLz4KICAgIDwhLS0gYm9keSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDYgMjggQzEzOCAyOCAxNTggNDYgMTU4IDc2IEMxNTggMTA0IDE0OCAxMjQgMTM0IDE0MiBDMTI0IDE1NiAxMTUgMTY2IDExMSAxNzYgTDEwMSAxNzYgQzk3IDE2NiA4OCAxNTYgNzggMTQyIEM2NCAxMjQgNTQgMTA0IDU0IDc2IEM1NCA0NiA3NCAyOCAxMDYgMjggWiIKICAgICAgICAgIGZpbGw9IiMxZjhhNDMiIGZpbGwtb3BhY2l0eT0iMC4zIiBzdHJva2U9Im5vbmUiLz4KICAgICAgPCEtLSBmbGFnZWxsYSAtLT4KICAgIDxnIHN0cm9rZT0iIzlhZjdiMCIgc3Ryb2tlLXdpZHRoPSIzLjYiPgogICAgICA8IS0tIGFudGVyaW9yIHBhaXI6IGNyb3NzIGFudGVyaW9ybHksIGV4aXQgYXQgdGhlIGFudGVyb2xhdGVyYWwgbWFyZ2lucyAtLT4KICAgICAgPHBhdGggZD0iTTEwNCA2MCBDMTEwIDQ2IDEyNCAzNiAxNDAgNDAgQzE1MiA0NCAxNTYgNTIgMTU3IDY0IEMxNjggNzIgMTc2IDg2IDE4MCAxMDQiLz4KICAgICAgPHBhdGggZD0iTTEwOCA2MCBDMTAyIDQ2IDg4IDM2IDcyIDQwIEM2MCA0NCA1NiA1MiA1NSA2NCBDNDQgNzIgMzYgODYgMzIgMTA0Ii8+CiAgICAgIDwhLS0gcG9zdGVyb2xhdGVyYWwgcGFpcjogY3Jvc3MsIGV4aXQgYXQgdGhlIHBvc3Rlcm9sYXRlcmFsIG1hcmdpbnMgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDQgNjQgQzEwOCA5MiAxMjIgMTIwIDEzNSAxNDAgQzE0MyAxNTQgMTQ3IDE2OCAxNDkgMTg2Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDggNjQgQzEwNCA5MiA5MCAxMjAgNzcgMTQwIEM2OSAxNTQgNjUgMTY4IDYzIDE4NiIvPgogICAgICA8IS0tIHZlbnRyYWwgcGFpcjogZXhpdCBhdCB0aGUgdmVudHJhbCBncm9vdmUgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDMgNjYgQzEwMSAxMDQgMTAwIDEzMCAxMDAgMTQ2IEM5OCAxNjIgOTIgMTc2IDkwIDE5NiIvPgogICAgICA8cGF0aCBkPSJNMTA5IDY2IEMxMTEgMTA0IDExMiAxMzAgMTEyIDE0NiBDMTE0IDE2MiAxMjAgMTc2IDEyMiAxOTYiLz4KICAgICAgPCEtLSBjYXVkYWwgcGFpcjogcnVuIGRvd24gdGhlIHRhaWwgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDUgNjYgTDEwNSAxNzAgQzEwNCAxODIgMTAyIDE5MiAxMDEgMjA0Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDcgNjYgTDEwNyAxNzAgQzEwOCAxODIgMTEwIDE5MiAxMTEgMjA0Ii8+CiAgICA8L2c+CiAgICA8IS0tIGJvZHkgLS0+CiAgICA8cGF0aCBkPSJNMTA2IDI4IEMxMzggMjggMTU4IDQ2IDE1OCA3NiBDMTU4IDEwNCAxNDggMTI0IDEzNCAxNDIgQzEyNCAxNTYgMTE1IDE2NiAxMTEgMTc2IEwxMDEgMTc2IEM5NyAxNjYgODggMTU2IDc4IDE0MiBDNjQgMTI0IDU0IDEwNCA1NCA3NiBDNTQgNDYgNzQgMjggMTA2IDI4IFoiCiAgICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9IiMzZWU4NmIiIHN0cm9rZS13aWR0aD0iNiIvPgogIDwvZz4KICA8IS0tIG51Y2xlaSAtLT4KICA8ZWxsaXBzZSBjeD0iODUiIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKDEwIDg1IDcyKSIvPgogIDxlbGxpcHNlIGN4PSIxMjciIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKC0xMCAxMjcgNzIpIi8+CiAgPCEtLSBiYXNhbCBib2RpZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTAyIiBjeT0iNjIiIHI9IjMiIGZpbGw9IiNlOWZmZjAiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSI2MiIgcj0iMyIgZmlsbD0iI2U5ZmZmMCIvPgogIDwhLS0gbWVkaWFuIGJvZGllcyAtLT4KICA8cmVjdCB4PSI5MyIgeT0iMTA2IiB3aWR0aD0iMjYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNjOGZmZDYiIHRyYW5zZm9ybT0icm90YXRlKDE4IDEwNiAxMDkpIi8+CgogIDwhLS0gbWljcm9zY29wZSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDQgMjQ0KSBzY2FsZSgwLjg0KSB0cmFuc2xhdGUoLTI0NCAtMjQ0KSIgc3Ryb2tlPSIjMGExMjIwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiIGZpbGw9IiNlOGVjZjIiPgogICAgPCEtLSBhcm0gLS0+CiAgICA8cGF0aCBkPSJNMjE0IDIyNCBMMjE0IDE3NiBRMjE0IDE0MCAxODYgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwYTEyMjAiIHN0cm9rZS13aWR0aD0iMzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTIxNCAyMjQgTDIxNCAxNzYgUTIxNCAxNDAgMTg2IDEyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gdHViZSArIGV5ZXBpZWNlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE4MCAxNDApIj4KICAgICAgPHJlY3QgeD0iMTY2IiB5PSIxMDQiIHdpZHRoPSIyOCIgaGVpZ2h0PSI2MiIgcng9IjQiLz4KICAgICAgPHJlY3QgeD0iMTcxIiB5PSI4NiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIyIiByeD0iMyIvPgogICAgICA8cmVjdCB4PSIxNzIiIHk9IjE2NCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPgogICAgPC9nPgogICAgPCEtLSBzdGFnZSAtLT4KICAgIDxyZWN0IHg9IjE2OCIgeT0iMTg0IiB3aWR0aD0iNTYiIGhlaWdodD0iMTEiIHJ4PSIzIi8+CiAgICA8IS0tIGJhc2UgLS0+CiAgICA8cmVjdCB4PSIxNDgiIHk9IjIyMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjIwIiByeD0iOCIvPgogIDwvZz4KPC9zdmc+Cg==">
@@ -436,6 +436,8 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 #znDialog.aeDlg{width:min(1240px,96vw);height:min(860px,94vh)}#znDialog.aeDlg[open]{display:flex;flex-direction:column}.aeTop{padding:0 20px 8px;display:flex;gap:16px;align-items:center;font-size:12px}.aeTop select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px;max-width:340px}
 .aeBody{flex:1;min-height:0;display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:0 20px}.aeBody .adOut{max-height:none}.aeCode{display:flex;min-height:0;border:1px solid var(--line);border-radius:6px;background:var(--panel2);overflow:hidden}.aeCode pre,.aeCode textarea{margin:0;font:12px/18px ui-monospace,Menlo,Consolas,monospace;padding:8px;border:0}.aeCode pre{overflow:hidden;color:var(--muted);text-align:right;min-width:42px;padding-bottom:40px;user-select:none}.aeCode textarea{flex:1;min-width:0;resize:none;background:none;color:var(--text);outline:none;tab-size:2;white-space:pre}
 .aeDlg>.stErr{padding:0 20px;margin:8px 0 0}.aeFormat{white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0;user-select:text}.aeShare p{font-size:12px;line-height:1.5;color:var(--muted)}@media(max-width:860px){.aeBody{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+#znWs{flex-wrap:wrap}#znWs button{flex:1 0 auto;max-width:128px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#znWs #wsPlus{flex:none;font-size:15px;line-height:1;color:var(--accent)}.toolText{font-size:12px;line-height:1.5;color:var(--muted);margin:6px 0 8px}#toolSec .adBadge{display:inline-block;margin-top:8px}.lyDel{padding:0 7px;font-size:11px}#znCust{display:block;margin:4px 8px 0 auto;padding:2px 8px;border:0;background:none;color:var(--accent);font-size:11px}#znCust:hover{text-decoration:underline}
+.lyDlg{width:340px}.lyName{flex:1;min-width:0}.lyFn{margin-left:24px;color:var(--muted)}.lyMore{color:var(--accent)}.lyOwn{display:flex;gap:4px}.lyOwn input{flex:1;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px}.lyDlg .lyPre{flex-direction:row;margin-top:6px}.lyNote{margin:10px 0 2px;font-size:11px;line-height:1.5;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -739,7 +741,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 </div></div>
 <div id="chMenu" class="menu" style="display:none;position:fixed"></div>
 <div id="helpDlg" class="modal" style="display:none"><div class="dlg help"><button id="helpClose" title="Close (Esc)">Close</button>
-<h3>ZN Viewer 2.6 help</h3>
+<h3>ZN Viewer 2.7 help</h3>
 <p class="kbd">Press <b>F1</b> (on a Mac: <b>⌘/</b>, or the Help menu) any time to open this page. Hover over any button to see what it does.</p>
 <input id="helpFind" type="text" placeholder="Search this page…" spellcheck="false">
 <p id="helpNone" class="kbd" hidden>Nothing found. Try one word, such as background or movie.</p>
@@ -923,19 +925,20 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Added in 2.7</dt><dd><b>Tabs for what you use</b>: every task, every add-on and tabs of your own sit at the top of the settings panel; <b>+</b> adds and removes them, <b>Customize</b> chooses what each one shows. <b>Gel</b>: turn a picture of a DNA or protein gel into a labelled figure with GelFigure 2.0.3 by BiosickQiuence and poplarity (MIT License), offline in its own window.</dd>
 <dt>Added in 2.6</dt><dd><b>Your own add-ons</b>: write or change one in ZN Viewer (<b>Find a function</b>, <b>Write my own…</b>), test it on the open image, keep it in a folder on this computer and share it as a file or on GitHub. New add-on: <b>Spontaneous calcium events</b>.</dd>
 <dt>Added in 2.5</dt><dd><b>Run on a folder…</b> in every add-on window: the same settings for many images, a preview of three, and one joined table. A <b>sample table</b> (CSV with a column <i>file</i> and others such as animal and group) adds its columns to these tables and to Batch CSV. Each add-on shows how far it was checked and can <b>run its own check</b>. New add-ons: <b>Line profile</b> and <b>Nuclear to cytoplasmic ratio</b>.</dd>
 <dt>Added in 2.4</dt><dd><b>Find a function</b> in the top bar (Ctrl/⌘ K): type what you want to do. It shows where a function is, gets add-ons such as two-channel colocalization, region statistics and spot counting, or prepares a request for your own AI to write one. <b>+ Mark stimulus</b> above the plot, or <b>Table / CSV…</b> under Stimulus: enter stimuli that the file does not hold. <b>Average trials</b>: repeated stimuli lined up, mean ± SEM. <b>Data check</b> appears when pixels are saturated, the baseline is short or drifts, or F₀ is close to the background. Signal names now belong to each recording and are written into its tables.</dd>
 <dt>Added in 2.2</dt><dd>The bar above the plot lists every processing step in order; click one to change it. All of these are optional and off at first: <b>Reference</b> divides by a channel that does not respond, such as tdTomato (ΔR/R₀). <b>Delay</b> moves the response window later. <b>Mark</b> flags increases, decreases or both beyond a threshold you set, drawn as dashed lines on the plot. The response matrix also gives the lowest and the mean change. With the plot hidden, the same bar sits in the Regions section.</dd>
 <dt>Added in 2.1</dt><dd><b>F₀ before each stimulus</b>: click <b>F₀</b> in the bar above the plot and set <b>F₀ from</b> to <b>Before each stimulus</b> to give every stimulus its own F₀ in the curves and the CSV (the rest just before it; length set by <b>Before</b>).</dd>
 <dt>Added in 2.0</dt><dd><b>Plot views</b>: Overlaid, Stacked (one row per ROI, common scale, scale bar) and Heat map (one row per ROI, color = value). Rows follow the Regions order menu (also: <b>Position along tissue</b>). Scroll or pinch over the plot to zoom the time axis, shift-scroll to pan, double-click to show all. <b>Big plot</b> makes the plot about 60 % of the window. <b>Signal names</b>: in Signals ▾, type your own name beside each signal (NaCl, KCl, water…); it is saved with this recording and shown in place of the recorded name. <b>Correct drift</b> (Regions, beside Follow moving cell): measures the whole tissue's shift in every time point and moves the ROIs with it; click again to undo. The background ROI moves only when <b>incl. background</b> is ticked, and ROIs that already follow their own cell keep their track unless you choose to replace it (undo brings it back). <b>Pop out ↗</b>: the separate plot window follows the theme, curve width, view and row order of the main plot, and has its own view menu; PNG and SVG exports use the same colors. <b>Look</b> (last tab of the right panel): Dark, Midnight or Light theme, accent color, interface size, image background, curve width, ROI outline, label size and color, and hiding labels that would overlap.</dd>
-<dt>Methods and references</dt><dd>The file <b>ZN_Viewer_2.6_Methods_and_References.txt</b> in the ZN_Viewer folder says exactly what each processing option does (display scaling, projections, cropping and rotation, photobleaching correction, following a cell, movies), gives literature references for each, suggests how to cite the program, and has example sentences for Methods sections.</dd>
+<dt>Methods and references</dt><dd>The file <b>ZN_Viewer_2.7_Methods_and_References.txt</b> in the ZN_Viewer folder says exactly what each processing option does (display scaling, projections, cropping and rotation, photobleaching correction, following a cell, movies), gives literature references for each, suggests how to cite the program, and has example sentences for Methods sections.</dd>
 <dt>Processing record</dt><dd>Next to every movie, ZN Viewer writes <i>movie name</i>_processing.txt listing the source image and every setting used. Saved TIFFs carry the same kind of record inside the file (in Fiji: Image &gt; Show Info). Keep these with the files you publish.</dd>
 <dt>What must be disclosed</dt><dd>Photobleaching correction and its method, following a cell (registration with interpolation), any manual repositioning, JPEG compression of movies and smoothing on enlargement. Do not measure intensities on bleach-corrected, 8-bit or JPEG-compressed output.</dd>
 <dt>While a file is being saved</dt><dd>Large saves (long time-lapses, especially when following a cell) can take a while. "Saving… %" is shown at the top right of the image and ZN Viewer will not open another image until it finishes. The file appears under its final name only when it is complete; while it is being written it is called <i>name</i>.tif.partial. If you ever find a .partial file left behind (for example after the program was closed during a save), it is incomplete and can be deleted.</dd>
 <dt>Quick display scaling on the toolbar</dt><dd>Each channel has a small scaling icon on the toolbar. Drag the lower end of its line to set the minimum, the upper end to set the maximum, or the middle of the slope to shift both; double-click it for Auto. This works with the side panels hidden, for quick adjustments on a large image. For finer control, open the settings panel (the button just to the right of the icons, or Tab) and use the histogram, sliders or typed values there.</dd>
 <dt>If a save fails</dt><dd>A red "NOT SAVED" message stays on screen until you click it, and says why. ZN Viewer also keeps a short log of every TIFF save (when it started, how long it took, and any error) in a text file called <b>ZN_Viewer_save_log.txt</b> in your Documents folder (or, if there is no Documents folder under your user name, in your user folder itself); send that file along when reporting a problem. While a file is being written, Windows Explorer lists it as <i>name</i>.tif.partial, often with a size of 0 KB and the type "Partial Download"; that is normal, and it turns into the finished .tif when "Saving… %" reaches the end.</dd>
-<dt>Version</dt><dd>This is ZN Viewer 2.6. Quote the version in Methods.</dd>
+<dt>Version</dt><dd>This is ZN Viewer 2.7. Quote the version in Methods.</dd>
 </dl>
 
 <h4 class="keys">Keyboard shortcuts</h4>
@@ -3635,7 +3638,7 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = '2.6'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.6_Methods_and_References.txt and the Help title
+const ZN_VERSION = '2.7'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.7_Methods_and_References.txt and the Help title
 
 /* ================= projection (max / average over chosen sections) and crop-to-new-file ================= */
 const PC = {
@@ -4322,7 +4325,7 @@ function pcTrackInfo() {
 function pcFollowUI() {
   if (!$('#trkGo')) return; const h = S.h, on = !!h, T = !!PC.track, can = on && h.nt > 1 && !!PC.crop && !PC.busy;
   const sel = $('#trkCh'), sig = on ? S.ch.map((c, i) => chanDesc(c, i)).join('|') : ''; if (on && sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = ''; S.ch.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = chanDesc(c, i); sel.appendChild(o); }); sel.value = String(clamp(S.selCh || 0, 0, S.ch.length - 1)); }
-  $('#trkGo').style.display = !T || PC.fix ? '' : 'none'; $('#trkGo').textContent = PC.busy && PC.following ? 'Following…' : PC.fix ? 'Follow from here' : 'Follow cell through time'; $('#trkGo').disabled = !can; $('#trkGo').classList.toggle('primary', can && document.body.dataset.ws === 'tracking'); $('#trkGo').hidden = on && h.nt < 2;
+  $('#pcSec').classList.toggle('znFollowing', !!T); $('#trkGo').style.display = !T || PC.fix ? '' : 'none'; $('#trkGo').textContent = PC.busy && PC.following ? 'Following…' : PC.fix ? 'Follow from here' : 'Follow cell through time'; $('#trkGo').disabled = !can; $('#trkGo').classList.toggle('primary', can && document.body.dataset.ws === 'tracking'); $('#trkGo').hidden = on && h.nt < 2;
   $('#trkFix').style.display = T && !PC.fix ? '' : 'none'; $('#trkFix').disabled = !can;
   $('#trkStop').style.display = T || (PC.busy && PC.following) ? '' : 'none'; $('#trkStop').textContent = PC.busy && PC.following ? 'Cancel' : PC.fix ? 'Cancel fix' : 'Stop following';
   $('#trkOpt').style.display = on && h.nt > 1 && !!PC.crop && (!T || PC.fix) ? '' : 'none';
@@ -4701,7 +4704,7 @@ async function mvExport(opt) { // opt: axis 't'|'z', fps, zoom, jpeg, bar 'none'
       L.push('Enlargement: ' + (k > 1 ? k + 'x, ' + (PC.smooth ? 'linear interpolation (smoothed)' : 'pixels repeated (not smoothed)') : 'none (original pixels)'));
       L.push(`Frame size: ${W} x ${H} px.  Speed: ${opt.fps} frames per second.`);
       L.push('Time stamp: ' + (opt.axis === 't' && opt.times ? 'elapsed time from the first time point of the file' + (ft ? ' (' + ft.src + ')' : ` (${opt.stamp} s between frames, typed by the user)`) : 'none') + '.  Scale bar: ' + (barUm ? barUm + ' um' : 'none') + '.');
-      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.6_Methods_and_References.txt in the ZN_Viewer folder.');
+      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.7_Methods_and_References.txt in the ZN_Viewer folder.');
       await dvn.writeText(p.replace(/\.(avi|mp4)$/i, '') + '_processing.txt', L.join('\r\n') + '\r\n');
     } catch (e) { console.error(e); }
     toastOk(`Saved ${dvn.basename(p)} (${frames.length} frames)`);
@@ -5751,7 +5754,7 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
-  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.6_Methods_and_References.txt.');
+  L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.7_Methods_and_References.txt.');
   return L.join('\r\n') + '\r\n';
 }
 const riCsvCell = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -6342,6 +6345,41 @@ if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and Vie
   else if (cmd === 'duplicate') { if (RI.sel) edPaste(riToFile(RI.sel)); } else if (cmd === 'layout') lyOpen();
 });
 
+/* ================= the settings panel, as each person needs it (2.7) ================= */
+// A list of functions that can be shown or hidden one by one, for each task separately. Hiding only takes a control out of
+// sight: no setting, region or result changes. Functions that are changing the data right now are never hidden.
+const FN = [ // section, id, name, what it covers
+  ['riSec', 'draw', 'Draw regions', '#riSec > #riShapes'],
+  ['riSec', 'labels', 'Outlines, names, live values', '#riSec > .znLayers'],
+  ['riSec', 'matrix', 'Response matrix', '#riSec #znMatrix'],
+  ['riSec', 'trials', 'Average trials', '#riSec #znTrials'],
+  ['riSec', 'detect', 'Find regions automatically', '#riSec > #znDetect'],
+  ['riSec', 'export', 'Export tables', '#riSec > #znExport'],
+  ['dispSec', 'hist', 'Histogram', '#dispSec > #hist,#dispSec > .hlab,#dispSec > label:has(#logHist)'],
+  ['dispSec', 'sliders', 'Minimum, maximum, brightness, contrast sliders', '#dispSec > .sl'],
+  ['dispSec', 'numbers', 'Minimum and maximum as numbers', '#dispSec > .nums'],
+  ['dispSec', 'color', 'Channel color', '#dispSec > .colorsel:not(#bcMethodRow)'],
+  ['dispSec', 'auto', 'Options for automatic scaling', '#dispSec > label:has(#lockDisp),#dispSec > label:has(#histStack)'],
+  ['dispSec', 'fade', 'Correct photobleaching of the picture', '#dispSec > label:has(#bcOn:not(:checked))'],
+  ['pcSec', 'proj', 'Projection of Z sections', '#pcSec > #projBtns,#pcSec > .pcrow:has(#pzR)'],
+  ['pcSec', 'crop', 'Crop box', '#pcSec:has(#cropClear[hidden]) > .btns:has(#cropPut),#pcSec:has(#cropClear[hidden]) > #cropInfo,#pcSec:has(#cropClear[hidden]) > label'],
+  ['pcSec', 'follow', 'Follow a cell', '#pcSec:not(.znFollowing) > .btns:has(#trkGo),#pcSec:not(.znFollowing) > #trkOpt,#pcSec:not(.znFollowing) > #trkInfo'],
+  ['pcSec', 'save', 'Save TIFF or movie', '#pcSec > .btns:has(#expBtn)'],
+  ['annSec', 'tools', 'Count, circle, text, measure', '#annSec > #annTools'],
+  ['annSec', 'cats', 'Categories for counting', '#annSec > .annHead,#annSec > #annCatEdit,#annSec > #annCats'],
+  ['annSec', 'style', 'Color and display of marks', '#annSec > .colorsel,#annSec > label'],
+  ['annSec', 'edit', 'Undo, delete, renumber', '#annSec > .btns:has(#annUndo)'],
+  ['annSec', 'counts', 'Copy or save counts', '#annSec > .btns:has(#annCopy)'],
+  ['infoSec', 'info', 'File details', '#infoSec > table'],
+  ['infoSec', 'log', 'Metadata', '#infoSec > #logBox'],
+];
+const fnOff = new Set(), fnStyle = document.head.appendChild(document.createElement('style'));
+function fnApply() { fnStyle.textContent = FN.filter(f => fnOff.has(f[1])).map(f => f[3] + '{display:none!important}').join('\n'); }
+function fnReveal(el) { // someone asked for a function that is hidden here: show it again and say so
+  const sec = el.closest('.sec'); let name = ''; if (sec?.style.display === 'none') { sec.style.display = ''; name = sec.querySelector('h3').firstChild.textContent.trim(); }
+  for (const f of FN) if (fnOff.has(f[1]) && f[3].split(/,(?=#)/).some(s => el.closest(s) || el.querySelector(s))) { fnOff.delete(f[1]); name = f[2]; }
+  if (name) { fnApply(); lySave(); wsUI(); toastOk('"' + name + '" is back in the settings panel.'); }
+}
 /* ---------- layout: which panels are shown, and in what order ---------- */
 const LY_ITEMS = () => [
   { id: 'left', name: 'File list (left)', on: () => !$('#main').classList.contains('noL'), set: v => { if (v !== !$('#main').classList.contains('noL')) $('#bLeftPanel').click(); } },
@@ -6351,42 +6389,19 @@ const LY_ITEMS = () => [
   { id: 'sigstrip', name: 'Signal trace under the plot', on: () => RI.sigStrip, set: v => { RI.sigStrip = v; store.set('riSigStrip', v); $('#riSigStrip').checked = v; riPlot(); } },
   { id: 'status', name: 'Status bar', on: () => $('#status').style.display !== 'none', set: v => { $('#status').style.display = v ? '' : 'none'; } },
 ];
-const lySecs = () => Array.from(document.querySelectorAll('#right > .sec:not(#axSec)')).map(sec => { if (!sec.id) sec.id = (sec.querySelector('h3') ? sec.querySelector('h3').textContent.toLowerCase().replace(/[^a-z]+/g, '') : 'sec') + 'Sec'; return sec; });
-function lySave() { store.set(wsKey(), { order: lySecs().map(s => s.id), hidden: lySecs().filter(s => s.style.display === 'none').map(s => s.id), status: $('#status').style.display !== 'none' }); }
+const lySecs = () => Array.from(document.querySelectorAll('#right > .sec:not(#axSec):not(#toolSec)')).map(sec => { if (!sec.id) sec.id = (sec.querySelector('h3') ? sec.querySelector('h3').textContent.toLowerCase().replace(/[^a-z]+/g, '') : 'sec') + 'Sec'; return sec; });
+function lySave() { store.set(wsKey(), { order: lySecs().map(s => s.id), hidden: lySecs().filter(s => s.style.display === 'none').map(s => s.id), off: [...fnOff], status: $('#status').style.display !== 'none' }); }
 function lyApply(L) {
-  if (!L) return; const right = $('#right');
+  if (!L) return; const right = $('#right'); lySecs(); // gives every section its id
   if (Array.isArray(L.order)) for (const id of L.order) { const s = document.getElementById(id); if (s && s.parentNode === right) right.appendChild(s); }
   for (const s of lySecs()) s.style.display = (L.hidden || []).includes(s.id) ? 'none' : '';
+  fnOff.clear(); for (const i of L.off || []) fnOff.add(i); fnApply();
   $('#status').style.display = L.status === false ? 'none' : '';
   draw();
 }
-function lyOpen() {
-  let d = $('#lyDlg'); if (d) { d.remove(); return; }
-  d = document.createElement('div'); d.id = 'lyDlg'; d.className = 'lyDlg';
-  const b = $('#bLayout').getBoundingClientRect(); d.style.left = Math.max(8, Math.min(b.left, innerWidth - 330)) + 'px'; d.style.top = (b.bottom + 6) + 'px';
-  const render = () => {
-    d.innerHTML = '<div class="lyH">Layout for ' + WS_DEF[WS.now].name + ' <span>— what to show; ▲▼ reorders</span><button class="lyX" title="Close (Esc)">×</button></div>';
-    const add = (label, checked, onchange, extra) => { const row = document.createElement('label'); row.className = 'lyRow'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = checked; cb.onchange = () => { onchange(cb.checked); lySave(); wsUI(); render(); }; row.append(cb, ' ' + label); if (extra) row.append(extra); d.appendChild(row); };
-    for (const it of LY_ITEMS()) add(it.name, it.on(), it.set);
-    const h = document.createElement('div'); h.className = 'lySub'; h.textContent = 'Sections of the settings panel'; d.appendChild(h);
-    const secs = lySecs();
-    secs.forEach((s, i) => {
-      const mv = document.createElement('span'); mv.className = 'lyMv';
-      for (const [txt, dir] of [['▲', -1], ['▼', 1]]) { const bt = document.createElement('button'); bt.textContent = txt; bt.disabled = i + dir < 0 || i + dir >= secs.length; bt.title = dir < 0 ? 'Move up' : 'Move down'; bt.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); const o = secs[i + dir]; if (dir < 0) s.parentNode.insertBefore(s, o); else s.parentNode.insertBefore(o, s); lySave(); render(); }; mv.appendChild(bt); }
-      add(s.querySelector('h3').textContent, s.style.display !== 'none', v => { s.style.display = v ? '' : 'none'; if (v && $('#main').classList.contains('noR')) $('#bRightPanel').click(); }, mv);
-    });
-    const p = document.createElement('div'); p.className = 'lySub'; p.textContent = 'Each task (Calcium, 3D, Tracking, All) keeps its own layout'; d.appendChild(p);
-    const pr = document.createElement('div'); pr.className = 'lyPre';
-    { const bt = document.createElement('button'); bt.textContent = 'Reset this layout'; bt.onclick = () => { store.set(wsKey(), null); wsApply(WS.now); render(); }; pr.appendChild(bt); }
-    d.appendChild(pr);
-    d.querySelector('.lyX').onclick = () => d.remove();
-  };
-  render(); document.body.appendChild(d);
-  setTimeout(() => { const off = ev => { if (!d.isConnected) { document.removeEventListener('pointerdown', off, true); return; } if (!d.contains(ev.target) && ev.target !== $('#bLayout') && !$('#bLayout').contains(ev.target)) { d.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
-}
 (function () {
   if (!$('#bLayout')) return;
-  $('#bLayout').onclick = lyOpen; $('#edUndo').onclick = edUndo; $('#edRedo').onclick = edRedo;
+  $('#edUndo').onclick = edUndo; $('#edRedo').onclick = edRedo;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lyDlg')) { $('#lyDlg').remove(); e.stopImmediatePropagation(); } }, true);
   edReset();
 })();
@@ -7762,26 +7777,27 @@ function g3UI() {
 // Each task shows only its own sections and tools. Nothing is switched off: "All" shows every section, and switching
 // changes no measurement, ROI or setting. The choice is remembered for the file and for similar files.
 const WS = { now: 'all', tried: null };
-const WS_REST = ['v3Sec', 'riSec', 'dispSec', 'pcSec', 'pnSec', 'annSec', 'infoSec', 'addSec', 'shortcutsSec', 'lookSec'];
+const WS_REST = ['v3Sec', 'riSec', 'dispSec', 'pcSec', 'pnSec', 'annSec', 'infoSec', 'shortcutsSec', 'lookSec'];
 const wsDef = (...show) => ({ order: [...show, ...WS_REST.filter(i => !show.includes(i))], hidden: WS_REST.filter(i => !show.includes(i)) });
 const WS_DEF = {
-  calcium: { name: 'Calcium', tip: 'Calcium imaging: regions, stimuli, traces and responses', ...wsDef('riSec', 'dispSec', 'infoSec', 'addSec', 'lookSec') },
-  '3d': { name: '3D', tip: 'Confocal stacks: 3D view, segmentation, projection', ...wsDef('v3Sec', 'dispSec', 'pcSec', 'infoSec', 'addSec', 'lookSec') },
-  tracking: { name: 'Tracking', tip: 'Follow a moving cell with the crop box, side-by-side panels, marks and distances', ...wsDef('pcSec', 'dispSec', 'pnSec', 'annSec', 'infoSec', 'addSec', 'lookSec') },
+  calcium: { name: 'Calcium', tip: 'Calcium imaging: regions, stimuli, traces and responses', ...wsDef('riSec', 'dispSec', 'infoSec', 'lookSec') },
+  '3d': { name: '3D', tip: 'Confocal stacks: 3D view, segmentation, projection', ...wsDef('v3Sec', 'dispSec', 'pcSec', 'infoSec', 'lookSec') },
+  tracking: { name: 'Tracking', tip: 'Follow a moving cell with the crop box, side-by-side panels, marks and distances', ...wsDef('pcSec', 'dispSec', 'pnSec', 'annSec', 'infoSec', 'lookSec') },
   all: { name: 'All', tip: 'Every section', ...wsDef(...WS_REST) },
 };
 const wsKey = () => WS.now === 'all' ? 'layout' : 'layout:' + WS.now;
 const wsFile = node => node?.path || node?.name || '';
 const wsKind = (node, h) => (node.name.split('.').pop() || '').toLowerCase() + (h.nt > 1 ? h.signals?.length ? '|TS' : '|T' : h.nz > 1 ? '|Z' : '|1');
-function wsGuess(node, h) {
-  const mine = (store.get('wsFiles', []) || []).find(f => f[0] === wsFile(node)); if (mine && WS_DEF[mine[1]]) return mine[1];
+function wsGuess(node, h) { const id = wsBest(node, h); return wsShown(id) ? id : 'all'; }
+function wsBest(node, h) {
+  const mine = (store.get('wsFiles', []) || []).find(f => f[0] === wsFile(node)); if (mine && wsShown(mine[1])) return mine[1];
   if (PC.track) return 'tracking';
   if (RI.rois.length) return 'calcium';
-  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (WS_DEF[k] && !(k === '3d' && h.nz < 2)) return k;
+  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && !(k === '3d' && h.nz < 2)) return k;
   const dv = h.kind === 'dv'; return h.nt > 1 ? dv && !h.signals?.length ? 'tracking' : 'calcium' : h.nz > 1 && !dv ? '3d' : 'all';
 }
 function wsApply(id) {
-  WS.now = id; document.body.dataset.ws = id; store.set('wsLast', id); lyApply(store.get(wsKey()) || { ...WS_DEF[id], status: true }); pcUI();
+  WS.now = id; document.body.dataset.ws = WS_DEF[id].own || WS_DEF[id].tool ? 'all' : id; store.set('wsLast', id); lyApply(store.get(wsKey()) || { ...WS_DEF[id], status: true }); pcUI();
   if (id !== '3d') v3Close(); $('#right').scrollTop = 0; wsUI(); if (S.h) requestAnimationFrame(() => { fit(); riPlot(); }); $('#right').dispatchEvent(new Event('scroll'));
 }
 function wsPick(id) { // chosen by hand
@@ -7795,7 +7811,7 @@ function wsShow3D() { if (WS.now !== '3d' || V3.on || !S.h || S.h.nz < 2 || !img
 function wsOpen(node, h) { const id = wsGuess(node, h); if (id !== WS.now) wsApply(id); else wsUI(); }
 function wsHome() { // the 3D controls sit in the settings panel; over the image only while that panel is hidden
   const sec = $('#v3Sec'), bar = $('#v3Bar'); if (!sec || !bar) return;
-  sec.hidden = !(V3.on || WS.now === '3d' && S.h?.nz > 1); $('#v3Off').hidden = V3.on; $('#v3Slices').classList.toggle('on', !V3.on); $('#v3Show').classList.toggle('on', V3.on);
+  sec.hidden = !(V3.on || (WS.now === '3d' || WS_DEF[WS.now].own || WS_DEF[WS.now].tool) && S.h?.nz > 1); $('#v3Off').hidden = V3.on; $('#v3Slices').classList.toggle('on', !V3.on); $('#v3Show').classList.toggle('on', V3.on);
   const home = $('#main').classList.contains('noR') || sec.style.display === 'none' ? $('#v3Layer') : sec; if (bar.parentNode !== home) { const fitted = V3.vol && V3.fit === [V3.zoom, V3.px, V3.py].join(); home.append(bar); if (fitted && V3.on) { v3Fit(); draw(); } }
   bar.hidden = !V3.on;
 }
@@ -7804,21 +7820,19 @@ function wsAxis() { // what the file does not say: whether its pages are time po
   sec.hidden = !ask && !int; if (sec.hidden) return; $('#axBtn').parentElement.hidden = !ask; $('#axInt').hidden = !int; $('#axMsg').textContent = ask ? `The ${h.nz} pages of this TIFF are read as Z sections.` : 'This file has no recorded frame times.'; $('#axBtn').textContent = 'Read them as time points'; if (document.activeElement !== $('#axS')) $('#axS').value = ft ? ft.step : '';
 }
 function wsUI() {
-  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis();
-  for (const b of box.children) { b.classList.toggle('on', b.dataset.ws === WS.now); b.setAttribute('aria-pressed', String(b.dataset.ws === WS.now)); b.disabled = b.dataset.ws === '3d' && !!S.h && S.h.nz < 2; }
+  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool();
+  for (const b of box.querySelectorAll('[data-ws]')) { b.classList.toggle('on', b.dataset.ws === WS.now); b.setAttribute('aria-pressed', String(b.dataset.ws === WS.now)); b.disabled = b.dataset.ws === '3d' && !!S.h && S.h.nz < 2; }
   for (const b of document.querySelectorAll('.znNav button')) { const a = document.getElementById(b.dataset.section)?.closest('.sec'); b.hidden = WS.now !== 'all' && (!a || a.hidden || a.style.display === 'none'); if (b.dataset.section === 'pcSec') b.textContent = WS.now === 'tracking' ? 'Track' : WS.now === '3d' ? 'Project' : 'Tools'; }
 }
 (function () {
   const ax = znNew('div', 'sec'); ax.id = 'axSec'; ax.hidden = true; ax.innerHTML = '<div id="axMsg"></div><div class="btns"><button id="axBtn"></button></div><div class="pcrow" id="axInt"><span>Seconds per frame</span><input id="axS" type="number" min="0" step="any" title="Used for time stamps, the windows before and after a stimulus, and exported tables. Remembered for this file on this computer."></div>';
   const right = $('#right'), nav = right.querySelector('.znNav'), head = znNew('div', 'znTop'), box = znNew('div'); box.id = 'znWs'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Task');
-  for (const [k, v] of Object.entries(WS_DEF)) { const b = znNew('button', '', v.name); b.dataset.ws = k; b.title = v.tip + '. The choice is remembered for this file and similar files.'; b.onclick = () => { wsPick(k); b.blur(); }; box.append(b); }
   right.prepend(head); head.append(box, nav);
   const sec = znNew('div', 'sec'); sec.id = 'v3Sec'; sec.innerHTML = '<h3>3D view</h3><div class="btns" id="v3Sw"><button id="v3Slices" title="Look at single optical sections or a projection">Slices</button><button id="v3Show" title="Show the whole stack in 3D">3D</button></div><div id="v3Off" class="kbd">Choose 3D to turn the stack, segment it and save pictures or a rotation movie.</div>'; head.after(sec); head.after(ax); $('#axBtn').onclick = tiffSetAxis; $('#axS').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); $('#axS').onchange = e => { const h = S.h; if (!h) return; pcManualIntSet(Math.max(0, +e.target.value || 0)); delete h._times; if (RI.baseAuto) RI.base = riDefaultBase(h); fillInfo(); updateNavUI(); riSourceChanged(); wsUI(); };
   const nb = znNew('button', '', '3D'); nb.title = '3D view controls'; nb.dataset.section = 'v3Sec'; nb.onclick = () => { right.scrollTop = 0; }; nav.prepend(nb);
   const sw = on => { if (WS.now === '3d') store.set('ws3D', on); WS.no3D = false; on ? v3Open() : v3Close(); };
   $('#v3Slices').onclick = () => sw(false); $('#v3Show').onclick = () => sw(true); $('#b3D').onclick = () => sw(!V3.on); $('#v3X').onclick = () => sw(false);
   new MutationObserver(wsHome).observe($('#main'), { attributes: true, attributeFilter: ['class'] });
-  const last = store.get('wsLast'); wsApply(WS_DEF[last] ? last : 'all');
 })();
 
 /* ================= marked stimuli, repeated trials, data checks (2.4) ================= */
@@ -8290,13 +8304,18 @@ function adLink(text, url) { const b = znNew('button', 'adLink', text); b.type =
 
 /* ---------- built-in functions that can be found by describing the task ---------- */
 function adGo(ws, id, open) { // show the place in the program
+  if (ws && !wsShown(ws)) ws = 'all';
   if (ws && WS.now !== ws && WS.now !== 'all') wsApply(ws); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
   requestAnimationFrame(() => {
-    let el = document.getElementById(id); if (!el) return; const sec = el.closest('.sec'); if (sec?.style.display === 'none') sec.style.display = ''; const g = el.closest('.znGroup'); if (g?.classList.contains('fold')) znFold(g, false);
+    let el = document.getElementById(id); if (!el) return; fnReveal(el); const g = el.closest('.znGroup'); if (g?.classList.contains('fold')) znFold(g, false);
     const step = g && !el.getClientRects().length ? [...document.querySelectorAll('#znPipe .znStep')].find(b => b.dataset.g === g.id) : null; if (step) step.click(); for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     if (!el.getClientRects().length) { toast(S.h ? 'This appears once the image and regions it needs are there.' : 'Open an image first.'); return; }
     el.scrollIntoView({ block: 'center' }); el.classList.remove('znFlash'); void el.offsetWidth; el.classList.add('znFlash'); setTimeout(() => el.classList.remove('znFlash'), 2600); if (open) el.click();
   });
+}
+function gelFile() { const p = S.openNode?.src?.path, h = S.h; return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null; }
+async function gelOpen() { // GelFigure in its own window, with the open image when it is a single picture
+  try { await dvn.gel(gelFile()); } catch (e) { toast(adErr(e)); }
 }
 const AD_BUILTIN = [
   ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
@@ -8322,6 +8341,7 @@ const AD_BUILTIN = [
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
+  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker. Opens GelFigure in its own window.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => { if (wsShown('gel')) wsPick('gel'); gelOpen(); }, h => h.nt === 1 && h.nz === 1]] : [])
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
 // Questions ZN Viewer cannot answer yet. Saying so is better than offering something with another meaning.
@@ -8371,7 +8391,7 @@ function adFind(start = '') {
       b.disabled = true; b.textContent = 'Getting…'; try { await adInstall(i.id); } catch (e) { err(e.message); } render();
     }; d.append(b);
     if (i.update) { const u = znNew('button', '', 'Update'); u.title = 'Version ' + i.update.version + ' is available'; u.onclick = async () => { u.disabled = true; try { await adInstall(i.id); } catch (e) { err(e.message); } render(); }; d.append(u); }
-    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = async () => { if (i.a.source === 'folder') { if (!confirm('Move "' + i.a.file + '" to the Trash?')) return; try { await dvn.addonFiles('remove', i.a.file); await adFolder(); } catch (e) { err(adErr(e)); } render(); return; } if (i.a.source !== 'list' && !confirm('Remove "' + i.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return; AD.list = AD.list.filter(a => a !== i.a); adStore(); render(); }; d.append(x); } return d;
+    if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = async () => { try { await adRemove(i.a); } catch (e) { err(adErr(e)); } render(); }; d.append(x); } return d;
   };
   const render = () => {
     const w = inp.value.trim(), all = items(); let show;
@@ -8394,12 +8414,15 @@ function adFind(start = '') {
   q('#fdIdea').onclick = () => NATIVE ? dvn.web(AD_WEB + '/issues/new/choose').catch(x => err(x.message)) : window.open(AD_WEB);
   q('#fdX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal(); inp.focus();
 }
-function adUI() { // add-ons in use have their own buttons in the settings panel
-  const sec = $('#addSec'); if (!sec) return; const more = znNew('button', '', AD.list.length ? 'More…' : 'Get or write add-ons…'); more.id = 'addMore'; more.title = 'Find an add-on, get one from the list, or write your own'; more.onclick = () => adFind(); sec.querySelector('.btns').replaceChildren(...AD.list.map(a => { const b = znNew('button', '', a.meta.name); b.title = a.meta.purpose; b.onclick = () => adOpen(a); return b; }), more);
+async function adRemove(a) { // true when it is gone
+  if (a.source === 'folder') { if (!confirm('Move "' + a.file + '" to the Trash?')) return false; await dvn.addonFiles('remove', a.file); await adFolder(); return true; }
+  if (a.source !== 'list' && !confirm('Remove "' + a.meta.name + '"? It was added by hand; keep a copy of its file if you need it again.')) return false;
+  AD.list = AD.list.filter(x => x !== a); adStore(); return true;
 }
+function adUI() { wsTabs(); } // every add-on has a tab at the top of the settings panel
 (function () {
   const b = znNew('button'); b.id = 'bFind'; b.append('Find', znNew('span', '', ' a function')); b.setAttribute('aria-label', 'Find a function'); b.title = 'Say what you want to do. Finds built-in functions and add-ons, or helps your own AI write one (Ctrl+K).'; b.onclick = () => { b.blur(); adFind(); }; $('#bHelp').after(b);
-  const sec = znNew('div', 'sec'); sec.id = 'addSec'; sec.innerHTML = '<h3>Add-ons</h3><div class="btns"></div>'; $('#lookSec').before(sec); adUI();
+  adUI();
   const w = znNew('button', 'big', 'What can I do here?'); w.onclick = () => adFind(); $('#welcome .btns').append(w);
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !XP.busy) { e.preventDefault(); adFind(); } });
 })();
@@ -8526,7 +8549,7 @@ async function adFolder() { // read the folder again; a file whose id is already
     if (f.error) throw Error(f.error); const meta = znAddonMeta(f.text), same = [...others, ...out].find(a => a.meta.id === meta.id); if (same) throw Error('its id "' + meta.id + '" is already used by "' + same.meta.name + '"' + (same.file ? ' (' + same.file + ')' : '') + '. Give it another id.');
     out.push({ code: f.text, source: 'folder', file: f.name, sha256: f.sha256, added: f.changed, meta });
   } catch (e) { bad.push(f.name + ': ' + e.message); }
-  AD.list = [...others, ...out]; AD.bad = bad; adUI();
+  AD.list = [...others, ...out]; AD.bad = bad; adUI(); if (!AD.ready) { AD.ready = true; if (S.h && S.openNode) wsOpen(S.openNode, S.h); }
 }
 async function adFresh(a) { // the newest version of an add-on from the folder
   if (a.source !== 'folder') return a; await adFolder(); const n = AD.list.find(x => x.file === a.file); if (n) return n; const why = AD.bad.find(b => b.startsWith(a.file + ': ')); throw Error(why ? 'The file was changed and cannot be used. ' + why : 'The file ' + a.file + ' is no longer in the add-on folder.');
@@ -8646,6 +8669,91 @@ function adEdit(a) { // a: an add-on to change, or nothing for a new one. Add-on
   const leave = () => !dirty() || confirm('Close without saving your changes?'); q('#aeX').onclick = () => { if (leave()) dlg.close(); }; dlg.oncancel = e => { if (!leave()) e.preventDefault(); }; dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.showModal(); t.focus(); t.setSelectionRange(0, 0); t.scrollTop = 0;
 }
 adFolder().catch(e => console.warn('ZN: add-on folder', e));
+
+/* ================= customize the settings panel (2.7); the list of functions is in zn_edit.js ================= */
+/* ---------- tabs of your own ---------- */
+function wsOwn() { return (store.get('wsOwn', []) || []).filter(w => /^u\d+$/.test(w.id) && w.name); }
+function wsOwnDef(w) { return { name: w.name, own: true, tip: 'Your own tab', order: [...WS_REST], hidden: [] }; }
+function wsHidden() { return store.get('wsHide', []) || []; }
+function wsShown(id) { return !!WS_DEF[id] && (id === 'all' || !wsHidden().includes(id)); }
+function wsToolDef(name, tip, tool, ...show) { return { name, tip, tool, ...wsDef(...show, 'dispSec', 'infoSec', 'lookSec') }; }
+function wsTabs() { // the row of tabs: tasks, gel figure, add-ons, the user's own, All, and + to choose among them
+  const box = $('#znWs'); if (!box) return; for (const k of Object.keys(WS_DEF)) if (WS_DEF[k].own || WS_DEF[k].tool) delete WS_DEF[k];
+  if (NATIVE) WS_DEF.gel = wsToolDef('Gel', 'Pictures of DNA and protein gels', 'gel');
+  for (const a of AD.list) WS_DEF['a_' + a.meta.id] = wsToolDef(a.meta.name, a.meta.purpose, a, ...(a.meta.needs.regions || a.meta.needs.traces ? ['riSec'] : []));
+  for (const w of wsOwn()) WS_DEF[w.id] = wsOwnDef(w);
+  const add = znNew('button', '', '+'); add.id = 'wsPlus'; add.title = 'Add or remove tabs: tasks, gel figure, add-ons and your own'; add.setAttribute('aria-label', 'Add or remove tabs'); add.onclick = () => { add.blur(); wsManage(); };
+  box.replaceChildren(...wsOrder().filter(wsShown).map(k => { const d = WS_DEF[k], b = znNew('button', '', d.name); b.dataset.ws = k; if (d.own) b.dataset.own = ''; b.title = (d.tool || d.own ? d.name + '. ' : '') + d.tip + (/\.$/.test(d.tip) ? '' : '.') + ' The choice is remembered for this file and similar files.'; b.onclick = () => { wsPick(k); b.blur(); }; return b; }), add);
+  if (!WS_DEF[WS.now]) wsApply('all'); else wsUI();
+}
+function wsOrder() { return [...Object.keys(WS_DEF).filter(k => k !== 'all'), 'all']; }
+function wsShow(id, on) { store.set('wsHide', [...wsHidden().filter(x => x !== id), ...(on ? [] : [id])]); if (!on && WS.now === id) wsPick('all'); wsTabs(); }
+function wsTool() { // the tab of a gel figure or an add-on starts with the tool itself
+  const sec = $('#toolSec'), t = WS_DEF[WS.now].tool; if (!sec) return; sec.hidden = !t; if (!t) { sec.replaceChildren(); return; }
+  const btns = znNew('div', 'btns'), go = znNew('button', 'primary'), p = x => znNew('p', 'toolText', x); go.id = 'toolGo'; btns.append(go);
+  if (t === 'gel') {
+    const one = gelFile(); go.textContent = one ? 'Make a figure from this image' : 'Open an empty gel window'; go.onclick = () => gelOpen();
+    sec.replaceChildren(znNew('h3', '', 'Gel or blot figure'), p('Straighten, crop, name the lanes, label the marker, and save a picture or a slide.'), btns, p((one ? '' : S.h ? 'The open file is not a single picture, so it is not handed over. ' : '') + 'Opens GelFigure (BiosickQiuence and poplarity, MIT License) in its own window, without internet. Choose your own marker there before you read sizes.')); return;
+  }
+  const no = S.h ? adProblem(t.meta) : 'Open an image first.', b = znNew('span', 'adBadge' + (adChecked(t) === 'Unverified' ? ' no' : ''), adChecked(t)); go.textContent = 'Settings and run…'; go.onclick = () => adOpen(t); if (NATIVE) { const ed = znNew('button', '', t.source === 'list' ? 'Make my own version…' : 'Edit code…'); ed.onclick = () => adEdit(t); btns.append(ed); }
+  sec.replaceChildren(znNew('h3', '', t.meta.name), p(t.meta.purpose), btns, ...(no ? [p(no)] : []), b);
+}
+function wsManage() { // everything that can have a tab, in one list
+  let d = $('#lyDlg'); const again = d?.dataset.kind === 'tabs'; d?.remove(); if (again) return; d = znNew('div', 'lyDlg'); d.id = 'lyDlg'; d.dataset.kind = 'tabs'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Tabs');
+  d.style.right = innerWidth - $('#right').getBoundingClientRect().left + 8 + 'px'; d.style.top = $('#znWs').getBoundingClientRect().top + 'px';
+  const err = znNew('p', 'stErr'); err.hidden = true; const fail = x => { err.textContent = adErr(x); err.hidden = false; };
+  const render = () => {
+    const top = d.scrollTop, head = znNew('div', 'lyH'), x = znNew('button', 'lyX', '×'); x.title = 'Close (Esc)'; x.onclick = () => d.remove(); head.append('Tabs', znNew('span', '', 'Tick the ones you want'), x); d.replaceChildren(head);
+    const part = (title, ids) => { if (!ids.length) return; d.append(znNew('div', 'lySub', title)); for (const k of ids) {
+      const def = WS_DEF[k], l = znNew('label', 'lyRow'), c = znNew('input'); c.type = 'checkbox'; c.checked = wsShown(k); c.disabled = k === 'all'; c.onchange = () => { wsShow(k, c.checked); render(); }; l.append(c, znNew('span', 'lyName', def.name)); l.title = def.tip; l.dataset.id = k;
+      if (def.own || def.tool?.meta) { const r = znNew('button', 'lyDel', def.own ? 'Delete' : 'Remove'); r.title = def.own ? 'Delete this tab. Images, regions and settings stay.' : 'Remove this add-on from ZN Viewer. Results already saved stay.'; r.onclick = async ev => { ev.preventDefault(); err.hidden = true; try { if (def.own) { if (confirm('Delete the tab "' + def.name + '"? Images, regions and settings stay.')) wsRemove(k); } else await adRemove(def.tool); } catch (x) { fail(x); } if (d.isConnected) render(); }; l.append(r); }
+      d.append(l); } };
+    const all = wsOrder(), is = f => all.filter(k => f(WS_DEF[k])); part('Built in', is(v => !v.own && !v.tool?.meta)); part('Add-ons', is(v => v.tool?.meta)); part('Your own', is(v => v.own));
+    const more = znNew('div', 'btns'), bt = (id, text, tip, f) => { const b = znNew('button', '', text); b.id = id; b.title = tip; b.onclick = f; return b; }; more.append(bt('wsGet', 'Get add-ons…', 'More functions, from the ZN Viewer list or from a file', () => { d.remove(); adFind(); }), ...(NATIVE ? [bt('wsWrite', 'Write an add-on…', 'Write a function of your own', () => { d.remove(); adEdit(); })] : [])); d.append(znNew('div', 'lySub', 'Add'), more);
+    const own = znNew('div', 'lyOwn'), name = znNew('input'); name.id = 'wsName'; name.maxLength = 14; name.placeholder = 'New tab, e.g. Staining'; name.setAttribute('aria-label', 'Name of the new tab'); const mk = bt('wsMake', 'Create', 'A tab that starts with what is shown now. Customize changes what it shows.', () => { err.hidden = true; const n = name.value.trim(); if (!n) { name.focus(); return; } try { wsAdd(n); render(); } catch (x) { fail(x); } }); name.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') mk.click(); else if (ev.key === 'Escape') d.remove(); }; own.append(name, mk); d.append(own, err, znNew('p', 'lyNote', 'Unticking only takes the tab away. The function and its settings stay, and you can tick it again here.')); d.scrollTop = top;
+  };
+  render(); document.body.append(d); d.style.maxHeight = innerHeight - parseFloat(d.style.top) - 12 + 'px'; lyAway(d);
+}
+function wsAdd(name) { // a tab that starts with what is shown now
+  const own = wsOwn(); if (own.length >= 6) throw Error('Six tabs of your own are the most that fit.'); if (Object.values(WS_DEF).some(d => d.name.toLowerCase() === name.toLowerCase())) throw Error('There is already a tab with this name.');
+  const id = 'u' + (Math.max(0, ...own.map(w => +w.id.slice(1))) + 1); lySave(); store.set('layout:' + id, store.get(wsKey())); store.set('wsOwn', [...own, { id, name }]); wsTabs(); wsPick(id);
+}
+function wsRename(name) { if (Object.entries(WS_DEF).some(([k, d]) => k !== WS.now && d.name.toLowerCase() === name.toLowerCase())) throw Error('There is already a tab with this name.'); store.set('wsOwn', wsOwn().map(w => w.id === WS.now ? { ...w, name } : w)); wsTabs(); }
+function wsRemove(id = WS.now) { const here = WS.now === id; store.set('wsOwn', wsOwn().filter(w => w.id !== id)); store.set('layout:' + id, null); if (here) wsPick('all'); wsTabs(); }
+/* ---------- the window for choosing ---------- */
+function lyAway(d) { // a click elsewhere closes it
+  setTimeout(() => { const off = ev => { if (!d.isConnected) { document.removeEventListener('pointerdown', off, true); return; } if (!d.contains(ev.target) && !ev.target.closest('#bLayout,#znCust,#znWs,#znDialog')) { d.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
+}
+function lyOpen(e) {
+  let d = $('#lyDlg'); const again = d && d.dataset.kind !== 'tabs'; d?.remove(); if (again) return; d = znNew('div', 'lyDlg'); d.id = 'lyDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Customize');
+  const side = e?.currentTarget?.id === 'znCust', b = $(side ? '#znCust' : '#bLayout').getBoundingClientRect(); if (side) { d.style.right = innerWidth - $('#right').getBoundingClientRect().left + 8 + 'px'; d.style.top = b.top + 'px'; } else { d.style.left = Math.max(8, Math.min(b.left, innerWidth - 350)) + 'px'; d.style.top = b.bottom + 6 + 'px'; }
+  const open = new Set(), done = () => { lySave(); wsUI(); render(); };
+  const row = (label, on, change, ...extra) => { const l = znNew('label', 'lyRow'), c = znNew('input'); c.type = 'checkbox'; c.checked = on; c.onchange = () => { change(c.checked); done(); }; l.append(c, znNew('span', 'lyName', label), ...extra); return l; };
+  const render = () => {
+    const top = d.scrollTop, def = WS_DEF[WS.now], secs = lySecs(), list = FN, head = znNew('div', 'lyH'), x = znNew('button', 'lyX', '×'); x.title = 'Close (Esc)'; x.onclick = () => d.remove(); head.append('Customize ' + def.name, znNew('span', '', 'Tick what you use'), x); d.replaceChildren(head);
+    secs.forEach((s, i) => {
+      const mv = znNew('span', 'lyMv'), fs = list.filter(f => f[0] === s.id), shown = s.style.display !== 'none', off = fs.filter(f => fnOff.has(f[1])).length;
+      if (fs.length > 1 && shown) { const m = znNew('button', 'lyMore', (open.has(s.id) ? '▾ ' : '▸ ') + (off ? fs.length - off + ' of ' + fs.length : 'all ' + fs.length)); m.title = 'Choose single functions'; m.setAttribute('aria-expanded', String(open.has(s.id))); m.onclick = ev => { ev.preventDefault(); open.has(s.id) ? open.delete(s.id) : open.add(s.id); render(); }; mv.append(m); }
+      for (const [txt, dir] of [['▲', -1], ['▼', 1]]) { const bt = znNew('button', '', txt), o = secs[i + dir]; bt.disabled = !o; bt.title = dir < 0 ? 'Move up' : 'Move down'; bt.onclick = ev => { ev.preventDefault(); if (dir < 0) s.parentNode.insertBefore(s, o); else s.parentNode.insertBefore(o, s); done(); }; mv.append(bt); }
+      d.append(row(s.querySelector('h3').firstChild.textContent.trim(), shown, v => { s.style.display = v ? '' : 'none'; if (v && $('#main').classList.contains('noR')) $('#bRightPanel').click(); }, mv));
+      if (shown && open.has(s.id)) for (const f of fs) { const r = row(f[2], !fnOff.has(f[1]), v => { v ? fnOff.delete(f[1]) : fnOff.add(f[1]); fnApply(); }); r.classList.add('lyFn'); d.append(r); }
+    });
+    d.append(znNew('div', 'lySub', 'Rest of the window')); for (const it of LY_ITEMS()) d.append(row(it.name, it.on(), it.set));
+    const own = znNew('div', 'lyOwn'), name = znNew('input'), err = znNew('p', 'stErr'); err.hidden = true; name.maxLength = 14; name.id = 'lyName'; name.placeholder = 'Name, e.g. Staining'; name.setAttribute('aria-label', 'Name of the tab'); if (def.own) name.value = def.name;
+    const act = (id, text, tip, f) => { const bt = znNew('button', '', text); bt.id = id; bt.title = tip; bt.onclick = () => { err.hidden = true; try { f(); render(); } catch (x) { err.textContent = x.message; err.hidden = false; } }; return bt; }, need = () => { const n = name.value.trim(); if (!n) { name.focus(); throw Error('Type a name first.'); } return n; };
+    name.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') (def.own ? $('#lyRen') : $('#lyNew')).click(); else if (ev.key === 'Escape') d.remove(); };
+    own.append(name, ...(def.own ? [act('lyRen', 'Rename', 'Change the name of this tab', () => wsRename(need()))] : []), act('lyNew', def.own ? 'Copy as new tab' : 'Save as my own tab', 'Adds a tab that starts with what is shown now', () => wsAdd(need())));
+    d.append(znNew('div', 'lySub', def.own ? 'This tab' : 'A tab of your own'), own, err);
+    const pr = znNew('div', 'lyPre'); pr.append(act('lyReset', def.own ? 'Show everything' : 'Reset this layout', 'Back to how this tab was at first', () => { store.set(wsKey(), null); wsApply(WS.now); })); if (def.own) pr.append(act('lyDel', 'Delete this tab', 'Images, regions and settings stay', () => { if (confirm('Delete the tab "' + def.name + '"? Images, regions and settings stay.')) wsRemove(); })); d.append(pr);
+    d.append(znNew('p', 'lyNote', 'Hiding a function changes no setting and no result. Corrections that are on stay visible above the plot. Each tab keeps its own choice, and Find a function brings anything back.')); d.scrollTop = top;
+  };
+  render(); document.body.append(d); d.style.maxHeight = innerHeight - parseFloat(d.style.top) - 12 + 'px';
+  lyAway(d);
+}
+(function () {
+  const b = znNew('button', '', 'Customize'); b.id = 'znCust'; b.title = 'Choose which functions this panel shows, put them in your order, or make a tab of your own'; b.onclick = lyOpen; $('#znWs').after(b); $('#bLayout').onclick = lyOpen; const ts = znNew('div', 'sec'); ts.id = 'toolSec'; ts.hidden = true; $('#axSec').before(ts);
+  wsTabs(); const last = store.get('wsLast'); wsApply(WS_DEF[last] ? last : WS.now);
+})();
 
 /* ================= several windows ================= */
 const PV = { left: null, right: null }; // null = decide from the window width

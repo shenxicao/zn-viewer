@@ -36,6 +36,8 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 - **Points out problems:** saturated pixels, a short or drifting baseline, F0 close to the background. It only warns; you decide.
 - **Shows Z stacks in 3D:** maximum or volume view, cutting, object finding with optional splitting, and hiding of autofluorescent material by its color ratio.
 - **Follows single moving cells** and saves movies.
+- **Makes gel and blot figures:** straighten, crop, name the lanes, label the marker, save a picture or a slide, with [GelFigure](https://github.com/BiosickQiuence/GelFigure) built in and offline.
+- **Shows only what you use:** tasks, add-ons and your own tabs sit in one row. Add or remove them, and choose what each one shows.
 - **Exports** CSV tables, one recording or a whole folder, each with a text record of every setting used.
 
 ## Ask for what you need
@@ -60,7 +62,7 @@ An add-on is one readable file. It runs by itself, with no access to your files 
 - Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
 - Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
-The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.6_Methods_and_References.txt).
+The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.7_Methods_and_References.txt).
 
 ## Install
 
@@ -73,7 +75,7 @@ Download the file for your computer from the [latest release](https://github.com
 | Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
 | Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
 
-The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.6_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
+The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.7_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
 
 To run from source instead, install [Node.js](https://nodejs.org), then:
 
@@ -110,11 +112,13 @@ This is a hobby project, so answers may take a while.
 
 Both laboratories are at the University of Washington. Most of the code was written with the help of Claude (Anthropic), directed and tested by people in these labs.
 
-ZN Viewer includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd) and [fzstd](https://github.com/101arrowz/fzstd), and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
+Gel figures are made with **[GelFigure](https://github.com/BiosickQiuence/GelFigure)** by BiosickQiuence, which builds on [poplarity's GelFigure](https://github.com/poplarity/GelFigure) (MIT License). It is included unchanged; if you use such a figure, please name GelFigure too.
+
+ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd) and [fzstd](https://github.com/101arrowz/fzstd), and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.6_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.7_Methods_Citation.md).
 
 ## For developers
 
@@ -134,6 +138,8 @@ node tests/addbatch_test.js /tmp/addons/two.tif   # an add-on on a folder, sampl
 node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear to cytoplasmic ratio
 node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium events
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
+node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
+node tests/gel_test.js GEL.tif   # the gel window; needs a picture of a gel with 8 lanes
 ```
 
 The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image. The other tests take your own recordings as arguments; see the first lines of each file.

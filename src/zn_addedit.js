@@ -8,7 +8,7 @@ async function adFolder() { // read the folder again; a file whose id is already
     if (f.error) throw Error(f.error); const meta = znAddonMeta(f.text), same = [...others, ...out].find(a => a.meta.id === meta.id); if (same) throw Error('its id "' + meta.id + '" is already used by "' + same.meta.name + '"' + (same.file ? ' (' + same.file + ')' : '') + '. Give it another id.');
     out.push({ code: f.text, source: 'folder', file: f.name, sha256: f.sha256, added: f.changed, meta });
   } catch (e) { bad.push(f.name + ': ' + e.message); }
-  AD.list = [...others, ...out]; AD.bad = bad; adUI();
+  AD.list = [...others, ...out]; AD.bad = bad; adUI(); if (!AD.ready) { AD.ready = true; if (S.h && S.openNode) wsOpen(S.openNode, S.h); }
 }
 async function adFresh(a) { // the newest version of an add-on from the folder
   if (a.source !== 'folder') return a; await adFolder(); const n = AD.list.find(x => x.file === a.file); if (n) return n; const why = AD.bad.find(b => b.startsWith(a.file + ': ')); throw Error(why ? 'The file was changed and cannot be used. ' + why : 'The file ' + a.file + ' is no longer in the add-on folder.');
