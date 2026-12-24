@@ -441,7 +441,7 @@ $('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget,
 /* download: offer the visitor's own system first, then show its steps */
 const ua = navigator.userAgent, phone = /iPhone|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const os = phone ? '' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : '';
-const names = { mac: ['Download for Mac', 'Apple silicon (M1 or newer)', 'Intel Mac, or another system?'], win: ['Download for Windows', 'Windows 10 or 11', 'Not tested on a real PC yet. Another system?'], linux: ['Download for Linux', 'AppImage', 'Not tested on a real computer yet. Another system?'] };
+const names = { mac: ['Download for Mac', 'Apple silicon (M1 or newer)', 'Intel Mac, or another system?'], win: ['Download for Windows', 'Windows 10 or 11', 'Another system?'], linux: ['Download for Linux', 'AppImage', 'Another system?'] };
 const tabs = ['mac', 'win', 'linux'];
 function steps(o) { for (const k of tabs) { $('os-' + k).hidden = k !== o; const b = $('tab-' + k); b.setAttribute('aria-selected', k === o); b.tabIndex = k === o ? 0 : -1; } }
 document.querySelector('.tabs').hidden = false; steps(os || 'mac');
