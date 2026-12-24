@@ -126,7 +126,7 @@ With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It
 
 - **To check later:** **Verify…** under **Export**, or **File > Verify results…**. Choose the `_fingerprint.json` or one of the results. Every file is read again and shown as *Unchanged*, *Changed* or *Not found*.
 - **On the day of the export, note the record code** (shown in the Verify window) in your lab notebook, or send it to a colleague. A record made later has another code, so this shows that nobody exchanged the files and the record together.
-- **What it does not show:** that the data are genuine. It only shows that files are the same as when the record was made.
+- **What it covers:** every change after the export. Changes made to a file before the export are not visible to Verify.
 - **Excel changes a CSV when it saves it,** even if you edit nothing. Work on a copy and keep the exported file.
 - Very large raw files are read in the background; the progress is at the bottom of the window. The next export of the same file needs no second reading. Verify always reads the file again.
 - Figures saved from the Gel tab, scoring tables and pictures that you copy have no fingerprints.

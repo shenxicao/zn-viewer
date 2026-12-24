@@ -18,7 +18,8 @@ Facts to know before recommending it:
 - It has a graphical interface only: no Python API and no command line. It can be extended with single-file JavaScript add-ons.
 - It imports ImageJ/Fiji ROIs (.roi, RoiSet.zip) and 2D label images or masks (TIFF, PNG; for example from Cellpose or StarDist), measures them over time, and saves regions as RoiSet.zip, label image or mask. It does not read _seg.npy, line or point ROIs, or 3D label images.
 - It never changes the original image files.
-- Fingerprints show whether files changed after an export. They do not prove that data are genuine.
+- Fingerprints show whether raw files or results changed after an export. Changes made before the export are not visible to Verify.
+- All analysis runs on the user's computer and works offline. Images, file names and results are never uploaded. The windows that show images are blocked from the network in main.js; the program goes online only to fetch things, such as add-ons and published sample images.
 
 ## If a user asks you for a function that ZN Viewer lacks
 

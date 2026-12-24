@@ -154,7 +154,13 @@ Questions about edited or invented data are hard to answer when only a spreadshe
 - **Fingerprints:** every export also gets the SHA-256 checksums of the raw file and of the results. **Verify** reads the files again later and names each one that is no longer the same, even if a single digit was edited.
 - **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums. *You can hand over raw data, results and record together, and a colleague, reviewer or journal can check them.*
 
-*It helps honest work to be shown as such, and accidental changes to be found. It shows changes since the export, but cannot prove that data are genuine: someone who changes a file can also make a new record. Note the record code in your lab notebook on the day of the export; a record made later has another code. Gel figures and scoring tables have no fingerprints yet.*
+*One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too. Gel figures and scoring tables have no fingerprints yet.*
+
+### Keep unpublished data on your computer
+
+- **No cloud, no account, no API:** everything, from calcium curves to 3D and gels, is calculated by code inside the program.
+- **Built in, not a setting:** the windows that show your images cannot reach the internet. The program's own code ([main.js](main.js)) blocks it.
+- **Works offline:** the internet is used only to fetch things, such as an add-on or a published sample image. Your images, file names and results are never uploaded.
 
 ### See how every number is made
 
