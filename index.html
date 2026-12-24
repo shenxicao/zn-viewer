@@ -91,12 +91,7 @@
 <tr><td>A folder of stained images</td><td data-l="Often">Repeat the same clicks for each one</td><td data-l="With ZN Viewer">The same settings for all, in one table</td></tr>
 </tbody></table></div>
 
-<div class="fold" id="local"><h3>Unpublished data stay on your computer</h3><ul class="more">
-<li><b>No cloud, no account, no API.</b> Everything, from calcium curves to 3D and gels, is calculated by code inside the program.</li>
-<li><b>Built in, not a setting.</b> The windows that show your images cannot reach the internet. The program’s own code blocks it.</li>
-<li><b>Works offline.</b> The internet is used only to fetch things, such as an add-on or a published sample image. Your images, file names and results are never uploaded.</li>
-<li><b>Open to checking.</b> The <a href="https://github.com/shenxicao/zn-viewer/blob/main/main.js">source code</a> is public, so you, your IT staff or your own AI can confirm this.</li>
-</ul></div>
+<div class="fold two" id="local"><h3>Your private data are never uploaded</h3><div><p>ZN Viewer opens, measures and saves everything on your own computer. It never uploads your images, file names or results, so no AI or cloud company can get them through it.</p><p>It needs no account and works offline. The <a href="https://github.com/shenxicao/zn-viewer">source code</a> is public, so anyone can check this.</p></div></div>
 
 <div class="job"><div><h3>Turn a gel picture into a figure</h3><p>Straighten and crop it, name the lanes, label the marker. Save a picture or a PowerPoint slide. An unpublished gel is not uploaded anywhere.</p><p>Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p><p><a href="#gel">Make one yourself</a></p></div>
 <img src="img/gel.webp" width="1500" height="1188" loading="lazy" alt="A computed gel with named lanes and marker sizes from 75 bp to 10 kb"></div>
@@ -194,7 +189,7 @@ function run(input) {
 <div>
 <details open><summary>Has it been tested on my computer?</summary><p>So far only on Macs with Apple silicon. The versions for Windows, Linux and Intel Macs are made the same way, but nobody has tried them on a real machine yet. If you do, please <a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">tell us how it went</a>.</p></details>
 <details><summary>Can I trust the numbers?</summary><p>The main measurements were compared with independent calculations, and the <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">methods are written out with references</a>. Please still check a few of your own results before you publish them.</p></details>
-<details><summary>Are my images uploaded?</summary><p>No. They are opened and measured on your computer, and the analysis works without internet. ZN Viewer goes online only to fetch things, such as add-ons and published sample images. <a href="#local">How this is built in</a></p></details>
+<details><summary>Are my images uploaded?</summary><p>No. ZN Viewer never uploads your images, file names or results, so no AI or cloud company can get them through it. The internet is used only to fetch things, such as add-ons and published sample images.</p></details>
 <details><summary>Does it replace Fiji?</summary><p>No. Fiji is the better choice for macros, plugins and general image processing, and regions can go back and forth. To find thousands of cells automatically in two-photon movies, use <a href="https://github.com/MouseLand/suite2p">Suite2p</a> or <a href="https://github.com/flatironinstitute/CaImAn">CaImAn</a>.</p></details>
 <details><summary>What if my file does not open?</summary><p>Please tell us in the <a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">feedback form</a>. You need no account for it. If you use GitHub, you can also <a href="https://github.com/shenxicao/zn-viewer/issues/new/choose">report it there</a>. Leica time-lapses and DeltaVision files in particular have had little testing.</p></details>
 <details><summary>How do I cite it?</summary><p>Name the program and its version number. There is a <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_Methods_Citation.md">text for your Methods section</a>.</p></details>
