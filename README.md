@@ -13,7 +13,7 @@
 <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage"><img src="docs/images/get-linux.svg" alt="Download for Linux (AppImage)" height="54"></a>
 </p>
 
-The first time, your computer will warn you, because the program has no paid certificate. [What to click](#install) takes a minute. So far it is tested only on Macs with Apple silicon; if you try another system, [please tell us](https://github.com/shenxicao/zn-viewer/discussions).
+The first time, your computer will warn you, because the program has no paid certificate. [What to click](#install) takes a minute. So far it is tested on Macs with Apple silicon and on one Windows 11 computer; if you try another system, [please tell us](https://github.com/shenxicao/zn-viewer/discussions).
 
 ## Try it without any data of your own
 
@@ -47,13 +47,13 @@ You do not need a GitHub account.
 2. Open ZN Viewer from Applications. Your Mac stops it: click **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** beside ZN Viewer, and enter your Mac password. If it asks once more, click **Open**. The button is there for about an hour after step 2.
 
-**Windows 10 or 11.** Download the [installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) and run it. If Windows says that it protected your PC, click **More info**, then **Run anyway**. On a computer where you may not install programs, use the [version without installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip): unzip it and start `ZN Viewer.exe`.
+**Windows 10 or 11.** Download the [installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) and run it. If Windows says that it protected your PC, click **More info**, then **Run anyway**. On a computer where you may not install programs, use the [version without installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip): unzip it and start `ZN Viewer.exe`. The program you use for TIFF files stays as it is: right-click an image and choose **Open with** to open it in ZN Viewer.
 
 **Linux.** [AppImage](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage) (make it executable, then run it), [.deb](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) for Debian and Ubuntu, or [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz).
 
 *Why the warning?* Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its whole source code is on this page, and [checksums](https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt) let you confirm that a download is complete. You do these steps once for each version. On a computer managed by your institute, ask its IT staff.
 
-**Tested so far:** only on Macs with Apple silicon. The packages for Windows, Linux and Intel Macs are made the same way but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+**Tested so far:** on Macs with Apple silicon, and on one computer with Windows 11. The packages for Linux and Intel Macs are made the same way but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 
 The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) explains the rest. To run from source, see [For developers](#for-developers).
 
@@ -176,6 +176,8 @@ Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Ad
 
 | Version | New | What it is good for |
 |---|---|---|
+| 2.8.4 | Windows corrections, found on a real Windows 11 computer: sample images, installer, file types | The samples and their answers work as on a Mac, and your TIFF files keep opening in the program you chose |
+| 2.8.4 | MP4 movies keep their processing record in any folder | You can always look up how a movie was made |
 | 2.8.3 | **Try a sample image**, short tips, published example data | See each function work, and check its answer, without data of your own |
 | 2.8.3 | Six add-ons: count and measure objects, percentage of positive cells, kymograph, FRAP recovery, Sholl analysis, fiber direction | Cell shape, staining, transport along a line, recovery after bleaching, branching, tissue alignment |
 | 2.8.3 | **Source code** of every function | You, or your own AI, can read and check how a number is made |

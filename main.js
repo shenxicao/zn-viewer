@@ -49,7 +49,7 @@ function createWindow(openPath, tile, ref) {
   const win = new BrowserWindow({
     width: 1500, height: 950, show: false, backgroundColor: '#121417',
     icon: path.join(__dirname, MAC ? 'ZN_Viewer.png' : 'ZN_Viewer.ico'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: ['--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, additionalArguments: ['--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
   });
   const scope=new Scope(app.getPath('userData')),wc=win.webContents; scopes.set(wc,scope);
   if(openPath)try{scope.grant(openPath);}catch{}
@@ -77,7 +77,7 @@ app.on('render-process-gone', (e, wc, d) => { console.error('ZN: window process 
 ipcMain.handle('zn:openDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const o = { title: opts.title || 'Open', properties: opts.folder ? ['openDirectory'] : ['openFile'] };
-  if (opts.defaultPath) o.defaultPath = opts.defaultPath;
+  if (opts.defaultPath) o.defaultPath = path.normalize(opts.defaultPath); // Windows dialogs want '\\'
   if (!opts.folder) o.filters = [
     { name: 'Images (Zeiss CZI, Nikon ND2, Leica LIF, DV, TIFF, PNG, JPEG)', extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp'] },
     { name: 'All files', extensions: ['*'] }];
@@ -87,7 +87,7 @@ ipcMain.handle('zn:openDialog', async (e, opts) => {
 });
 ipcMain.handle('zn:saveDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  const r = await dialog.showSaveDialog(win, { title: opts.title || 'Save', defaultPath: opts.defaultPath, filters: opts.filters || [] });
+  const r = await dialog.showSaveDialog(win, { title: opts.title || 'Save', defaultPath: opts.defaultPath ? path.normalize(opts.defaultPath) : undefined, filters: opts.filters || [] });
   if(r.canceled)return null;access(e).save(r.filePath);return r.filePath;
 });
 ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).resolve(p); createWindow(p || null, tile !== false, BrowserWindow.fromWebContents(e.sender)); });
@@ -235,6 +235,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (e, argv) => { if (app.isReady()) createWindow(fileFromArgv(argv), true, viewers()[0]); });
   app.whenReady().then(() => {
+    session.defaultSession.setSpellCheckerEnabled(false); // on Windows and Linux it would fetch a dictionary from the network
     gelReady();
     Menu.setApplicationMenu(MAC ? macMenu() : null);
     createWindow(pendingOpen || fileFromArgv(process.argv)); pendingOpen = null;
@@ -280,7 +281,7 @@ ipcMain.handle('zn:gelOld',async e=>{ // projects of versions 2.7 and 2.8, which
   access(e);if(!fs.existsSync(path.join(app.getPath('userData'),'Partitions','gelfigure','IndexedDB')))return[];
   const s=session.fromPartition('persist:gelfigure'),own=require('url').pathToFileURL(gel.FILE).href;
   s.webRequest.onBeforeRequest((d,done)=>done({cancel:!(d.url.split(/[?#]/)[0]===own||/^(?:data|blob):/.test(d.url))}));
-  const w=new BrowserWindow({show:false,webPreferences:{session:s,contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  const w=new BrowserWindow({show:false,webPreferences:{session:s,contextIsolation:true,nodeIntegration:false,sandbox:true,spellcheck:false}});
   try{await w.loadFile(gel.FILE);return await w.webContents.executeJavaScript(`new Promise((yes,no)=>{const q=indexedDB.open('gelfigure');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result;if(!d.objectStoreNames.contains('drafts'))return yes([]);const o=[],c=d.transaction('drafts').objectStore('drafts').openCursor();c.onerror=()=>no(c.error);c.onsuccess=()=>{const x=c.result;if(x){o.push([x.key,x.value]);x.continue();}else yes(o);};};})`);}
   finally{w.destroy();}
 });
@@ -294,7 +295,7 @@ ipcMain.on('zn:plot-open', event=>{
   const existing=graphs.get(source);
   if(existing && !existing.isDestroyed()) {existing.focus();return;}
   const graph=new BrowserWindow({width:1040,height:610,minWidth:560,minHeight:320,show:false,
-    backgroundColor:'#12161c',webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,preload:path.join(__dirname,'plot_preload.js')}});
+    backgroundColor:'#12161c',webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,spellcheck:false,preload:path.join(__dirname,'plot_preload.js')}});
   graphs.set(source,graph);
   graph.webContents.on('will-navigate',e=>e.preventDefault());
   graph.webContents.setWindowOpenHandler(()=>({action:'deny'}));

@@ -1,4 +1,4 @@
-ZN Viewer 2.8.3 | Methods and references | December 2026
+ZN Viewer 2.8.4 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.8 calculations. The original methods and

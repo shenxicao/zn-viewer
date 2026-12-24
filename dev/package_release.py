@@ -10,7 +10,7 @@ Needs: Node/npx (electron-builder 25 is fetched by npx), Homebrew `makensis` and
 None of the packages is code-signed with a paid certificate; macOS apps are signed ad hoc.
 """
 from pathlib import Path
-import hashlib, json, os, plistlib, shutil, subprocess, sys, tempfile, urllib.request
+import hashlib, json, os, plistlib, re, shutil, subprocess, sys, tempfile, urllib.request
 
 root = Path(__file__).resolve().parents[1]
 if len(sys.argv) != 2: raise SystemExit(__doc__)
@@ -33,6 +33,7 @@ work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / '
 (stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
 for f in files: shutil.copyfile(root / f, stage / f)
 shutil.copyfile(root / 'icon/ZN_Viewer.ico', stage / 'res/icon.ico'); shutil.copyfile(root / 'icon/ZN_Viewer.icns', stage / 'res/icon.icns'); shutil.copyfile(root / 'ZN_Viewer.png', stage / 'res/icon.png')
+types = ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff']
 extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
 (stage / 'package.json').write_text(json.dumps({
     'name': 'zn-viewer', 'productName': 'ZN Viewer', 'version': v, 'description': pkg['description'], 'main': 'main.js',
@@ -41,10 +42,9 @@ extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
         'appId': 'edu.washington.paredezlab.znviewer', 'productName': 'ZN Viewer', 'copyright': credit, 'electronVersion': electron,
         'asar': False, 'files': files, 'directories': {'output': 'dist', 'buildResources': 'res'},
         'artifactName': 'ZN-Viewer-${version}-${os}-${arch}.${ext}',
-        'fileAssociations': [{'ext': ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff'], 'name': 'Microscope image', 'role': 'Viewer', 'rank': 'Alternate'}],
-        'mac': {'target': [{'target': 'dir', 'arch': ['x64']}], 'icon': 'res/icon.icns', 'identity': None, 'category': 'public.app-category.education',
+        'mac': {'fileAssociations': [{'ext': types, 'name': 'Microscope image', 'role': 'Viewer', 'rank': 'Alternate'}], 'target': [{'target': 'dir', 'arch': ['x64']}], 'icon': 'res/icon.icns', 'identity': None, 'category': 'public.app-category.education',
                 'extendInfo': dict(extra, CFBundleName=f'ZN Viewer {short}', CFBundleDisplayName=f'ZN Viewer {short}')},
-        'win': {'target': [{'target': 'nsis', 'arch': ['x64']}, {'target': 'zip', 'arch': ['x64']}], 'icon': 'res/icon.ico', 'signAndEditExecutable': False},
+        'win': {'fileAssociations': [{'ext': types, 'name': 'ZNViewer.Image', 'description': 'Microscope image'}], 'target': [{'target': 'nsis', 'arch': ['x64']}, {'target': 'zip', 'arch': ['x64']}], 'icon': 'res/icon.ico', 'signAndEditExecutable': False},
         'nsis': {'oneClick': False, 'perMachine': False, 'allowToChangeInstallationDirectory': True, 'createDesktopShortcut': True, 'shortcutName': 'ZN Viewer'},
         'linux': {'target': [{'target': 'tar.gz', 'arch': ['x64']}], 'icon': 'res/icon.png', 'category': 'Science', 'maintainer': credit,
                   'executableName': 'zn-viewer', 'synopsis': 'Calcium imaging viewer and ROI analysis'}}}, indent=2))
@@ -62,7 +62,17 @@ for mac in cache.glob('nsis/nsis-*/mac'):
     mk = mac / 'makensis'
     if mk.exists() and not mk.read_bytes().startswith(b'#!'): mk.rename(mac / 'makensis.intel')
     mk.write_text('#!/bin/bash\nunset NSISDIR NSISCONFDIR\na=(); for x in "$@"; do [[ "$x" == "-WX" ]] || a+=("$x"); done\nexec ' + shutil.which('makensis') + ' "${a[@]}"\n'); mk.chmod(0o755)
-run('npx', '-y', 'electron-builder@25.1.8', '--win', 'nsis', '--x64', '--prepackaged', 'dist/win-unpacked', cwd=stage, env=env)
+# Two corrections to electron-builder's installer script, made in a private copy of the package:
+# 1. setInstallModePerUser copied 2048 bytes out of a much shorter string that Windows had returned. Depending on where that
+#    string lay in memory, the installer crashed in System.dll (seen once with 2.8.3). The copy was never used: it is left out.
+# 2. File types: see dev/nsis/FileAssociation.nsh.
+builder = max((p for p in Path.home().glob('.npm/_npx/*/node_modules/electron-builder/package.json') if json.loads(p.read_text())['version'] == '25.1.8'), key=lambda p: p.stat().st_mtime).parents[1]
+own = work / 'builder/node_modules'; own.parent.mkdir(); run('cp', '-Rc' if sys.platform == 'darwin' else '-R', builder, own)
+nsis = own / 'app-builder-lib/templates/nsis'; mu = nsis / 'multiUser.nsh'; text = mu.read_text(encoding='utf-8')
+fixed, n = re.subn(r'      System::Store S\n.*?SHGetKnownFolderPath.*?      System::Store L\n', '', text, flags=re.S)
+if n != 1 or 'System::' in fixed: raise SystemExit('multiUser.nsh is not the expected version')
+mu.write_text(fixed, encoding='utf-8'); shutil.copyfile(root / 'dev/nsis/FileAssociation.nsh', nsis / 'include/FileAssociation.nsh')
+run('node', own / 'electron-builder/cli.js', '--win', 'nsis', '--x64', '--prepackaged', 'dist/win-unpacked', cwd=stage, env=env)
 dist = stage / 'dist'
 
 # Linux .deb (no fpm) and AppImage (squashfs + the official type-2 runtime)
@@ -85,7 +95,7 @@ def dmg(app, arch):
     run('ditto', app, target); run('codesign', '--force', '--deep', '--sign', '-', target); run('codesign', '--verify', '--deep', '--strict', target)
     os.symlink('/Applications', d / 'Applications'); (d / '.background').mkdir(); shutil.copyfile(root / 'dev/dmg/background.tiff', d / '.background/background.tiff')
     # the look of the window is written by the dmgbuild copy that electron-builder brings along
-    tool = max(Path.home().glob('.npm/_npx/*/node_modules/dmg-builder/vendor/dmgbuild/core.py'), key=lambda p: p.stat().st_mtime); vol = f'ZN Viewer {short}'
+    tool = max(Path.home().glob('.npm/_npx/*/node_modules/dmg-builder/vendor/dmgbuild/core.py'), key=lambda p: p.stat().st_mtime); vol = f'ZN Viewer {v}'
     if Path('/Volumes', vol).exists(): raise SystemExit(f'Eject {vol} first')
     run('hdiutil', 'create', '-quiet', '-volname', vol, '-srcfolder', d, '-ov', '-format', 'UDRW', '-fs', 'HFS+', work / f'{arch}.dmg')
     run('hdiutil', 'attach', '-quiet', '-nobrowse', '-noautoopen', work / f'{arch}.dmg')

@@ -52,10 +52,10 @@ class Scope {
     const permitted=[...this.roots].some(root=>within(root,real));
     if(kind==='save'||kind==='stat') {
       for(const s of this.saves) {
-        const stem=s.replace(/\.(csv|avi|png|svg|tiff?)$/i,'');
+        const stem=s.replace(/\.(csv|avi|mp4|png|svg|tiff?)$/i,'');
         if(real===dest && outputs.test(dest) && (dest===s||dest===stem+'_processing.txt'||dest===s.replace(/\.txt$/i,'')+'_source.txt'||(/\.tif$/i.test(s)&&dest===stem+'_names.csv')||dest===stem.replace(/_counts$/i,'')+'_marks.csv'||
           (dest.startsWith(stem)&&/^(?:_[\w.-]+)?\.tiff?$/i.test(dest.slice(stem.length)))||
-          (dest.startsWith(s)&&/^\.(csv|avi|png|svg|tiff?)$/i.test(dest.slice(s.length)))))return dest;
+          (dest.startsWith(s)&&/^\.(csv|avi|mp4|png|svg|tiff?)$/i.test(dest.slice(s.length)))))return dest;
       }
     }
     if(!permitted || (kind==='save' && (dest!==real||!records.test(dest)&&!/(?:\.csv|(?:_processing|_source)\.txt)$/i.test(dest)&&!(/\.png$/i.test(dest)&&this.results.has(path.dirname(dest))))))throw Error('Choose the file or folder in ZN Viewer first');

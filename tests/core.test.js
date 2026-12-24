@@ -189,3 +189,27 @@ test('labels, masks and pictures are told apart; damaged files are refused',asyn
   assert.throws(()=>rg.rgMask(img(Array.from({length:600},(_,i)=>i*7919%251))),/ordinary picture/);
   assert.deepEqual(rg.rgRoi(new Uint8Array(80)),{skip:'damaged'});await assert.rejects(rg.rgUnzip(new Uint8Array(50)),/damaged/);
 });
+test('an MP4 named in the save dialog may have its processing record, in any folder',async()=>{
+  const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'zn-mp4-'))),scope=new Scope();
+  try{
+    for(const ext of ['mp4','avi']){
+      const p=path.join(dir,'turn_'+ext+'.'+ext),record=p.slice(0,-4)+'_processing.txt';
+      await assert.rejects(scope.run('textWrite',record,'x'));
+      scope.save(p);const id=await scope.run('open',p);await scope.run('chunk',id,new Uint8Array(4),0);await scope.run('close',id,4);
+      await scope.run('textWrite',record,'methods');assert.equal(fs.readFileSync(record,'utf8'),'methods');
+      await assert.rejects(scope.run('textWrite',path.join(dir,'other_processing.txt'),'x'));
+    }
+  }finally{scope.dispose();fs.rmSync(dir,{recursive:true});}
+});
+test('on Windows every path reaches the page in one form',async()=>{
+  const back='C:\\Users\\me\\My images\\a.tif',want='C:/Users/me/My images/a.tif',load=platform=>{
+    let api;const answer=(ch,op)=>ch==='zn:samples'?{list:[],dir:'C:\\s',pub:'C:\\p'}:ch==='zn:io'&&!['recent','results'].includes(op)?null:back;
+    const electron={contextBridge:{exposeInMainWorld:(_,x)=>{api=x;}},webUtils:{getPathForFile:()=>back},webFrame:{},ipcRenderer:{invoke:async(ch,op)=>answer(ch,op),sendSync:()=>true,on(){},send(){}}};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../preload.js'),'utf8'),{require:()=>electron,process:{platform,argv:['--zn-open='+encodeURIComponent(back)]},window:{addEventListener(){}},console});
+    return api;
+  };
+  const w=load('win32');
+  for(const p of [w.openArg,w.pathForFile({}),await w.openDialog(),await w.saveDialog(),await w.sample('a.tif'),await w.recent(),await w.results('x','y')])assert.equal(p,want);
+  const s=await w.samples();assert.equal(w.join(s.dir,'a.tif'),s.dir+'/a.tif');assert.equal(s.pub,'C:/p');assert.equal(w.dirname(want),'C:/Users/me/My images');
+  assert.equal(await load('darwin').sample('a.tif'),back); // a backslash is an ordinary letter on a Mac
+});

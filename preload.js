@@ -4,6 +4,8 @@ const arg=key=>decodeURIComponent(process.argv.find(v=>v.startsWith(key))?.slice
 const io=(...args)=>ipcRenderer.invoke('zn:io',...args);
 const cache=new Map(),pending=new Map(),errors=new Map();
 const split=p=>String(p).split(/[\\/]/).filter(Boolean); // both separators, so Windows paths work too
+// The page compares paths as text and joins them with '/'. Windows returns '\\', so every path that comes in is brought into one form.
+const one=p=>process.platform==='win32'&&typeof p==='string'?p.replace(/\\/g,'/'):p;
 const basename=p=>split(p).at(-1)||'';
 function dirname(p){const unc=/^[\\/]{2}/.test(p)&&process.platform==='win32',drive=/^[A-Za-z]:/.test(p),parts=split(p);parts.pop();if(unc)return '//'+parts.join('/');if(drive)return parts.length===1?parts[0]+'/':parts.join('/');return '/'+parts.join('/');}
 function relative(a,b){const x=split(a),y=split(b);while(x.length&&x[0]===y[0]){x.shift();y.shift();}return x.map(()=>'..').concat(y).join('/');}
@@ -22,15 +24,15 @@ window.addEventListener('beforeunload',e=>{
 });
 contextBridge.exposeInMainWorld('dvn',{
   zoom:f=>webFrame.setZoomFactor(Math.min(1.5,Math.max(0.75,+f||1))),
-  platform:process.platform,user:arg('--zn-user='),openArg:arg('--zn-open='),
+  platform:process.platform,user:arg('--zn-user='),openArg:one(arg('--zn-open=')),
   openPlot:()=>ipcRenderer.send('zn:plot-open'),
   plotData:data=>ipcRenderer.send('zn:plot-data',data),
   onPlot:cb=>ipcRenderer.on('zn:plot-state',(_,state)=>cb(state)),
   onSeek:cb=>ipcRenderer.on('zn:seek',(_,t)=>cb(t)),
   onMenu: cb => { ipcRenderer.on('zn:menu', (e, cmd) => { try { cb(cmd); } catch (err) { console.error(err); } }); },
   dirname,basename,join:(...args)=>{const j=args.join('/'),unc=/^[\\/]{2}/.test(j)&&process.platform==='win32';return (unc?'/':'')+j.replace(/[\\/]+/g,'/');},relative,sep:'/',
-  openDialog: opts => ipcRenderer.invoke('zn:openDialog', opts || {}),
-  saveDialog: opts => ipcRenderer.invoke('zn:saveDialog', opts || {}),
+  openDialog: opts => ipcRenderer.invoke('zn:openDialog', opts || {}).then(one),
+  saveDialog: opts => ipcRenderer.invoke('zn:saveDialog', opts || {}).then(one),
   showItem: p => ipcRenderer.invoke('zn:showItem', p),
   // deleting: the main program asks the user and then moves the file to the Recycle Bin (never deletes outright)
   trash: p => ipcRenderer.invoke('zn:trash', p),
@@ -40,11 +42,11 @@ contextBridge.exposeInMainWorld('dvn',{
   gel:p=>ipcRenderer.invoke('zn:gel',p), gelOld:()=>ipcRenderer.invoke('zn:gelOld'),
   proof:(...a)=>ipcRenderer.invoke('zn:proof',...a),onProof:cb=>ipcRenderer.on('zn:proof-state',(_,m)=>cb(m)),
   addonFiles:(...a)=>ipcRenderer.invoke('zn:addonFiles',...a),
-  samples:()=>ipcRenderer.invoke('zn:samples'),sample:(f,fresh)=>ipcRenderer.invoke('zn:sample',f,fresh),published:f=>ipcRenderer.invoke('zn:published',f??null),onPublished:cb=>ipcRenderer.on('zn:publishedAt',(_,x)=>cb(x)),
+  samples:()=>ipcRenderer.invoke('zn:samples').then(r=>({...r,dir:one(r.dir),pub:one(r.pub)})),sample:(f,fresh)=>ipcRenderer.invoke('zn:sample',f,fresh).then(one),published:f=>ipcRenderer.invoke('zn:published',f??null),onPublished:cb=>ipcRenderer.on('zn:publishedAt',(_,x)=>cb(x)),
   source:()=>ipcRenderer.invoke('zn:source'),
   addon:id=>ipcRenderer.invoke('zn:addon',id??null),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),
-  pathForFile:f=>{const p=webUtils.getPathForFile(f);return p&&ipcRenderer.sendSync('zn:drop',p)?p:'';},
+  pathForFile:f=>{const p=webUtils.getPathForFile(f);return p&&ipcRenderer.sendSync('zn:drop',p)?one(p):'';},
   readDir:p=>io('dir',p),stat:p=>io('stat',p),read:(...args)=>io('read',...args),
   async prepare(p){
     await Promise.all(['.rois.json','.scoring.json','.3d.json'].map(async suffix=>{
@@ -55,7 +57,7 @@ contextBridge.exposeInMainWorld('dvn',{
       if(!pending.has(file))remember(file,v);
     }));
   },
-  recent:()=>io("recent"),rememberRoot:p=>io("remember",p),
+  recent:()=>io("recent").then(one),rememberRoot:p=>io("remember",p),
   flush,readText:p=>cache.get(p)??null,readRecord:p=>io('text',p),
   exists:p=>cache.get(p)!=null,remove:p=>save(p,null),
   writeText:(p,v)=>/\.(rois|scoring|3d)\.json$/i.test(p)?save(p,v):io('textWrite',p,v),
@@ -64,7 +66,7 @@ contextBridge.exposeInMainWorld('dvn',{
   tDone:(id,tmp,final,size)=>io('close',id,size),tAbort:id=>id&&io('abort',id),
   wOpen:p=>io('open',p),wWrite:(id,v,pos)=>io('chunk',id,v,pos),wClose:id=>io('close',id),
   log:line=>ipcRenderer.invoke('zn:log',line).catch(()=>{}),
-  results:(...args)=>io('results',...args),
+  results:(...args)=>io('results',...args).then(one),
   resume:(...args)=>io('resume',...args),checkpoint:(...args)=>io('checkpoint',...args),
   partOpen:(...args)=>io('partOpen',...args),appendPart:(...args)=>io('appendPart',...args)
 });
