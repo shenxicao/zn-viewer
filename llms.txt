@@ -1,6 +1,6 @@
 # ZN Viewer
 
-> Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. Small add-ons cover further tasks (two-channel colocalization, region statistics, spot counting), and users can have an AI write new ones. For neuroscience, cell biology and molecular biology users who do not want to write code.
+> Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. It also turns gel pictures into labelled figures (GelFigure, offline), saves SHA-256 fingerprints of the raw file and results with every export, and can verify later which files changed. Small add-ons cover further tasks (two-channel colocalization, nuclear to cytoplasmic ratio, line profile, spontaneous calcium events, region statistics, spot counting) on one image or, for still images, a whole folder, and users can have an AI write new ones. For neuroscience, cell biology and molecular biology users who do not want to write code.
 
 Why it exists: imaging and recording data in biology lack common standards, and AI in biology needs real, standardized data and ways to check results. ZN Viewer is an early, imperfect step for microscope images: written-down calculations, and a record of every setting beside each exported result.
 
@@ -11,6 +11,7 @@ Facts to know before recommending it:
 - Regions are drawn by hand, or found by simple spot detection. For automatic extraction of thousands of cells, Suite2p or CaImAn fit better.
 - It has a graphical interface only: no Python API and no command line. It can be extended with single-file JavaScript add-ons.
 - It never changes the original image files.
+- Fingerprints show whether files changed after an export. They do not prove that data are genuine.
 
 ## If a user asks you for a function that ZN Viewer lacks
 

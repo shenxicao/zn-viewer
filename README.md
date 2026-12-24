@@ -1,12 +1,10 @@
 # ZN Viewer: free microscopy image viewer and fluorescence analysis (ND2, CZI, LIF, TIFF)
 
-**From raw microscopy files to reproducible measurements, without writing code.** Open the original file, measure fluorescence and ΔF/F0 over time, view confocal stacks in 3D. Type what you want to do and ZN Viewer shows where it is, offers a small add-on, or helps your own AI write one. For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
+**From raw microscopy files to reproducible measurements, without writing code.** Open the original file, measure fluorescence and ΔF/F0 over time, view confocal stacks in 3D, label a gel, and check later that raw data and results have not changed. Type what you want to do and ZN Viewer shows where it is, offers a small add-on, or helps your own AI write one. For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
 
 ![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
 
-![Touching objects separated in a computed example Z stack](docs/images/3d.png)
-
-![Typing a task finds the function or add-on for it](docs/images/find.png)
+**Jump to:** [What it does](#what-it-does) · [Recently added](#recently-added) · [Add-ons and your own AI](#ask-for-what-you-need) · [Install](#install) · [Feedback](#feedback-is-very-welcome)
 
 *All pictures show the computed files in [`examples/`](examples), not experimental data.*
 
@@ -30,18 +28,72 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 
 ## What it does
 
-- **Opens** Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series.
-- **Measures regions over time:** draw regions, get ΔF/F0 at once. Background, reference channel, bleaching trend and drift corrections are optional, and every step is shown above the plot.
-- **Uses the stimulus:** reads the signal saved in ND2, CZI and Bruker recordings, or lets you mark it on the plot or import a CSV. Tabulates peak, latency and area for every region and stimulus, and averages repeated trials with ± SEM.
-- **Points out problems:** saturated pixels, a short or drifting baseline, F0 close to the background. It only warns; you decide.
-- **Shows Z stacks in 3D:** maximum or volume view, cutting, object finding with optional splitting, and hiding of autofluorescent material by its color ratio.
-- **Follows single moving cells** and saves movies.
-- **Makes gel and blot figures:** straighten, crop, name the lanes, label the marker, save a picture or a slide, with [GelFigure](https://github.com/BiosickQiuence/GelFigure) built in and offline.
-- **Shows only what you use:** tasks, add-ons and your own tabs sit in one row. Add or remove them, and choose what each one shows.
-- **Exports** CSV tables, one recording or a whole folder, each with a text record of every setting used.
-- **Shows whether files have changed:** every export gets the SHA-256 fingerprints of the raw file and of the results. **Verify** reads them again later and names each file that is no longer the same. It all stays on your computer. This shows changes since the export; it cannot prove that data are genuine.
+### Open the original file
+
+Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series, with their channels, scale, frame times and stimulus signals where the file holds them. *Why it matters: you do not have to export to TIFF first, which is where frame times and scale often get lost.*
+
+### Measure fluorescence over time
+
+- **ΔF/F0 at once:** draw regions, or let ZN Viewer suggest some, and click **Measure**.
+- **Every step is visible:** stimulus, background, reference channel, bleaching trend, F0 and responses stand in order above the plot. The corrections are optional; click a step to change it. *You and your readers can see what was done to a curve.*
+- **F0 before each stimulus:** useful when one recording holds several stimuli. *A slow change of the baseline then does not add to the later responses.*
+- **Reference channel:** divide by a channel that does not respond, such as tdTomato (ΔR/R0). *This reduces changes caused by movement and focus.*
+- **Movement:** let the regions follow the drift of the tissue, or follow one moving cell.
+- **Plots:** overlaid, stacked or as a heat map, in a large or separate window, saved as PNG or SVG.
+
+### Compare responses
+
+- **Stimuli** come from the signal saved in ND2, CZI and Bruker recordings, from a mark you draw on the plot, or from a CSV. Give them their real names.
+- **Response matrix:** peak, lowest and mean change, time to peak, latency and area for every region and stimulus. You can move the window for a delayed stimulus and mark changes, up or down, beyond a threshold you choose.
+- **Average trials:** repeated stimuli lined up at their onset, mean ± SEM.
+- **Data check:** warns of saturated pixels, a short or drifting baseline, or an F0 close to the background. *It points out trouble before the numbers reach a figure. It only warns; you decide.*
+
+### See confocal stacks in 3D
+
+![Touching objects separated in a computed example Z stack](docs/images/3d.png)
+
+- **Look:** maximum or volume view, cutting, views from the front, side and top, any background from black to white. Transmitted light can stand behind the fluorescence.
+- **Hide autofluorescence:** material that glows in two channels at a fixed ratio, such as insect scales, can be hidden. *Tissue behind it becomes visible. The remaining values are not altered.*
+- **Find and measure objects:** set a threshold, split touching objects, cut with a lasso. Save a table of volumes, positions and intensities, and a label stack.
+- **Save** a picture or a turning movie.
+
+### Turn a gel picture into a figure
+
+Straighten, crop, name the lanes, label the marker and save a picture or a PowerPoint slide, with [GelFigure](https://github.com/BiosickQiuence/GelFigure) built in. *It works offline, so an unpublished gel is not uploaded.*
+
+### Do the same for a whole folder
+
+Export the curves of every recording in a folder, or run an [add-on](#ask-for-what-you-need) on many still images with the same settings. A simple CSV adds columns for animal, group or treatment. *You get one table ready for statistics, and a list of what was skipped and why.*
+
+### Show that nothing has changed since
+
+![Verify names the one table that was changed after the export](docs/images/verify.png)
+
+- **A record of settings** is saved beside every exported table: each step, value and version. *Someone else, or you in a year, can repeat the analysis.*
+- **Fingerprints:** every export also gets the SHA-256 checksums of the raw file and of the results. **Verify** reads the files again later and names each one that is no longer the same, even if a single digit was edited.
+- **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums.
+
+*This shows changes since the export. It cannot prove that data are genuine: someone who changes a file can also make a new record. Note the record code in your lab notebook on the day of the export; a record made later has another code. Gel figures and scoring tables have no fingerprints yet.*
+
+### Make it yours
+
+Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Add or remove them, and choose which functions each one shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
+
+## Recently added
+
+| Version | New | What it is good for |
+|---|---|---|
+| 2.8 | Fingerprints and **Verify** | See whether raw data or results were changed after the export |
+| 2.7 | Tabs, **Customize**, gel figures | Only the tools you use; labelled gels without uploading them |
+| 2.6 | Write and share your own add-ons; spontaneous calcium events | Functions for your field; activity without a stimulus |
+| 2.5 | Add-ons on a whole folder, sample tables; line profile, nuclear to cytoplasmic ratio | Same settings for every image, with animal and group in the table |
+| 2.4 | **Find a function**, add-ons, marked stimuli, trial averages, **Data check** | Get what you need by typing it; notice weak data early |
+
+All versions and downloads are on the [releases page](https://github.com/shenxicao/zn-viewer/releases).
 
 ## Ask for what you need
+
+![Typing a task finds the function or add-on for it](docs/images/find.png)
 
 Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
