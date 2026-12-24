@@ -35,7 +35,7 @@
 <div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
 
 <div class="demo" id="calcium" role="tabpanel" aria-labelledby="pick-calcium">
-<div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out. This is a computed movie with two stimuli, A and B.</p></div>
+<div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out, then drag a circle and watch the curve follow. This is a computed movie with two stimuli, A and B.</p></div>
 <div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="Computed movie of nine cells, most of which light up after two stimuli"></canvas><div class="stim" id="stim"></div></div>
 <div class="play"><button type="button" id="pp">Play</button><input type="range" id="t" min="0" max="59" value="0" aria-label="Time in the movie"></div>
 <svg class="plot" id="plot" role="img" aria-label="Fluorescence change of the chosen cell over time"></svg>
@@ -50,7 +50,7 @@
 <div class="vals"><div><b id="cn">35 of 52</b>count as positive</div><div><b id="cp">67%</b>of the cells</div><p id="cnote" aria-live="polite"><button type="button" class="btn2" id="check">Check my cutoff</button></p></div>
 </div>
 </div>
-<p class="under"><span>Developed by <a href="https://github.com/shenxicao">Shenxi</a>. Open source, MIT license.</span> <a href="https://github.com/shenxicao/zn-viewer">Source code</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">Methods</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User guide</a> <button type="button" class="link" id="copydemo" hidden>Copy the link to this demo</button></p>
+<p class="under"><span>Developed by <a href="https://github.com/shenxicao">Shenxi Cao</a>. Open source, MIT license.</span> <a href="https://github.com/shenxicao/zn-viewer">Source code</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">Methods</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User guide</a> <button type="button" class="link" id="copydemo" hidden>Copy the link to this demo</button></p>
 <noscript><p style="margin-top:16px">The small demo needs JavaScript. The downloads below work without it.</p></noscript>
 </div></section>
 
@@ -141,9 +141,10 @@
 </main>
 
 <footer class="band night"><div class="in foot">
-<div><p>ZN Viewer is developed by <a href="https://github.com/shenxicao">Shenxi</a> as a free project under the MIT license. It includes GelFigure by BiosickQiuence and poplarity. <a href="https://github.com/shenxicao/zn-viewer#acknowledgements">Credits</a></p>
+<div><p>ZN Viewer is developed by <a href="https://github.com/shenxicao">Shenxi Cao</a> as a free project under the MIT license. It includes GelFigure by BiosickQiuence and poplarity. <a href="https://github.com/shenxicao/zn-viewer#acknowledgements">Credits</a></p>
 <p>The microscope and gel images on this page are computed, not experimental data. This page sets no cookies and does not track you.</p></div>
 <ul><li><a href="https://github.com/shenxicao/zn-viewer">Source code on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/releases">All versions</a></li><li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">Send feedback</a></li><li><a href="https://github.com/shenxicao/zn-viewer/discussions">Discussions on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/blob/main/THIRD_PARTY_LICENSES.md">Licenses of included software</a></li></ul>
 </div></footer>
+<script src="measure.js"></script>
 <script src="demo.js"></script>
 </body></html>

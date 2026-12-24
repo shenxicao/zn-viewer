@@ -17,18 +17,90 @@ function show() {
 }
 sheet.onload = show; sheet.src = 'img/movie.webp';
 
+/* every cell has a circle that can be dragged and resized; measure.js then measures it in the movie's pixels */
+for (const c of CELLS) c.roi = c.home = { x: c.x, y: c.y, rx: c.r, ry: c.r };
 const buttons = CELLS.map((c, i) => {
-  const b = document.createElement('button'), s = document.createElement('span');
-  b.type = 'button'; b.className = 'cell'; b.style.cssText = `left:${c.x / 1.92}%;top:${c.y / 1.92}%;--c:${COLORS[i]}`;
-  b.setAttribute('aria-label', c.n); s.textContent = i + 1; b.append(s); b.onclick = () => choose(i);
-  $('movie').append(b); return b;
+  const b = document.createElement('button'), ring = document.createElement('i'), s = document.createElement('span');
+  b.type = 'button'; b.className = 'cell'; b.style.setProperty('--c', COLORS[i]); s.textContent = i + 1; b.append(ring, s);
+  b.setAttribute('aria-label', c.n + ', arrow keys move its circle'); $('movie').append(b); return b;
 });
-function choose(i) {
-  sel = i; buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
-  $('va').textContent = CELLS[i].a.toFixed(1) + '%'; $('vb').textContent = CELLS[i].b.toFixed(1) + '%';
-  $('note').textContent = i === 4 ? 'This is the one. Cell 5 is brighter than most, but its signal hardly changes. That is why you measure the change (\u0394F/F0), not the brightness.' : 'Cell ' + (i + 1) + ' responds to both. Each peak is compared with the rest just before that stimulus.';
-  plot();
+const grip = document.createElement('button'); grip.type = 'button'; grip.className = 'grip'; grip.setAttribute('aria-label', 'Resize the circle, with the arrow keys or by dragging'); $('movie').append(grip);
+const still = r => r === CELLS[sel].home;
+function place(i) {
+  const r = CELLS[i].roi, b = buttons[i], pc = v => v / 1.92 + '%';
+  // the button is at least a finger wide, the ring inside has the true size
+  const w = Math.max(26, 2 * r.rx + 6), h = Math.max(26, 2 * r.ry + 6);
+  b.style.left = pc(r.x); b.style.top = pc(r.y); b.style.width = pc(w); b.style.height = pc(h);
+  b.style.setProperty('--w', 200 * r.rx / w + '%'); b.style.setProperty('--h', 200 * r.ry / h + '%');
+  if (i === sel) {
+    const L = r.x + r.rx > 168, T = r.y + r.ry > 168; grip.dataset.x = L ? -1 : 1; grip.dataset.y = T ? -1 : 1;
+    grip.style.left = pc(r.x + (L ? -1 : 1) * r.rx * .85); grip.style.top = pc(r.y + (T ? -1 : 1) * r.ry * .85);
+  }
 }
+function choose(i) {
+  sel = i; buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); place(i); tell(); plot();
+}
+function tell() {
+  const c = CELLS[sel], r = c.roi, say = v => Number.isFinite(v) ? (Math.abs(v) < 1000 ? v.toFixed(1) : Math.round(v)) + '%' : '\u2013', note = $('note');
+  $('va').textContent = say(c.now ? c.now.peaks[0] : c.a); $('vb').textContent = say(c.now ? c.now.peaks[1] : c.b);
+  if (still(r)) note.textContent = sel === 4 ? 'This is the one. Cell 5 is brighter than most, but its signal hardly changes. That is why you measure the change (\u0394F/F0), not the brightness.' : 'Cell ' + (sel + 1) + ' responds to both. Now drag its circle, or pull the corner to resize it.';
+  else {
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'link'; back.textContent = 'Put it back';
+    back.onclick = () => { c.roi = c.home; c.now = null; choose(sel); };
+    note.replaceChildren((failed ? 'The movie could not be loaded, so the curve cannot follow.' : !c.now || c.now.of !== r ? 'Loading this part of the movie\u2026' : c.now.f0 < 25 ? 'Hardly any signal above the background here. F0 is close to zero, so \u0394F/F0 means nothing.' : 'Measured now from ' + c.now.n + ' pixels, by the same rules as in ZN Viewer.') + ' ', back);
+  }
+}
+
+/* the movie without loss, in 16 squares: only those that the circle needs, then its neighbors */
+const tiles = [], asked = []; let background = null, failed = false;
+async function get(name) {
+  const r = await fetch('movie/' + name + '.bin'); if (!r.ok) throw Error(r.status);
+  return r;
+}
+function need(i) {
+  return asked[i] ||= get(i).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b => { tiles[i] = window.znMeasure.unpack(b); follow(); }).catch(() => { asked[i] = null; failed = true; follow(); });
+}
+function around(r) { // the squares under the circle first, then those next to it
+  const x = Math.min(3, r.x / 48 | 0), y = Math.min(3, r.y / 48 | 0);
+  window.znMeasure.tilesOf(r).forEach(need);
+  for (const [a, b] of [[Math.round(r.x / 48) * 2 - 1 - 2 * x, 0], [0, Math.round(r.y / 48) * 2 - 1 - 2 * y]]) if (x + a >= 0 && x + a < 4 && y + b >= 0 && y + b < 4) need((y + b) * 4 + x + a);
+}
+function start() { background ||= get('background').then(r => r.arrayBuffer()).then(b => { background = new Float64Array(b); follow(); }).catch(() => { background = null; failed = true; follow(); }); }
+let due = false;
+function follow() { if (!due) { due = true; requestAnimationFrame(update); } }
+function update() {
+  due = false; const c = CELLS[sel], r = c.roi; if (still(r)) return;
+  if (background instanceof Float64Array && window.znMeasure.tilesOf(r).every(i => tiles[i])) { c.now = window.znMeasure.measure(r, tiles, background); c.now.of = r; failed = false; }
+  tell(); plot();
+}
+function change(r) {
+  const c = CELLS[sel], fit = (v, a, b) => Math.min(b, Math.max(a, v));
+  c.roi = { x: fit(r.x, 3, 189), y: fit(r.y, 3, 189), rx: fit(r.rx, 2, 40), ry: fit(r.ry, 2, 40) };
+  place(sel); start(); around(c.roi); follow();
+}
+function drag(node, i, step) { // mouse, pen and finger
+  let from = null;
+  node.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    if (i !== null) choose(i);
+    start(); around(CELLS[sel].roi);
+    from = { x: e.clientX, y: e.clientY, r: CELLS[sel].roi, on: false }; node.setPointerCapture(e.pointerId);
+  });
+  node.addEventListener('pointermove', e => {
+    if (!from) return;
+    const k = 192 / $('movie').clientWidth, dx = (e.clientX - from.x) * k, dy = (e.clientY - from.y) * k;
+    if (!from.on && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 4) return; // a click, not a drag
+    from.on = true; change(step(from.r, dx, dy));
+  });
+  for (const n of ['pointerup', 'pointercancel']) node.addEventListener(n, () => { from = null; });
+  node.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+    e.preventDefault(); if (i !== null && sel !== i) choose(i); change(step(CELLS[sel].roi, ...d));
+  });
+}
+const canDrag = 'DecompressionStream' in window && 'PointerEvent' in window && window.znMeasure;
+buttons.forEach((b, i) => { b.onclick = () => { if (sel !== i) choose(i); }; if (canDrag) drag(b, i, (r, dx, dy) => ({ ...r, x: r.x + dx, y: r.y + dy })); });
+if (canDrag) drag(grip, null, (r, dx, dy) => ({ ...r, rx: r.rx + dx * grip.dataset.x, ry: r.ry + dy * grip.dataset.y })); else grip.hidden = true;
 function el(p, name, at, text) { const e = document.createElementNS(NS, name); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; p.append(e); return e; }
 function plot() {
   const p = $('plot'), W = p.clientWidth, H = p.clientHeight, l = 44, r = 8, t = 24, b = 40, w = W - l - r, h = H - t - b;
@@ -42,9 +114,12 @@ function plot() {
   for (const v of [0, 20, 40, 60, 80]) { el(p, 'line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: '#2c3442' }); el(p, 'text', { x: l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, String(v)); }
   for (const s of [0, 20, 40, 60]) el(p, 'text', { x: X(s), y: H - b + 18, 'text-anchor': s === 60 ? 'end' : 'middle' }, String(s));
   el(p, 'text', { x: l, y: H - 4 }, 'Time (s)'); el(p, 'text', { x: 0, y: 12 }, '\u0394F/F0 (%)');
-  const line = (i, at) => el(p, 'polyline', { points: CELLS[i].v.map((v, k) => X(k / 2).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), fill: 'none', 'stroke-linejoin': 'round', ...at });
+  el(p, 'clipPath', { id: 'inside' }).append(el(p, 'rect', { x: l, y: t, width: w, height: h }));
+  const far = v => Math.max(-400, Math.min(800, v)); // the clip path hides what does not fit
+  const line = (i, at, v = CELLS[i].v) => { if (v.every(Number.isFinite)) el(p, 'polyline', { points: v.map((v, k) => X(k / 2).toFixed(1) + ',' + Y(far(v)).toFixed(1)).join(' '), fill: 'none', 'stroke-linejoin': 'round', 'clip-path': 'url(#inside)', ...at }); };
   CELLS.forEach((c, i) => { if (i !== sel) line(i, { stroke: '#596579', 'stroke-width': 1 }); });
-  line(sel, { stroke: COLORS[sel], 'stroke-width': 3 });
+  const now = CELLS[sel].now; if (now) line(sel, { stroke: '#8494ab', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }); // before it was moved
+  line(sel, { stroke: COLORS[sel], 'stroke-width': 3 }, now ? now.curve : undefined);
   el(p, 'line', { id: 'head', y1: t, y2: t + h, stroke: '#fff', 'stroke-opacity': .7, 'data-l': l, 'data-w': w });
   show();
 }
@@ -54,7 +129,7 @@ $('t').oninput = e => { setPlay(false); frame = +e.target.value; show(); };
 function tick(now) { if (playing && seen && shown === 'calcium' && now - last > 120) { last = now; frame = (frame + 1) % 60; show(); } requestAnimationFrame(tick); }
 const size = new ResizeObserver(plot); size.observe($('plot'));
 const view = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; }); view.observe($('movie'));
-choose(0); setPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches); requestAnimationFrame(tick);
+CELLS.forEach((c, i) => place(i)); choose(0); setPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches); requestAnimationFrame(tick);
 
 /* counting: the program's own add-on runs here, in cells.js, on a computed image in cells.bin */
 let pixels = null, checked = false, wait = false;
