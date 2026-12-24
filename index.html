@@ -100,7 +100,7 @@
 <div class="job"><div><h3>Type what you want to do</h3><p>Say it in your own words and ZN Viewer shows you the control, or offers a small add-on: positive cells, colocalization, FRAP, kymograph, Sholl analysis and others.</p><p>Every function shows its method and its source code, so you or your own AI can check how a number is made.</p></div>
 <img src="img/find.webp" width="1300" height="992" loading="lazy" alt="Typing count spots lists three matching functions"></div>
 
-<div class="job flip"><div><h3>Know what was done to last year’s result</h3><p>Exported tables come with a record of the settings. Verify reads the files again later and names each one that has changed since the export.</p><p>It finds changes. It cannot prove that data are genuine.</p></div>
+<div class="job flip"><div><h3>Keep every result tied to its raw data</h3><p>Exported curves, measurements and microscope pictures come with a record of the settings and a fingerprint of the raw file and of each result. Next month or years later, Verify reads the files again and names each one that has changed.</p><p>This supports research integrity. One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.</p></div>
 <img src="img/verify.webp" width="1200" height="702" loading="lazy" alt="Verify marks one table as changed and two files as unchanged"></div>
 
 <div class="fold"><h3>It also does this</h3><ul class="more">
@@ -139,7 +139,7 @@ function run(input) {
   return { tables: [{ name: 'Bright share',
     columns: ['region', 'bright pixels (%)'], rows }] };
 }</code></pre>
-<p>An add-on runs by itself, without access to your files or the internet, and cannot change your image or regions. Start from any of the <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">12 included ones</a>, whose code is open.</p></figure></div>
+<p>An add-on runs by itself, without access to your files or the internet, so your images and regions stay as they are. Start from any of the <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">12 included ones</a>, whose code is open.</p></figure></div>
 </div></section>
 
 <section class="band night" id="samples"><div class="in two">
@@ -179,7 +179,7 @@ function run(input) {
 <li>Download the AppImage.</li><li>Open its file properties and allow it to run as a program.</li><li>Double-click it.</li></ol>
 <p>Also available: <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb">.deb for Debian and Ubuntu</a> and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz">.tar.gz</a>.</p></div>
 </div>
-<p class="why"><b>Why the warning?</b> Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its source code is public, and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt">checksums</a> let you confirm that your download is complete. On a computer managed by your institute, ask its IT staff first.</p>
+<p class="why"><b>Why the warning?</b> Apple and Microsoft check programs whose makers pay for a certificate. ZN Viewer is free and has no such certificate. Its source code is public, and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt">checksums</a> let you confirm that your download is complete. On a computer managed by your institute, ask its IT staff first.</p>
 </div></section>
 
 <section class="band" id="questions"><div class="in two">
