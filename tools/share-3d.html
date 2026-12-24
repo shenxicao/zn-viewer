@@ -1,0 +1,6 @@
+<!doctype html><!-- the preview picture of the 3D demo: open at 1200 x 630 from the website folder and take a picture (img/share-3d.png) -->
+<body style="margin:0;background:#0e1218;color:#fff;font:26px system-ui,sans-serif;width:1200px;height:630px;overflow:hidden;position:relative"><h1 style="font-size:48px;margin:0;position:absolute;left:44px;top:30px;letter-spacing:-.02em">How many cells are under the scales?</h1><div id="o" style="position:absolute;top:112px;left:70px;display:flex;gap:80px"></div><p style="position:absolute;left:44px;bottom:0">Turn the stack and hide the autofluorescence, in your browser. ZN Viewer, free.</p><script src="/view3d.js"></script><script>
+(async()=>{const v=view3d,p=v.V3;v.use(new Uint8Array(await new Response((await fetch('/stack.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+Object.assign(p,{on:true,win:{0:{},1:{}},mode:'vol',shade:true,dens:62,R:v.v3Mul(v.v3Rx(-.12),v.v3Ry(.3))});Object.assign(v.G3,{afa:0,afb:1});await v.v3Load();
+for(const k of [0,1]){if(k)await v.g3AF();await v.v3Render(880,880,{R:p.R,um:129/880,px:0,py:0},false);const c=document.createElement('canvas');c.width=c.height=880;c.style='width:440px;border-radius:12px';c.getContext('2d').drawImage(p.gl.canvas,0,0);o.append(c)}})();
+</script></body>

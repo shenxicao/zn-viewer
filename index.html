@@ -32,7 +32,7 @@
 </div>
 
 <div id="demo">
-<div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
+<div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-3d" aria-controls="3d">3D stack</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
 
 <div class="demo" id="calcium" role="tabpanel" aria-labelledby="pick-calcium">
 <div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out, then drag a circle and watch the curve follow. This is a computed movie with two stimuli, A and B.</p></div>
@@ -40,6 +40,14 @@
 <div class="play"><button type="button" id="pp">Play</button><input type="range" id="t" min="0" max="59" value="0" aria-label="Time in the movie"></div>
 <svg class="plot" id="plot" role="img" aria-label="Fluorescence change of the chosen cell over time"></svg>
 <div class="vals"><div><b id="va">71.2%</b>peak after A</div><div><b id="vb">64.2%</b>peak after B</div><p id="note" aria-live="polite"></p></div>
+</div>
+
+<div class="demo" id="3d" role="tabpanel" aria-labelledby="pick-3d" hidden>
+<div class="ask"><h2>How many cells are under the scales?</h2><p class="say">Drag the picture to turn it, then hide the autofluorescence and count the green cells. The stack is computed, so the answer is known.</p></div>
+<div class="movie plain"><canvas id="c3" width="640" height="640" tabindex="0" role="img" aria-label="Computed 3D stack of a piece of tissue covered with glowing scales; the arrow keys turn it"></canvas><div class="stim" id="s3"></div></div>
+<div class="play"><button type="button" id="hide3" aria-pressed="false" disabled>Hide autofluorescence</button></div>
+<svg class="plot" id="plot3" role="img" aria-label="Color ratio of the bright voxels: nuclei, scales and cells form three separate groups"></svg>
+<div class="vals"><div><b id="m3">0</b>µm³ hidden</div><label class="tick"><input type="checkbox" id="only3" disabled> Show hidden part only</label><p id="n3" aria-live="polite"></p></div>
 </div>
 
 <div class="demo" id="cells" role="tabpanel" aria-labelledby="pick-cells" hidden>
@@ -69,7 +77,7 @@
 <div class="job"><div><h3>Turn a gel picture into a figure</h3><p>Straighten and crop it, name the lanes, label the marker. Save a picture or a PowerPoint slide. An unpublished gel is not uploaded anywhere.</p><p>Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p></div>
 <img src="img/gel.webp" width="1500" height="1188" loading="lazy" alt="A computed gel with named lanes and marker sizes from 75 bp to 10 kb"></div>
 
-<div class="job flip"><div><h3>See a confocal stack in 3D</h3><p>Turn it, cut into it, and separate touching objects. Save a table of volumes, positions and intensities, or a turning movie.</p></div>
+<div class="job flip"><div><h3>See a confocal stack in 3D</h3><p>Turn it, cut into it, hide autofluorescence, and separate touching objects. Save a table of volumes, positions and intensities, or a turning movie.</p><p><a href="#3d">Turn one yourself</a></p></div>
 <img src="img/3d.webp" width="1700" height="972" loading="lazy" alt="Seven round objects in a computed stack, each in its own color, beside the 3D settings"></div>
 
 <div class="job"><div><h3>Type what you want to do</h3><p>Say it in your own words and ZN Viewer shows you the control, or offers a small add-on: positive cells, colocalization, FRAP, kymograph, Sholl analysis and others.</p><p>Every function shows its method and its source code, so you or your own AI can check how a number is made.</p></div>

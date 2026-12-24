@@ -173,16 +173,98 @@ async function load() {
 }
 const size2 = new ResizeObserver(later); size2.observe($('cplot'));
 
+/* 3D: the functions of the program's 3D view (view3d.js), on a computed stack */
+const c3 = $('c3'), pic3 = c3.getContext('2d'), still3 = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let v3 = null, busy3 = false, off3 = true, told3 = false, dirty3 = false, drawing3 = false, turn3 = 0, last3 = 0, held3 = null, bars3 = null, drawn3 = 0, slow3 = 0;
+const say3 = t => { $('s3').textContent = t; };
+const mono = n => Math.round(n / 1000) * 1000;
+async function draw3() {
+  if (drawing3 || !v3 || shown !== '3d') return;
+  drawing3 = true;
+  try {
+    while (dirty3 && shown === '3d') {
+      dirty3 = false;
+      const W = Math.min(640, Math.round(c3.clientWidth * Math.min(2, devicePixelRatio || 1))), moving = (turn3 > 0 || held3) && slow3 > 2, t0 = performance.now(); // coarser while turning only where the graphics card is slow
+      if (!W) break;
+      if (!v3.V3.on || !await v3.v3Render(W, W, { R: v3.V3.R, um: 131 / W, px: 0, py: 0 }, !!moving)) { say3('The graphics card stopped. Please reload the page.'); v3 = null; break; }
+      if (!moving && drawn3++ && performance.now() - t0 > 45) slow3++; // the first picture also builds the shader
+      if (c3.width !== W) c3.width = c3.height = W;
+      pic3.drawImage(v3.V3.gl.canvas, 0, 0);
+    }
+  } finally { drawing3 = false; }
+}
+const again3 = () => { dirty3 = true; draw3(); };
+const seen3 = new IntersectionObserver(e => { off3 = !e[e.length - 1].isIntersecting; }); seen3.observe(c3);
+function spin3(now) { // one slow turn by itself, until someone takes over
+  if (!turn3 || !v3) return;
+  const d = Math.min(.05, (now - last3) / 1000 || 0) * .45; last3 = now;
+  if (shown === '3d' && !off3 && !held3) { turn3 = Math.max(0, turn3 - d); v3.V3.R = v3.v3Mul(v3.V3.R, v3.v3Ry(d)); again3(); }
+  if (turn3) requestAnimationFrame(spin3);
+}
+const start3 = () => { if (still3) return; const go = !turn3; turn3 = 2 * Math.PI; if (go) { last3 = 0; requestAnimationFrame(spin3); } };
+const rotate3 = (dx, dy) => { turn3 = 0; v3.V3.R = v3.v3Mul(v3.v3Mul(v3.v3Rx(dy * .008), v3.v3Ry(dx * .008)), v3.V3.R); again3(); };
+c3.onpointerdown = e => { if (!v3 || e.button) return; held3 = [e.clientX, e.clientY]; c3.setPointerCapture(e.pointerId); };
+c3.onpointermove = e => { if (!held3 || !v3) return; const [x, y] = held3; held3 = [e.clientX, e.clientY]; if (e.clientX !== x || e.clientY !== y) rotate3(e.clientX - x, e.clientY - y); };
+c3.onpointerup = c3.onpointercancel = () => { if (held3) { held3 = null; again3(); } };
+c3.onkeydown = e => { const d = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key]; if (d && v3) { e.preventDefault(); rotate3(...d); } };
+function plot3() { // how many bright voxels have which color ratio; the hidden range is marked
+  const g = $('plot3'), W = g.clientWidth, H = g.clientHeight; if (!W || !v3) return;
+  const V = v3.G3.afv, n = 60, l = 8, r = 8, t = 22, b = 40;
+  if (!bars3) {
+    bars3 = new Float64Array(n);
+    for (let i = 0; i < V.A.length; i++) { const p = V.A[i] - V.ba, q = V.B[i] - V.bb; if (Math.max(p, q) < V.top * .25) continue; const x = Math.log2(Math.max(p, V.eps) / Math.max(q, V.eps)); bars3[Math.max(0, Math.min(n - 1, Math.floor((x + 6) * 5)))]++; }
+  }
+  const X = v => l + (v + 6) / 12 * (W - l - r), top = Math.log10(Math.max(...bars3) + 1), Y = v => H - b - Math.log10(v + 1) / top * (H - b - t), on = !!v3.G3.af, lo = ratio3 - v3.G3.afw, hi = ratio3 + v3.G3.afw;
+  let o = on ? `<rect x="${X(lo)}" y="${t}" width="${X(hi) - X(lo)}" height="${H - b - t}" fill="#6ea3ff" opacity=".28"/>` : '';
+  bars3.forEach((v, i) => { if (v) o += `<rect x="${X(i / 5 - 6) + .5}" y="${Y(v)}" width="${Math.max(1, (W - l - r) / n - 1)}" height="${H - b - Y(v)}" fill="${i < 22 ? '#e86be0' : i > 38 ? '#5fd35f' : '#c9ced8'}"/>`; });
+  o += `<path d="M${l} ${H - b}H${W - r}" stroke="#5a6a84"/>`;
+  for (const [v, s] of [[-4, '1:16'], [-2, '1:4'], [0, '1:1'], [2, '4:1'], [4, '16:1']]) o += `<text x="${X(v)}" y="${H - b + 16}" text-anchor="middle">${s}</text>`;
+  o += `<text x="${X(-4)}" y="13" text-anchor="middle">nuclei</text><text x="${X(ratio3)}" y="13" text-anchor="middle">${on ? 'scales, hidden' : 'scales'}</text><text x="${X(4.3)}" y="13" text-anchor="middle">cells</text><text x="${W / 2}" y="${H - 6}" text-anchor="middle">Bright voxels by green to magenta ratio (log scale)</text>`;
+  g.innerHTML = o;
+}
+let ratio3 = 0, volume3 = 0;
+function tell3() {
+  const on = !!v3.G3.af, n = $('n3'), k = $('only3');
+  $('hide3').textContent = on ? 'Bring it back' : 'Hide autofluorescence'; $('hide3').setAttribute('aria-pressed', on);
+  k.disabled = !on; k.checked = v3.G3.afshow; $('m3').textContent = on ? mono(volume3).toLocaleString('en-US') : '0';
+  if (!on) n.textContent = 'The scales glow in both channels and cover what is inside.';
+  else if (told3) n.textContent = 'Seven green cells, and 16 magenta nuclei. Only the view changes: nothing is subtracted from the image.';
+  else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Check my count'; b.onclick = () => { told3 = true; tell3(); }; n.replaceChildren(b); }
+  plot3();
+}
+$('hide3').onclick = async () => {
+  if (!v3 || busy3) return; busy3 = true;
+  try { if (v3.G3.af) await v3.g3AFOff(); else { await v3.g3AF(); if (turn3 || !touched3) start3(); } tell3(); again3(); } finally { busy3 = false; }
+};
+let touched3 = false; c3.addEventListener('pointerdown', () => { touched3 = true; });
+$('only3').onchange = e => { if (!v3 || !v3.G3.af) return; v3.G3.afshow = e.target.checked; v3.g3State(); again3(); };
+async function load3() {
+  if (v3) { plot3(); return again3(); }
+  if (busy3) return;
+  busy3 = true; say3('Loading the stack…');
+  try {
+    const code = window.view3d ? 0 : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'view3d.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const [data] = await Promise.all([fetch('stack.bin').then(r => { if (!r.ok) throw Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), code]);
+    const p = window.view3d, V = p.V3; p.use(new Uint8Array(data));
+    Object.assign(V, { on: true, win: { 0: {}, 1: {} }, mode: 'vol', shade: true, dens: 62, R: p.v3Mul(p.v3Rx(-.12), p.v3Ry(.3)) }); Object.assign(p.G3, { afa: 0, afb: 1 });
+    try { V.gl || await p.v3Load(); } catch (e) { say3('This browser cannot show 3D graphics. The program itself can.'); return; }
+    await p.g3AF(); ratio3 = p.G3.afr; volume3 = p.G3.afum; await p.g3AFOff(); // measured once for the diagram, then shown as recorded
+    v3 = p; say3(''); $('hide3').disabled = false; tell3(); start3(); again3();
+  } catch { say3('The demo could not be loaded. Please reload the page.'); }
+  finally { busy3 = false; }
+}
+new ResizeObserver(() => { if (v3 && shown === '3d') { plot3(); again3(); } }).observe($('plot3'));
+
 /* choose a demo; each has its own link to share */
-const SITE = 'https://shenxicao.github.io/zn-viewer/', demos = ['calcium', 'cells'];
+const SITE = 'https://shenxicao.github.io/zn-viewer/', demos = ['calcium', '3d', 'cells'];
 function open(d, link) {
   shown = d;
   for (const k of demos) { $(k).hidden = k !== d; $('pick-' + k).setAttribute('aria-selected', k === d); $('pick-' + k).tabIndex = k === d ? 0 : -1; }
-  if (d === 'cells') load(); else plot();
+  if (d === 'cells') load(); else if (d === '3d') load3(); else plot();
   if (link) history.replaceState(null, '', '#' + d);
 }
 document.querySelector('.pick').hidden = false;
-demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { const n = demos[1 - i]; open(n, true); $('pick-' + n).focus(); } }; });
+demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (s) { const n = demos[(i + s) % 3]; open(n, true); $('pick-' + n).focus(); } }; });
 const fromLink = () => { const d = location.hash.slice(1); if (demos.includes(d)) { open(d); $('demo').scrollIntoView({ block: 'nearest' }); } };
 open('calcium'); fromLink(); addEventListener('hashchange', fromLink);
 async function copy(button, url) {
@@ -190,7 +272,7 @@ async function copy(button, url) {
   try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; setTimeout(() => { button.textContent = old; }, 2500); }
   catch { prompt('Copy this link:', url); }
 }
-$('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget, SITE + (shown === 'cells' ? 'cells/' : '#calcium'));
+$('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget, SITE + (shown === 'calcium' ? '#calcium' : shown + '/'));
 
 /* download: offer the visitor's own system first, then show its steps */
 const ua = navigator.userAgent, phone = /iPhone|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
