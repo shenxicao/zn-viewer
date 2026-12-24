@@ -6,7 +6,7 @@ open(sys.argv[2],'w').write('''// Small demo and download helper. The curves wer
 const CELLS = '''+cells+''';
 const COLORS = ['#5b9bf5','#f0803c','#4fb892','#d9a032','#e8609a','#62b83e','#a68cf0','#f0736a','#6fb6ff'];
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
-let sel = 0, frame = 0, playing = false, last = 0, seen = true;
+let shown = 'calcium', sel = 0, frame = 0, playing = false, last = 0, seen = true;
 
 /* movie: 60 frames of 192 x 192 pixels, 10 in a row, one per second of the recording */
 const sheet = new Image(), ctx = $('cv').getContext('2d');
@@ -28,40 +28,101 @@ const buttons = CELLS.map((c, i) => {
 function choose(i) {
   sel = i; buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   $('va').textContent = CELLS[i].a.toFixed(1) + '%'; $('vb').textContent = CELLS[i].b.toFixed(1) + '%';
-  $('note').textContent = i === 4 ? 'Cell 5 is bright, but it does not respond. The curve shows it at once.' : 'Each peak is compared with the rest just before that stimulus. One table holds the values of every cell.';
+  $('note').textContent = i === 4 ? 'This is the one. Cell 5 is brighter than most, but its signal hardly changes. That is why you measure the change (\\u0394F/F0), not the brightness.' : 'Cell ' + (i + 1) + ' responds to both. Each peak is compared with the rest just before that stimulus.';
   plot();
 }
-function el(name, at, text) { const e = document.createElementNS(NS, name); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; $('plot').append(e); return e; }
+function el(p, name, at, text) { const e = document.createElementNS(NS, name); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; p.append(e); return e; }
 function plot() {
   const p = $('plot'), W = p.clientWidth, H = p.clientHeight, l = 44, r = 8, t = 24, b = 40, w = W - l - r, h = H - t - b;
   if (w < 50) return;
   p.setAttribute('viewBox', `0 0 ${W} ${H}`); p.replaceChildren();
   const X = s => l + s / 60 * w, Y = v => t + (80 - v) / 88 * h;
   for (const [n, s] of [['A', 20], ['B', 45]]) {
-    el('rect', { x: X(s), y: t, width: X(5) - X(0), height: h, fill: n === 'A' ? '#5a3226' : '#263f6e' });
-    el('text', { x: X(s + 2.5), y: t - 7, 'text-anchor': 'middle' }, n);
+    el(p, 'rect', { x: X(s), y: t, width: X(5) - X(0), height: h, fill: n === 'A' ? '#5a3226' : '#263f6e' });
+    el(p, 'text', { x: X(s + 2.5), y: t - 7, 'text-anchor': 'middle' }, n);
   }
-  for (const v of [0, 20, 40, 60, 80]) { el('line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: '#2c3442' }); el('text', { x: l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, String(v)); }
-  for (const s of [0, 20, 40, 60]) el('text', { x: X(s), y: H - b + 18, 'text-anchor': s === 60 ? 'end' : 'middle' }, String(s));
-  el('text', { x: l, y: H - 4 }, 'Time (s)'); el('text', { x: 0, y: 12 }, '\\u0394F/F0 (%)');
-  const line = (i, at) => el('polyline', { points: CELLS[i].v.map((v, k) => X(k / 2).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), fill: 'none', 'stroke-linejoin': 'round', ...at });
+  for (const v of [0, 20, 40, 60, 80]) { el(p, 'line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: '#2c3442' }); el(p, 'text', { x: l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, String(v)); }
+  for (const s of [0, 20, 40, 60]) el(p, 'text', { x: X(s), y: H - b + 18, 'text-anchor': s === 60 ? 'end' : 'middle' }, String(s));
+  el(p, 'text', { x: l, y: H - 4 }, 'Time (s)'); el(p, 'text', { x: 0, y: 12 }, '\\u0394F/F0 (%)');
+  const line = (i, at) => el(p, 'polyline', { points: CELLS[i].v.map((v, k) => X(k / 2).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), fill: 'none', 'stroke-linejoin': 'round', ...at });
   CELLS.forEach((c, i) => { if (i !== sel) line(i, { stroke: '#596579', 'stroke-width': 1 }); });
   line(sel, { stroke: COLORS[sel], 'stroke-width': 3 });
-  el('line', { id: 'head', y1: t, y2: t + h, stroke: '#fff', 'stroke-opacity': .7, 'data-l': l, 'data-w': w });
+  el(p, 'line', { id: 'head', y1: t, y2: t + h, stroke: '#fff', 'stroke-opacity': .7, 'data-l': l, 'data-w': w });
   show();
 }
 const setPlay = on => { playing = on; $('pp').textContent = on ? 'Pause' : 'Play'; };
 $('pp').onclick = () => setPlay(!playing);
 $('t').oninput = e => { setPlay(false); frame = +e.target.value; show(); };
-function tick(now) { if (playing && seen && now - last > 120) { last = now; frame = (frame + 1) % 60; show(); } requestAnimationFrame(tick); }
+function tick(now) { if (playing && seen && shown === 'calcium' && now - last > 120) { last = now; frame = (frame + 1) % 60; show(); } requestAnimationFrame(tick); }
 const size = new ResizeObserver(plot); size.observe($('plot'));
 const view = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; }); view.observe($('movie'));
 choose(0); setPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches); requestAnimationFrame(tick);
 
+/* counting: the program's own add-on runs here, in cells.js, on a computed image in cells.bin */
+let pixels = null, checked = false, wait = false;
+function count() {
+  wait = false; if (!pixels) return;
+  const level = +$('cut').value, r = window.positiveCells({ params: { cells: 'Nuclei found in a stain', nuc: 0, sigma: 1.5, small: 50, a: 1, cut: 'Typed value', level, two: false, bg: 'Darkest 2% of the image' }, image: { width: 300, height: 300 }, pixels, regions: [] });
+  const [, n, all, pct] = r.tables[0].rows[0], im = r.images[0].data, out = new ImageData(300, 300);
+  for (let i = 0; i < 90000; i++) { for (let k = 0; k < 3; k++) out.data[4 * i + k] = im[3 * i + k]; out.data[4 * i + 3] = 255; }
+  $('cc').getContext('2d').putImageData(out, 0, 0);
+  $('cutv').textContent = level; $('cn').textContent = n + ' of ' + all; $('cp').textContent = Math.round(pct) + '%';
+  if (checked) {
+    let miss = 0, extra = 0;
+    for (const c of r.tables[1].rows) { // the computed cell whose center is nearest
+      let best = null, d = 1e9;
+      for (const t of window.cellTruth) { const q = Math.hypot(t[0] - c[1], t[1] - c[2]); if (q < d) { d = q; best = t; } }
+      if (best[2] && c[5] === 'no') miss++; if (!best[2] && c[5] === 'yes') extra++;
+    }
+    const true_ = window.cellTruth.filter(t => t[2]).length, s = [miss && miss + ' of them missed', extra && extra + (extra > 1 ? ' others' : ' other') + ' counted by mistake'].filter(Boolean).join(', ');
+    $('cnote').textContent = true_ + ' cells carry the marker. At this cutoff: ' + s + '. No cutoff gets every cell right. With your own images, take it from a control and use the same one for all of them.';
+  }
+  const p = $('cplot'), W = p.clientWidth, H = p.clientHeight, l = 44, b = 24, t = 22, h = H - t - b, w = W - l - 8; if (w < 50) return;
+  const v = r.plots[0].series[0].y, X = i => l + (i + .5) / v.length * w, Y = q => t + h - Math.min(q, 750) / 750 * h;
+  p.setAttribute('viewBox', `0 0 ${W} ${H}`); p.replaceChildren();
+  for (const q of [0, 250, 500, 750]) { el(p, 'line', { x1: l, x2: W - 8, y1: Y(q), y2: Y(q), stroke: '#2c3442' }); el(p, 'text', { x: l - 8, y: Y(q) + 4, 'text-anchor': 'end' }, String(q)); }
+  el(p, 'text', { x: 0, y: 11 }, 'Brightness of the marker, minus background'); el(p, 'text', { x: l, y: H - 4 }, 'Every cell, from dim to bright');
+  v.forEach((q, i) => el(p, 'circle', { cx: X(i), cy: Y(q), r: 4, fill: q > level ? '#23d17c' : '#7f9cff' }));
+  el(p, 'line', { x1: l, x2: W - 8, y1: Y(level), y2: Y(level), stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '6 5' });
+}
+const later = () => { if (!wait) { wait = true; requestAnimationFrame(count); } };
+$('cut').oninput = later; $('check').onclick = () => { checked = true; count(); };
+let loading = false;
+async function load() {
+  if (pixels || loading) return later();
+  loading = true;
+  try {
+    const code = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cells.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const [data] = await Promise.all([fetch('cells.bin').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), code]);
+    pixels = [new Uint16Array(data, 0, 90000), new Uint16Array(data, 180000, 90000)]; count();
+  } catch { $('cnote').textContent = 'The demo could not be loaded. Please reload the page.'; }
+  loading = false;
+}
+const size2 = new ResizeObserver(later); size2.observe($('cplot'));
+
+/* choose a demo; each has its own link to share */
+const SITE = 'https://shenxicao.github.io/zn-viewer/', demos = ['calcium', 'cells'];
+function open(d, link) {
+  shown = d;
+  for (const k of demos) { $(k).hidden = k !== d; $('pick-' + k).setAttribute('aria-selected', k === d); $('pick-' + k).tabIndex = k === d ? 0 : -1; }
+  if (d === 'cells') load(); else plot();
+  if (link) history.replaceState(null, '', '#' + d);
+}
+document.querySelector('.pick').hidden = false;
+demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { const n = demos[1 - i]; open(n, true); $('pick-' + n).focus(); } }; });
+const fromLink = () => { const d = location.hash.slice(1); if (demos.includes(d)) { open(d); $('demo').scrollIntoView({ block: 'nearest' }); } };
+open('calcium'); fromLink(); addEventListener('hashchange', fromLink);
+async function copy(button, url) {
+  const old = button.dataset.t || (button.dataset.t = button.textContent);
+  try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; setTimeout(() => { button.textContent = old; }, 2500); }
+  catch { prompt('Copy this link:', url); }
+}
+$('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget, SITE + (shown === 'cells' ? 'cells/' : '#calcium'));
+
 /* download: offer the visitor's own system first, then show its steps */
 const ua = navigator.userAgent, phone = /iPhone|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const os = phone ? '' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : '';
-const names = { mac: ['Download for Mac', 'Apple silicon (M1 or newer)', 'Older Mac with Intel, or another system?'], win: ['Download for Windows', 'Windows 10 or 11', 'Not tested on a real PC yet. Another system?'], linux: ['Download for Linux', 'AppImage', 'Not tested on a real computer yet. Another system?'] };
+const names = { mac: ['Download for Mac', 'Apple silicon (M1 or newer)', 'Intel Mac, or another system?'], win: ['Download for Windows', 'Windows 10 or 11', 'Not tested on a real PC yet. Another system?'], linux: ['Download for Linux', 'AppImage', 'Not tested on a real computer yet. Another system?'] };
 const tabs = ['mac', 'win', 'linux'];
 function steps(o) { for (const k of tabs) { $('os-' + k).hidden = k !== o; const b = $('tab-' + k); b.setAttribute('aria-selected', k === o); b.tabIndex = k === o ? 0 : -1; } }
 document.querySelector('.tabs').hidden = false; steps(os || 'mac');
@@ -73,6 +134,9 @@ if (os) {
   file.classList.add('main'); g.href = file.href; small.textContent = names[os][1]; g.replaceChildren(names[os][0], small);
   g.addEventListener('click', () => started(os));
   more.href = '#download'; more.textContent = 'All downloads'; $('getnote').replaceChildren(names[os][2] + ' ', more);
-} else if (phone) $('getnote').textContent = 'ZN Viewer runs on a computer, not on a phone. Open this page there to download it.';
+} else if (phone) {
+  const g = $('get'); g.textContent = 'Try the demo'; g.href = '#demo'; $('copy').hidden = false; $('copy').onclick = e => copy(e.currentTarget, SITE);
+  $('getnote').textContent = 'The program runs on Mac, Windows and Linux. Send yourself the link and open it there.';
+}
 }
 ''')

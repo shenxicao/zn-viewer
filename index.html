@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZN Viewer: open microscope files and measure them, free</title>
+<title>ZN Viewer: open microscope images and measure them, free</title>
 <meta name="description" content="Free desktop program for biologists. Open Nikon ND2, Zeiss CZI, Leica LIF and TIFF files, measure calcium imaging (ΔF/F0), view confocal stacks in 3D, count cells and label gels. No coding, no account.">
 <link rel="canonical" href="https://shenxicao.github.io/zn-viewer/">
 <link rel="icon" href="favicon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ZN Viewer: open microscope files and measure them">
-<meta property="og:description" content="A free desktop program for everyday microscopy in biology. No coding, no account.">
+<meta property="og:title" content="ZN Viewer: open microscope images, measure, count and compare">
+<meta property="og:description" content="Free software for ND2, CZI, LIF and TIFF files. Try a small demo in your browser. No coding, no account.">
 <meta property="og:url" content="https://shenxicao.github.io/zn-viewer/">
 <meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,23 +22,35 @@
 <section class="band night" id="top"><div class="in">
 <header>
 <a class="name" href="#top"><img src="img/icon.png" width="38" height="38" alt="">ZN Viewer</a>
-<nav aria-label="Page"><a href="#does">What it does</a><a href="#samples">Samples</a><a href="#download">Download</a><a href="#questions">Questions</a></nav>
+<nav aria-label="Page"><a class="wide" href="#does">What it does</a><a href="#samples">Samples</a><a href="#download">Download</a><a class="wide" href="#questions">Questions</a></nav>
 </header>
 <div class="lead">
-<div><h1>Open your microscope files and measure them</h1>
-<p class="sub">A free desktop program for everyday microscopy in biology. No coding and no account. Your images stay on your computer and are never changed.</p></div>
-<div class="get"><a class="btn" id="get" href="#download">Download ZN Viewer<small>Mac, Windows or Linux</small></a>
+<div><h1>Open microscope images. Measure, count and compare.</h1>
+<p class="sub">Free software for Nikon ND2, Zeiss CZI, Leica LIF and TIFF files. It runs on your own computer, never changes your images, and needs no coding and no account.</p></div>
+<div class="get"><div class="btns"><a class="btn" id="get" href="#download">Download ZN Viewer<small>Mac, Windows or Linux</small></a><button type="button" class="btn2" id="copy" hidden>Copy link</button></div>
 <p id="getnote">Free. <a href="#download">Choose your system</a></p></div>
 </div>
 
-<div class="demo" id="demo">
-<div><div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="Computed movie of nine cells that light up after two stimuli"></canvas><div class="stim" id="stim"></div></div>
-<div class="play"><button type="button" id="pp">Play</button><input type="range" id="t" min="0" max="59" value="0" aria-label="Time in the movie"></div></div>
-<div class="right"><h2>Click a cell to see how it responds</h2>
-<p class="say">This is the first sample in ZN Viewer: a computed movie with two stimuli, A and B. You outline the cells and click Measure. The curves and values come from that.</p>
-<svg id="plot" role="img" aria-label="Fluorescence change of the chosen cell over time"></svg>
-<div class="vals"><div><b id="va">71.2%</b>peak after A</div><div><b id="vb">64.2%</b>peak after B</div><p id="note" aria-live="polite">Each peak is compared with the rest just before that stimulus. One table holds the values of every cell.</p></div>
-</div></div>
+<div id="demo">
+<div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
+
+<div class="demo" id="calcium" role="tabpanel" aria-labelledby="pick-calcium">
+<div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out. This is a computed movie with two stimuli, A and B.</p></div>
+<div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="Computed movie of nine cells, most of which light up after two stimuli"></canvas><div class="stim" id="stim"></div></div>
+<div class="play"><button type="button" id="pp">Play</button><input type="range" id="t" min="0" max="59" value="0" aria-label="Time in the movie"></div>
+<svg class="plot" id="plot" role="img" aria-label="Fluorescence change of the chosen cell over time"></svg>
+<div class="vals"><div><b id="va">71.2%</b>peak after A</div><div><b id="vb">64.2%</b>peak after B</div><p id="note" aria-live="polite"></p></div>
+</div>
+
+<div class="demo" id="cells" role="tabpanel" aria-labelledby="pick-cells" hidden>
+<div class="ask"><h2>How many cells carry the marker?</h2><p class="say">Move the cutoff until you trust the count. Green cells count as positive. The image is computed, so the true answer is known.</p></div>
+<div class="movie plain"><canvas id="cc" width="300" height="300" role="img" aria-label="Computed image of 52 cell nuclei, outlined in green when they count as positive and in blue when not"></canvas></div>
+<div class="play"><label for="cut">Cutoff <output id="cutv" for="cut">100</output></label><input type="range" id="cut" min="40" max="500" step="5" value="100"></div>
+<svg class="plot" id="cplot" role="img" aria-label="All cells from dim to bright, with the cutoff as a line"></svg>
+<div class="vals"><div><b id="cn">35 of 52</b>count as positive</div><div><b id="cp">67%</b>of the cells</div><p id="cnote" aria-live="polite"><button type="button" class="btn2" id="check">Check my cutoff</button></p></div>
+</div>
+</div>
+<p class="under"><span>Open source, MIT license.</span> <a href="https://github.com/shenxicao/zn-viewer">Source code</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">Methods</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User guide</a> <button type="button" class="link" id="copydemo" hidden>Copy the link to this demo</button></p>
 <noscript><p style="margin-top:16px">The small demo needs JavaScript. The downloads below work without it.</p></noscript>
 </div></section>
 
