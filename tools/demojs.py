@@ -180,25 +180,49 @@ const c3 = $('c3'), pic3 = c3.getContext('2d'), still3 = matchMedia('(prefers-re
 let v3 = null, busy3 = false, off3 = true, told3 = false, dirty3 = false, drawing3 = false, turn3 = 0, last3 = 0, held3 = null, bars3 = null, drawn3 = 0, slow3 = 0;
 const say3 = t => { $('s3').textContent = t; };
 const mono = n => Math.round(n / 1000) * 1000;
-async function draw3() {
-  if (drawing3 || !v3 || shown !== '3d') return;
-  drawing3 = true;
+let hid3 = false, alone3 = false, line3 = Promise.resolve(), bad3 = 0, wait3 = 0, fine3 = 1, tries3 = 0; // what the visitor chose is kept here, so that it outlives the graphics card
+const one3 = f => { const r = line3.then(f); line3 = r.catch(() => {}); return r; }; // one job at a time: hiding must not change the stack while a picture is being drawn from it
+const watch3 = V => V.gl.canvas.addEventListener('webglcontextlost', () => { if (v3) setTimeout(again3); }, { once: true }); // bring it back at once, also when nothing moves
+const alive3 = () => { const V = v3.V3; return V.on && V.gl && V.vol && !V.gl.isContextLost(); };
+async function ready3() { // after the graphics card dropped the view: a new one with the same angle, switch and tick
+  if (alive3()) return;
+  const V = v3.V3, G = v3.G3; if (V.gl) throw Error('lost'); // the browser has not reported the loss yet
+  V.on = true; V.vol = null; await v3.g3AFOff(); Object.assign(G, { afa: 0, afb: 1 });
+  if (!await v3.v3Load() || !alive3()) throw Error('lost');
+  watch3(V);
+  if (hid3) { await v3.g3AF(); if (alone3) { G.afshow = true; v3.g3State(); } }
+}
+function retry3() { // the last picture stays; try again soon, then less often
+  const ms = Math.min(20000, 250 * 2 ** tries3++); if (tries3 > 3) say3(tries3 > 6 ? 'The browser has paused 3D graphics. The view comes back once it allows them again.' : 'Restarting the 3D view…');
+  dirty3 = true; clearTimeout(wait3); wait3 = setTimeout(() => { wait3 = 0; draw3(); }, ms);
+}
+async function frame3() {
+  const moving = turn3 > 0 || !!held3, W = Math.round(Math.min(640, c3.clientWidth * Math.min(2, devicePixelRatio || 1)) * (moving ? fine3 : 1));
+  if (!W) return true;
+  let ok = false, had = false; const coarse = moving && slow3 > 2; // coarser while turning only where the graphics card is slow
   try {
-    while (dirty3 && shown === '3d') {
-      dirty3 = false;
-      const W = Math.min(640, Math.round(c3.clientWidth * Math.min(2, devicePixelRatio || 1))), moving = (turn3 > 0 || held3) && slow3 > 2, t0 = performance.now(); // coarser while turning only where the graphics card is slow
-      if (!W) break;
-      if (!v3.V3.on || !await v3.v3Render(W, W, { R: v3.V3.R, um: 131 / W, px: 0, py: 0 }, !!moving)) { say3('The graphics card stopped. Please reload the page.'); v3 = null; break; }
-      if (!moving && drawn3++ && performance.now() - t0 > 45) slow3++; // the first picture also builds the shader
-      if (c3.width !== W) c3.width = c3.height = W;
-      pic3.drawImage(v3.V3.gl.canvas, 0, 0);
-    }
-  } finally { drawing3 = false; }
+    await ready3(); had = true; const t0 = performance.now();
+    ok = await v3.v3Render(W, W, { R: v3.V3.R, um: 131 / W, px: 0, py: 0 }, coarse) && alive3();
+    const ms = performance.now() - t0;
+    if (ok && drawn3++ && ms > 45) { if (!coarse) slow3++; else fine3 = Math.max(.5, fine3 * .9); } // the first picture also builds the shader
+  } catch { ok = false; }
+  if (ok) { bad3 = tries3 = 0; say3(''); if (c3.width !== W) c3.width = c3.height = W; pic3.drawImage(v3.V3.gl.canvas, 0, 0); return true; }
+  if (had && !alive3()) { slow3 = 3; fine3 = Math.max(.5, fine3 * .8); } // lost while drawing: ask less of it from now on
+  else if (++bad3 > 2 && v3.V3.gl) { bad3 = 0; v3.V3.gl.getExtension('WEBGL_lose_context')?.loseContext(); } // errors that stay: start afresh
+  return false;
+}
+async function draw3() {
+  if (drawing3 || wait3 || !v3 || shown !== '3d' || off3 || document.hidden) return;
+  drawing3 = true;
+  try { while (dirty3 && shown === '3d' && !off3) { dirty3 = false; if (!await one3(frame3)) { retry3(); break; } } }
+  finally { drawing3 = false; }
 }
 const again3 = () => { dirty3 = true; draw3(); };
-const seen3 = new IntersectionObserver(e => { off3 = !e[e.length - 1].isIntersecting; }); seen3.observe(c3);
+const seen3 = new IntersectionObserver(e => { off3 = !e[e.length - 1].isIntersecting; if (!off3 && dirty3) draw3(); }); seen3.observe(c3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && v3) { clearTimeout(wait3); wait3 = tries3 = 0; again3(); } }); // back from another tab or from sleep
 function spin3(now) { // one slow turn by itself, until someone takes over
   if (!turn3 || !v3) return;
+  if (now - last3 < 30) return requestAnimationFrame(spin3); // 30 pictures a second are enough
   const d = Math.min(.05, (now - last3) / 1000 || 0) * .45; last3 = now;
   if (shown === '3d' && !off3 && !held3) { turn3 = Math.max(0, turn3 - d); v3.V3.R = v3.v3Mul(v3.V3.R, v3.v3Ry(d)); again3(); }
   if (turn3) requestAnimationFrame(spin3);
@@ -216,7 +240,7 @@ function plot3() { // how many bright voxels have which color ratio; the hidden 
     bars3 = new Float64Array(n);
     for (let i = 0; i < V.A.length; i++) { const p = V.A[i] - V.ba, q = V.B[i] - V.bb; if (Math.max(p, q) < V.top * .25) continue; const x = Math.log2(Math.max(p, V.eps) / Math.max(q, V.eps)); bars3[Math.max(0, Math.min(n - 1, Math.floor((x + 6) * 5)))]++; }
   }
-  const X = v => l + (v + 6) / 12 * (W - l - r), top = Math.log10(Math.max(...bars3) + 1), Y = v => H - b - Math.log10(v + 1) / top * (H - b - t), on = !!v3.G3.af, lo = ratio3 - v3.G3.afw, hi = ratio3 + v3.G3.afw;
+  const X = v => l + (v + 6) / 12 * (W - l - r), top = Math.log10(Math.max(...bars3) + 1), Y = v => H - b - Math.log10(v + 1) / top * (H - b - t), on = hid3, lo = ratio3 - v3.G3.afw, hi = ratio3 + v3.G3.afw;
   let o = on ? `<rect x="${X(lo)}" y="${t}" width="${X(hi) - X(lo)}" height="${H - b - t}" fill="#6ea3ff" opacity=".28"/>` : '';
   bars3.forEach((v, i) => { if (v) o += `<rect x="${X(i / 5 - 6) + .5}" y="${Y(v)}" width="${Math.max(1, (W - l - r) / n - 1)}" height="${H - b - Y(v)}" fill="${i < 22 ? '#e86be0' : i > 38 ? '#5fd35f' : '#c9ced8'}"/>`; });
   o += `<path d="M${l} ${H - b}H${W - r}" stroke="#5a6a84"/>`;
@@ -226,9 +250,9 @@ function plot3() { // how many bright voxels have which color ratio; the hidden 
 }
 let ratio3 = 0, volume3 = 0;
 function tell3() {
-  const on = !!v3.G3.af, n = $('n3'), k = $('only3');
+  const on = hid3, n = $('n3'), k = $('only3');
   $('hide3').textContent = on ? 'Bring it back' : 'Hide autofluorescence'; $('hide3').setAttribute('aria-pressed', on);
-  k.disabled = !on; k.checked = v3.G3.afshow; $('m3').textContent = on ? mono(volume3).toLocaleString('en-US') : '0';
+  k.disabled = !on; k.checked = alone3; $('m3').textContent = on ? mono(volume3).toLocaleString('en-US') : '0';
   if (!on) n.textContent = 'The scales glow in both channels.';
   else if (told3) n.textContent = '7 green cells. Only the view changed, not the image.';
   else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Check my count'; b.onclick = () => { told3 = true; tell3(); }; n.replaceChildren(b); }
@@ -236,10 +260,13 @@ function tell3() {
 }
 $('hide3').onclick = async () => {
   if (!v3 || busy3) return; busy3 = true;
-  try { if (v3.G3.af) await v3.g3AFOff(); else { await v3.g3AF(); if (turn3 || !touched3) start3(); } tell3(); again3(); } finally { busy3 = false; }
+  hid3 = !hid3; alone3 = false;
+  try { await one3(async () => { if (alive3()) await (hid3 ? v3.g3AF() : v3.g3AFOff()); }); } catch {} // if the card is gone, the next picture brings it back as chosen
+  finally { busy3 = false; }
+  if (hid3 && (turn3 || !touched3)) start3(); tell3(); again3();
 };
 let touched3 = false; c3.addEventListener('pointerdown', () => { touched3 = true; });
-$('only3').onchange = e => { if (!v3 || !v3.G3.af) return; v3.G3.afshow = e.target.checked; v3.g3State(); again3(); };
+$('only3').onchange = e => { if (!v3 || !hid3) return; alone3 = e.target.checked; one3(() => { if (alive3() && v3.G3.af) { v3.G3.afshow = alone3; v3.g3State(); } }).catch(() => {}); again3(); };
 async function load3() {
   if (v3) { plot3(); return again3(); }
   if (busy3) return;
@@ -249,9 +276,14 @@ async function load3() {
     const [data] = await Promise.all([fetch('stack.bin').then(r => { if (!r.ok) throw Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), code]);
     const p = window.view3d, V = p.V3; p.use(new Uint8Array(data));
     Object.assign(V, { on: true, win: { 0: {}, 1: {} }, mode: 'vol', shade: true, dens: 62, R: p.v3Mul(p.v3Rx(-.12), p.v3Ry(.3)) }); Object.assign(p.G3, { afa: 0, afb: 1 });
-    try { V.gl || await p.v3Load(); } catch (e) { say3('This browser cannot show 3D graphics. The program itself can.'); return; }
-    await p.g3AF(); ratio3 = p.G3.afr; volume3 = p.G3.afum; await p.g3AFOff(); // measured once for the diagram, then shown as recorded
-    v3 = p; say3(''); $('hide3').disabled = false; tell3(); start3(); again3();
+    for (let k = 0; ; k++) {
+      try {
+        V.on = true; if (!await p.v3Load()) throw Error('lost');
+        await p.g3AF(); ratio3 = p.G3.afr; volume3 = p.G3.afum; await p.g3AFOff(); // measured once for the diagram, then shown as recorded
+        if (!V.gl || V.gl.isContextLost()) throw Error('lost'); break;
+      } catch { if (k > 3) { say3('This browser cannot show 3D graphics. The program itself can.'); return; } await new Promise(r => setTimeout(r, 200 * 2 ** k)); Object.assign(p.G3, { afa: 0, afb: 1 }); }
+    }
+    v3 = p; watch3(V); say3(''); $('hide3').disabled = false; tell3(); start3(); again3();
   } catch { say3(noDemo()); }
   finally { busy3 = false; }
 }
