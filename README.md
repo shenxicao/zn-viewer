@@ -156,11 +156,9 @@ Questions about edited or invented data are hard to answer when only a spreadshe
 
 *One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too. Gel figures and scoring tables have no fingerprints yet.*
 
-### Keep unpublished data on your computer
+### Your private data are never uploaded
 
-- **No cloud, no account, no API:** everything, from calcium curves to 3D and gels, is calculated by code inside the program.
-- **Built in, not a setting:** the windows that show your images cannot reach the internet. The program's own code ([main.js](main.js)) blocks it.
-- **Works offline:** the internet is used only to fetch things, such as an add-on or a published sample image. Your images, file names and results are never uploaded.
+ZN Viewer opens, measures and saves everything on your own computer. **It never uploads your images, file names or results, so no AI or cloud company can get them through it.** It needs no account and works offline. The source code is public, so anyone can check this.
 
 ### See how every number is made
 
