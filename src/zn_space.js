@@ -16,9 +16,10 @@ const wsKind = (node, h) => (node.name.split('.').pop() || '').toLowerCase() + (
 function wsGuess(node, h) { const id = wsBest(node, h); return wsShown(id) ? id : 'all'; }
 function wsBest(node, h) {
   const mine = (store.get('wsFiles', []) || []).find(f => f[0] === wsFile(node)); if (mine && wsShown(mine[1])) return mine[1];
+  if (WS.now === 'gel' && gelFile()) return 'gel'; // working through a folder of gels
   if (PC.track) return 'tracking';
   if (RI.rois.length) return 'calcium';
-  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && !(k === '3d' && h.nz < 2)) return k;
+  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && k !== 'gel' && !(k === '3d' && h.nz < 2)) return k;
   const dv = h.kind === 'dv'; return h.nt > 1 ? dv && !h.signals?.length ? 'tracking' : 'calcium' : h.nz > 1 && !dv ? '3d' : 'all';
 }
 function wsApply(id) {
@@ -28,7 +29,7 @@ function wsApply(id) {
 function wsPick(id) { // chosen by hand
   const n = S.openNode, h = S.h; if (n && h) {
     const f = (store.get('wsFiles', []) || []).filter(x => x[0] !== wsFile(n)); f.push([wsFile(n), id]); store.set('wsFiles', f.slice(-500));
-    const k = store.get('wsKinds', {}) || {}; k[wsKind(n, h)] = id; store.set('wsKinds', k);
+    if (id !== 'gel') { const k = store.get('wsKinds', {}) || {}; k[wsKind(n, h)] = id; store.set('wsKinds', k); } // most single pictures are not gels
   }
   if (id !== WS.now) wsApply(id); if (id === '3d') wsShow3D();
 }
@@ -45,7 +46,7 @@ function wsAxis() { // what the file does not say: whether its pages are time po
   sec.hidden = !ask && !int; if (sec.hidden) return; $('#axBtn').parentElement.hidden = !ask; $('#axInt').hidden = !int; $('#axMsg').textContent = ask ? `The ${h.nz} pages of this TIFF are read as Z sections.` : 'This file has no recorded frame times.'; $('#axBtn').textContent = 'Read them as time points'; if (document.activeElement !== $('#axS')) $('#axS').value = ft ? ft.step : '';
 }
 function wsUI() {
-  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool();
+  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool(); if (NATIVE) gelSync();
   for (const b of box.querySelectorAll('[data-ws]')) { b.classList.toggle('on', b.dataset.ws === WS.now); b.setAttribute('aria-pressed', String(b.dataset.ws === WS.now)); b.disabled = b.dataset.ws === '3d' && !!S.h && S.h.nz < 2; }
   for (const b of document.querySelectorAll('.znNav button')) { const a = document.getElementById(b.dataset.section)?.closest('.sec'); b.hidden = WS.now !== 'all' && (!a || a.hidden || a.style.display === 'none'); if (b.dataset.section === 'pcSec') b.textContent = WS.now === 'tracking' ? 'Track' : WS.now === '3d' ? 'Project' : 'Tools'; }
 }

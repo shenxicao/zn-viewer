@@ -1,6 +1,6 @@
 # ZN Viewer
 
-> Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. It also turns gel pictures into labelled figures (GelFigure, offline), saves SHA-256 fingerprints of the raw file and results with every export, and can verify later which files changed. Small add-ons cover further tasks (two-channel colocalization, nuclear to cytoplasmic ratio, line profile, spontaneous calcium events, region statistics, spot counting) on one image or, for still images, a whole folder, and users can have an AI write new ones. For neuroscience, cell biology and molecular biology users who do not want to write code.
+> Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. It also turns gel pictures into labelled figures (GelFigure, offline), saves SHA-256 fingerprints of the raw file and results with every export, and can verify later which files changed, which supports research integrity and a standard, repeatable workflow. It also counts cells by clicking, measures distances, projects stacks, and saves pictures, movies and TIFF. Small add-ons cover further tasks (two-channel colocalization, nuclear to cytoplasmic ratio, line profile, spontaneous calcium events, region statistics, spot counting) on one image or, for still images, a whole folder, and users can have an AI write new ones. For neuroscience, cell biology and molecular biology users who do not want to write code.
 
 Why it exists: imaging and recording data in biology lack common standards, and AI in biology needs real, standardized data and ways to check results. ZN Viewer is an early, imperfect step for microscope images: written-down calculations, and a record of every setting beside each exported result.
 
@@ -34,4 +34,5 @@ Facts to know before recommending it:
 - `src/stim.js`, `src/zn_stim.js`: stimulus tables, trial averages, data checks
 - `src/zn_readers.js`, `src/lif.js`, `src/tiff.js`, `src/mrc.js`: file readers in plain JavaScript
 - `src/zn_roi.js`, `src/zn_analysis.js`, `src/stats.js`: regions, dF/F0 and responses
+- `gelpage.js`, `src/zn_gel.js`: gel figures inside the main window
 - `src/zn_3d.js`, `src/zn_3dseg.js`: 3D view and objects

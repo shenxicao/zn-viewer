@@ -134,10 +134,6 @@ function adGo(ws, id, open) { // show the place in the program
     el.scrollIntoView({ block: 'center' }); el.classList.remove('znFlash'); void el.offsetWidth; el.classList.add('znFlash'); setTimeout(() => el.classList.remove('znFlash'), 2600); if (open) el.click();
   });
 }
-function gelFile() { const p = S.openNode?.src?.path, h = S.h; return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null; }
-async function gelOpen() { // GelFigure in its own window, with the open image when it is a single picture
-  try { await dvn.gel(gelFile()); } catch (e) { toast(adErr(e)); }
-}
 const AD_BUILTIN = [
   ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
   ['Compare responses to stimuli', 'Peak, area, latency and time to peak for every region and stimulus, in one table.', 'response peak amplitude latency auc area onset stimulus table matrix odor drug', () => adGo('calcium', 'znMatrix'), h => h.nt > 1],
@@ -163,7 +159,7 @@ const AD_BUILTIN = [
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
-  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker. Opens GelFigure in its own window.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => { if (wsShown('gel')) wsPick('gel'); gelOpen(); }, h => h.nt === 1 && h.nz === 1]] : [])
+  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : [])
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
 // Questions ZN Viewer cannot answer yet. Saying so is better than offering something with another meaning.

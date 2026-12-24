@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-ctmFO/G1LxRIUFAoxvYmJ3sDEPZowmjQT3PzTBDrR78=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-Am0Ic1dqDHxhZnQt5xoqXA6pjKqWzo6/k70IOB7sDrM=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-src zn-gel:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZN Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMmY0ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTEyMjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImZvdiIgY3g9IjAuNDUiIGN5PSIwLjQiIHI9IjAuNjUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZDFhMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDAwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjQ4IiBoZWlnaHQ9IjI0OCIgcng9IjUyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDwhLS0gZmllbGQgb2YgdmlldyAtLT4KICA8Y2lyY2xlIGN4PSIxMDYiIGN5PSIxMDYiIHI9Ijg2IiBmaWxsPSJ1cmwoI2ZvdikiIHN0cm9rZT0iIzRlYTFmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPCEtLSBHaWFyZGlhIHRyb3Bob3pvaXRlIChhZnRlciBQYXJlZGV6IGxhYiBzY2hlbWF0aWMpIC0tPgogIDxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSI+CiAgICA8IS0tIHZlbnRyYWwgZGlzYyAtLT4KICAgIDxlbGxpcHNlIGN4PSIxMDYiIGN5PSI3MCIgcng9IjQxIiByeT0iMzUiIHN0cm9rZT0iIzNlZTg2YiIgc3Ryb2tlLXdpZHRoPSIyLjUiIG9wYWNpdHk9IjAuNTUiLz4KICAgIDwhLS0gYm9keSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDYgMjggQzEzOCAyOCAxNTggNDYgMTU4IDc2IEMxNTggMTA0IDE0OCAxMjQgMTM0IDE0MiBDMTI0IDE1NiAxMTUgMTY2IDExMSAxNzYgTDEwMSAxNzYgQzk3IDE2NiA4OCAxNTYgNzggMTQyIEM2NCAxMjQgNTQgMTA0IDU0IDc2IEM1NCA0NiA3NCAyOCAxMDYgMjggWiIKICAgICAgICAgIGZpbGw9IiMxZjhhNDMiIGZpbGwtb3BhY2l0eT0iMC4zIiBzdHJva2U9Im5vbmUiLz4KICAgICAgPCEtLSBmbGFnZWxsYSAtLT4KICAgIDxnIHN0cm9rZT0iIzlhZjdiMCIgc3Ryb2tlLXdpZHRoPSIzLjYiPgogICAgICA8IS0tIGFudGVyaW9yIHBhaXI6IGNyb3NzIGFudGVyaW9ybHksIGV4aXQgYXQgdGhlIGFudGVyb2xhdGVyYWwgbWFyZ2lucyAtLT4KICAgICAgPHBhdGggZD0iTTEwNCA2MCBDMTEwIDQ2IDEyNCAzNiAxNDAgNDAgQzE1MiA0NCAxNTYgNTIgMTU3IDY0IEMxNjggNzIgMTc2IDg2IDE4MCAxMDQiLz4KICAgICAgPHBhdGggZD0iTTEwOCA2MCBDMTAyIDQ2IDg4IDM2IDcyIDQwIEM2MCA0NCA1NiA1MiA1NSA2NCBDNDQgNzIgMzYgODYgMzIgMTA0Ii8+CiAgICAgIDwhLS0gcG9zdGVyb2xhdGVyYWwgcGFpcjogY3Jvc3MsIGV4aXQgYXQgdGhlIHBvc3Rlcm9sYXRlcmFsIG1hcmdpbnMgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDQgNjQgQzEwOCA5MiAxMjIgMTIwIDEzNSAxNDAgQzE0MyAxNTQgMTQ3IDE2OCAxNDkgMTg2Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDggNjQgQzEwNCA5MiA5MCAxMjAgNzcgMTQwIEM2OSAxNTQgNjUgMTY4IDYzIDE4NiIvPgogICAgICA8IS0tIHZlbnRyYWwgcGFpcjogZXhpdCBhdCB0aGUgdmVudHJhbCBncm9vdmUgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDMgNjYgQzEwMSAxMDQgMTAwIDEzMCAxMDAgMTQ2IEM5OCAxNjIgOTIgMTc2IDkwIDE5NiIvPgogICAgICA8cGF0aCBkPSJNMTA5IDY2IEMxMTEgMTA0IDExMiAxMzAgMTEyIDE0NiBDMTE0IDE2MiAxMjAgMTc2IDEyMiAxOTYiLz4KICAgICAgPCEtLSBjYXVkYWwgcGFpcjogcnVuIGRvd24gdGhlIHRhaWwgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDUgNjYgTDEwNSAxNzAgQzEwNCAxODIgMTAyIDE5MiAxMDEgMjA0Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDcgNjYgTDEwNyAxNzAgQzEwOCAxODIgMTEwIDE5MiAxMTEgMjA0Ii8+CiAgICA8L2c+CiAgICA8IS0tIGJvZHkgLS0+CiAgICA8cGF0aCBkPSJNMTA2IDI4IEMxMzggMjggMTU4IDQ2IDE1OCA3NiBDMTU4IDEwNCAxNDggMTI0IDEzNCAxNDIgQzEyNCAxNTYgMTE1IDE2NiAxMTEgMTc2IEwxMDEgMTc2IEM5NyAxNjYgODggMTU2IDc4IDE0MiBDNjQgMTI0IDU0IDEwNCA1NCA3NiBDNTQgNDYgNzQgMjggMTA2IDI4IFoiCiAgICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9IiMzZWU4NmIiIHN0cm9rZS13aWR0aD0iNiIvPgogIDwvZz4KICA8IS0tIG51Y2xlaSAtLT4KICA8ZWxsaXBzZSBjeD0iODUiIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKDEwIDg1IDcyKSIvPgogIDxlbGxpcHNlIGN4PSIxMjciIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKC0xMCAxMjcgNzIpIi8+CiAgPCEtLSBiYXNhbCBib2RpZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTAyIiBjeT0iNjIiIHI9IjMiIGZpbGw9IiNlOWZmZjAiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSI2MiIgcj0iMyIgZmlsbD0iI2U5ZmZmMCIvPgogIDwhLS0gbWVkaWFuIGJvZGllcyAtLT4KICA8cmVjdCB4PSI5MyIgeT0iMTA2IiB3aWR0aD0iMjYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNjOGZmZDYiIHRyYW5zZm9ybT0icm90YXRlKDE4IDEwNiAxMDkpIi8+CgogIDwhLS0gbWljcm9zY29wZSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDQgMjQ0KSBzY2FsZSgwLjg0KSB0cmFuc2xhdGUoLTI0NCAtMjQ0KSIgc3Ryb2tlPSIjMGExMjIwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiIGZpbGw9IiNlOGVjZjIiPgogICAgPCEtLSBhcm0gLS0+CiAgICA8cGF0aCBkPSJNMjE0IDIyNCBMMjE0IDE3NiBRMjE0IDE0MCAxODYgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwYTEyMjAiIHN0cm9rZS13aWR0aD0iMzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTIxNCAyMjQgTDIxNCAxNzYgUTIxNCAxNDAgMTg2IDEyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gdHViZSArIGV5ZXBpZWNlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE4MCAxNDApIj4KICAgICAgPHJlY3QgeD0iMTY2IiB5PSIxMDQiIHdpZHRoPSIyOCIgaGVpZ2h0PSI2MiIgcng9IjQiLz4KICAgICAgPHJlY3QgeD0iMTcxIiB5PSI4NiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIyIiByeD0iMyIvPgogICAgICA8cmVjdCB4PSIxNzIiIHk9IjE2NCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPgogICAgPC9nPgogICAgPCEtLSBzdGFnZSAtLT4KICAgIDxyZWN0IHg9IjE2OCIgeT0iMTg0IiB3aWR0aD0iNTYiIGhlaWdodD0iMTEiIHJ4PSIzIi8+CiAgICA8IS0tIGJhc2UgLS0+CiAgICA8cmVjdCB4PSIxNDgiIHk9IjIyMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjIwIiByeD0iOCIvPgogIDwvZz4KPC9zdmc+Cg==">
@@ -442,6 +442,12 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 .pvDlg{width:min(760px,94vw)}.pvDlg .pvBody{padding:4px 20px 12px;overflow:auto;max-height:70vh}#pvSum{font-size:15px;font-weight:600;margin:10px 0 4px}.pvList{max-height:34vh;overflow:auto;margin:10px 0;border:1px solid var(--line,#8884);border-radius:6px}.pvRow{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line,#8883)}.pvRow:last-child{border:0}.pvName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvRow b{min-width:104px;text-align:right;font-weight:600}.pvCode{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;margin:6px 0}.pvCode input{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;padding:4px 6px;width:100%;box-sizing:border-box}
 #pvRow{flex-wrap:wrap}#pvRow button{margin-left:auto}#pvChip{padding:1px 8px;font-size:11px;margin-left:10px}
 .pv_same{color:var(--ok)}.pv_changed{color:#ff7b72}.pv_missing,.pv_unknown,.pv_stopped,.pv_error{color:#e3b341}[data-theme=light] .pv_changed{color:#b42318}[data-theme=light] .pv_missing,[data-theme=light] .pv_unknown,[data-theme=light] .pv_stopped,[data-theme=light] .pv_error{color:#8a5a00}
+
+/* 2.8.1: the gel tab fills the image and the settings panel; the row of tabs stays */
+#main{position:relative}#gelFrame{position:absolute;z-index:3;border:0;transform-origin:0 0;background:var(--bg);visibility:hidden;pointer-events:none}
+.gelOn #gelFrame{visibility:visible;pointer-events:auto}.gelOn #center{visibility:hidden}
+.gelOn #right{position:relative;z-index:4;align-self:start;max-height:100%}.gelOn:not(.gelHas) #right{align-self:stretch}.gelOn #right .znNav,.gelOn #right #znCust,.gelOn #right>.sec:not(#toolSec),.gelHas #right #toolSec{display:none!important}
+.gelOn #top .ib:not(#bLeftPanel,#bRightPanel,#bOpenDir,#bOpenFile,#bPrev,#bNext,#bBoth),.gelOn #luts,.gelOn #top .sep,.gelOn #posWrap{display:none!important}
 </style>
 </head>
 <body>
@@ -746,7 +752,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 </div></div>
 <div id="chMenu" class="menu" style="display:none;position:fixed"></div>
 <div id="helpDlg" class="modal" style="display:none"><div class="dlg help"><button id="helpClose" title="Close (Esc)">Close</button>
-<h3>ZN Viewer 2.8 help</h3>
+<h3>ZN Viewer 2.8.1 help</h3>
 <p class="kbd">Press <b>F1</b> (on a Mac: <b>⌘/</b>, or the Help menu) any time to open this page. Hover over any button to see what it does.</p>
 <input id="helpFind" type="text" placeholder="Search this page…" spellcheck="false">
 <p id="helpNone" class="kbd" hidden>Nothing found. Try one word, such as background or movie.</p>
@@ -930,9 +936,10 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Changed in 2.8.1</dt><dd><b>Gel</b> works inside the main window: the figure takes the place of the image and its steps are in the settings panel, in the theme you chose. Click a picture in the file list to go on to the next gel; earlier work on a gel opens again. Work from the separate window of 2.7 and 2.8 is taken over.</dd>
 <dt>Added in 2.8</dt><dd><b>Fingerprints with every export</b>: a small file ending in <b>_fingerprint.json</b> holds the SHA-256 of the raw file and of the results, with the versions of ZN Viewer and of the add-on. <b>Verify…</b> (Export, or the File menu) tells later which files have changed. This shows changes; it does not prove that data are genuine. Note the record code in your lab notebook on the day of the export: a record made later has another code.</dd>
 <dt>Corrected in 2.7.1</dt><dd><b>Sample tables</b>: lines that fit no image or position are now named after a run and after <b>Batch CSV</b>. <b>Regions with the same name</b> are kept apart in add-ons. Add-ons <b>Spontaneous calcium events</b> 1.1.0 (gaps, changing frame rate, events that run into a stimulus) and <b>Nuclear to cytoplasmic ratio</b> 1.0.1.</dd>
-<dt>Added in 2.7</dt><dd><b>Tabs for what you use</b>: every task, every add-on and tabs of your own sit at the top of the settings panel; <b>+</b> adds and removes them, <b>Customize</b> chooses what each one shows. <b>Gel</b>: turn a picture of a DNA or protein gel into a labelled figure with GelFigure 2.0.3 by BiosickQiuence and poplarity (MIT License), offline in its own window.</dd>
+<dt>Added in 2.7</dt><dd><b>Tabs for what you use</b>: every task, every add-on and tabs of your own sit at the top of the settings panel; <b>+</b> adds and removes them, <b>Customize</b> chooses what each one shows. <b>Gel</b>: turn a picture of a DNA or protein gel into a labelled figure with GelFigure 2.0.3 by BiosickQiuence and poplarity (MIT License), offline.</dd>
 <dt>Added in 2.6</dt><dd><b>Your own add-ons</b>: write or change one in ZN Viewer (<b>Find a function</b>, <b>Write my own…</b>), test it on the open image, keep it in a folder on this computer and share it as a file or on GitHub. New add-on: <b>Spontaneous calcium events</b>.</dd>
 <dt>Added in 2.5</dt><dd><b>Run on a folder…</b> in every add-on window: the same settings for many images, a preview of three, and one joined table. A <b>sample table</b> (CSV with a column <i>file</i> and others such as animal and group) adds its columns to these tables and to Batch CSV. Each add-on shows how far it was checked and can <b>run its own check</b>. New add-ons: <b>Line profile</b> and <b>Nuclear to cytoplasmic ratio</b>.</dd>
 <dt>Added in 2.4</dt><dd><b>Find a function</b> in the top bar (Ctrl/⌘ K): type what you want to do. It shows where a function is, gets add-ons such as two-channel colocalization, region statistics and spot counting, or prepares a request for your own AI to write one. <b>+ Mark stimulus</b> above the plot, or <b>Table / CSV…</b> under Stimulus: enter stimuli that the file does not hold. <b>Average trials</b>: repeated stimuli lined up, mean ± SEM. <b>Data check</b> appears when pixels are saturated, the baseline is short or drifts, or F₀ is close to the background. Signal names now belong to each recording and are written into its tables.</dd>
@@ -945,7 +952,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>While a file is being saved</dt><dd>Large saves (long time-lapses, especially when following a cell) can take a while. "Saving… %" is shown at the top right of the image and ZN Viewer will not open another image until it finishes. The file appears under its final name only when it is complete; while it is being written it is called <i>name</i>.tif.partial. If you ever find a .partial file left behind (for example after the program was closed during a save), it is incomplete and can be deleted.</dd>
 <dt>Quick display scaling on the toolbar</dt><dd>Each channel has a small scaling icon on the toolbar. Drag the lower end of its line to set the minimum, the upper end to set the maximum, or the middle of the slope to shift both; double-click it for Auto. This works with the side panels hidden, for quick adjustments on a large image. For finer control, open the settings panel (the button just to the right of the icons, or Tab) and use the histogram, sliders or typed values there.</dd>
 <dt>If a save fails</dt><dd>A red "NOT SAVED" message stays on screen until you click it, and says why. ZN Viewer also keeps a short log of every TIFF save (when it started, how long it took, and any error) in a text file called <b>ZN_Viewer_save_log.txt</b> in your Documents folder (or, if there is no Documents folder under your user name, in your user folder itself); send that file along when reporting a problem. While a file is being written, Windows Explorer lists it as <i>name</i>.tif.partial, often with a size of 0 KB and the type "Partial Download"; that is normal, and it turns into the finished .tif when "Saving… %" reaches the end.</dd>
-<dt>Version</dt><dd>This is ZN Viewer 2.8. Quote the version in Methods.</dd>
+<dt>Version</dt><dd>This is ZN Viewer 2.8.1. Quote the version in Methods.</dd>
 </dl>
 
 <h4 class="keys">Keyboard shortcuts</h4>
@@ -3646,7 +3653,7 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = '2.8'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
+const ZN_VERSION = '2.8.1'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
 
 /* ================= projection (max / average over chosen sections) and crop-to-new-file ================= */
 const PC = {
@@ -6349,7 +6356,7 @@ document.addEventListener('keydown', e => { // capture phase: runs before the vi
   if (e.altKey && !mod && RI.sel && A.tool === 'roi' && /^Arrow/.test(e.key)) { stop(); const s = e.shiftKey ? 10 : 1; edNudge(e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0); return; }
 }, true);
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and View items
-  const t = edText(document.activeElement);
+  const t = edText(document.activeElement); if (gelOn() && (cmd === 'undo' || cmd === 'redo')) { gelSay({ cmd }); return; }
   if (cmd === 'undo') t ? document.execCommand('undo') : edUndo(); else if (cmd === 'redo') t ? document.execCommand('redo') : edRedo();
   else if (cmd === 'duplicate') { if (RI.sel) edPaste(riToFile(RI.sel)); } else if (cmd === 'layout') lyOpen();
 });
@@ -7803,9 +7810,10 @@ const wsKind = (node, h) => (node.name.split('.').pop() || '').toLowerCase() + (
 function wsGuess(node, h) { const id = wsBest(node, h); return wsShown(id) ? id : 'all'; }
 function wsBest(node, h) {
   const mine = (store.get('wsFiles', []) || []).find(f => f[0] === wsFile(node)); if (mine && wsShown(mine[1])) return mine[1];
+  if (WS.now === 'gel' && gelFile()) return 'gel'; // working through a folder of gels
   if (PC.track) return 'tracking';
   if (RI.rois.length) return 'calcium';
-  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && !(k === '3d' && h.nz < 2)) return k;
+  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && k !== 'gel' && !(k === '3d' && h.nz < 2)) return k;
   const dv = h.kind === 'dv'; return h.nt > 1 ? dv && !h.signals?.length ? 'tracking' : 'calcium' : h.nz > 1 && !dv ? '3d' : 'all';
 }
 function wsApply(id) {
@@ -7815,7 +7823,7 @@ function wsApply(id) {
 function wsPick(id) { // chosen by hand
   const n = S.openNode, h = S.h; if (n && h) {
     const f = (store.get('wsFiles', []) || []).filter(x => x[0] !== wsFile(n)); f.push([wsFile(n), id]); store.set('wsFiles', f.slice(-500));
-    const k = store.get('wsKinds', {}) || {}; k[wsKind(n, h)] = id; store.set('wsKinds', k);
+    if (id !== 'gel') { const k = store.get('wsKinds', {}) || {}; k[wsKind(n, h)] = id; store.set('wsKinds', k); } // most single pictures are not gels
   }
   if (id !== WS.now) wsApply(id); if (id === '3d') wsShow3D();
 }
@@ -7832,7 +7840,7 @@ function wsAxis() { // what the file does not say: whether its pages are time po
   sec.hidden = !ask && !int; if (sec.hidden) return; $('#axBtn').parentElement.hidden = !ask; $('#axInt').hidden = !int; $('#axMsg').textContent = ask ? `The ${h.nz} pages of this TIFF are read as Z sections.` : 'This file has no recorded frame times.'; $('#axBtn').textContent = 'Read them as time points'; if (document.activeElement !== $('#axS')) $('#axS').value = ft ? ft.step : '';
 }
 function wsUI() {
-  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool();
+  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool(); if (NATIVE) gelSync();
   for (const b of box.querySelectorAll('[data-ws]')) { b.classList.toggle('on', b.dataset.ws === WS.now); b.setAttribute('aria-pressed', String(b.dataset.ws === WS.now)); b.disabled = b.dataset.ws === '3d' && !!S.h && S.h.nz < 2; }
   for (const b of document.querySelectorAll('.znNav button')) { const a = document.getElementById(b.dataset.section)?.closest('.sec'); b.hidden = WS.now !== 'all' && (!a || a.hidden || a.style.display === 'none'); if (b.dataset.section === 'pcSec') b.textContent = WS.now === 'tracking' ? 'Track' : WS.now === '3d' ? 'Project' : 'Tools'; }
 }
@@ -8337,10 +8345,6 @@ function adGo(ws, id, open) { // show the place in the program
     el.scrollIntoView({ block: 'center' }); el.classList.remove('znFlash'); void el.offsetWidth; el.classList.add('znFlash'); setTimeout(() => el.classList.remove('znFlash'), 2600); if (open) el.click();
   });
 }
-function gelFile() { const p = S.openNode?.src?.path, h = S.h; return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null; }
-async function gelOpen() { // GelFigure in its own window, with the open image when it is a single picture
-  try { await dvn.gel(gelFile()); } catch (e) { toast(adErr(e)); }
-}
 const AD_BUILTIN = [
   ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
   ['Compare responses to stimuli', 'Peak, area, latency and time to peak for every region and stimulus, in one table.', 'response peak amplitude latency auc area onset stimulus table matrix odor drug', () => adGo('calcium', 'znMatrix'), h => h.nt > 1],
@@ -8366,7 +8370,7 @@ const AD_BUILTIN = [
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
-  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker. Opens GelFigure in its own window.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => { if (wsShown('gel')) wsPick('gel'); gelOpen(); }, h => h.nt === 1 && h.nz === 1]] : [])
+  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : [])
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
 // Questions ZN Viewer cannot answer yet. Saying so is better than offering something with another meaning.
@@ -8747,6 +8751,49 @@ const PVF = { show: null };
   const at = $('#smpRow') || $('#znScope')?.closest('.pcrow'); if (at) { const r = znNew('div', 'pcrow'); r.id = 'pvRow'; r.innerHTML = '<label class="chk" style="margin:0" title="Saves a small file ending in _fingerprint.json with every export. It holds the SHA-256 of the raw file and of the results, so that you can check later whether they have changed."><input type="checkbox" id="pvOn"> Fingerprints with every export</label><button id="pvB" title="Checks whether results and raw files are the same as when they were exported">Verify…</button>'; at.after(r); $('#pvOn').checked = pvOn(); $('#pvOn').onchange = e => store.set('proof', e.target.checked); $('#pvB').onclick = pvVerify; }
 })();
 
+/* ================= the gel tab: GelFigure inside this window (2.8.1); see gelpage.js ================= */
+var GF = { frame: null, ready: false, image: '', path: null, wait: null, job: 0 };
+function gelOn() { return NATIVE && !!GF && WS.now === 'gel'; }
+function gelFile() { const p = S.openNode?.src?.path, h = S.h; return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null; }
+function gelSay(m, move) { GF.frame?.contentWindow?.postMessage(m, '*', move || []); }
+function gelOpen() { // from Find a function
+  if (!wsShown('gel')) wsShow('gel', true); wsPick('gel'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
+}
+function gelPlace() { // over the image and the settings panel; the row of tabs stays on top
+  if (!gelOn() || !GF.frame) return; const m = $('#main').getBoundingClientRect(), c = $('#center').getBoundingClientRect(), noR = $('#main').classList.contains('noR'), w = m.right - c.left, k = Math.min(1, w / 960), f = GF.frame.style;
+  f.left = c.left - m.left + 'px'; f.top = 0; f.width = w / k + 'px'; f.height = m.height / k + 'px'; f.transform = k < 1 ? `scale(${k})` : '';
+  if (!GF.ready) return; const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), look = { '--zFont': getComputedStyle(document.body).fontFamily, '--znR': (noR ? 0 : $('#right').getBoundingClientRect().width / k) + 'px', '--znT': (noR ? 0 : ($('#right .znTop').getBoundingClientRect().bottom - m.top) / k) + 'px' };
+  for (const [a, b] of [['Bg', 'bg'], ['Panel', 'panel'], ['Panel2', 'panel2'], ['Line', 'line'], ['Text', 'text'], ['Muted', 'muted'], ['Hover', 'hover'], ['Accent', 'accent'], ['AccentSoft', 'accent-soft'], ['AccentLine', 'accent-line']]) look['--z' + a] = v('--' + b);
+  look['--zStage'] = LOOK.theme === 'light' ? '#2a2f37' : v('--bg');
+  const key = JSON.stringify([look, LOOK.theme, noR]); if (key !== GF.look) { GF.look = key; gelSay({ look, dark: LOOK.theme !== 'light', noR }); }
+}
+async function gelSync() { // shows or hides the page, and hands over the open picture
+  const on = gelOn(); document.body.classList.toggle('gelOn', on); document.body.classList.toggle('gelHas', on && !!GF.image); if (!on) return;
+  if (!GF.frame) { const f = GF.frame = znNew('iframe'); f.id = 'gelFrame'; f.title = 'Gel figure'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-forms'); f.allow = 'clipboard-write'; f.src = 'zn-gel://figure/?lang=en'; $('#main').append(f); new ResizeObserver(gelPlace).observe($('#center')); new ResizeObserver(gelPlace).observe($('#right .znTop')); new MutationObserver(gelPlace).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] }); new MutationObserver(gelPlace).observe($('#main'), { attributes: true, attributeFilter: ['class'] }); }
+  gelPlace(); const p = gelFile(); if (!GF.ready || !p || p === GF.path) return; GF.path = p; const job = ++GF.job;
+  try { const { name, data } = await dvn.gel(p); if (job === GF.job) gelSay({ open: { name, data } }, [data]); } catch (e) { if (job === GF.job) { GF.path = null; toast(adErr(e)); } }
+}
+function gelTool(sec, p, btns, go) { // shown in the panel until a gel is open
+  const one = gelFile(); go.textContent = 'Open a gel picture…'; go.onclick = () => nativePickFile();
+  sec.replaceChildren(znNew('h3', '', 'Gel or blot figure'), p('Straighten, crop, name the lanes, label the marker, and save a picture or a slide.'), btns, p((S.h && !one ? 'The open file is not a single picture, so it is not used here. ' : '') + 'You can also click a picture in the file list. Everything stays on this computer. Choose your own marker before you read sizes.'));
+}
+if (NATIVE) {
+  addEventListener('message', async e => {
+    if (!GF.frame || e.source !== GF.frame.contentWindow) return; const m = e.data?.gel; if (!m || typeof m !== 'object') return;
+    if (m.ready) { GF.ready = true; GF.look = ''; gelPlace(); if (!store.get('gelMoved')) try { const old = await dvn.gelOld(); if (old.length) gelSay({ old }); else store.set('gelMoved', true); } catch (x) { console.warn(x); } gelSync(); }
+    if (m.moved) store.set('gelMoved', true);
+    if ('image' in m) { GF.image = String(m.image); document.body.classList.toggle('gelHas', gelOn() && !!GF.image); }
+    if (m.restored) toastOk('Your earlier work on this gel is open again.'); if (m.error) { GF.path = null; toast(String(m.error).slice(0, 300)); }
+    if (m.down) { $('#lyDlg')?.remove(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }
+    if (typeof m.key === 'string') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, ctrlKey: !!m.ctrl, metaKey: !!m.meta, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
+  });
+  window.addEventListener('keydown', e => { // the image behind the gel must not react to keys
+    if (!gelOn() || e.target.closest?.('input,textarea,select,dialog,#lyDlg,#tree')) return; const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); e.stopImmediatePropagation(); gelSay({ cmd: k === 'y' || e.shiftKey ? 'redo' : 'undo' }); }
+    else if (!(mod && /^[kor/]$/.test(k)) && !/^(F\d+|PageUp|PageDown|Tab|Escape|Enter| )$/.test(e.key)) e.stopImmediatePropagation();
+  }, true);
+}
+
 /* ================= customize the settings panel (2.7); the list of functions is in zn_edit.js ================= */
 /* ---------- tabs of your own ---------- */
 function wsOwn() { return (store.get('wsOwn', []) || []).filter(w => /^u\d+$/.test(w.id) && w.name); }
@@ -8769,8 +8816,7 @@ function wsTool() { // the tab of a gel figure or an add-on starts with the tool
   const sec = $('#toolSec'), t = WS_DEF[WS.now].tool; if (!sec) return; sec.hidden = !t; if (!t) { sec.replaceChildren(); return; }
   const btns = znNew('div', 'btns'), go = znNew('button', 'primary'), p = x => znNew('p', 'toolText', x); go.id = 'toolGo'; btns.append(go);
   if (t === 'gel') {
-    const one = gelFile(); go.textContent = one ? 'Make a figure from this image' : 'Open an empty gel window'; go.onclick = () => gelOpen();
-    sec.replaceChildren(znNew('h3', '', 'Gel or blot figure'), p('Straighten, crop, name the lanes, label the marker, and save a picture or a slide.'), btns, p((one ? '' : S.h ? 'The open file is not a single picture, so it is not handed over. ' : '') + 'Opens GelFigure (BiosickQiuence and poplarity, MIT License) in its own window, without internet. Choose your own marker there before you read sizes.')); return;
+    gelTool(sec, p, btns, go); return;
   }
   const no = S.h ? adProblem(t.meta) : 'Open an image first.', b = znNew('span', 'adBadge' + (adChecked(t) === 'Unverified' ? ' no' : ''), adChecked(t)); go.textContent = 'Settings and run…'; go.onclick = () => adOpen(t); if (NATIVE) { const ed = znNew('button', '', t.source === 'list' ? 'Make my own version…' : 'Edit code…'); ed.onclick = () => adEdit(t); btns.append(ed); }
   sec.replaceChildren(znNew('h3', '', t.meta.name), p(t.meta.purpose), btns, ...(no ? [p(no)] : []), b);

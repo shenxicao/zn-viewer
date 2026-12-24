@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.8.0-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.8** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.8.0-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.8.0-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.8.0-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.8.0-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.8.1-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.8** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.8.1-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.8.1-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.8.1-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.8.1-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -41,10 +41,12 @@ Hiding a function changes no setting and no result. The steps that are applied t
 
 ## Gel figures (new in 2.7)
 
-The **Gel** tab turns a picture of a DNA or protein gel into a labelled figure: straighten, crop, name the lanes, label the marker, export PNG, TIFF, SVG or PowerPoint. It opens [GelFigure](https://github.com/BiosickQiuence/GelFigure) 2.0.3 by poplarity, BiosickQiuence and contributors (MIT License) in a window of its own. If the open image is a single TIFF, PNG, JPG or BMP picture, it is handed over; the file itself is not changed.
+The **Gel** tab turns a picture of a DNA or protein gel into a labelled figure: straighten, crop, name the lanes, label the marker, export PNG, TIFF, SVG or PowerPoint. The figure takes the place of the image, and the steps are in the settings panel. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure) 2.0.3 by poplarity, BiosickQiuence and contributors (MIT License).
+
+If the open image is a single TIFF, PNG, JPG or BMP picture, it is used at once; the file itself is not changed. Click another picture in the file list to go on with the next gel. Your work is stored on this computer: open the same picture again, or use **Recent projects**, to continue. Other tabs show the image as usual.
 
 - **Check the marker.** GelFigure starts with a common marker, not with yours. Choose your marker before you use the sizes.
-- **Nothing is uploaded.** The window has no internet access. GelFigure's optional AI service would send the gel to a company, so it is switched off here. It is available on the GelFigure website.
+- **Nothing is uploaded.** The Gel tab has no internet access. GelFigure's optional AI service would send the gel to a company, so it is switched off here. It is available on the GelFigure website.
 - **Keep the original image** and save a `.gelfig` project if you want to continue later. If you use the figure in a paper, name GelFigure as well as ZN Viewer.
 
 ## Find a function, or add one
@@ -86,7 +88,7 @@ With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It
 - **What it does not show:** that the data are genuine. It only shows that files are the same as when the record was made.
 - **Excel changes a CSV when it saves it,** even if you edit nothing. Work on a copy and keep the exported file.
 - Very large raw files are read in the background; the progress is at the bottom of the window. The next export of the same file needs no second reading. Verify always reads the file again.
-- Results saved from the Gel window, scoring tables and pictures that you copy have no fingerprints.
+- Figures saved from the Gel tab, scoring tables and pictures that you copy have no fingerprints.
 - To switch it off, untick **Fingerprints with every export**.
 
 Without ZN Viewer: `shasum -a 256 FILE` (macOS, Linux) or `certutil -hashfile FILE SHA256` (Windows) gives the same checksums. The record code is the SHA-256 of the JSON without spaces and without the entry `code`.

@@ -226,3 +226,9 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 .pvDlg{width:min(760px,94vw)}.pvDlg .pvBody{padding:4px 20px 12px;overflow:auto;max-height:70vh}#pvSum{font-size:15px;font-weight:600;margin:10px 0 4px}.pvList{max-height:34vh;overflow:auto;margin:10px 0;border:1px solid var(--line,#8884);border-radius:6px}.pvRow{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line,#8883)}.pvRow:last-child{border:0}.pvName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvRow b{min-width:104px;text-align:right;font-weight:600}.pvCode{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;margin:6px 0}.pvCode input{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;padding:4px 6px;width:100%;box-sizing:border-box}
 #pvRow{flex-wrap:wrap}#pvRow button{margin-left:auto}#pvChip{padding:1px 8px;font-size:11px;margin-left:10px}
 .pv_same{color:var(--ok)}.pv_changed{color:#ff7b72}.pv_missing,.pv_unknown,.pv_stopped,.pv_error{color:#e3b341}[data-theme=light] .pv_changed{color:#b42318}[data-theme=light] .pv_missing,[data-theme=light] .pv_unknown,[data-theme=light] .pv_stopped,[data-theme=light] .pv_error{color:#8a5a00}
+
+/* 2.8.1: the gel tab fills the image and the settings panel; the row of tabs stays */
+#main{position:relative}#gelFrame{position:absolute;z-index:3;border:0;transform-origin:0 0;background:var(--bg);visibility:hidden;pointer-events:none}
+.gelOn #gelFrame{visibility:visible;pointer-events:auto}.gelOn #center{visibility:hidden}
+.gelOn #right{position:relative;z-index:4;align-self:start;max-height:100%}.gelOn:not(.gelHas) #right{align-self:stretch}.gelOn #right .znNav,.gelOn #right #znCust,.gelOn #right>.sec:not(#toolSec),.gelHas #right #toolSec{display:none!important}
+.gelOn #top .ib:not(#bLeftPanel,#bRightPanel,#bOpenDir,#bOpenFile,#bPrev,#bNext,#bBoth),.gelOn #luts,.gelOn #top .sep,.gelOn #posWrap{display:none!important}

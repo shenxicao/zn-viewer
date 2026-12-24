@@ -1,6 +1,6 @@
 # ZN Viewer: free microscopy image viewer and fluorescence analysis (ND2, CZI, LIF, TIFF)
 
-**From raw microscopy files to reproducible measurements, without writing code.** Open the original file, measure fluorescence and ΔF/F0 over time, view confocal stacks in 3D, label a gel, and check later that raw data and results have not changed. Type what you want to do and ZN Viewer shows where it is, offers a small add-on, or helps your own AI write one. For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
+**From raw microscopy files to reproducible measurements, without writing code.** Open the original file, measure fluorescence and ΔF/F0 over time, view confocal stacks in 3D, count cells, label a gel, and check later that raw data and results have not changed. Type what you want to do and ZN Viewer shows where it is, offers a small add-on, or helps your own AI write one. For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
 
 ![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
 
@@ -21,6 +21,8 @@ ZN Viewer works on fluorescence images, whatever the organism or tissue. For exa
 - **Calcium imaging** of neurons, sensory cells, tissue or cultured cells, with GCaMP or a calcium dye: ΔF/F0 traces, response size and latency for each stimulus.
 - **Other fluorescent reporters over time:** the mean intensity of any region, or the ratio of two channels.
 - **Confocal Z stacks:** 3D views, turning movies, and counting and measuring labeled objects.
+- **Stained tissue and cells:** count by clicking, measure distances, or run an add-on for colocalization, spots or nuclear signal on a whole folder.
+- **DNA and protein gels:** a labelled figure from the picture.
 - **Moving cells:** follow one cell through a time-lapse and measure it as it moves.
 - **Just looking:** open an ND2, CZI or LIF file on a computer without the microscope maker's software, and save pictures and movies.
 
@@ -32,13 +34,29 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 
 Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series, with their channels, scale, frame times and stimulus signals where the file holds them. *Why it matters: you do not have to export to TIFF first, which is where frame times and scale often get lost.*
 
+- **Many images in one file:** choose among Leica series, Zeiss scenes and Nikon XY positions.
+- **Large recordings:** a movie of many gigabytes can be measured without fitting into memory.
+- **From ZEN:** regions drawn in ZEN and the events stored in a CZI file are read too.
+- **Folders and windows:** browse a whole folder with a filter and the arrow keys, and place several windows side by side.
+
+### Look, count and make pictures
+
+- **Display:** channels, colors, brightness and contrast change the look only, never the numbers. Show up to four channels side by side, or project a stack as maximum or average.
+- **Count cells by clicking:** number them in categories that you name, add circles, text and distances in µm. Marks are saved beside the image, and one table covers the whole folder. *The count can be checked later, cell by cell.*
+- **Follow one moving cell:** it stays in the middle while the movie plays.
+- **Save:** a picture with scale bar, an MP4 or AVI movie with time stamp, or a TIFF with the raw values for Fiji.
+
 ### Measure fluorescence over time
 
 - **ΔF/F0 at once:** draw regions, or let ZN Viewer suggest some, and click **Measure**.
 - **Every step is visible:** stimulus, background, reference channel, bleaching trend, F0 and responses stand in order above the plot. The corrections are optional; click a step to change it. *You and your readers can see what was done to a curve.*
 - **F0 before each stimulus:** useful when one recording holds several stimuli. *A slow change of the baseline then does not add to the later responses.*
 - **Reference channel:** divide by a channel that does not respond, such as tdTomato (ΔR/R0). *This reduces changes caused by movement and focus.*
+- **Bleaching:** remove a slow trend, and inspect every fit before you accept it.
+- **Two-channel ratio:** for ratiometric indicators.
 - **Movement:** let the regions follow the drift of the tissue, or follow one moving cell.
+- **Response map:** color every pixel by how strongly it changed. *You see where a response is before you draw a region.*
+- **Live curve:** drag a region and its curve follows. Undo and redo work for every region.
 - **Plots:** overlaid, stacked or as a heat map, in a large or separate window, saved as PNG or SVG.
 
 ### Compare responses
@@ -59,21 +77,26 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 
 ### Turn a gel picture into a figure
 
-Straighten, crop, name the lanes, label the marker and save a picture or a PowerPoint slide, with [GelFigure](https://github.com/BiosickQiuence/GelFigure) built in. *It works offline, so an unpublished gel is not uploaded.*
+![A computed gel picture with named lanes and marker sizes, in the Gel tab](docs/images/gel.png)
+
+Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a PowerPoint slide. This happens in the same window as everything else: click the next gel in the file list to go on, and earlier work opens again. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure), which is built in. *It works offline, so an unpublished gel is not uploaded.*
 
 ### Do the same for a whole folder
 
 Export the curves of every recording in a folder, or run an [add-on](#ask-for-what-you-need) on many still images with the same settings. A simple CSV adds columns for animal, group or treatment. *You get one table ready for statistics, and a list of what was skipped and why.*
 
-### Show that nothing has changed since
+### Support research integrity and a standard workflow
+
+Questions about edited or invented data are hard to answer when only a spreadsheet is left. ZN Viewer keeps the way from the raw file to the table open to checking, as part of the normal export and without extra work.
 
 ![Verify names the one table that was changed after the export](docs/images/verify.png)
 
 - **A record of settings** is saved beside every exported table: each step, value and version. *Someone else, or you in a year, can repeat the analysis.*
+- **The same steps for everyone:** written-down calculations in a fixed order, one table layout, and the same settings for a whole folder. *Results from different people and days can be compared, and a lab can agree on one way of working.*
 - **Fingerprints:** every export also gets the SHA-256 checksums of the raw file and of the results. **Verify** reads the files again later and names each one that is no longer the same, even if a single digit was edited.
-- **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums.
+- **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums. *You can hand over raw data, results and record together, and a colleague, reviewer or journal can check them.*
 
-*This shows changes since the export. It cannot prove that data are genuine: someone who changes a file can also make a new record. Note the record code in your lab notebook on the day of the export; a record made later has another code. Gel figures and scoring tables have no fingerprints yet.*
+*It helps honest work to be shown as such, and accidental changes to be found. It shows changes since the export, but cannot prove that data are genuine: someone who changes a file can also make a new record. Note the record code in your lab notebook on the day of the export; a record made later has another code. Gel figures and scoring tables have no fingerprints yet.*
 
 ### Make it yours
 
@@ -83,7 +106,8 @@ Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Ad
 
 | Version | New | What it is good for |
 |---|---|---|
-| 2.8 | Fingerprints and **Verify** | See whether raw data or results were changed after the export |
+| 2.8.1 | Gel figures inside the main window | Go from one gel to the next in the file list, without a separate window |
+| 2.8 | Fingerprints and **Verify** | Supports research integrity: see whether raw data or results were changed after the export |
 | 2.7 | Tabs, **Customize**, gel figures | Only the tools you use; labelled gels without uploading them |
 | 2.6 | Write and share your own add-ons; spontaneous calcium events | Functions for your field; activity without a stimulus |
 | 2.5 | Add-ons on a whole folder, sample tables; line profile, nuclear to cytoplasmic ratio | Same settings for every image, with animal and group in the table |

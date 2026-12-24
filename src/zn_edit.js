@@ -85,7 +85,7 @@ document.addEventListener('keydown', e => { // capture phase: runs before the vi
   if (e.altKey && !mod && RI.sel && A.tool === 'roi' && /^Arrow/.test(e.key)) { stop(); const s = e.shiftKey ? 10 : 1; edNudge(e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0); return; }
 }, true);
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and View items
-  const t = edText(document.activeElement);
+  const t = edText(document.activeElement); if (gelOn() && (cmd === 'undo' || cmd === 'redo')) { gelSay({ cmd }); return; }
   if (cmd === 'undo') t ? document.execCommand('undo') : edUndo(); else if (cmd === 'redo') t ? document.execCommand('redo') : edRedo();
   else if (cmd === 'duplicate') { if (RI.sel) edPaste(riToFile(RI.sel)); } else if (cmd === 'layout') lyOpen();
 });

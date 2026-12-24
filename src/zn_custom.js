@@ -20,8 +20,7 @@ function wsTool() { // the tab of a gel figure or an add-on starts with the tool
   const sec = $('#toolSec'), t = WS_DEF[WS.now].tool; if (!sec) return; sec.hidden = !t; if (!t) { sec.replaceChildren(); return; }
   const btns = znNew('div', 'btns'), go = znNew('button', 'primary'), p = x => znNew('p', 'toolText', x); go.id = 'toolGo'; btns.append(go);
   if (t === 'gel') {
-    const one = gelFile(); go.textContent = one ? 'Make a figure from this image' : 'Open an empty gel window'; go.onclick = () => gelOpen();
-    sec.replaceChildren(znNew('h3', '', 'Gel or blot figure'), p('Straighten, crop, name the lanes, label the marker, and save a picture or a slide.'), btns, p((one ? '' : S.h ? 'The open file is not a single picture, so it is not handed over. ' : '') + 'Opens GelFigure (BiosickQiuence and poplarity, MIT License) in its own window, without internet. Choose your own marker there before you read sizes.')); return;
+    gelTool(sec, p, btns, go); return;
   }
   const no = S.h ? adProblem(t.meta) : 'Open an image first.', b = znNew('span', 'adBadge' + (adChecked(t) === 'Unverified' ? ' no' : ''), adChecked(t)); go.textContent = 'Settings and run…'; go.onclick = () => adOpen(t); if (NATIVE) { const ed = znNew('button', '', t.source === 'list' ? 'Make my own version…' : 'Edit code…'); ed.onclick = () => adEdit(t); btns.append(ed); }
   sec.replaceChildren(znNew('h3', '', t.meta.name), p(t.meta.purpose), btns, ...(no ? [p(no)] : []), b);

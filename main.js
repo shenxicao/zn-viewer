@@ -1,5 +1,7 @@
 // ZN Viewer — main process. Opens one window showing viewer.html. (DV Viewer's main process plus macOS behavior.)
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, session, protocol } = require('electron');
+const gel=require('./gelpage');
+protocol.registerSchemesAsPrivileged([{scheme:gel.SCHEME,privileges:{standard:true,secure:true}}]);
 const path = require('path');
 const fs = require('fs');
 
@@ -61,7 +63,8 @@ function createWindow(openPath, tile, ref) {
   win.loadFile(path.join(__dirname, 'viewer.html'));
   // never navigate away from the viewer or open new windows
   win.webContents.on('will-navigate', e => e.preventDefault());
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-frame-navigate', e => { if (!e.url.startsWith(gel.HOME)) e.preventDefault(); });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (GEL_WEB.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F12') win.webContents.toggleDevTools();
@@ -196,6 +199,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (e, argv) => { if (app.isReady()) createWindow(fileFromArgv(argv), true, viewers()[0]); });
   app.whenReady().then(() => {
+    gelReady();
     Menu.setApplicationMenu(MAC ? macMenu() : null);
     createWindow(pendingOpen || fileFromArgv(process.argv)); pendingOpen = null;
   });
@@ -213,7 +217,7 @@ app.on('activate', () => { if (app.isReady() && !viewers().length) createWindow(
 // macOS expects a menu bar; without the Edit menu, Command-C/V/X/A would not work in text boxes.
 // Shortcuts the page handles itself (Command-O, -S, -Z, -C on the image) reach the page first; the menu only acts when the page lets them through.
 function macMenu() {
-  const send = cmd => () => { const g = BrowserWindow.getFocusedWindow(); if (gels.has(g)) { if (cmd === 'undo' || cmd === 'redo') { g.webContents[cmd](); return; } if (cmd !== 'open' && cmd !== 'folder' && cmd !== 'newwin') return; } const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
+  const send = cmd => () => { const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
   return Menu.buildFromTemplate([
     { label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
     { label: 'File', submenu: [{ label: 'Open Image…', accelerator: 'Cmd+O', click: send('open') }, { label: 'Open Folder…', accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: 'Verify Results…', click: send('verify') }, { type: 'separator' }, { label: 'New Window', accelerator: 'Cmd+N', click: send('newwin') }, { label: 'Tile Windows Side by Side', click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
@@ -224,33 +228,25 @@ function macMenu() {
   ]);
 }
 
-// Gel figures: GelFigure (gel/, MIT, not changed) in a window of its own. It has no bridge to files or to the viewer,
-// its own storage, and no network: its optional AI service, which would upload the gel, is off and its buttons are hidden.
-const gels=new Set(),GEL=path.join(__dirname,'gel','GelFigure.html'),GEL_TYPES=/\.(?:tiff?|png|jpe?g|bmp)$/i,GEL_WEB=/^https:\/\/github\.com\/BiosickQiuence\/GelFigure(?:[/?#][\w./?=&%+-]*)?$/;
-let gelSession=null;
-function gelStore(){
-  if(gelSession)return gelSession;
-  const s=gelSession=session.fromPartition('persist:gelfigure'),own=require('url').pathToFileURL(GEL).href;
-  s.setUserAgent(s.getUserAgent(),'en'); // English at first; the choice made in the window is kept
-  s.webRequest.onBeforeRequest((d,done)=>done({cancel:!(d.url.split(/[?#]/)[0]===own||/^(?:data|blob|devtools):/.test(d.url))}));
-  s.setPermissionRequestHandler((wc,what,done)=>done(what==='clipboard-sanitized-write'));
-  return s;
+// Gel figures: GelFigure (gel/, MIT, not changed) inside the main window; see gelpage.js.
+const GEL_TYPES=/\.(?:tiff?|png|jpe?g|bmp)$/i,GEL_WEB=/^https:\/\/github\.com\/BiosickQiuence\/GelFigure(?:[/?#][\w./?=&%+-]*)?$/;
+function gelReady(){
+  protocol.handle(gel.SCHEME,gel.serve);
+  // No page of ZN Viewer uses the network. Only this process does, for the add-on list.
+  session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(d,done)=>done({cancel:!!d.webContents||!!d.webContentsId}));
 }
 ipcMain.handle('zn:gel',async(e,p)=>{
-  const scope=access(e);let file=null;
-  if(p){
-    if(!GEL_TYPES.test(p))throw Error('Gel figures can be made from TIFF, PNG, JPG and BMP files');
-    const real=await scope.resolve(p),s=await fs.promises.stat(real);if(!s.isFile()||s.size>200e6)throw Error('This file is larger than 200 MB');
-    file={name:path.basename(p),data:(await fs.promises.readFile(real)).toString('base64')};
-  }else{const old=[...gels][0];if(old){old.focus();return true;}}
-  const win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:600,title:'Gel figure',show:false,icon:path.join(__dirname,MAC?'ZN_Viewer.png':'ZN_Viewer.ico'),webPreferences:{session:gelStore(),contextIsolation:true,nodeIntegration:false,sandbox:true}}),wc=win.webContents;
-  gels.add(win);win.once('closed',()=>gels.delete(win));
-  win.on('page-title-updated',x=>x.preventDefault());wc.on('will-navigate',x=>x.preventDefault());
-  wc.setWindowOpenHandler(({url})=>{if(GEL_WEB.test(url))shell.openExternal(url);return{action:'deny'};});
-  await win.loadFile(GEL);
-  await wc.insertCSS('#btnAutoFlowTop,#btnAutoFlow,#btnWelcomeAIStatus,#btnWelcomeSetupFooter,#btnDemo,.welcome-auto-badge{display:none!important}');
-  if(file)await wc.executeJavaScript('(()=>{const f='+JSON.stringify(file)+',b=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0)),t=new DataTransfer(),i=document.getElementById("fileInput");t.items.add(new File([b],f.name));i.files=t.files;i.dispatchEvent(new Event("change",{bubbles:true}));})()');
-  win.show();return true;
+  const scope=access(e);if(typeof p!=='string'||!GEL_TYPES.test(p))throw Error('Gel figures can be made from TIFF, PNG, JPG and BMP files');
+  const real=await scope.resolve(p),s=await fs.promises.stat(real);if(!s.isFile()||s.size>200e6)throw Error('This file is larger than 200 MB');
+  const b=await fs.promises.readFile(real);return{name:path.basename(p),data:b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
+});
+ipcMain.handle('zn:gelOld',async e=>{ // projects of versions 2.7 and 2.8, which had a gel window with its own storage; they stay there too
+  access(e);if(!fs.existsSync(path.join(app.getPath('userData'),'Partitions','gelfigure','IndexedDB')))return[];
+  const s=session.fromPartition('persist:gelfigure'),own=require('url').pathToFileURL(gel.FILE).href;
+  s.webRequest.onBeforeRequest((d,done)=>done({cancel:!(d.url.split(/[?#]/)[0]===own||/^(?:data|blob):/.test(d.url))}));
+  const w=new BrowserWindow({show:false,webPreferences:{session:s,contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  try{await w.loadFile(gel.FILE);return await w.webContents.executeJavaScript(`new Promise((yes,no)=>{const q=indexedDB.open('gelfigure');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result;if(!d.objectStoreNames.contains('drafts'))return yes([]);const o=[],c=d.transaction('drafts').objectStore('drafts').openCursor();c.onerror=()=>no(c.error);c.onsuccess=()=>{const x=c.result;if(x){o.push([x.key,x.value]);x.continue();}else yes(o);};};})`);}
+  finally{w.destroy();}
 });
 
 // One read-only graph window per viewer. No filesystem bridge in the graph.
