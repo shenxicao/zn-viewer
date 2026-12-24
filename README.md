@@ -19,3 +19,7 @@ This branch holds the page at https://shenxicao.github.io/zn-viewer/. The progra
 - **Before every push run `python3 tools/stamp.py THIS_FOLDER`.** It puts a code of the content behind the names of scripts and data. Without it, a browser that visited in the last ten minutes can mix an old script with the new page, and new demos do not appear.
 - The short recordings in `clips/` show the real program on computed images, and one published image (credited on the page). `tools/clips/data.py` makes the images, `scenes.cjs` drives the program and photographs it, `post.py NAME` makes the mp4 and the times of the steps. `clips.js` plays them only while in view. Record again when the program looks different.
 - `node tools/serve.cjs THIS_FOLDER` serves the page at 127.0.0.1:8931 like GitHub does. Python's simple server cannot jump inside a video.
+
+## Languages
+
+`index.html` is the only page that is written by hand. `lang/zh.json` holds the Chinese text, sentence by sentence. `python3 tools/stamp.py .` makes `zh.html`, `demo.zh.js` and `clips.zh.js` from them; do not edit those three. It stops and names every sentence that has changed or has no translation yet. For another language, add `lang/CODE.json`; pictures, recordings and data are shared. `python3 tools/lang.py . --list` prints all sentences.

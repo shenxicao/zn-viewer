@@ -592,8 +592,9 @@ let wide = 0; new ResizeObserver(() => { if (deck.clientWidth !== wide) { wide =
 const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(), h = getComputedStyle($('bartop')).position === 'sticky' ? $('bartop').offsetHeight : 0; if (b.top < h || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - h - 4, behavior: 'instant' }); };
 mark(0); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
 if (location.search.startsWith('?v=')) history.replaceState(null, '', location.pathname + location.hash); addEventListener('hashchange', fromLink);
+document.querySelectorAll('#langs a').forEach(a => { a.addEventListener('click', () => { a.hash = location.hash; }); });
 /* the bar at the top marks the part of the page that is on screen */
-const areas = [...document.querySelectorAll('#bartop nav a')].map(a => [a, $(a.hash.slice(1))]);
+const areas = [...document.querySelectorAll('#bartop nav > a')].map(a => [a, $(a.hash.slice(1))]);
 let lit = null;
 function light() { const y = innerHeight * .4; let a = null; for (const [k, e] of areas) { const r = e.getBoundingClientRect(); if (r.top < y && r.bottom > 80) a = k; } if (scrollY < 80) a = null; if (a !== lit) { lit?.removeAttribute('aria-current'); a?.setAttribute('aria-current', 'location'); lit = a; } $('bartop').classList.toggle('past', $('get').getBoundingClientRect().bottom < 60); }
 let dueL = false; addEventListener('scroll', () => { if (!dueL) { dueL = true; requestAnimationFrame(() => { dueL = false; light(); }); } }, { passive: true }); light();

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZN Viewer：打开显微图像并测量，免费</title>
+<meta name="description" content="给生物学研究者的免费桌面软件。打开 Nikon ND2、Zeiss CZI、Leica LIF 和 TIFF 文件，分析钙成像（ΔF/F0），看共聚焦 3D 图像，数细胞，标注凝胶图。不用写代码，不用注册。">
+<link rel="canonical" href="https://shenxicao.github.io/zn-viewer/zh.html">
+<link rel="icon" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ZN Viewer：打开显微图像，测量、计数、比较">
+<meta property="og:description" content="免费软件，支持 ND2、CZI、LIF 和 TIFF 文件。可以先在浏览器里试用。不用写代码，不用注册。">
+<meta property="og:url" content="https://shenxicao.github.io/zn-viewer/zh.html">
+<meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css?v=6b618cf4">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZN Viewer","applicationCategory":"ScientificApplication","operatingSystem":"macOS, Windows, Linux","url":"https://shenxicao.github.io/zn-viewer/","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Opens Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision and TIFF microscope files, measures fluorescence over time, shows confocal stacks in 3D, counts cells and labels gel pictures."}</script>
+</head>
+<body>
+<a class="skip" href="#download">跳到下载</a>
+
+<header id="bartop"><div class="in">
+<a class="name" href="#top"><img src="img/icon.png" width="34" height="34" alt="">ZN Viewer</a>
+<nav aria-label="本页"><a class="wide" href="#demo">演示</a><a class="wide" href="#does">能做什么</a><a class="wide" href="#build">自己搭建</a><a class="wide" href="#samples">真实数据</a><a href="#questions">常见问题</a><span id="langs"><a data-keep href="./" lang="en" hreflang="en">English</a></span><a class="navget" href="#download">下载</a></nav>
+</div></header>
+<section class="band night" id="top"><div class="in">
+<div class="lead">
+<div><h1>打开显微图像，测量、计数、比较</h1>
+<p class="sub">日常图像分析，在一个图形界面里完成。免费，不用订阅，也不用写代码。直接在你的电脑上打开 Nikon ND2、Zeiss CZI、Leica LIF 和 TIFF 文件，不会改动原始文件。</p></div>
+<div class="get"><div class="btns"><a class="btn" id="get" href="#download">下载 ZN Viewer<small>Mac、Windows 或 Linux</small></a><button type="button" class="btn2" id="copy" hidden>复制链接</button></div>
+<p id="getnote">免费。<a href="#download">选择你的系统</a></p></div>
+</div>
+
+<div id="demo">
+<div class="bar" id="bar" role="group" aria-label="选择演示" hidden><span class="nr" id="nr"></span><div class="segs" id="segs"></div><button type="button" id="prev" aria-label="上一个演示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<p id="nodemo" style="margin:0;padding:0 0 14px" hidden>演示没有在这个浏览器里启动。请刷新一次页面。如果还是不行，请换用 Chrome、Edge、Firefox 或 Safari 16.4 以上版本。下面的下载不受影响。</p>
+<div class="deck" id="deck">
+<article class="demo" id="calcium" aria-labelledby="h-calcium">
+<div class="ask"><p class="tag"><b>钙成像</b><span>神经科学</span></p><h2 id="h-calcium">哪个细胞没有反应？</h2><p class="say">点选细胞，再拖动圆圈，曲线会跟着变。</p></div>
+<div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="计算生成的视频，九个细胞中的大多数在两次刺激后变亮"></canvas><div class="stim" id="stim"></div></div>
+<div class="play"><button type="button" id="pp">播放</button><input type="range" id="t" min="0" max="59" value="0" aria-label="视频中的时间"></div>
+<svg class="plot" id="plot" role="img" aria-label="所选细胞的荧光随时间的变化"></svg>
+<div class="vals"><div><b id="va">71.2%</b>刺激 A 后的峰值</div><div><b id="vb">64.2%</b>刺激 B 后的峰值</div><p id="note" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="cells" aria-labelledby="h-cells">
+<div class="ask"><p class="tag"><b>细胞计数</b><span>细胞生物学、免疫染色</span></p><h2 id="h-cells">有多少细胞带有标记？</h2><p class="say">移动临界值，直到你认可这个计数。绿色算阳性。</p></div>
+<div class="movie plain" style="background-image:url(img/poster-cells.webp)"><canvas id="cc" width="300" height="300" role="img" aria-label="计算生成的 52 个细胞核，阳性用绿色描边，阴性用蓝色描边"></canvas></div>
+<div class="play"><label for="cut">临界值 <output id="cutv" for="cut">100</output></label><input type="range" id="cut" min="40" max="500" step="5" value="100"></div>
+<svg class="plot" id="cplot" role="img" aria-label="所有细胞从暗到亮排列，横线是临界值"></svg>
+<div class="vals"><div><b id="cn">35 / 52</b>个细胞为阳性</div><div><b id="cp">67%</b>的细胞</div><p id="cnote" aria-live="polite"><button type="button" class="btn2" id="check">检查我的临界值</button></p></div>
+</article>
+
+<article class="demo" id="3d" aria-labelledby="h-3d">
+<div class="ask"><p class="tag"><b>3D 显微成像</b><span>共聚焦 Z 序列</span></p><h2 id="h-3d">鳞片下面有几个细胞？</h2><p class="say">转动图像，隐藏自发荧光，数一数绿色的细胞。</p></div>
+<div class="movie plain" style="background-image:url(img/poster-3d.webp)"><canvas id="c3" width="640" height="640" tabindex="0" role="img" aria-label="计算生成的 3D 组织，表面盖着发光的鳞片；用方向键转动"></canvas><div class="stim" id="s3"></div></div>
+<div class="play"><button type="button" id="hide3" aria-pressed="false" disabled>隐藏自发荧光</button></div>
+<svg class="plot" id="plot3" role="img" aria-label="亮体素的颜色比值：细胞核、鳞片和细胞分成三组"></svg>
+<div class="vals"><div><b id="m3">0</b>µm³ 已隐藏</div><label class="tick"><input type="checkbox" id="only3" disabled>只看隐藏的部分</label><p id="n3" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="frap" aria-labelledby="h-frap">
+<div class="ask"><p class="tag"><b>FRAP</b><span>细胞生物学、蛋白动态</span></p><h2 id="h-frap">哪个点恢复得更快？</h2><p class="say">把圆圈从 A 移到 B，恢复曲线会立即重新拟合。</p></div>
+<div class="movie plain" style="background-image:url(img/poster-frap.webp)"><canvas id="cf" width="640" height="640" tabindex="0" role="img" aria-label="计算生成的三个细胞的视频，其中两个有漂白点；用方向键移动圆圈"></canvas><div class="stim" id="sf"></div></div>
+<div class="play"><button type="button" id="pf" disabled>播放</button><input type="range" id="tf" min="0" max="89" value="0" disabled aria-label="视频中的时间"></div>
+<svg class="plot" id="plotf" role="img" aria-label="漂白点的荧光恢复曲线和拟合曲线"></svg>
+<div class="vals"><div><b id="hf">4.0 s</b>半恢复时间</div><div><b id="mf">45%</b>可移动比例</div><label class="tick"><input type="checkbox" id="reff" checked disabled>校正成像中的漂白</label><p id="nf" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="track" aria-labelledby="h-track">
+<div class="ask"><p class="tag"><b>细胞追踪</b><span>活体成像、运动的细胞</span></p><h2 id="h-track">细胞转弯时，框还跟得住吗？</h2><p class="say">把框拖到任意一个细胞上，在画面逐渐变暗时追踪它。</p></div>
+<div class="movie plain" style="background-image:url(img/poster-track.webp)"><canvas id="ct" width="480" height="480" tabindex="0" role="img" aria-label="计算生成的三个游动细胞的视频，带一个框；用方向键移动框"></canvas><div class="stim" id="st"></div></div>
+<div class="play"><button type="button" id="follow" class="go">追踪细胞</button><input type="range" id="tt" min="0" max="59" value="0" disabled aria-label="视频中的时间"></div>
+<div class="plot pair"><figure><canvas id="cl" width="420" height="420" role="img" aria-label="框内的画面，保持不动"></canvas><figcaption>框内画面</figcaption></figure><svg id="plott" role="img" aria-label="框随时间转过的角度"></svg></div>
+<div class="vals"><div><b id="dt">0 µm</b>框走过的路程</div><div><b id="rt">0°</b>转过的角度</div><p id="nt" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="gel" aria-labelledby="h-gel">
+<div class="ask"><p class="tag"><b>凝胶图</b><span>分子生物学</span></p><h2 id="h-gel">从原始胶图到成品图</h2><p class="say">生成图片，给泳道命名，点击条带。使用 <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>。</p></div>
+<div class="movie plain" style="background-image:url(img/poster-gel.webp)"><canvas id="cg" width="640" height="640" tabindex="0" role="img" aria-label="计算生成的八泳道凝胶图；生成图片后，用方向键选择条带"></canvas><div class="stim" id="sg"></div></div>
+<div class="play"><button type="button" id="make" class="go wide1" disabled>生成图片</button></div>
+<div class="plot paper" id="figure"><p>图片会显示在这里。</p></div>
+<div class="vals"><div><b id="bg">未选</b><span id="lg">条带</span></div><label class="names">泳道名称<input type="text" id="names" value="WT, KO, Het, H2O, WT, KO, Het" spellcheck="false" autocomplete="off" disabled></label><p id="ng" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="verify" aria-labelledby="h-verify">
+<div class="ask"><p class="tag"><b>科研诚信</b><span>PI、实验室管理者</span></p><h2 id="h-verify">改一个数字，能不被发现吗？</h2><p class="say">改动这张导出表格里的任意数值，指纹会重新核对。</p></div>
+<div class="movie sheet"><p><b>responses.csv</b> 已导出</p><table><thead><tr><th>细胞</th><th>峰值 A (%)</th><th>峰值 B (%)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="play"><button type="button" id="edit" class="go wide1" disabled>改一位数字</button></div>
+<svg class="plot" id="plotv" role="img" aria-label="导出时和现在的表格指纹，用条形表示"></svg>
+<div class="vals"><div><b id="v1">未改动</b>responses.csv</div><div><b id="v2">未改动</b>curves.csv</div><p id="nv" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="own" aria-labelledby="h-own">
+<div class="ask"><p class="tag"><b>附加功能</b><span>你自己的方法</span></p><h2 id="h-own">把界面变成你自己的</h2><p class="say">为你的标签页挑选功能。缺少的可以做成附加功能，由你或你的 AI 来写。</p></div>
+<div class="movie sheet tab"><p><b>我的标签页</b> <span id="count"></span></p><ol id="mine"></ol></div>
+<div class="plot parts" id="parts" role="group" aria-label="标签页里的功能"></div>
+<div class="vals"><a class="btn" href="#build">自己搭建</a><button type="button" class="btn2" id="ask2">复制给 AI 的请求</button></div>
+</article>
+</div>
+</div>
+<p class="under"><span>所有示例都是计算生成的，所以知道正确答案。</span> <button type="button" class="link" id="copydemo" hidden>复制这个演示的链接</button></p>
+<p class="under"><span>由 <a href="https://github.com/shenxicao">Shenxi Cao</a> 开发。开源，MIT 许可。</span> <a href="https://github.com/shenxicao/zn-viewer">源代码</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">方法说明</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">使用指南</a></p>
+<noscript><p style="margin-top:16px">演示需要 JavaScript。下面的下载不受影响。</p></noscript>
+</div></section>
+
+<main>
+<div style="padding-inline:max(5vw,18px)"><div class="in formats"><b>直接打开原始文件</b><span>Nikon .nd2</span><span>Zeiss .czi</span><span>Leica .lif</span><span>DeltaVision .dv、.r3d</span><span>TIFF 和 OME-TIFF</span><span>Bruker 序列</span></div></div>
+
+<section class="band" id="does"><div class="in">
+<div class="head"><h2>帮你省下什么</h2><p><b>专用软件的订阅费，</b>还有大量重复操作。</p></div>
+<article class="pain"><div class="says"><h3>显微镜软件装在另一台电脑上</h3><p>要么等那台电脑，要么只能用导出的图片。</p><p class="fix"><b>在自己的电脑上直接打开原始文件，</b>通道、切片和比例尺都在。</p></div>
+<div class="film"><video src="clips/open.mp4?v=c94f8dd2" poster="clips/open.webp?v=6406e371" width="1200" height="750" muted loop playsinline preload="none" aria-label="ZN Viewer 打开计算生成的 ND2 文件，翻看切片，并量出一个细胞宽 11.96 微米"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">打开存放数据的文件夹</button></li><li><button type="button" data-t="1.55">点击原始 ND2 文件</button></li><li><button type="button" data-t="3.45">翻看各层切片</button></li><li><button type="button" data-t="6.9">测量距离（µm）</button></li></ol></article>
+<article class="pain"><div class="says"><h3>每多一次刺激，就多一轮表格</h3><p>对帧号、减基线、找峰值，一个细胞一个细胞地做。</p><p class="fix"><b>刺激只标一次。</b>所有细胞的峰值、延迟和面积都在一张表里。</p></div>
+<div class="film"><video src="clips/stimuli.mp4?v=6cf92262" poster="clips/stimuli.webp?v=9b775c65" width="1200" height="750" muted loop playsinline preload="none" aria-label="反应矩阵列出九个计算生成的细胞对两次刺激的峰值、延迟和面积"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">已标出 A、B 两次刺激</button></li><li><button type="button" data-t="2.1">点一下，得到所有细胞对每次刺激的反应</button></li><li><button type="button" data-t="4.9">同一张表里看延迟</button></li><li><button type="button" data-t="6.75">同一张表里看面积</button></li><li><button type="button" data-t="8.6">保存成一张表</button></li></ol></article>
+<article class="pain"><div class="says"><h3>区域已经在 Fiji 里画好了</h3><p>重画费时间，轮廓也很难完全一样。</p><p class="fix"><b>直接导入，</b>支持 RoiSet.zip、掩膜和标签图，也能再导回去。</p></div>
+<div class="film"><video src="clips/fiji.mp4?v=83e406ab" poster="clips/fiji.webp?v=bb967913" width="1200" height="750" muted loop playsinline preload="none" aria-label="从 RoiSet.zip 导入的十个区域显示在计算生成的视频上，曲线同时出现"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">你的区域在 RoiSet.zip 里</button></li><li><button type="button" data-t="3.0">导入轮廓、名称，曲线随即出现</button></li><li><button type="button" data-t="6.1">还能带回 Fiji、Cellpose 或 napari</button></li></ol></article>
+<article class="pain"><div class="says"><h3>每张图都要重复同样的点击</h3><p>哪一张设置不同，也很难发现。</p><p class="fix"><b>设置一次，处理整个文件夹。</b>设置会和结果一起保存。</p></div>
+<div class="film"><video src="clips/folder.mp4?v=916eade3" poster="clips/folder.webp?v=420009b8" width="1200" height="750" muted loop playsinline preload="none" aria-label="用同一套设置分析六张计算生成的图像，得到一张表"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">一个文件夹的染色图像</button></li><li><button type="button" data-t="1.0">在一张图上设好</button></li><li><button type="button" data-t="3.4">再处理整个文件夹</button></li><li><button type="button" data-t="8.26">六张图的结果在一张表里</button></li></ol></article>
+<article class="pain"><div class="says"><h3>知道想问什么，却不知道该用哪个功能</h3><p>只有知道方法的名字，菜单才帮得上忙。</p><p class="fix"><b>直接输入你想做什么。</b>每个功能的方法和源代码都能查看。</p></div>
+<div class="film"><video src="clips/find.mp4?v=e15cdc00" poster="clips/find.webp?v=4dd1ea2d" width="1200" height="750" muted loop playsinline preload="none" aria-label="输入 do two colors overlap，找到共定位功能，并在计算生成的图像上运行"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">两种颜色，一个问题</button></li><li><button type="button" data-t="2.15">用自己的话输入</button></li><li><button type="button" data-t="4.77">获取合适的功能</button></li><li><button type="button" data-t="6.82">运行，看到结果</button></li></ol></article>
+
+<div class="think"><h3>把人和 AI 的智慧，留给更重要的科学问题</h3><p>日常分析不用写零碎的代码，也不用反复调用 AI。省下的时间和 token，用在理念、假说，以及真实世界的实验设计和执行上。</p></div>
+
+<div class="safe" id="local"><div><h3>你的私有数据不会上传</h3><p>打开、测量和保存都在你自己的电脑上完成。ZN Viewer 不会上传你的图像、文件名和结果，AI 公司和云服务公司无法通过它拿到这些数据。</p></div>
+<ul><li>不用注册</li><li>可以离线使用</li><li><a href="https://github.com/shenxicao/zn-viewer">源代码公开</a>，任何人都能检查</li></ul></div>
+
+<div class="fold"><h3>还能做这些</h3><ul class="more">
+<li><b>发现被改动的结果。</b>每次导出都会记下原始文件和结果的指纹。<a href="#verify" style="white-space:nowrap">试试核验</a></li>
+<li><b>平均</b>同一刺激的多个试次</li>
+<li><b>校正</b>背景、漂白和漂移，每一步都可选</li>
+<li><b>点击计数细胞，</b>类别名称自己定</li>
+<li><b>保存图片和视频，</b>带比例尺和时间</li>
+<li><b>添加功能，</b>如 FRAP、时空图和 Sholl 分析</li>
+</ul></div>
+</div></section>
+
+<section class="band grey" id="build"><div class="in">
+<div class="two"><div><h2>搭建自己的流程和界面</h2></div><div><p>你的问题可能需要一个还没人做过的步骤。把常用的面板放进自己的标签页，缺少的计算可以自己写，也可以让你的 AI 写。</p></div></div>
+<div class="ways">
+<div><h3>自己的标签页</h3><p>点击 <b>+</b>，选择需要的功能，排好顺序，取个名字保存。下次打开类似的文件，ZN Viewer 会自动用这个标签页。</p><p class="try"><a href="#own">试着拼一个</a></p></div>
+<div><h3>自己的功能</h3><p>附加功能就是一个短文件，写明要问什么、要算什么。ZN Viewer 负责生成表单，显示并保存表格、曲线和图片。不需要曲线的附加功能还可以处理整个文件夹。</p></div>
+<div><h3>让你的 AI 来写</h3><p>复制请求，写上你想测量什么，交给你用的 AI。然后在 ZN Viewer 里点击 <b>Paste add-on…</b>。先用一张知道答案的图像测试。</p><p class="try"><button type="button" class="btn2 light" id="ask">复制给 AI 的请求</button></p></div>
+</div>
+<details class="codebox"><summary>看一个完整的附加功能：18 行</summary>
+<figure class="code"><figcaption>一个完整的附加功能。两个输入框和表格由 ZN Viewer 生成。</figcaption><pre tabindex="0"><code>/* ZN-ADDON
+{ "id": "bright-share", "name": "Bright share of each region",
+  "version": "1.0.0", "api": 1, "license": "MIT",
+  "purpose": "Percentage of pixels above a limit, per region.",
+  "needs": { "pixels": "frame", "regions": 1 },
+  "inputs": [
+    { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
+    { "key": "limit", "label": "Limit", "type": "number", "default": 500 }
+  ] } */
+function run(input) {
+  const { ch, limit } = input.params, image = input.pixels[ch];
+  const rows = input.regions.map(r =&gt; {
+    const bright = r.pixels.filter(i =&gt; image[i] &gt; limit).length;
+    return [r.name, 100 * bright / r.pixels.length];
+  });
+  return { tables: [{ name: 'Bright share',
+    columns: ['region', 'bright pixels (%)'], rows }] };
+}</code></pre>
+<p>附加功能独立运行，不能访问你的文件和网络，所以图像和区域不会被改动。可以从 <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">自带的 12 个</a> 改起，代码都是公开的。<a href="https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md">查看附加功能的格式</a>。</p></figure></details>
+</div></section>
+
+<section class="band night" id="samples"><div class="in">
+<div class="head"><h2>用真实的已发表数据上手</h2><p>软件里可以打开 8 张来自已发表研究的图像。卡片会告诉你试什么，设置也已填好。</p></div>
+<article class="pain real"><div class="says"><h3>一步一步得到第一个结果</h3><p>打开 ZN Viewer，点击 <b>Try a sample image</b>，再选 <b>Published data</b>。</p></div>
+<div class="film"><video src="clips/published.mp4?v=d2e792d2" poster="clips/published.webp?v=ec1d7ae6" width="1200" height="750" muted loop playsinline preload="none" aria-label="ZN Viewer 下载一张有十一个细胞的已发表图像，打开对应的功能，找到六个阳性细胞"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">在起始页点击 Try a sample image</button></li><li><button type="button" data-t="1.14">从 8 张已发表图像中选一张</button></li><li><button type="button" data-t="4.36">看清数据来源，再下载</button></li><li><button type="button" data-t="7.35">卡片告诉你试什么</button></li><li><button type="button" data-t="11.04">设置已填好，点击 Run</button></li><li><button type="button" data-t="12.28">11 个细胞中 6 个阳性，和原作者的掩膜一致</button></li></ol>
+<p class="credit">图像：U937 细胞，EdU、γH2AX 和 DAPI，作者 Silvia Scalisi 和 Luca Lanzanò，卡塔尼亚大学，<a href="https://doi.org/10.5281/zenodo.20797339">Zenodo</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。25 张中的一张，已加颜色并裁剪。下载过程有缩短。</p></article>
+<div class="learn"><div><h3>可以练习什么</h3></div>
+<table><thead><tr><th>功能</th><th>已发表图像</th><th>ZN Viewer 的结果</th><th>原始数据给出的结果</th></tr></thead><tbody>
+<tr><td>阳性细胞</td><td>人 U937 细胞，EdU</td><td data-l="ZN Viewer">11 个细胞核中 6 个</td><td data-l="原始数据">同样的 6 个细胞核</td></tr>
+<tr><td>3D 细胞核</td><td>小鼠胚胎，51 层切片</td><td data-l="ZN Viewer">8 个细胞核</td><td data-l="原始数据">8 个细胞核</td></tr>
+<tr><td>计数</td><td>人 HT29 细胞核</td><td data-l="ZN Viewer">334 个细胞核</td><td data-l="原始数据">两个人分别数出 320 和 341</td></tr>
+<tr><td>核质比</td><td>U2OS 细胞，未加药和加药</td><td data-l="ZN Viewer">比值 0.76 和 8.20</td><td data-l="原始数据">没有给出数值</td></tr>
+<tr><td>FRAP 恢复</td><td>脂双层膜</td><td data-l="ZN Viewer">半恢复时间 5.85 秒</td><td data-l="原始数据">没有给出数值</td></tr>
+<tr><td>比率探针、时空图</td><td>加组胺的 HeLa 细胞、移动的微管末端</td><td data-l="ZN Viewer">曲线和时空图</td><td data-l="原始数据">没有给出数值</td></tr>
+</tbody></table></div>
+<p class="note">图像在你需要时才下载，最大 36 MB。设置是针对这些图像选的，用到自己的数据时请重新检查。另有 16 个计算生成的示例，都有正确答案。</p>
+</div></section>
+
+
+<section class="band grey" id="download"><div class="in">
+<div class="head"><h2>下载和打开</h2><p>这些按钮总是下载最新版本，约 100 到 130 MB。软件界面目前是英文。第一次打开时电脑会弹出警告，按下面的步骤操作，大约一分钟。</p></div>
+<div class="files" id="files">
+<a data-os="mac" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg">Mac，Apple 芯片<small>M1 或更新</small></a>
+<a data-os="win" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe">Windows<small>10 或 11</small></a>
+<a data-os="mac" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg">Mac，Intel<small>M1 之前</small></a>
+<a data-os="linux" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage">Linux<small>AppImage</small></a>
+</div>
+<p class="started" id="started" role="status" hidden>下载应该已经开始。完成后请按下面的步骤操作。</p>
+<div id="install">
+<h3>第一次打开</h3>
+<div class="tabs" role="tablist" aria-label="选择你的系统" hidden><button type="button" role="tab" id="tab-mac" aria-controls="os-mac">Mac</button><button type="button" role="tab" id="tab-win" aria-controls="os-win">Windows</button><button type="button" role="tab" id="tab-linux" aria-controls="os-linux">Linux</button></div>
+<div class="steps" id="os-mac" role="tabpanel" aria-labelledby="tab-mac"><ol>
+<li>打开下载的文件，把 <b>ZN Viewer</b> 拖到 <b>Applications（应用程序）</b>。</li>
+<li>从“应用程序”里打开 ZN Viewer。Mac 会拦住它，点击<b>完成</b>，不要点<i>移到废纸篓</i>。</li>
+<li>打开<b>系统设置 → 隐私与安全性</b>，向下滚动到<b>安全性</b>，点击<b>仍要打开</b>，输入 Mac 密码。</li></ol>
+<p>“仍要打开”按钮在第 2 步之后保留约一小时。如果 Mac 再次询问，点击<b>打开</b>。</p>
+<p>不知道是哪种 Mac？点苹果菜单 → <b>关于本机</b>。“芯片：Apple M…”是 Apple 芯片，“处理器：Intel”是 Intel。</p></div>
+<div class="steps" id="os-win" role="tabpanel" aria-labelledby="tab-win"><ol>
+<li>打开下载的文件。</li>
+<li>如果 Windows 提示已保护你的电脑，点击<b>更多信息</b>。</li>
+<li>点击<b>仍要运行</b>，按安装程序的提示操作。</li></ol>
+<p>这台电脑不允许安装软件？下载<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip">免安装版</a>，解压后打开 ZN Viewer.exe。</p></div>
+<div class="steps" id="os-linux" role="tabpanel" aria-labelledby="tab-linux"><ol>
+<li>下载 AppImage。</li><li>打开文件属性，允许它作为程序运行。</li><li>双击打开。</li></ol>
+<p>也有 <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb">适用于 Debian 和 Ubuntu 的 .deb</a> 和 <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz">.tar.gz</a>。</p></div>
+</div>
+<p class="next"><b>打开了，接下来呢？</b>在起始页点击 <b>Try a sample image</b>，<a href="#samples">用真实数据得到第一个结果</a>。</p>
+<p class="why"><b>为什么会有警告？</b>Apple 和 Microsoft 只认付费购买证书的开发者。ZN Viewer 是免费软件，没有这种证书。源代码是公开的，你也可以用<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt">校验值</a>确认下载的文件完整。如果电脑由单位管理，请先问 IT 人员。</p>
+</div></section>
+
+<section class="band" id="questions"><div class="in two">
+<div><h2>常见问题</h2><p><a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">使用指南</a>（英文）逐步讲解每个功能。</p><p>软件里有错误、看不懂或缺少的地方？<a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">告诉我们</a>。这是一个简短的 Google 表单，不用登录，每一项都可以不填。</p></div>
+<div>
+<details open><summary>结果可信吗？</summary><p>主要的测量都和独立计算对照过，<a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">方法和参考文献</a>都写出来了。发表之前，请自己再核对几个结果。</p></details>
+<details><summary>我的图像会上传吗？</summary><p>不会。ZN Viewer 不会上传你的图像、文件名和结果，AI 公司和云服务公司无法通过它拿到这些数据。联网只用来下载东西，比如附加功能和已发表的示例图。</p></details>
+<details><summary>它能代替 Fiji 吗？</summary><p>不能。宏、插件和通用图像处理还是 Fiji 更合适，区域可以在两者之间互相导入。要在双光子视频里自动找出上千个细胞，请用 <a href="https://github.com/MouseLand/suite2p">Suite2p</a> 或 <a href="https://github.com/flatironinstitute/CaImAn">CaImAn</a>。</p></details>
+<details><summary>文件打不开怎么办？</summary><p>请填写<a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">反馈表</a>，不用注册账号。如果你用 GitHub，也可以<a href="https://github.com/shenxicao/zn-viewer/issues/new/choose">在那里报告</a>。Leica 的时间序列和 DeltaVision 文件测试得还很少。</p></details>
+<details><summary>在我这种电脑上测试过吗？</summary><p>Apple 芯片的 Mac 和一台 Windows 11 电脑测试过。Linux 和 Intel Mac 版本的制作方式相同，但还没有人在真机上试过。如果你试了，请<a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">告诉我们结果</a>。</p></details>
+<details><summary>怎么引用？</summary><p>写明软件名称和版本号。这里有一段<a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_Methods_Citation.md">可以放进方法部分的文字</a>（英文）。</p></details>
+</div></div></section>
+</main>
+
+<footer class="band night"><div class="in foot">
+<div><p>ZN Viewer 由 <a href="https://github.com/shenxicao">Shenxi Cao</a> 开发，是采用 MIT 许可的免费项目。内含 BiosickQiuence 和 poplarity 的 GelFigure。<a href="https://github.com/shenxicao/zn-viewer#acknowledgements">致谢</a></p>
+<p>本页未注明来源的显微图像和凝胶图均为计算生成，不是实验数据。本页不使用 cookie，也不追踪访问者。</p></div>
+<ul><li><a href="https://github.com/shenxicao/zn-viewer">GitHub 上的源代码</a></li><li><a href="https://github.com/shenxicao/zn-viewer/releases">所有版本</a></li><li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">反馈</a></li><li><a href="https://github.com/shenxicao/zn-viewer/discussions">GitHub 讨论区</a></li><li><a href="https://github.com/shenxicao/zn-viewer/blob/main/THIRD_PARTY_LICENSES.md">所含软件的许可</a></li></ul>
+</div></footer>
+<script src="measure.js?v=c9e7e38d"></script>
+<script src="demo.zh.js?v=071e017a"></script>
+<script src="clips.zh.js?v=908304bb" defer></script>
+<script>if(!window.demoReady)document.getElementById("nodemo").hidden=false</script>
+</body></html>

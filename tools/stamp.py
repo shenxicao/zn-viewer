@@ -11,3 +11,5 @@ put('demo.js',['cells.js','cells.bin','frap.js','frap.bin','view3d.js','stack.bi
 put('index.html',['style.css','measure.js','demo.js','clips.js']+[f'clips/{n}.{k}' for n in ('open','stimuli','fiji','folder','find','published') for k in ('mp4','webp')],'"')
 for p,h in [('3d','3d'),('track','track'),('gel','gel'),('cells','cells'),('frap','frap'),('verify','verify')]:
     f=p+'/index.html'; s=open(d+f).read(); s,k=re.subn(r'\.\./(\?v=\w+)?#'+h,'../?v='+code('index.html')+'#'+h,s); assert k==2,p; open(d+f,'w').write(s)
+import subprocess
+sys.exit(subprocess.call([sys.executable,__file__.replace('stamp.py','lang.py'),sys.argv[1]])) # the pages in other languages follow the English one
