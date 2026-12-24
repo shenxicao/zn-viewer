@@ -54,7 +54,7 @@ function znWorkbench() {
   const listBar=add('<div class="pcrow"><span>Regions</span><select id="roiOrder" title="Sort without changing ROI identities or CSV order"><option value="draw">Draw order</option><option value="name">Name</option><option value="pos">Position along tissue</option><option value="peak">Peak ΔF/F₀</option><option value="response">Stimulus peak</option></select><button id="resetPicks" title="Clear the comparison and show every trace">Show all</button></div>');
   const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button><button id="znTrials" title="Line up repeated stimuli and show their mean and SEM">Average trials</button></div>');
   actions.prepend($('#riMeasure'));actions.append($('#riPlotBtn'));
-  sec.append(head,$('#riShapes'),layers,actions,$('#riStatus'));
+  sec.append(head,$('#riShapes'),$('#rgRow'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
   const detect=group('Find regions automatically','znDetect');
   detect.append($('#sdRow4'),$('#sdRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
@@ -144,6 +144,7 @@ function znWorkbench() {
   riUI();
 }
 function znUpdate() {
+  rgUI();
   const h=S.h, n=RI.rois.length, time=h?.nt>1;
   $('#znCount').textContent=n?n+' ROI'+(n===1?'':'s'):'';
   $('#znStim').hidden=$('#znCorr').hidden=!time;$('#znDetect').hidden=!time;$('#znRegions').hidden=!n;

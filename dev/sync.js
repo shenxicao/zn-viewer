@@ -1,7 +1,7 @@
 // Deterministic offline build. Each part is a classic script in the shared viewer scope.
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto'), vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'../src',name),'utf8').replace(/\r\n/g,'\n');
-const modules='core mrc tiff zn_readers lif cache state zn_look files display native scoring projection panels tracking display_bleach movie stats stim zn_detect zn_roi zn_edit zn_export batch zn_analysis zn_ui zn_layout zn_3d zn_3dseg zn_space zn_stim addon_core zn_addon zn_addbatch zn_addedit zn_proof zn_gel zn_custom windows'.split(' ');
+const modules='core mrc tiff zn_readers lif cache state zn_look files display native scoring projection panels tracking display_bleach movie stats stim zn_detect zn_roi roi_io zn_regions zn_edit zn_export batch zn_analysis zn_ui zn_layout zn_3d zn_3dseg zn_space zn_stim addon_core zn_addon zn_addbatch zn_addedit zn_proof zn_gel zn_custom windows'.split(' ');
 const catalog=require('./addons.js')();
 const version=require('../package.json').version.replace(/\.0$/,'');
 const scripts=[read('fzstd.js')+'\n'+read('zstd_wasm.js'), modules.map(n=>read(n+'.js')).join('\n').replaceAll('VERSION_TOKEN',version).replace('ADDON_CATALOG_TOKEN',()=>JSON.stringify(catalog)).replace('ADDON_FORMAT_TOKEN',()=>JSON.stringify(fs.readFileSync(path.join(__dirname,'../addons/FORMAT.md'),'utf8')).replaceAll('</','<\\/'))];

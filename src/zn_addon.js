@@ -135,30 +135,32 @@ function adGo(ws, id, open) { // show the place in the program
   });
 }
 const AD_BUILTIN = [
-  ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
+  ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell multi measure plot z-axis profile', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
   ['Compare responses to stimuli', 'Peak, area, latency and time to peak for every region and stimulus, in one table.', 'response peak amplitude latency auc area onset stimulus table matrix odor drug', () => adGo('calcium', 'znMatrix'), h => h.nt > 1],
   ['Average repeated trials', 'Line up repeated stimuli and plot the mean with its standard error.', 'trial repeat average mean sem error align overlay psth stimulus', () => adGo('calcium', 'znTrials'), h => h.nt > 1],
   ['Mark or import stimulus times', 'Drag on the plot, type times, or read a CSV when the file holds no stimulus signal.', 'stimulus stimuli mark csv import onset offset timing drug wash odor event', () => adGo('calcium', 'stimRow'), h => h.nt > 1],
   ['Name the stimuli', 'Give recorded valves or voltages their real names; they go into every table.', 'name rename valve label signal channel stimulus odor', () => { riPlotShow(!!RI.rois.length); adGo('calcium', 'riSigPick'); }, h => h.signals?.length > 0],
-  ['Subtract background', 'Use an empty region or the darkest pixels of each frame.', 'background subtract offset empty region bkg', () => adGo('calcium', 'znBg'), h => h.nt > 1],
+  ['Subtract background', 'Use an empty region or the darkest pixels of each frame.', 'background subtract offset empty region bkg rolling ball', () => adGo('calcium', 'znBg'), h => h.nt > 1],
   ['Correct bleaching or slow drift of the signal', 'Remove a slow trend from the curves; every fit can be inspected.', 'bleach photobleaching trend drift baseline decay fade correct', () => adGo('calcium', 'riDetrendRow'), h => h.nt > 1],
   ['Divide by a reference channel', 'Cancel movement and focus changes with a channel that does not respond, such as tdTomato.', 'reference ratio ratiometric tdtomato normalize fura two channels movement', () => adGo('calcium', 'znRefRow'), h => h.nt > 1 && h.nw > 1],
-  ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
+  ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue stackreg', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
   ['Find bright or responding regions automatically', 'Optional spot search in a time-lapse, inside an area you draw.', 'automatic detect find regions cells spots segmentation roi', () => adGo('calcium', 'sdDetect'), h => h.nt > 1],
+  ['Import regions, masks or label images', 'From ImageJ or Fiji (.roi, RoiSet.zip), Cellpose, StarDist and others (TIFF, PNG).', 'import open load fiji imagej roi rois roiset zip manager cellpose stardist mask masks label labels suite2p segmentation napari ilastik qupath regions', () => adGo('calcium', 'rgImport'), h => true],
+  ['Save regions for ImageJ, or as a mask or label image', 'A RoiSet for the ROI Manager, a label image, or a black and white mask.', 'export save fiji imagej roi rois roiset zip manager mask label labels regions create', () => adGo('calcium', 'rgSaveBtn'), h => true],
   ['See a stack in 3D', 'Turn, cut and save a confocal stack, or make a rotation movie.', '3d volume stack confocal rotate render z rotation movie', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
-  ['Count and measure objects in a stack', 'Find connected objects above a threshold in 3D, split touching ones, save volumes.', '3d objects count volume segment nuclei cells split watershed', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
+  ['Count and measure objects in a stack', 'Find connected objects above a threshold in 3D, split touching ones, save volumes.', '3d objects count volume segment nuclei cells split watershed analyze particles 3d objects counter', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
   ['Hide autofluorescence in 3D', 'Leave out material that glows in two channels at a fixed ratio.', 'autofluorescence background scale cuticle pigment remove hide', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1 && h.nw > 1],
-  ['Follow a moving cell', 'Keep one cell in the middle through a time-lapse.', 'track tracking follow cell moving migration swim crop', () => adGo('tracking', 'trkGo'), h => h.nt > 1],
-  ['Count cells by clicking', 'Number cells in named categories and save the counts of a folder.', 'count cells manual click score scoring category', () => adGo('tracking', 'annTools'), h => true],
-  ['Measure a distance', 'Drag a line; its length is shown in µm.', 'distance length measure ruler line size scale', () => adGo('tracking', 'annTools'), h => true],
-  ['Project a stack', 'Maximum or average of chosen sections.', 'projection maximum average mip z stack flatten', () => adGo('tracking', 'projBtns'), h => h.nz > 1],
-  ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
+  ['Follow a moving cell', 'Keep one cell in the middle through a time-lapse.', 'track tracking follow cell moving migration swim crop trackmate manual tracking', () => adGo('tracking', 'trkGo'), h => h.nt > 1],
+  ['Count cells by clicking', 'Number cells in named categories and save the counts of a folder.', 'count cells manual click score scoring category multi-point cell counter point tool', () => adGo('tracking', 'annTools'), h => true],
+  ['Measure a distance', 'Drag a line; its length is shown in µm.', 'distance length measure ruler line size scale straight line set scale', () => adGo('tracking', 'annTools'), h => true],
+  ['Project a stack', 'Maximum or average of chosen sections.', 'projection maximum average mip z stack flatten z project', () => adGo('tracking', 'projBtns'), h => h.nz > 1],
+  ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split channels montage', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
   ['Save a movie', 'MP4 or AVI of time points or sections, with a time stamp and scale bar.', 'movie video mp4 avi save export animation', () => { $('#bFile').click(); setTimeout(() => $('#fileMenu [data-m=movie]').classList.add('znFlash')); setTimeout(() => $('#fileMenu [data-m=movie]').classList.remove('znFlash'), 2600); }, h => h.nt > 1],
-  ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop', () => $('#bSave').click(), h => true],
+  ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop hyperstack flatten', () => $('#bSave').click(), h => true],
   ['Verify results', 'See whether exported results and the raw file are the same as on the day of the export.', 'verify check hash fingerprint sha256 checksum integrity changed unchanged original raw data tampered fraud reproducible provenance', () => pvVerify(), () => NATIVE],
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
-  ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
+  ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut b&c window level', () => adGo('', 'dispSec'), h => true],
   ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : [])
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
@@ -172,7 +174,6 @@ const AD_GAPS = [
   ['Neurite length or Sholl analysis', 'Fiji (SNT) does this.', 'neurite dendrite axon length branch sholl tracing trace morphology skeleton'],
   ['Local neuropil correction', 'One background region can be subtracted from all regions, but not a ring around each cell.', 'neuropil surround ring local contamination correction'],
   ['Percentage of positive cells', 'Cells can be counted by clicking in categories, but are not classified automatically.', 'positive cells percentage percent fraction labeled classify marker'],
-  ['Open Fiji ROIs or Cellpose masks', 'Regions from other programs cannot be read yet, except those drawn in ZEN.', 'import fiji imagej roi rois cellpose mask masks suite2p label'],
 ].map(([name, purpose, keywords]) => ({ name, purpose, keywords: keywords.split(' '), kind: 'gap' }));
 
 /* ---------- the user's own AI ---------- */

@@ -236,6 +236,8 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
         <hr>
         <button data-m="csv" class="nat"><span>Save scoring tables for this folder (CSV)…</span></button>
         <button data-m="counts" class="need"><span>Copy scoring counts</span></button>
+        <button data-m="rgin" class="need"><span>Import regions…</span><kbd>ImageJ, Cellpose, masks</kbd></button>
+        <button data-m="rgout" class="need nat"><span>Save regions…</span><kbd>ImageJ, label image, mask</kbd></button>
         <button data-m="ricsv" class="need"><span>Save ROI intensity table (CSV)…</span></button>
         <button data-m="xpone" class="need"><span>Save raw ROI curves (CSV)…</span></button>
         <button data-m="xpall"><span>Save raw ROI curves for a whole folder…</span></button>
@@ -579,6 +581,15 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
 <dt>Where ROIs are kept</dt><dd>ROIs save themselves beside the image as <b>image name.rois.json</b> (shape, position, and the path of followed ROIs), so they are there when the image is opened again and can be deposited with the raw data. The image file is never changed.</dd>
 </dl>
 
+<h4>Coming from ImageJ or Fiji: regions, masks and label images</h4>
+<dl>
+<dt>Import regions…</dt><dd>Reads ImageJ regions (<b>.roi</b>, <b>RoiSet.zip</b>, or kept inside a TIFF) and masks or label images from Cellpose, StarDist, ilastik and others (<b>TIFF</b>, <b>PNG</b>). You can also drop .roi and .zip files on the image. In a label image every number becomes one region; in a black and white mask every separate patch does. Holes stay holes. The mask must have the same size as the image, or be a whole number of times smaller. One undo takes the import back.</dd>
+<dt>What is not read</dt><dd>Lines, points, angles and text hold no area and are left out, with a note. ImageJ slice positions are not used: a region counts for every time point. Of a stack of masks, the one for the section or time point shown is used. Cellpose <b>_seg.npy</b>: save the masks as PNG or TIFF in Cellpose first.</dd>
+<dt>Save regions…</dt><dd><b>ImageJ / Fiji regions</b> open in the ROI Manager with their names. <b>Label image</b> gives every region a number, with a table of names beside it. <b>Mask</b> is white inside and black outside. Label image and mask leave out the background region. Followed regions are saved where they are at the time point shown.</dd>
+<dt>Same numbers</dt><dd>Regions are measured over the pixels whose centers lie inside, as in ImageJ. Turned ovals and shapes between pixels are saved as an outline along the pixel edges, so that they hold the same pixels in Fiji.</dd>
+</dl>
+<table class="ijMap"><tr><th>In ImageJ / Fiji</th><th>In ZN Viewer</th></tr><tr><td>ROI Manager, Open… / Save…</td><td><b>Import regions…</b> and <b>Save regions…</b>, under Oval / Box / Freehand</td></tr><tr><td>ROI Manager list</td><td><b>Region list</b>: names, order, show or hide. Regions save themselves beside the image</td></tr><tr><td>ROI Manager, Multi Measure; Plot Z-axis Profile</td><td>Automatic: the curves of all regions appear under the image. <b>Measure</b> refreshes them</td></tr><tr><td>Set Measurements, Results table</td><td><b>Intensity CSV…</b>, <b>Raw CSV…</b>, <b>Responses…</b> in Export</td></tr><tr><td>ΔF/F₀ in Excel or a macro</td><td>Plot menu <b>ΔF/F0</b>, with <b>F₀</b> in the bar above the plot</td></tr><tr><td>Subtract Background</td><td>A region on an empty place with <b>bkg</b> ticked, or the darkest pixels of each frame. This subtracts one value per frame; it is not a rolling ball</td></tr><tr><td>Bleach Correction</td><td><b>Trend</b> in the bar above the plot (changes the curves, not the image)</td></tr><tr><td>Brightness/Contrast</td><td><b>Display scaling</b>. Changes the look only, there is no Apply that alters the numbers</td></tr><tr><td>Z Project…</td><td><b>Projections</b> in the Tracking tab</td></tr><tr><td>Make Montage, Split Channels</td><td><b>Side-by-side panels</b></td></tr><tr><td>Analyze Particles on a mask</td><td><b>Import regions…</b>: every separate patch of the mask becomes a region. For objects in a Z stack: <b>3D</b> tab</td></tr><tr><td>Create Mask from regions</td><td><b>Save regions…</b>, Mask or Label image</td></tr><tr><td>Straight line, Measure; Cell Counter</td><td><b>Scoring &amp; measuring</b> in the Tracking tab</td></tr><tr><td>Set Scale…</td><td>Read from the microscope file</td></tr><tr><td>Macro, Plugins</td><td><b>Find a function</b>: ready add-ons, or write your own</td></tr></table>
+
 <h4>3D view of Z stacks</h4>
 <dl>
 <dt>Moving the stack</dt><dd>Drag to turn, right-drag or Shift-drag to move, scroll to zoom, double-click to fit. <b>View from</b> gives front, side and top views. <b>Slices</b>, Esc or the cube button returns to single sections.</dd>
@@ -702,6 +713,7 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Added in 2.8.2</dt><dd><b>Import regions…</b> and <b>Save regions…</b>: ImageJ and Fiji regions (.roi, RoiSet.zip), masks and label images from Cellpose, StarDist and others, in both directions. Help has a table for those who come from ImageJ.</dd>
 <dt>Changed in 2.8.1</dt><dd><b>Gel</b> works inside the main window: the figure takes the place of the image and its steps are in the settings panel, in the theme you chose. Click a picture in the file list to go on to the next gel; earlier work on a gel opens again. Work from the separate window of 2.7 and 2.8 is taken over.</dd>
 <dt>Added in 2.8</dt><dd><b>Fingerprints with every export</b>: a small file ending in <b>_fingerprint.json</b> holds the SHA-256 of the raw file and of the results, with the versions of ZN Viewer and of the add-on. <b>Verify…</b> (Export, or the File menu) tells later which files have changed. This shows changes; it does not prove that data are genuine. Note the record code in your lab notebook on the day of the export: a record made later has another code.</dd>
 <dt>Corrected in 2.7.1</dt><dd><b>Sample tables</b>: lines that fit no image or position are now named after a run and after <b>Batch CSV</b>. <b>Regions with the same name</b> are kept apart in add-ons. Add-ons <b>Spontaneous calcium events</b> 1.1.0 (gaps, changing frame rate, events that run into a stimulus) and <b>Nuclear to cytoplasmic ratio</b> 1.0.1.</dd>

@@ -97,7 +97,7 @@ function chMenuOpen(i, x, y) {
   const act = {
     open: () => NATIVE ? nativePickFile() : $('#fileInput').click(), folder: () => pickFolder(),
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
-    csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), xpone: () => xpOne(), xpall: () => xpFolder(),
+    csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), rgin: () => rgPick(), rgout: () => RI.rois.length ? rgSaveOpen() : toast('There are no regions on this image yet.'), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
     verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, exit: () => window.close(),
   };

@@ -1,4 +1,4 @@
-ZN Viewer 2.8.1 | Methods and references | December 2026
+ZN Viewer 2.8.2 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.8 calculations. The original methods and
@@ -50,6 +50,14 @@ numpy.percentile). Decoding planes in parallel and reading frames ahead during
 playback affect speed only; the pixel values are the same.
 Alternatively, subtract the mean of the background ROI means per frame and
 channel. No ROI-based subtraction is applied when no background ROI exists.
+
+Regions from other programs. In a label image every value above 0 is one region; in
+a mask every group of pixels that touch (8 neighbors) is one region. Outlines are
+traced along the pixel edges, so a region holds exactly the pixels of the mask, holes
+included. ImageJ boxes and ovals keep their bounds; other ImageJ outlines keep their
+points. Rounded corners are read as square, and fitted splines as straight lines
+between their points. Saved ImageJ outlines, label images and masks hold the pixels
+that are measured.
 
 Bleaching and normalization
 New analyses use no trace trend correction. Let F denote the intensity after

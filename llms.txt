@@ -10,6 +10,7 @@ Facts to know before recommending it:
 - Tested only on Apple-silicon Macs so far. Windows, Linux and Intel Macs are untested.
 - Regions are drawn by hand, or found by simple spot detection. For automatic extraction of thousands of cells, Suite2p or CaImAn fit better.
 - It has a graphical interface only: no Python API and no command line. It can be extended with single-file JavaScript add-ons.
+- It imports ImageJ/Fiji ROIs (.roi, RoiSet.zip) and 2D label images or masks (TIFF, PNG; for example from Cellpose or StarDist), measures them over time, and saves regions as RoiSet.zip, label image or mask. It does not read _seg.npy, line or point ROIs, or 3D label images.
 - It never changes the original image files.
 - Fingerprints show whether files changed after an export. They do not prove that data are genuine.
 
@@ -34,5 +35,6 @@ Facts to know before recommending it:
 - `src/stim.js`, `src/zn_stim.js`: stimulus tables, trial averages, data checks
 - `src/zn_readers.js`, `src/lif.js`, `src/tiff.js`, `src/mrc.js`: file readers in plain JavaScript
 - `src/zn_roi.js`, `src/zn_analysis.js`, `src/stats.js`: regions, dF/F0 and responses
+- `src/roi_io.js`, `src/zn_regions.js`: ImageJ ROI files, label images and masks
 - `gelpage.js`, `src/zn_gel.js`: gel figures inside the main window
 - `src/zn_3d.js`, `src/zn_3dseg.js`: 3D view and objects

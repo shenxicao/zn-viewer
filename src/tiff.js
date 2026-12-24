@@ -132,7 +132,8 @@ function parseIJMeta(u8, counts, le) {
   for (const [type, n] of types) for (let k = 0; k < n; k++) {
     const L = counts[ci++] || 0;
     if (pos + L > u8.length) return res;
-    if (type === 0x696e666f) res.info = utf16(u8, pos, L, le);
+    if (type === 0x6f766572 || type === 0x726f6920) (res.rois = res.rois || []).push(u8.slice(pos, pos + L)); // regions kept in the file: overlay, selection
+    else if (type === 0x696e666f) res.info = utf16(u8, pos, L, le);
     else if (type === 0x72616e67) { res.ranges = []; for (let j = 0; j + 8 <= L; j += 8) res.ranges.push(dv.getFloat64(pos + j, le)); }
     else if (type === 0x6c757473) (res.luts = res.luts || []).push(u8.slice(pos, pos + L));
     pos += L;
@@ -264,7 +265,7 @@ function tiffSetAxis() { // the other reading of the open file, remembered for i
 async function openTIFF(file) {
   const main = await tiffHead(new BlockReader(file)), { r, le } = main, T = await tiffPage(main, 0), L = await tiffLayout(main, T), { W, H, px, rgb, nsamp, comp, bps } = L;
   const g1 = async (tag, d) => { const v = await tagVals(r, T.get(tag), le); return v ? v[0] : d; };
-  let desc = await tagStr(r, T.get(270)), fmt = 'TIFF', nc = 1, nz = 1, nt = 1, order = ['C', 'Z', 'T'], nImages = 0, plan = null, folder = null, times = null, missing = 0;
+  let desc = await tagStr(r, T.get(270)), fmt = 'TIFF', nc = 1, nz = 1, nt = 1, order = ['C', 'Z', 'T'], nImages = 0, plan = null, folder = null, times = null, missing = 0, ijRois = null;
   let waves = null, colors = null, labels = null, ranges = null, dx = 0, dy = 0, dz = 0, info = '', unitIJ = null, fint = 0;
   if (desc.startsWith('ImageJ=')) {
     fmt = 'ImageJ TIFF';
@@ -278,7 +279,7 @@ async function openTIFF(file) {
     const bc = await tagVals(r, T.get(50838), le), md = await tagRaw(r, T.get(50839));
     if (bc && md) {
       const meta = parseIJMeta(md, bc, le);
-      if (meta.info) info = meta.info;
+      if (meta.info) info = meta.info; ijRois = meta.rois || null;
       if (meta.ranges && meta.ranges.length >= 2 * nc && nc > 1) { ranges = []; for (let i = 0; i < nc; i++) ranges.push([meta.ranges[2 * i], meta.ranges[2 * i + 1]]); }
       if (meta.luts && meta.luts.length === nc) colors = meta.luts.map(l => l.length >= 768 ? nearestColor(l[255], l[511], l[767]) : 'Gray');
     }
@@ -312,7 +313,7 @@ async function openTIFF(file) {
   if (!dy) dy = dx;
 
   const h = {
-    file, kind: 'tiff', fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0,
+    file, kind: 'tiff', ijRois, fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0,
     planeBytes: W * H * px.bytes, mm: [], waves: [], labels: [], names: [], colors: [], ranges: null, compName: TIFF_COMP[comp],
   };
   h.mode = px === PIXEL[1] ? 1 : px === PIXEL[2] ? 2 : px === PIXEL[0] ? 0 : 6;

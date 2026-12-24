@@ -59,6 +59,17 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 - **Live curve:** drag a region and its curve follows. Undo and redo work for every region.
 - **Plots:** overlaid, stacked or as a heat map, in a large or separate window, saved as PNG or SVG.
 
+### Come from ImageJ or Cellpose, and go back
+
+**Import regions** and **Save regions** exchange regions with other programs. *You do not have to draw anything again, or choose one program for everything.*
+
+- **ImageJ and Fiji:** `.roi` files, `RoiSet.zip`, and regions kept inside a TIFF. Saved sets open in the ROI Manager with their names and the same pixels.
+- **Cellpose, StarDist, ilastik and others:** label images and masks as TIFF or PNG. Every cell becomes a region, with ΔF/F0 and stimulus responses like any other.
+- **Out again:** a label image with a table of names, or a black and white mask, for your own scripts.
+- **Finding your way:** Help has a table of common ImageJ commands and where to find them here, and **Find a function** understands names such as *roi manager* or *z project*.
+
+*Not read: lines, points and text, Cellpose `_seg.npy` files (save the masks as PNG or TIFF), and 3D label images.*
+
 ### Compare responses
 
 - **Stimuli** come from the signal saved in ND2, CZI and Bruker recordings, from a mark you draw on the plot, or from a CSV. Give them their real names.
@@ -106,6 +117,7 @@ Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Ad
 
 | Version | New | What it is good for |
 |---|---|---|
+| 2.8.2 | Import and save regions: ImageJ/Fiji ROIs, label images, masks | Outline cells in Fiji, Cellpose or StarDist, get their ΔF/F0 and stimulus responses here, and take regions back |
 | 2.8.1 | Gel figures inside the main window | Go from one gel to the next in the file list, without a separate window |
 | 2.8 | Fingerprints and **Verify** | Supports research integrity: see whether raw data or results were changed after the export |
 | 2.7 | Tabs, **Customize**, gel figures | Only the tools you use; labelled gels without uploading them |
@@ -136,7 +148,7 @@ An add-on is one readable file. It runs by itself, with no access to your files 
 ### When another tool is the better choice
 
 - Thousands of cells in two-photon or miniscope movies, found automatically: [Suite2p](https://github.com/MouseLand/suite2p) or [CaImAn](https://github.com/flatironinstitute/CaImAn).
-- Macros, plugins and general image processing: [Fiji](https://fiji.sc). Python workflows: [napari](https://napari.org).
+- Macros, plugins and general image processing: [Fiji](https://fiji.sc); regions can go back and forth. Python workflows: [napari](https://napari.org).
 - Demanding 3D rendering: [FluoRender](https://github.com/SCIInstitute/fluorender).
 
 The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.8_Methods_and_References.txt).
@@ -163,11 +175,11 @@ npm ci
 npm start
 ```
 
-**Tested so far:** only on Macs with Apple silicon. Windows, Linux and Intel Macs should work but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+**Tested so far:** only on Macs with Apple silicon. Windows, Linux and Intel Macs should work but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 
 ## Checking the numbers
 
-ROI means, frame times, ΔF/F0 and response tables have been compared with independent calculations in NumPy, Leica files with `readlif`, the 3D distance map with SciPy, and the listed add-ons with NumPy, SciPy and scikit-image. Please still check a few results of your own before you publish them.
+ROI means, frame times, ΔF/F0 and response tables have been compared with independent calculations in NumPy, Leica files with `readlif`, exchanged regions with ImageJ 1.54p (from Fiji), `roifile` and `tifffile`, the 3D distance map with SciPy, and the listed add-ons with NumPy, SciPy and scikit-image. Please still check a few results of your own before you publish them.
 
 ## Feedback is very welcome
 
@@ -217,10 +229,11 @@ node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium e
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
 node tests/proof_test.js   # fingerprints and Verify
+python3 tests/make_masks.py /tmp/masks && PY=python3 node tests/regions_test.js /tmp/masks   # ImageJ regions, masks, label images
 node tests/gel_test.js GEL.tif   # the gel window; needs a picture of a gel with 8 lanes
 ```
 
-The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image. The other tests take your own recordings as arguments; see the first lines of each file.
+The Python helpers need NumPy and tifffile; `addon_check.py` also needs SciPy and scikit-image, `make_masks.py` scikit-image and roifile. The other tests take your own recordings as arguments; see the first lines of each file.
 
 ## License
 

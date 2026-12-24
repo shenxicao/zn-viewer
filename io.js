@@ -2,7 +2,7 @@
 const fs=require('node:fs'), f=fs.promises, path=require('node:path'), crypto=require('node:crypto');
 const records=/\.(?:rois|scoring|3d)\.json$/i;
 const readable=/\.(?:czi|nd2|lif|dv|r3d|tiff?|btf|tf8|png|jpe?g|bmp|gif|webp|log|txt|xml|ome|csv)$/i;
-const outputs=/(?:\.csv|_processing\.txt|\.avi|\.mp4|\.png|\.svg|\.tiff?)$/i;
+const outputs=/(?:\.csv|_processing\.txt|\.avi|\.mp4|\.png|\.svg|\.tiff?|\.zip)$/i;
 const within=(dir,p)=>p===dir||p.startsWith(dir+path.sep);
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 async function retry(fn) {
@@ -53,7 +53,7 @@ class Scope {
     if(kind==='save'||kind==='stat') {
       for(const s of this.saves) {
         const stem=s.replace(/\.(csv|avi|png|svg|tiff?)$/i,'');
-        if(real===dest && outputs.test(dest) && (dest===s||dest===stem+'_processing.txt'||dest===stem.replace(/_counts$/i,'')+'_marks.csv'||
+        if(real===dest && outputs.test(dest) && (dest===s||dest===stem+'_processing.txt'||(/\.tif$/i.test(s)&&dest===stem+'_names.csv')||dest===stem.replace(/_counts$/i,'')+'_marks.csv'||
           (dest.startsWith(stem)&&/^(?:_[\w.-]+)?\.tiff?$/i.test(dest.slice(stem.length)))||
           (dest.startsWith(s)&&/^\.(csv|avi|png|svg|tiff?)$/i.test(dest.slice(s.length)))))return dest;
       }
@@ -157,7 +157,7 @@ class Scope {
         if(!records.test(file)&&!/(?:\.csv|\.svg|_processing\.txt)$/i.test(file))throw Error('Invalid table');
         return atomic(file,String(a));
       case 'bytes':
-        if(!/\.png$/i.test(file))throw Error('Invalid picture');
+        if(!/\.(?:png|zip)$/i.test(file))throw Error('Invalid picture');
         return atomic(file,Buffer.from(a));
       case 'open':
         if(!/\.(?:csv|avi|mp4|tiff?)$/i.test(file))throw Error('Invalid stream');

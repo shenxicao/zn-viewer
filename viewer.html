@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-Am0Ic1dqDHxhZnQt5xoqXA6pjKqWzo6/k70IOB7sDrM=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-src zn-gel:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-bCyXspEuTZgEyg91RLPHYACr+1D9yg0JteRWM0lwsDQ=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-src zn-gel:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZN Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMmY0ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTEyMjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImZvdiIgY3g9IjAuNDUiIGN5PSIwLjQiIHI9IjAuNjUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZDFhMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDAwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjQ4IiBoZWlnaHQ9IjI0OCIgcng9IjUyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDwhLS0gZmllbGQgb2YgdmlldyAtLT4KICA8Y2lyY2xlIGN4PSIxMDYiIGN5PSIxMDYiIHI9Ijg2IiBmaWxsPSJ1cmwoI2ZvdikiIHN0cm9rZT0iIzRlYTFmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPCEtLSBHaWFyZGlhIHRyb3Bob3pvaXRlIChhZnRlciBQYXJlZGV6IGxhYiBzY2hlbWF0aWMpIC0tPgogIDxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSI+CiAgICA8IS0tIHZlbnRyYWwgZGlzYyAtLT4KICAgIDxlbGxpcHNlIGN4PSIxMDYiIGN5PSI3MCIgcng9IjQxIiByeT0iMzUiIHN0cm9rZT0iIzNlZTg2YiIgc3Ryb2tlLXdpZHRoPSIyLjUiIG9wYWNpdHk9IjAuNTUiLz4KICAgIDwhLS0gYm9keSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDYgMjggQzEzOCAyOCAxNTggNDYgMTU4IDc2IEMxNTggMTA0IDE0OCAxMjQgMTM0IDE0MiBDMTI0IDE1NiAxMTUgMTY2IDExMSAxNzYgTDEwMSAxNzYgQzk3IDE2NiA4OCAxNTYgNzggMTQyIEM2NCAxMjQgNTQgMTA0IDU0IDc2IEM1NCA0NiA3NCAyOCAxMDYgMjggWiIKICAgICAgICAgIGZpbGw9IiMxZjhhNDMiIGZpbGwtb3BhY2l0eT0iMC4zIiBzdHJva2U9Im5vbmUiLz4KICAgICAgPCEtLSBmbGFnZWxsYSAtLT4KICAgIDxnIHN0cm9rZT0iIzlhZjdiMCIgc3Ryb2tlLXdpZHRoPSIzLjYiPgogICAgICA8IS0tIGFudGVyaW9yIHBhaXI6IGNyb3NzIGFudGVyaW9ybHksIGV4aXQgYXQgdGhlIGFudGVyb2xhdGVyYWwgbWFyZ2lucyAtLT4KICAgICAgPHBhdGggZD0iTTEwNCA2MCBDMTEwIDQ2IDEyNCAzNiAxNDAgNDAgQzE1MiA0NCAxNTYgNTIgMTU3IDY0IEMxNjggNzIgMTc2IDg2IDE4MCAxMDQiLz4KICAgICAgPHBhdGggZD0iTTEwOCA2MCBDMTAyIDQ2IDg4IDM2IDcyIDQwIEM2MCA0NCA1NiA1MiA1NSA2NCBDNDQgNzIgMzYgODYgMzIgMTA0Ii8+CiAgICAgIDwhLS0gcG9zdGVyb2xhdGVyYWwgcGFpcjogY3Jvc3MsIGV4aXQgYXQgdGhlIHBvc3Rlcm9sYXRlcmFsIG1hcmdpbnMgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDQgNjQgQzEwOCA5MiAxMjIgMTIwIDEzNSAxNDAgQzE0MyAxNTQgMTQ3IDE2OCAxNDkgMTg2Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDggNjQgQzEwNCA5MiA5MCAxMjAgNzcgMTQwIEM2OSAxNTQgNjUgMTY4IDYzIDE4NiIvPgogICAgICA8IS0tIHZlbnRyYWwgcGFpcjogZXhpdCBhdCB0aGUgdmVudHJhbCBncm9vdmUgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDMgNjYgQzEwMSAxMDQgMTAwIDEzMCAxMDAgMTQ2IEM5OCAxNjIgOTIgMTc2IDkwIDE5NiIvPgogICAgICA8cGF0aCBkPSJNMTA5IDY2IEMxMTEgMTA0IDExMiAxMzAgMTEyIDE0NiBDMTE0IDE2MiAxMjAgMTc2IDEyMiAxOTYiLz4KICAgICAgPCEtLSBjYXVkYWwgcGFpcjogcnVuIGRvd24gdGhlIHRhaWwgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDUgNjYgTDEwNSAxNzAgQzEwNCAxODIgMTAyIDE5MiAxMDEgMjA0Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDcgNjYgTDEwNyAxNzAgQzEwOCAxODIgMTEwIDE5MiAxMTEgMjA0Ii8+CiAgICA8L2c+CiAgICA8IS0tIGJvZHkgLS0+CiAgICA8cGF0aCBkPSJNMTA2IDI4IEMxMzggMjggMTU4IDQ2IDE1OCA3NiBDMTU4IDEwNCAxNDggMTI0IDEzNCAxNDIgQzEyNCAxNTYgMTE1IDE2NiAxMTEgMTc2IEwxMDEgMTc2IEM5NyAxNjYgODggMTU2IDc4IDE0MiBDNjQgMTI0IDU0IDEwNCA1NCA3NiBDNTQgNDYgNzQgMjggMTA2IDI4IFoiCiAgICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9IiMzZWU4NmIiIHN0cm9rZS13aWR0aD0iNiIvPgogIDwvZz4KICA8IS0tIG51Y2xlaSAtLT4KICA8ZWxsaXBzZSBjeD0iODUiIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKDEwIDg1IDcyKSIvPgogIDxlbGxpcHNlIGN4PSIxMjciIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKC0xMCAxMjcgNzIpIi8+CiAgPCEtLSBiYXNhbCBib2RpZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTAyIiBjeT0iNjIiIHI9IjMiIGZpbGw9IiNlOWZmZjAiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSI2MiIgcj0iMyIgZmlsbD0iI2U5ZmZmMCIvPgogIDwhLS0gbWVkaWFuIGJvZGllcyAtLT4KICA8cmVjdCB4PSI5MyIgeT0iMTA2IiB3aWR0aD0iMjYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNjOGZmZDYiIHRyYW5zZm9ybT0icm90YXRlKDE4IDEwNiAxMDkpIi8+CgogIDwhLS0gbWljcm9zY29wZSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDQgMjQ0KSBzY2FsZSgwLjg0KSB0cmFuc2xhdGUoLTI0NCAtMjQ0KSIgc3Ryb2tlPSIjMGExMjIwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiIGZpbGw9IiNlOGVjZjIiPgogICAgPCEtLSBhcm0gLS0+CiAgICA8cGF0aCBkPSJNMjE0IDIyNCBMMjE0IDE3NiBRMjE0IDE0MCAxODYgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwYTEyMjAiIHN0cm9rZS13aWR0aD0iMzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTIxNCAyMjQgTDIxNCAxNzYgUTIxNCAxNDAgMTg2IDEyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gdHViZSArIGV5ZXBpZWNlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE4MCAxNDApIj4KICAgICAgPHJlY3QgeD0iMTY2IiB5PSIxMDQiIHdpZHRoPSIyOCIgaGVpZ2h0PSI2MiIgcng9IjQiLz4KICAgICAgPHJlY3QgeD0iMTcxIiB5PSI4NiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIyIiByeD0iMyIvPgogICAgICA8cmVjdCB4PSIxNzIiIHk9IjE2NCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPgogICAgPC9nPgogICAgPCEtLSBzdGFnZSAtLT4KICAgIDxyZWN0IHg9IjE2OCIgeT0iMTg0IiB3aWR0aD0iNTYiIGhlaWdodD0iMTEiIHJ4PSIzIi8+CiAgICA8IS0tIGJhc2UgLS0+CiAgICA8cmVjdCB4PSIxNDgiIHk9IjIyMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjIwIiByeD0iOCIvPgogIDwvZz4KPC9zdmc+Cg==">
@@ -235,7 +235,7 @@ button{border-radius:5px}
 .znLayers,.znLayers label{display:flex;align-items:center;gap:6px;color:var(--muted);margin:0}
 .znLayers{justify-content:space-between;margin:10px 0}
 .znLayers input,.riRow input[type=checkbox]{margin:0}
-#riShapes button,.znActions button{flex:1;white-space:nowrap}
+#rgRow{margin-top:6px}#rgRow button,#riShapes button,.znActions button{flex:1;white-space:nowrap}
 .znActions #znMatrix{flex:auto;background:#163b3b;color:#89e9dd;border-color:#2c605f}
 #right .primary{background:#85c4ff;color:#101820;border:1px solid #86c0f5;font-weight:600}
 #right .primary:hover:not(:disabled){background:#acd9ff}
@@ -448,6 +448,8 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 .gelOn #gelFrame{visibility:visible;pointer-events:auto}.gelOn #center{visibility:hidden}
 .gelOn #right{position:relative;z-index:4;align-self:start;max-height:100%}.gelOn:not(.gelHas) #right{align-self:stretch}.gelOn #right .znNav,.gelOn #right #znCust,.gelOn #right>.sec:not(#toolSec),.gelHas #right #toolSec{display:none!important}
 .gelOn #top .ib:not(#bLeftPanel,#bRightPanel,#bOpenDir,#bOpenFile,#bPrev,#bNext,#bBoth),.gelOn #luts,.gelOn #top .sep,.gelOn #posWrap{display:none!important}
+.rgDlg{min-width:min(460px,93vw)!important;max-width:min(560px,94vw)!important}.rgDlg .rgBody{padding:4px 20px 6px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45}.rgDlg footer{display:flex;justify-content:flex-end}.rgDlg footer button{min-width:96px;padding:6px 14px}.rgDlg .rgWhat,.rgDlg .rgNote{color:var(--muted);margin:0}.rgDlg .rgN{font-size:16px;font-weight:600}.rgDlg .rgBody>b{overflow-wrap:anywhere}.rgDlg input[type=number]{width:64px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:3px 6px}.rgKind{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rgKind:has(:checked){border-color:var(--accent-line);background:var(--accent-soft)}.rgKind>span{display:flex;flex-direction:column;gap:2px}.rgKind>span>span{color:var(--muted);font-size:12px}
+.ijMap{border-collapse:collapse;margin:6px 0 16px;font-size:13px;width:100%}.ijMap th,.ijMap td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}.ijMap th{color:var(--muted);font-weight:600}.ijMap td:first-child{width:38%}
 </style>
 </head>
 <body>
@@ -470,6 +472,8 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
         <hr>
         <button data-m="csv" class="nat"><span>Save scoring tables for this folder (CSV)…</span></button>
         <button data-m="counts" class="need"><span>Copy scoring counts</span></button>
+        <button data-m="rgin" class="need"><span>Import regions…</span><kbd>ImageJ, Cellpose, masks</kbd></button>
+        <button data-m="rgout" class="need nat"><span>Save regions…</span><kbd>ImageJ, label image, mask</kbd></button>
         <button data-m="ricsv" class="need"><span>Save ROI intensity table (CSV)…</span></button>
         <button data-m="xpone" class="need"><span>Save raw ROI curves (CSV)…</span></button>
         <button data-m="xpall"><span>Save raw ROI curves for a whole folder…</span></button>
@@ -752,7 +756,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 </div></div>
 <div id="chMenu" class="menu" style="display:none;position:fixed"></div>
 <div id="helpDlg" class="modal" style="display:none"><div class="dlg help"><button id="helpClose" title="Close (Esc)">Close</button>
-<h3>ZN Viewer 2.8.1 help</h3>
+<h3>ZN Viewer 2.8.2 help</h3>
 <p class="kbd">Press <b>F1</b> (on a Mac: <b>⌘/</b>, or the Help menu) any time to open this page. Hover over any button to see what it does.</p>
 <input id="helpFind" type="text" placeholder="Search this page…" spellcheck="false">
 <p id="helpNone" class="kbd" hidden>Nothing found. Try one word, such as background or movie.</p>
@@ -812,6 +816,15 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>Save table (CSV) and Copy table</dt><dd>One row per time point: time point, time in seconds, the stimulus signal, and for every ROI and channel the raw mean, the corrected mean and ΔF/F0 (%), plus the position of followed ROIs. Next to the CSV a text file ending in <b>_processing.txt</b> records the source image, ROI shapes and sizes, and every setting used.</dd>
 <dt>Where ROIs are kept</dt><dd>ROIs save themselves beside the image as <b>image name.rois.json</b> (shape, position, and the path of followed ROIs), so they are there when the image is opened again and can be deposited with the raw data. The image file is never changed.</dd>
 </dl>
+
+<h4>Coming from ImageJ or Fiji: regions, masks and label images</h4>
+<dl>
+<dt>Import regions…</dt><dd>Reads ImageJ regions (<b>.roi</b>, <b>RoiSet.zip</b>, or kept inside a TIFF) and masks or label images from Cellpose, StarDist, ilastik and others (<b>TIFF</b>, <b>PNG</b>). You can also drop .roi and .zip files on the image. In a label image every number becomes one region; in a black and white mask every separate patch does. Holes stay holes. The mask must have the same size as the image, or be a whole number of times smaller. One undo takes the import back.</dd>
+<dt>What is not read</dt><dd>Lines, points, angles and text hold no area and are left out, with a note. ImageJ slice positions are not used: a region counts for every time point. Of a stack of masks, the one for the section or time point shown is used. Cellpose <b>_seg.npy</b>: save the masks as PNG or TIFF in Cellpose first.</dd>
+<dt>Save regions…</dt><dd><b>ImageJ / Fiji regions</b> open in the ROI Manager with their names. <b>Label image</b> gives every region a number, with a table of names beside it. <b>Mask</b> is white inside and black outside. Label image and mask leave out the background region. Followed regions are saved where they are at the time point shown.</dd>
+<dt>Same numbers</dt><dd>Regions are measured over the pixels whose centers lie inside, as in ImageJ. Turned ovals and shapes between pixels are saved as an outline along the pixel edges, so that they hold the same pixels in Fiji.</dd>
+</dl>
+<table class="ijMap"><tr><th>In ImageJ / Fiji</th><th>In ZN Viewer</th></tr><tr><td>ROI Manager, Open… / Save…</td><td><b>Import regions…</b> and <b>Save regions…</b>, under Oval / Box / Freehand</td></tr><tr><td>ROI Manager list</td><td><b>Region list</b>: names, order, show or hide. Regions save themselves beside the image</td></tr><tr><td>ROI Manager, Multi Measure; Plot Z-axis Profile</td><td>Automatic: the curves of all regions appear under the image. <b>Measure</b> refreshes them</td></tr><tr><td>Set Measurements, Results table</td><td><b>Intensity CSV…</b>, <b>Raw CSV…</b>, <b>Responses…</b> in Export</td></tr><tr><td>ΔF/F₀ in Excel or a macro</td><td>Plot menu <b>ΔF/F0</b>, with <b>F₀</b> in the bar above the plot</td></tr><tr><td>Subtract Background</td><td>A region on an empty place with <b>bkg</b> ticked, or the darkest pixels of each frame. This subtracts one value per frame; it is not a rolling ball</td></tr><tr><td>Bleach Correction</td><td><b>Trend</b> in the bar above the plot (changes the curves, not the image)</td></tr><tr><td>Brightness/Contrast</td><td><b>Display scaling</b>. Changes the look only, there is no Apply that alters the numbers</td></tr><tr><td>Z Project…</td><td><b>Projections</b> in the Tracking tab</td></tr><tr><td>Make Montage, Split Channels</td><td><b>Side-by-side panels</b></td></tr><tr><td>Analyze Particles on a mask</td><td><b>Import regions…</b>: every separate patch of the mask becomes a region. For objects in a Z stack: <b>3D</b> tab</td></tr><tr><td>Create Mask from regions</td><td><b>Save regions…</b>, Mask or Label image</td></tr><tr><td>Straight line, Measure; Cell Counter</td><td><b>Scoring &amp; measuring</b> in the Tracking tab</td></tr><tr><td>Set Scale…</td><td>Read from the microscope file</td></tr><tr><td>Macro, Plugins</td><td><b>Find a function</b>: ready add-ons, or write your own</td></tr></table>
 
 <h4>3D view of Z stacks</h4>
 <dl>
@@ -936,6 +949,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Added in 2.8.2</dt><dd><b>Import regions…</b> and <b>Save regions…</b>: ImageJ and Fiji regions (.roi, RoiSet.zip), masks and label images from Cellpose, StarDist and others, in both directions. Help has a table for those who come from ImageJ.</dd>
 <dt>Changed in 2.8.1</dt><dd><b>Gel</b> works inside the main window: the figure takes the place of the image and its steps are in the settings panel, in the theme you chose. Click a picture in the file list to go on to the next gel; earlier work on a gel opens again. Work from the separate window of 2.7 and 2.8 is taken over.</dd>
 <dt>Added in 2.8</dt><dd><b>Fingerprints with every export</b>: a small file ending in <b>_fingerprint.json</b> holds the SHA-256 of the raw file and of the results, with the versions of ZN Viewer and of the add-on. <b>Verify…</b> (Export, or the File menu) tells later which files have changed. This shows changes; it does not prove that data are genuine. Note the record code in your lab notebook on the day of the export: a record made later has another code.</dd>
 <dt>Corrected in 2.7.1</dt><dd><b>Sample tables</b>: lines that fit no image or position are now named after a run and after <b>Batch CSV</b>. <b>Regions with the same name</b> are kept apart in add-ons. Add-ons <b>Spontaneous calcium events</b> 1.1.0 (gaps, changing frame rate, events that run into a stimulus) and <b>Nuclear to cytoplasmic ratio</b> 1.0.1.</dd>
@@ -952,7 +966,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>While a file is being saved</dt><dd>Large saves (long time-lapses, especially when following a cell) can take a while. "Saving… %" is shown at the top right of the image and ZN Viewer will not open another image until it finishes. The file appears under its final name only when it is complete; while it is being written it is called <i>name</i>.tif.partial. If you ever find a .partial file left behind (for example after the program was closed during a save), it is incomplete and can be deleted.</dd>
 <dt>Quick display scaling on the toolbar</dt><dd>Each channel has a small scaling icon on the toolbar. Drag the lower end of its line to set the minimum, the upper end to set the maximum, or the middle of the slope to shift both; double-click it for Auto. This works with the side panels hidden, for quick adjustments on a large image. For finer control, open the settings panel (the button just to the right of the icons, or Tab) and use the histogram, sliders or typed values there.</dd>
 <dt>If a save fails</dt><dd>A red "NOT SAVED" message stays on screen until you click it, and says why. ZN Viewer also keeps a short log of every TIFF save (when it started, how long it took, and any error) in a text file called <b>ZN_Viewer_save_log.txt</b> in your Documents folder (or, if there is no Documents folder under your user name, in your user folder itself); send that file along when reporting a problem. While a file is being written, Windows Explorer lists it as <i>name</i>.tif.partial, often with a size of 0 KB and the type "Partial Download"; that is normal, and it turns into the finished .tif when "Saving… %" reaches the end.</dd>
-<dt>Version</dt><dd>This is ZN Viewer 2.8.1. Quote the version in Methods.</dd>
+<dt>Version</dt><dd>This is ZN Viewer 2.8.2. Quote the version in Methods.</dd>
 </dl>
 
 <h4 class="keys">Keyboard shortcuts</h4>
@@ -1292,7 +1306,8 @@ function parseIJMeta(u8, counts, le) {
   for (const [type, n] of types) for (let k = 0; k < n; k++) {
     const L = counts[ci++] || 0;
     if (pos + L > u8.length) return res;
-    if (type === 0x696e666f) res.info = utf16(u8, pos, L, le);
+    if (type === 0x6f766572 || type === 0x726f6920) (res.rois = res.rois || []).push(u8.slice(pos, pos + L)); // regions kept in the file: overlay, selection
+    else if (type === 0x696e666f) res.info = utf16(u8, pos, L, le);
     else if (type === 0x72616e67) { res.ranges = []; for (let j = 0; j + 8 <= L; j += 8) res.ranges.push(dv.getFloat64(pos + j, le)); }
     else if (type === 0x6c757473) (res.luts = res.luts || []).push(u8.slice(pos, pos + L));
     pos += L;
@@ -1424,7 +1439,7 @@ function tiffSetAxis() { // the other reading of the open file, remembered for i
 async function openTIFF(file) {
   const main = await tiffHead(new BlockReader(file)), { r, le } = main, T = await tiffPage(main, 0), L = await tiffLayout(main, T), { W, H, px, rgb, nsamp, comp, bps } = L;
   const g1 = async (tag, d) => { const v = await tagVals(r, T.get(tag), le); return v ? v[0] : d; };
-  let desc = await tagStr(r, T.get(270)), fmt = 'TIFF', nc = 1, nz = 1, nt = 1, order = ['C', 'Z', 'T'], nImages = 0, plan = null, folder = null, times = null, missing = 0;
+  let desc = await tagStr(r, T.get(270)), fmt = 'TIFF', nc = 1, nz = 1, nt = 1, order = ['C', 'Z', 'T'], nImages = 0, plan = null, folder = null, times = null, missing = 0, ijRois = null;
   let waves = null, colors = null, labels = null, ranges = null, dx = 0, dy = 0, dz = 0, info = '', unitIJ = null, fint = 0;
   if (desc.startsWith('ImageJ=')) {
     fmt = 'ImageJ TIFF';
@@ -1438,7 +1453,7 @@ async function openTIFF(file) {
     const bc = await tagVals(r, T.get(50838), le), md = await tagRaw(r, T.get(50839));
     if (bc && md) {
       const meta = parseIJMeta(md, bc, le);
-      if (meta.info) info = meta.info;
+      if (meta.info) info = meta.info; ijRois = meta.rois || null;
       if (meta.ranges && meta.ranges.length >= 2 * nc && nc > 1) { ranges = []; for (let i = 0; i < nc; i++) ranges.push([meta.ranges[2 * i], meta.ranges[2 * i + 1]]); }
       if (meta.luts && meta.luts.length === nc) colors = meta.luts.map(l => l.length >= 768 ? nearestColor(l[255], l[511], l[767]) : 'Gray');
     }
@@ -1472,7 +1487,7 @@ async function openTIFF(file) {
   if (!dy) dy = dx;
 
   const h = {
-    file, kind: 'tiff', fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0,
+    file, kind: 'tiff', ijRois, fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0,
     planeBytes: W * H * px.bytes, mm: [], waves: [], labels: [], names: [], colors: [], ranges: null, compName: TIFF_COMP[comp],
   };
   h.mode = px === PIXEL[1] ? 1 : px === PIXEL[2] ? 2 : px === PIXEL[0] ? 0 : 6;
@@ -3653,7 +3668,7 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = '2.8.1'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
+const ZN_VERSION = '2.8.2'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
 
 /* ================= projection (max / average over chosen sections) and crop-to-new-file ================= */
 const PC = {
@@ -5377,11 +5392,12 @@ function riSetPose(r, t, np) { // the user moved or turned the ROI in time point
   r.cx = np.cx; r.cy = np.cy; r.ang = np.ang;
 }
 function riRadius(r) { if (r.shape === 'poly') { let m = 0; for (const p of r.pts) m = Math.max(m, Math.hypot(p[0], p[1])); return m; } return r.shape === 'rect' ? Math.hypot(r.rx, r.ry) : Math.max(r.rx, r.ry); }
+function riRings(r) { let s = 0; return r.rings ? r.rings.map(n => [s, s += n]) : [[0, r.pts.length]]; } // [first, end) in pts of every outline of a freehand region; one from a mask can have holes and separate parts
 function riInside(r, u, v) { // (u, v): a point in the ROI's own frame (origin at its center, not turned)
   if (r.shape === 'ellipse') return (u * u) / (r.rx * r.rx) + (v * v) / (r.ry * r.ry) <= 1;
   if (r.shape === 'rect') return Math.abs(u) <= r.rx && Math.abs(v) <= r.ry;
   let inside = false; const P = r.pts;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) inside = !inside; }
+  for (const [s, e] of riRings(r)) for (let i = s, j = e - 1; i < e; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) inside = !inside; }
   return inside;
 }
 function riPixels(r, pose, h) { // indexes (into a stored plane) of the pixels whose centers lie inside the ROI
@@ -5498,13 +5514,15 @@ function riPixelsB(r, pose, st) { // like riPixels, on the b x b averaged grid: 
   return out;
 }
 function riPx(r, pose, h, st) { return st && st.fill ? riPixelsB(r, pose, st) : riPixels(r, pose, h); }
-function riArea(r) { if (r.shape === 'ellipse') return Math.PI * r.rx * r.ry; if (r.shape === 'rect') return 4 * r.rx * r.ry; let s = 0; const P = r.pts; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(s) / 2; }
+function riArea(r) { if (r.shape === 'ellipse') return Math.PI * r.rx * r.ry; if (r.shape === 'rect') return 4 * r.rx * r.ry; let s = 0; const P = r.pts; for (const [a, b] of riRings(r)) for (let i = a, j = b - 1; i < b; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(s) / 2; }
 
 /* ---------- record beside the image ---------- */
 function riToFile(r,omit=false) {
   const o = { name: r.name, shape: r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand', x: r.cx, y: r.cy, angle: r.ang, background: !!r.bg, color_slot: r.slot };
-  if (r.shape === 'poly') o.points = r.pts.map(p => [p[0], p[1]]); else { o.half_width = r.rx; o.half_height = r.ry; }
+  if (r.shape === 'poly' && r.rings) { const [[, n], ...more] = riRings(r), P = r.pts.map(p => [p[0], p[1]]), a = P[0]; o.points = P.slice(0, n); o.outlines = r.rings.slice(); for (const [s, e] of more) o.points.push(a, ...P.slice(s, e), P[s]); if (more.length) o.points.push(a); } // joined by lines there and back, so that a version before 2.8.2 also reads the right shape
+  else if (r.shape === 'poly') o.points = r.pts.map(p => [p[0], p[1]]); else { o.half_width = r.rx; o.half_height = r.ry; }
   const trk = t => ({ by: t.by, positions: t.pos.map(p => [p[0], p[1], p[2]]), match: Array.from(t.score, v => Math.round(v * 100) / 100) });
+  if (r.from) o.imported_from = r.from;
   if (r.track&&omit!==true) o.followed = trk(r.track);
   if (r.trackPrev && r.track && omit!==true) o.followed_before_drift_correction = trk(r.trackPrev); // brought back when the drift correction is undone
   return o;
@@ -5512,8 +5530,9 @@ function riToFile(r,omit=false) {
 function riFromFile(o, h) {
   if (!o || !isFinite(+o.x) || !isFinite(+o.y)) return null;
   const r = { name: String(o.name || 'ROI'), shape: o.shape === 'box' ? 'rect' : o.shape === 'freehand' ? 'poly' : 'ellipse', cx: +o.x, cy: +o.y, ang: +o.angle || 0, bg: !!o.background, slot: +o.color_slot || 0, track: null, fix: null };
-  if (r.shape === 'poly') { if (!Array.isArray(o.points) || o.points.length < 3) return null; r.pts = o.points.map(p => [+p[0], +p[1]]); r.rx = r.ry = 0; } else { r.rx = Math.max(0.5, +o.half_width || 1); r.ry = Math.max(0.5, +o.half_height || 1); }
+  if (r.shape === 'poly') { if (!Array.isArray(o.points) || o.points.length < 3) return null; r.pts = o.points.map(p => [+p[0], +p[1]]); r.rx = r.ry = 0; const g = o.outlines, n = Array.isArray(g) && g.length > 1 && g.every(k => k > 2) ? g.reduce((a, b) => a + b, 0) : 0; if (n && (r.pts.length === n || r.pts.length === n + 2 * g.length - 1)) { if (r.pts.length > n) { const P = r.pts, out = P.slice(0, g[0]); let q = g[0]; for (const k of g.slice(1)) { out.push(...P.slice(q + 1, q + 1 + k)); q += k + 2; } r.pts = out; } r.rings = g.slice(); } } else { r.rx = Math.max(0.5, +o.half_width || 1); r.ry = Math.max(0.5, +o.half_height || 1); }
   const trk = f => f && Array.isArray(f.positions) && f.positions.length === h.nt ? { by: String(f.by || ''), pos: f.positions.map(p => [+p[0], +p[1], +p[2] || 0]), score: Float32Array.from(f.match || new Array(h.nt).fill(1)) } : null;
+  if (o.imported_from) r.from = String(o.imported_from);
   r.track = trk(o.followed); if (r.track) r.trackPrev = trk(o.followed_before_drift_correction);
   return r;
 }
@@ -5768,6 +5787,7 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
   for (const x of res.rois) {
     if (!RI.rois.includes(x.r)) continue; const r = x.r, a = riArea(r);
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
+    if (r.from) L.push('      imported from ' + r.from + '.');
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
   L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.8_Methods_and_References.txt.');
@@ -5891,7 +5911,7 @@ function riPath(g, r, pose, k, tx, ty) {
   g.save(); g.translate(pose.cx * k + tx, pose.cy * k + ty); g.rotate(pose.ang * Math.PI / 180); g.beginPath();
   if (r.shape === 'ellipse') g.ellipse(0, 0, Math.max(0.5, r.rx * k), Math.max(0.5, r.ry * k), 0, 0, 7);
   else if (r.shape === 'rect') g.rect(-r.rx * k, -r.ry * k, 2 * r.rx * k, 2 * r.ry * k);
-  else { (r.pts || []).forEach((p, i) => i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k)); g.closePath(); }
+  else if (r.pts) for (const [s, e] of riRings(r)) { for (let i = s; i < e; i++) g[i > s ? 'lineTo' : 'moveTo'](r.pts[i][0] * k, r.pts[i][1] * k); g.closePath(); }
   g.restore();
 }
 function riPaint(g, k, tx, ty, f, live) {
@@ -5904,7 +5924,7 @@ function riPaint(g, k, tx, ty, f, live) {
     if (r.bg) g.setLineDash([6 * f, 4 * f]); g.lineWidth = (sel ? LOOK.roiLine + 0.5 : LOOK.roiLine) * f; g.strokeStyle = col; g.stroke(); g.setLineDash([]);
     if (g === ctx && (RI.hot === r || RI.picks?.has(r))) {
       g.strokeStyle = RI.hot === r ? '#fff' : '#58ead4'; g.lineWidth = 3*f; g.stroke();
-      g.fillStyle = RI.hot === r ? '#ffffff55' : '#58ead41c'; g.fill();
+      g.fillStyle = RI.hot === r ? '#ffffff55' : '#58ead41c'; g.fill('evenodd');
     }
     if (r.name && (RI.labels !== false || (g === ctx && RI.hot === r))) labs.push({ s: r.name + (r.fix ? ' (fixing)' : ''), x: pose.cx * k + tx, y: pose.cy * k + ty, R: riRadius(r) * k, col, pri: (sel || RI.hot === r) ? 2 : RI.picks?.has(r) ? 1 : 0 });
     if (sel && r.shape !== 'poly') { const a = pose.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a); for (const [u, v] of [[r.rx, 0], [-r.rx, 0], [0, r.ry], [0, -r.ry]]) { const x = (pose.cx + u * cs - v * sn) * k + tx, y = (pose.cy + u * sn + v * cs) * k + ty; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1; g.fillRect(x - 3.5, y - 3.5, 7, 7); g.strokeRect(x - 3.5, y - 3.5, 7, 7); } }
@@ -6269,6 +6289,309 @@ function riLegend(d) { // names with the value at the time point under the point
   riUI();
 })();
 
+// Regions from and for other programs: ImageJ/Fiji ROI files, ZIP, PNG and label images. Pure functions, shared by the app and the tests.
+// Outlines run along pixel edges, so a region read from a mask holds exactly the pixels of the mask.
+async function rgInflate(u8,kind) {
+  const r=new Blob([u8]).stream().pipeThrough(new DecompressionStream(kind)).getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>1.5e9)throw Error('The file is too large.');parts.push(value);}
+  const out=new Uint8Array(n);let q=0;for(const p of parts){out.set(p,q);q+=p.length;}return out;
+}
+/* ---------- ZIP ---------- */
+async function rgUnzip(u8) { // [{name, data}] of the .roi files inside
+  const d=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),bad=()=>Error('This ZIP file is damaged or incomplete.');let e=u8.length-22;
+  for(const stop=Math.max(0,u8.length-65557);e>=stop&&d.getUint32(e,true)!==0x06054b50;)e--;
+  if(e<0||d.getUint32(e,true)!==0x06054b50)throw bad();
+  const n=d.getUint16(e+10,true),out=[];let p=d.getUint32(e+16,true);
+  try{
+    for(let i=0;i<n;i++){
+      if(d.getUint32(p,true)!==0x02014b50)throw bad();
+      const how=d.getUint16(p+10,true),len=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),at=d.getUint32(p+42,true),name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+      p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true);
+      if(!/\.roi$/i.test(name)||/(^|\/)(__MACOSX\/|\._)/.test(name))continue;
+      const s=at+30+d.getUint16(at+26,true)+d.getUint16(at+28,true),raw=u8.subarray(s,s+len);
+      if(how!==0&&how!==8)throw Error('This ZIP file uses a compression that ZN Viewer does not read.');
+      out.push({name:name.replace(/^.*\//,'').replace(/\.roi$/i,''),data:how?await rgInflate(raw,'deflate-raw'):raw});
+    }
+  }catch(x){throw x instanceof RangeError?bad():x;}
+  return out;
+}
+const RG_CRC=Uint32Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i;});
+function rgZip(files) { // [{name, data}] -> a ZIP file without compression
+  const enc=new TextEncoder(),parts=[],dir=[];let at=0;
+  for(const f of files){
+    const name=enc.encode(f.name);let c=~0;for(const b of f.data)c=RG_CRC[(c^b)&255]^(c>>>8);c=~c>>>0;
+    const h=new DataView(new ArrayBuffer(30)),g=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);
+    for(const [v,o] of [[h,4],[g,6]]){v.setUint16(o,20,true);v.setUint16(o+2,0x800,true);v.setUint16(o+8,0x21,true);v.setUint32(o+10,c,true);v.setUint32(o+14,f.data.length,true);v.setUint32(o+18,f.data.length,true);v.setUint16(o+22,name.length,true);}
+    g.setUint32(42,at,true);parts.push(new Uint8Array(h.buffer),name,f.data);dir.push(new Uint8Array(g.buffer),name);at+=30+name.length+f.data.length;
+  }
+  const size=dir.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);
+  const all=[...parts,...dir,new Uint8Array(e.buffer)],out=new Uint8Array(at+size+22);let q=0;for(const p of all){out.set(p,q);q+=p.length;}return out;
+}
+/* ---------- PNG: the stored numbers, which a browser would turn into 8-bit colors ---------- */
+async function rgPng(u8) {
+  const d=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),bad=()=>Error('This PNG file is damaged or incomplete.');
+  if(u8.length<33||d.getUint32(0)!==0x89504e47)throw bad();
+  const w=d.getUint32(16),h=d.getUint32(20),bits=u8[24],type=u8[25],idat=[];if(u8[28])throw Error('Interlaced PNG files cannot be read. Save the mask as TIFF.');
+  if(!w||!h||w*h>4e8)throw bad();
+  for(let p=8;p+12<=u8.length;){const n=d.getUint32(p),t=d.getUint32(p+4);if(p+12+n>u8.length)throw bad();if(t===0x49444154)idat.push(u8.subarray(p+8,p+8+n));if(t===0x49454e44)break;p+=12+n;}
+  const ch={0:1,2:3,3:1,4:2,6:4}[type];if(!ch||!idat.length)throw bad();
+  const joined=new Uint8Array(idat.reduce((a,b)=>a+b.length,0));let q=0;for(const b of idat){joined.set(b,q);q+=b.length;}
+  const raw=await rgInflate(joined,'deflate'),bpp=Math.max(1,ch*bits>>3),row=Math.ceil(w*ch*bits/8);if(raw.length<(row+1)*h)throw bad();
+  for(let y=0;y<h;y++){
+    const o=y*(row+1)+1,f=raw[o-1],up=o-row-1;
+    if(f)for(let x=0;x<row;x++){
+      const a=x>=bpp?raw[o+x-bpp]:0,b=y?raw[up+x]:0,c=x>=bpp&&y?raw[up+x-bpp]:0;let v=0;
+      if(f===1)v=a;else if(f===2)v=b;else if(f===3)v=a+b>>1;else if(f===4){const s=a+b-c,pa=Math.abs(s-a),pb=Math.abs(s-b),pc=Math.abs(s-c);v=pa<=pb&&pa<=pc?a:pb<=pc?b:c;}else throw bad();
+      raw[o+x]+=v;
+    }
+  }
+  const out=new Uint32Array(w*h),color=type===2||type===6,step=bits>>3;
+  for(let y=0;y<h;y++){const o=y*(row+1)+1;for(let x=0;x<w;x++){
+    let v;if(bits<8)v=raw[o+(x*bits>>3)]>>(8-bits-(x*bits&7))&((1<<bits)-1);
+    else{const p=o+x*ch*step;v=color?raw[p]<<16|raw[p+step]<<8|raw[p+2*step]:bits===16?raw[p]<<8|raw[p+1]:raw[p];if(type===6&&!raw[p+3*step])v=0;}
+    out[y*w+x]=v;}}
+  return {w,h,data:out,color};
+}
+/* ---------- outlines along pixel edges ---------- */
+function rgTrace(inside,x0,y0,x1,y1) { // closed outlines of the pixels for which inside(x,y) is true; holes run the other way round
+  const W=x1-x0+2,next=new Map(),add=(ax,ay,bx,by)=>{const k=(ay-y0)*W+ax-x0,l=next.get(k);if(l)l.push([bx,by]);else next.set(k,[[bx,by]]);};
+  const on=(x,y)=>x>=x0&&y>=y0&&x<=x1&&y<=y1&&inside(x,y);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y)){
+    if(!on(x,y-1))add(x,y,x+1,y);if(!on(x+1,y))add(x+1,y,x+1,y+1);if(!on(x,y+1))add(x+1,y+1,x,y+1);if(!on(x-1,y))add(x,y+1,x,y);
+  }
+  const rings=[];
+  for(const [k,l] of next)while(l.length){
+    const sx=k%W+x0,sy=Math.floor(k/W)+y0,ring=[[sx,sy]];let [x,y]=l.pop(),px=sx,py=sy;
+    while(x!==sx||y!==sy){
+      const m=next.get((y-y0)*W+x-x0),dx=x-px,dy=y-py;let i=0;
+      if(m.length>1)i=Math.max(0,m.findIndex(([a,b])=>a-x===-dy&&b-y===dx)); // pixels that touch at a corner only: keep them apart
+      const [a,b]=m.splice(i,1)[0];if((a-x)*dy!==(b-y)*dx)ring.push([x,y]);px=x;py=y;x=a;y=b;
+    }
+    if((ring[0][0]-px)*(ring[1][1]-ring[0][1])===(ring[0][1]-py)*(ring[1][0]-ring[0][0]))ring.shift(); // the start lies on a straight edge
+    rings.push(ring);
+  }
+  return rings;
+}
+function rgShape(name,rings) { // outlines in image pixels -> a region as in the record beside the image
+  let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const r of rings)for(const [x,y] of r){a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y);}
+  const x=(a+c)/2,y=(b+d)/2,o={name,shape:'freehand',x,y,angle:0};
+  o.points=rings.flat().map(p=>[p[0]-x,p[1]-y]);if(rings.length>1)o.outlines=rings.map(r=>r.length);return o;
+}
+/* ---------- label images and masks ---------- */
+function rgParts(id,w,h) { // connected parts (8 neighbors) of equal numbers above 0: the part of every pixel (from 1) and how many there are
+  const lab=new Int32Array(id.length),up=[0],find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;};
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+    const v=id[i];if(!v)continue;let m=0;
+    for(const [j,ok] of [[i-1,x>0],[i-w-1,x>0&&y>0],[i-w,y>0],[i-w+1,y>0&&x<w-1]])if(ok&&id[j]===v){const r=find(lab[j]);if(!m)m=r;else if(r!==m){const s=Math.min(r,m);up[Math.max(r,m)]=s;m=s;}}
+    if(!m){m=up.length;up.push(m);}lab[i]=m;
+  }
+  const no=new Int32Array(up.length);let n=0;for(let i=0;i<lab.length;i++)if(lab[i]){const r=find(lab[i]);lab[i]=no[r]||(no[r]=++n);}
+  return {lab,n};
+}
+const RG_MAX=5000;
+function rgMask(img) { // what an image of numbers holds: {kind:'mask'|'label', dark, find(options)}
+  const {w,h,data,color}=img,ids=new Map(),count=[],vals=[],id=new Int32Array(w*h);
+  for(let i=0;i<id.length;i++){const v=data[i];let k=ids.get(v);if(k===undefined){k=vals.length;if(k>65536||!Number.isInteger(v))throw Error('This looks like an ordinary picture, not a mask or label image.');ids.set(v,k);vals.push(v);count.push(0);}id[i]=k;count[k]++;}
+  if(vals.length<2)throw Error('This mask is empty: every pixel has the value '+vals[0]+'.');
+  const back=ids.has(0)?ids.get(0):color?count.indexOf(Math.max(...count)):vals.length===2?ids.get(Math.min(...vals)):-1;
+  if(back<0&&vals.length>50)throw Error('This looks like an ordinary picture, not a mask or label image.');
+  if(back<0)throw Error('This image has no pixels with the value 0, which marks what lies outside the regions.');
+  const kind=vals.length===2?'mask':'label',order=vals.map((v,k)=>k).filter(k=>k!==back).sort((a,b)=>vals[a]-vals[b]),to=new Int32Array(vals.length);order.forEach((k,i)=>to[k]=i+1);
+  for(let i=0;i<id.length;i++)id[i]=to[id[i]];
+  const parts=kind==='label'?rgParts(id,w,h).n:0; // in a picture nearly every pixel is a patch of its own
+  if(parts>4*order.length+50||parts>50&&id.length-count[back]<3*parts)throw Error('This looks like an ordinary picture, not a mask or label image. In a label image each cell has one number.');
+  let edge=0,m=0;for(let x=0;x<w;x++){m+=2;edge+=!!id[x]+!!id[(h-1)*w+x];}for(let y=0;y<h;y++){m+=2;edge+=!!id[y*w]+!!id[y*w+w-1];}
+  const find=o=>{ // o: {dark: the regions are the pixels of the lower value, min: smallest size in pixels}
+    let src=id,n=order.length;if(kind==='mask')({lab:src,n}=rgParts(o.dark?Int32Array.from(id,v=>v?0:1):id,w,h));
+    const box=Array.from({length:n+1},()=>[w,h,-1,-1,0]);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const v=src[i];if(v){const b=box[v];if(x<b[0])b[0]=x;if(x>b[2])b[2]=x;if(y<b[1])b[1]=y;b[3]=y;b[4]++;}}
+    const keep=[];for(let v=1;v<=n;v++)if(box[v][4]>=(o.min||1))keep.push(v);
+    return {n:keep.length,small:n-keep.length,regions:()=>{
+      if(keep.length>RG_MAX)throw Error(keep.length+' regions are more than ZN Viewer can handle ('+RG_MAX+'). Leave out small ones, or check that this is the right file.');
+      return keep.map((v,i)=>{const b=box[v];return rgShape(kind==='mask'?'Mask '+(i+1):color?'Color '+(i+1):'Label '+vals[order[v-1]],rgTrace((x,y)=>src[y*w+x]===v,b[0],b[1],b[2],b[3]));});
+    }};
+  };
+  return {kind,color:!!color,dark:kind==='mask'&&edge>m/2,find};
+}
+/* ---------- ImageJ / Fiji ROI files ---------- */
+function rgFill(rings) { // the pixels inside closed outlines, by ImageJ's rule: a pixel counts when its center is inside; on the edge, only at the right
+  const row=new Map();let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+  for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){
+    const [x1,y1]=r[j],[x2,y2]=r[i],lo=Math.min(y1,y2),hi=Math.max(y1,y2);
+    for(let y=Math.ceil(lo-.5);y+.5<hi;y++){if(y+.5<lo)continue;const x=x1+(y+.5-y1)*(x2-x1)/(y2-y1)+1e-8,l=row.get(y);if(l)l.push(x);else row.set(y,[x]);}
+  }
+  const on=new Map();
+  for(const [y,l] of row){l.sort((p,q)=>p-q);const s=new Set();for(let i=0;i+1<l.length;i+=2)for(let x=Math.floor(l[i]+.5),e=Math.floor(l[i+1]+.5);x<e;x++)s.add(x);
+    if(s.size){on.set(y,s);b=Math.min(b,y);d=Math.max(d,y);for(const x of s){a=Math.min(a,x);c=Math.max(c,x);}}}
+  return on.size?{has:(x,y)=>!!on.get(y)?.has(x),box:[a,b,c,d]}:null;
+}
+function rgFlat(s) { // the path of a composite ROI -> closed outlines; curves become short lines
+  const rings=[];let r=null,x=0,y=0;const curve=(n,f)=>{for(let k=1;k<=n;k++)r.push(f(k/n));[x,y]=r.at(-1);};
+  for(let i=0;i<s.length;){
+    const t=s[i++];
+    if(t===0){r=[[x,y]=[s[i],s[i+1]]];rings.push(r);i+=2;}
+    else if(t===4){if(r)[x,y]=r[0];}
+    else if(!r)throw Error('damaged');
+    else if(t===1){r.push([x,y]=[s[i],s[i+1]]);i+=2;}
+    else if(t===2){const [a,b,c,d]=s.slice(i,i+4),p=x,q=y;i+=4;curve(16,k=>[(1-k)**2*p+2*k*(1-k)*a+k*k*c,(1-k)**2*q+2*k*(1-k)*b+k*k*d]);}
+    else if(t===3){const [a,b,c,d,e,f]=s.slice(i,i+6),p=x,q=y;i+=6;curve(24,k=>[(1-k)**3*p+3*k*(1-k)**2*a+3*k*k*(1-k)*c+k**3*e,(1-k)**3*q+3*k*(1-k)**2*b+3*k*k*(1-k)*d+k**3*f]);}
+    else throw Error('damaged');
+  }
+  return rings.filter(q=>q.length>2);
+}
+const RG_SKIP={3:'line',4:'line',5:'line',6:'empty',9:'angle',10:'point'};
+function rgRoi(u8,name) { // one ImageJ ROI -> {region} or {skip: why}
+  const d=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);if(u8.length<64||d.getUint32(0)!==0x496f7574)return {skip:'damaged'};
+  try{
+    const ver=d.getInt16(4),type=u8[6],sh=o=>{const v=d.getInt16(o);return v<-5000?v+65536:v;},top=sh(8),left=sh(10),bottom=sh(12),right=sh(14),sub=d.getInt16(48),opt=d.getInt16(50),h2=d.getInt32(60),path=d.getInt32(36);
+    if(h2>0&&h2+24<=u8.length){const at=d.getInt32(h2+16),n=d.getInt32(h2+20);if(!name&&at>0&&n>0&&n<1000&&at+2*n<=u8.length){name='';for(let i=0;i<n;i++)name+=String.fromCharCode(d.getUint16(at+2*i));}}
+    name=(name||'ROI').trim().slice(0,40)||'ROI';const pos=h2>0&&h2+16<=u8.length&&[d.getInt32(h2+4),d.getInt32(h2+8),d.getInt32(h2+12)].some(v=>v>0)||d.getInt32(56)>0;
+    if(RG_SKIP[type])return {skip:RG_SKIP[type]};if(type===1&&(sub===1||sub===4))return {skip:sub===1?'text':'picture'};
+    if(path>0){
+      const s=Array.from({length:path},(_,i)=>d.getFloat32(64+4*i)),f=rgFill(rgFlat(s));
+      return f?{region:rgShape(name,rgTrace(f.has,...f.box)),pos}:{skip:'empty'};
+    }
+    if(type===1||type===2){const w=right-left,h=bottom-top;return w>0&&h>0?{region:{name,shape:type===1?'box':'oval',x:left+w/2,y:top+h/2,half_width:w/2,half_height:h/2,angle:0},pos,round:type===1&&d.getInt16(54)>0}:{skip:'empty'};}
+    if(![0,7,8].includes(type))return {skip:'unknown'};
+    let n=d.getUint16(16);if(!n)n=d.getInt32(18);if(n<3||64+4*n>u8.length)return {skip:n<3?'empty':'damaged'};
+    const fine=(opt&128)&&ver>=222&&64+12*n<=u8.length,P=Array.from({length:n},(_,i)=>fine?[d.getFloat32(64+4*n+4*i),d.getFloat32(64+8*n+4*i)]:[left+Math.max(0,sh(64+2*i)),top+Math.max(0,sh(64+2*n+2*i))]);
+    const slant=P.some((p,i)=>{const q=P[(i||n)-1];return p[0]!==q[0]&&p[1]!==q[1];}),r=rgShape(name,[P]);
+    if(slant)r.x+=1e-6; // a pixel center exactly on the outline counts as in ImageJ: inside at the right edge, outside at the left
+    return {region:r,pos,spline:!!(opt&1)};
+  }catch(e){return {skip:'damaged'};}
+}
+function rgRoiFile(o) { // {name, box:[left,top,right,bottom], oval} or {name, rings} -> an ImageJ ROI file
+  const rings=o.rings,one=rings&&rings.length===1&&rings[0].length<65536?rings[0]:null,path=rings&&!one?rings.reduce((a,r)=>a+3*r.length+1,0):0;
+  let b=o.box;if(rings){b=[Infinity,Infinity,-Infinity,-Infinity];for(const r of rings)for(const [x,y] of r)b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];}
+  const at=64+(one?4*one.length:4*path),name=o.name,u8=new Uint8Array(at+64+2*name.length),d=new DataView(u8.buffer);
+  d.setUint32(0,0x496f7574);d.setInt16(4,227);u8[6]=one?8:o.oval?2:1;[b[1],b[0],b[3],b[2]].forEach((v,i)=>d.setInt16(8+2*i,v));
+  if(one){d.setUint16(16,one.length);one.forEach(([x,y],i)=>{d.setInt16(64+2*i,x-b[0]);d.setInt16(64+2*one.length+2*i,y-b[1]);});}
+  if(path){d.setInt32(36,path);let q=64;const put=v=>{d.setFloat32(q,v);q+=4;};for(const r of rings){r.forEach(([x,y],i)=>{put(i?1:0);put(x);put(y);});put(4);}}
+  d.setInt32(60,at);d.setInt32(at+16,at+64);d.setInt32(at+20,name.length);for(let i=0;i<name.length;i++)d.setUint16(at+64+2*i,name.charCodeAt(i));
+  return u8;
+}
+if(typeof module!=='undefined')module.exports={rgUnzip,rgZip,rgPng,rgTrace,rgShape,rgMask,rgFill,rgRoi,rgRoiFile,RG_MAX};
+
+/* ================= regions from and for other programs (2.8.2) ================= */
+async function rgRead(files) { // the chosen files -> { what, notes, find(options) } for the dialog
+  const h = S.h, notes = [], one = files.length === 1, name = files[0].name, plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const bytes = async f => new Uint8Array(await f.arrayBuffer());
+  const fromIJ = async list => { // ImageJ ROIs, already unpacked
+    const out = [], skip = {}; let pos = 0, round = 0, spline = 0, outside = 0;
+    for (const f of list) {
+      const r = rgRoi(f.data, f.name); if (r.skip) { skip[r.skip] = (skip[r.skip] || 0) + 1; continue; }
+      const q = riFromFile(r.region, h); if (!q || !riPixels(q, riPose(q, 0), { nx: h.nx, ny: h.ny, flipY: false }).length) { outside++; continue; }
+      pos += !!r.pos; round += !!r.round; spline += !!r.spline; out.push(r.region);
+    }
+    const s = Object.entries(skip).map(([k, n]) => n + ' ' + k); if (s.length) notes.push('Left out, because they hold no area: ' + s.join(', ') + '.');
+    if (outside) notes.push(plural(outside, 'region') + ' outside this image left out. Were they drawn on another image, or before it was cropped?');
+    if (pos) notes.push('ImageJ tied ' + plural(pos, 'region') + ' to one slice or frame. Here a region counts for every time point, on the section shown.');
+    if (round) notes.push('Rounded corners are read as square.'); if (spline) notes.push('Smoothed outlines are read as straight lines between their points.');
+    return { what: 'ImageJ regions', find: () => ({ n: out.length, small: 0, regions: () => out }), notes };
+  };
+  if (files.every(f => /\.roi$/i.test(f.name))) return fromIJ(await Promise.all(files.map(async f => ({ name: f.name.replace(/\.roi$/i, ''), data: await bytes(f) }))));
+  if (!one) throw Error('Choose one file, or several .roi files.');
+  if (/\.zip$/i.test(name)) { const l = await rgUnzip(await bytes(files[0])); if (!l.length) throw Error('This ZIP file holds no ImageJ regions (.roi).'); return fromIJ(l); }
+  if (/\.npy$/i.test(name)) throw Error('This is a Python file. In Cellpose choose File > Save masks as PNG/tif, then import that file.');
+  if (/\.jpe?g$/i.test(name)) throw Error('JPEG changes the numbers in a mask. Save it as PNG or TIFF.');
+  let img, own = null; const mask = async () => {
+  if (/\.png$/i.test(name)) img = await rgPng(await bytes(files[0]));
+  else {
+    const m = await openTIFF(files[0]); own = m.ijRois;
+    if (m.rgb) { const p = await readSections(m, [0, 1, 2]); img = { w: m.nx, h: m.ny, color: true, data: Uint32Array.from(p[0], (v, i) => v << 16 | p[1][i] << 8 | p[2][i]) }; if (m.px.bytes !== 1) throw Error('Save the colored mask with 8 bits per color.'); }
+    else {
+      const n = m.nz * m.nt * m.nw; let i = 0;
+      if (n > 1) { if (n === h.nz && !S.proj) { i = S.z; notes.push('A stack of ' + n + ' masks: the one for section ' + (S.z + 1) + ', which is shown, is used.'); } else if (n === h.nt) { i = S.t; notes.push('A series of ' + n + ' masks: the one for time point ' + (S.t + 1) + ', which is shown, is used for the whole recording.'); } else throw Error('This file holds ' + n + ' images' + (n === h.nz ? '. Go to a single section first; its mask is then used.' : ', which fits neither the sections (' + h.nz + ') nor the time points (' + h.nt + ') of this image.')); }
+      img = { w: m.nx, h: m.ny, data: (await readSections(m, [i]))[0] };
+    }
+  }
+  const k = h.nx / img.w; if (k !== h.ny / img.h || k < 1 || !Number.isInteger(k)) throw Error(`This mask has ${img.w} × ${img.h} pixels, but the image has ${h.nx} × ${h.ny}. They must belong to the same picture.`);
+  if (k > 1) { const o = new Float64Array(h.nx * h.ny); for (let y = 0, i = 0; y < h.ny; y++) { const r = Math.floor(y / k) * img.w; for (let x = 0; x < h.nx; x++) o[i++] = img.data[r + Math.floor(x / k)]; } img = { ...img, w: h.nx, h: h.ny, data: o }; notes.push('The mask is ' + k + ' times smaller than the image and is enlarged to fit.'); }
+  const m = rgMask(img); return { what: m.kind === 'mask' ? 'Mask: every separate patch becomes a region' : m.color ? 'Colored mask: every color becomes a region' : 'Label image: every number becomes a region', kind: m.kind, dark: m.dark, find: m.find, notes };
+  };
+  try { return await mask(); } catch (e) { if (!own?.length) throw e; notes.length = 0; return fromIJ(own.map(data => ({ data }))); } // a picture saved by ImageJ with regions in it
+}
+function rgDialog(cls, title) {
+  if ($('#znDialog')) $('#znDialog').close(); const dlg = znNew('dialog', 'rgDlg ' + cls); dlg.id = 'znDialog';
+  dlg.innerHTML = '<header><h2></h2><button id="rgX" title="Close (Esc)">×</button></header><div class="rgBody"></div><footer></footer>'; dlg.querySelector('h2').textContent = title;
+  dlg.querySelector('#rgX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); document.body.append(dlg); return dlg;
+}
+const rgReady = () => !!S.h && !RI.busy && !XP.busy && !PC.busy;
+function rgPick() { // Import regions…
+  if (!rgReady()) return; const f = znNew('input'); f.type = 'file'; f.id = 'rgFile'; f.multiple = true; f.hidden = true; f.accept = '.roi,.zip,.tif,.tiff,.png';
+  f.oncancel = () => f.remove(); f.onchange = () => { const l = [...f.files]; f.remove(); if (l.length) rgImport(l); }; document.body.append(f); f.click();
+}
+async function rgImport(files) {
+  if (!rgReady()) return; const h = S.h, node = S.openNode, file = files.length > 1 ? files.length + ' ROI files' : files[0].name; let got;
+  try { if (files.some(f => f.size > 1e9)) throw Error('The file is larger than 1 GB.'); got = await rgRead(files); } catch (e) { toast(file + ': ' + (e.message || e), 12000); return; }
+  if (S.h !== h || S.openNode !== node) return;
+  const dlg = rgDialog('rgIn', 'Import regions'), body = dlg.querySelector('.rgBody'), foot = dlg.querySelector('footer'), had = RI.rois.length, mask = !!got.kind; let now;
+  body.append(znNew('b', '', file), znNew('div', 'rgWhat', got.what + '.')); const count = znNew('div', 'rgN'); body.append(count);
+  const row = (html) => { const l = znNew('label', 'chk'); l.innerHTML = html; body.append(l); return l.querySelector('input'); };
+  const dark = got.kind === 'mask' ? row('<input type="checkbox" id="rgDark"> The regions are the darker pixels') : null; if (dark) dark.checked = got.dark;
+  const min = mask ? row('Leave out regions smaller than <input type="number" id="rgMin" min="1" step="1" value="1"> pixels') : null;
+  let add = null; if (had) { row(`<input type="radio" name="rgHow" id="rgAdd" checked> Add to the ${had} on this image`); add = body.querySelector('#rgAdd'); row('<input type="radio" name="rgHow" id="rgRep"> Replace them'); }
+  for (const n of got.notes) body.append(znNew('p', 'rgNote', n));
+  const go = znNew('button', 'primary', 'Import'), ui = () => { now = got.find({ dark: dark?.checked, min: Math.max(1, Math.round(+min?.value || 1)) }); count.textContent = now.n + (now.n === 1 ? ' region' : ' regions') + (now.small ? ', ' + now.small + ' left out as too small' : ''); go.disabled = !now.n; }; go.id = 'rgGo'; foot.append(go);
+  if (dark) dark.onchange = ui; if (min) min.oninput = ui; ui();
+  go.onclick = () => {
+    if (!rgReady() || S.h !== h || S.openNode !== node) { dlg.close(); return; }
+    try {
+      const list = now.regions(), keep = add && !add.checked ? [] : RI.rois.slice(), names = znUnique([...keep.map(r => r.name), ...list.map(o => o.name)]).slice(keep.length), used = new Set(keep.filter(r => !r.bg).map(r => r.slot)); let slot = 0;
+      const made = list.map((o, i) => { while (used.has(slot)) slot++; const r = riFromFile({ ...o, name: names[i], color_slot: slot, background: !mask && /^(background|bkg|bg)$/i.test(o.name), imported_from: file + (names[i] === o.name ? '' : ', ' + o.name) }, h); if (r && !r.bg) used.add(slot); return r; }).filter(Boolean);
+      if (!keep.length) RI.res = null; RI.picks.clear(); RI.rois = [...keep, ...made]; RI.sel = null; RI.show = true; dlg.close(); const hide = RI.rois.length > 100 && RI.labels !== false; if (hide) { RI.labels = false; $('#roiNames').checked = false; } const bg = made.filter(r => r.bg).length;
+      riChanged(); toastOk('Imported ' + made.length + (made.length === 1 ? ' region' : ' regions') + (bg ? '; "' + made.find(r => r.bg).name + '" is used as the background' : '') + '. ' + (hide ? 'Names are hidden on the image, because there are so many. ' : '') + (MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes it.', 5000);
+    } catch (e) { body.querySelector('.stErr')?.remove(); body.append(znNew('p', 'stErr', e.message)); }
+  };
+  dlg.showModal(); go.focus();
+}
+/* ---------- save ---------- */
+function rgOut(kind) { // the regions as they are measured in the time point shown: { data | plane, table, notes }
+  const h = S.h, up = { nx: h.nx, ny: h.ny, flipY: false }, notes = [], whole = v => Math.abs(v - Math.round(v)) < 1e-9, names = znUnique(RI.rois.map(r => r.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_'))), list = RI.rois.map((r, i) => { const pose = riPose(r, S.t); return { r, pose, name: names[i], px: riPixels(r, pose, up) }; }), full = list.filter(o => o.px.length);
+  if (full.length < list.length) notes.push(list.length - full.length + ' without a pixel in the image left out'); if (h.nt > 1 && full.some(o => o.r.track)) notes.push('followed regions are saved where they are at time point ' + (S.t + 1));
+  if (kind === 'roi') return { notes, n: full.length, data: rgZip(full.map(o => {
+    const { r, pose, px } = o, box = [pose.cx - r.rx, pose.cy - r.ry, pose.cx + r.rx, pose.cy + r.ry];
+    if (r.shape !== 'poly' && !(pose.ang % 360) && box.every(whole) && box[0] >= 0 && box[1] >= 0 && box[2] <= h.nx && box[3] <= h.ny) return { name: o.name + '.roi', data: rgRoiFile({ name: o.name, box: box.map(Math.round), oval: r.shape === 'ellipse' }) };
+    const s = new Set(px); let a = h.nx, b = h.ny, c = 0, d = 0; for (const i of px) { const x = i % h.nx, y = Math.floor(i / h.nx); a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); }
+    return { name: o.name + '.roi', data: rgRoiFile({ name: o.name, rings: rgTrace((x, y) => s.has(y * h.nx + x), a, b, c, d) }) };
+  })) };
+  const cells = full.filter(o => !o.r.bg); if (cells.length < full.length) notes.push('the background region is not part of it'); if (cells.length > 65535) throw Error('A label image holds up to 65535 regions.');
+  const plane = kind === 'mask' ? new Uint8Array(h.nx * h.ny) : new Uint16Array(h.nx * h.ny), table = [['label', 'name', 'pixels', 'pixels_in_label_image', 'center_x_px', 'center_y_px'].join(',')]; let twice = 0;
+  cells.forEach((o, i) => { let n = 0, sx = 0, sy = 0; for (const p of o.px) { sx += p % h.nx + .5; sy += Math.floor(p / h.nx) + .5; if (plane[p]) { twice++; continue; } plane[p] = kind === 'mask' ? 255 : i + 1; n++; } table.push([i + 1, riCsvCell(o.r.name), o.px.length, n, +(sx / o.px.length).toFixed(3), +(sy / o.px.length).toFixed(3)].join(',')); });
+  if (twice && kind === 'label') notes.push(twice + ' pixels lie in more than one region and went to the first of them');
+  return { notes, n: cells.length, plane, table: table.join('\r\n') + '\r\n' };
+}
+function rgSaveOpen() { // Save regions…
+  if (!rgReady() || !RI.rois.length || !NATIVE) return; const dlg = rgDialog('rgSave', 'Save regions'), body = dlg.querySelector('.rgBody'), last = store.get('rgKind', 'roi');
+  for (const [k, name, tip] of [['roi', 'ImageJ / Fiji regions (.zip)', 'Open it in Fiji: it appears in the ROI Manager, with the names. Each region holds the same pixels as here.'], ['label', 'Label image (.tif)', 'The pixels of region 1 have the value 1, of region 2 the value 2, and so on. For Cellpose, StarDist, napari or your own script. A table with the names is saved beside it.'], ['mask', 'Mask (.tif)', 'All regions are white (255), everything else is black (0). Regions that touch become one.']]) {
+    const l = znNew('label', 'rgKind'), i = znNew('input'); i.type = 'radio'; i.name = 'rgKind'; i.value = k; i.checked = k === last; const t = znNew('span'); t.append(znNew('b', '', name), znNew('span', '', tip)); l.append(i, t); body.append(l);
+  }
+  if (!body.querySelector(':checked')) body.querySelector('input').checked = true;
+  const go = znNew('button', 'primary', 'Save…'); go.id = 'rgGo'; dlg.querySelector('footer').append(go); go.onclick = () => { const k = body.querySelector(':checked').value; store.set('rgKind', k); dlg.close(); rgSave(k); }; dlg.showModal(); go.focus();
+}
+async function rgSave(kind) {
+  if (!rgReady()) return; const h = S.h, src = S.openNode.src.path, base = S.openNode.name.replace(/\.[^.]+$/, '') + (h.np > 1 ? '_pos' + (h.pos + 1) : ''), ext = kind === 'roi' ? '.zip' : '.tif'; let fd = null;
+  try {
+    const o = rgOut(kind); if (!o.n) throw Error('there is no region to save' + (o.notes.length ? ' (' + o.notes.join('; ') + ')' : ''));
+    let p = await dvn.saveDialog({ title: 'Save regions', defaultPath: dvn.join(dvn.dirname(src), base + { roi: '_RoiSet', label: '_labels', mask: '_mask' }[kind] + ext), filters: [kind === 'roi' ? { name: 'ImageJ ROI set', extensions: ['zip'] } : { name: 'TIFF image', extensions: ['tif'] }] }); if (!p) return;
+    if (!p.toLowerCase().endsWith(ext)) p += ext; if (p === src) throw Error('that is the recording itself. Choose another name'); const made = [p];
+    if (kind === 'roi') await dvn.writeBytes(p, o.data);
+    else {
+      const data = new Uint8Array(o.plane.buffer), hdr = tiffHeader({ w: h.nx, h: h.ny, bytes: kind === 'mask' ? 1 : 2, sf: 1, rgb: false, nc: 1, nz: 1, nt: 1, ij: true, dx: h.dx, dy: h.dy, info: [kind === 'mask' ? 'values=255 inside a region, 0 outside' : 'values=region numbers (0 = none)'] });
+      fd = await dvn.tOpen(p + '.partial'); await dvn.tWrite(fd, hdr); await dvn.tWrite(fd, data); await dvn.tDone(fd, p + '.partial', p, hdr.length + data.length); fd = null;
+      if (kind === 'label') { const c = p.slice(0, -4) + '_names.csv'; await dvn.writeText(c, '\uFEFF' + o.table); made.push(c); }
+    }
+    toastOk('Saved ' + o.n + (o.n === 1 ? ' region' : ' regions') + ' as ' + dvn.basename(p) + (o.notes.length ? ': ' + o.notes.join('; ') : '') + '.', o.notes.length ? 9000 : 4000); pvMake(made, { sources: [src] });
+  } catch (e) { if (fd) dvn.tAbort(fd); toast('Could not save the regions: ' + (e.message || e), 9000); }
+}
+function rgUI() { const a = $('#rgImport'), b = $('#rgSaveBtn'); if (a) { a.disabled = !rgReady(); b.disabled = !rgReady() || !RI.rois.length; b.hidden = !NATIVE; } }
+(function () {
+  const row = znNew('div', 'btns'), a = znNew('button', '', 'Import regions…'), b = znNew('button', '', 'Save regions…'); row.id = 'rgRow'; a.id = 'rgImport'; b.id = 'rgSaveBtn';
+  a.title = 'Bring in regions from other programs: ImageJ or Fiji (.roi, RoiSet.zip), masks and label images from Cellpose, StarDist and others (TIFF, PNG)'; b.title = 'Save the regions for ImageJ / Fiji, or as a label image or mask'; a.onclick = rgPick; b.onclick = rgSaveOpen; row.append(a, b); $('#riShapes').after(row);
+  window.addEventListener('drop', e => { const l = [...(e.dataTransfer?.files || [])]; if (S.h && l.length && l.every(f => /\.(roi|zip)$/i.test(f.name))) { e.preventDefault(); e.stopImmediatePropagation(); rgImport(l); } }, true);
+})();
+
 /* ================= editing and layout (ZN Viewer 1.4) ================= */
 // Undo / redo for ROIs and scoring marks (Cmd/Ctrl+Z, Shift+Cmd+Z or Ctrl+Y), copy / paste / duplicate an ROI,
 // nudge it with Option/Alt + arrows; and a Layout menu that shows, hides and reorders the panels.
@@ -6366,6 +6689,7 @@ if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and Vie
 // sight: no setting, region or result changes. Functions that are changing the data right now are never hidden.
 const FN = [ // section, id, name, what it covers
   ['riSec', 'draw', 'Draw regions', '#riSec > #riShapes'],
+  ['riSec', 'files', 'Import and save regions', '#riSec > #rgRow'],
   ['riSec', 'labels', 'Outlines, names, live values', '#riSec > .znLayers'],
   ['riSec', 'matrix', 'Response matrix', '#riSec #znMatrix'],
   ['riSec', 'trials', 'Average trials', '#riSec #znTrials'],
@@ -6829,7 +7153,7 @@ function znWorkbench() {
   const listBar=add('<div class="pcrow"><span>Regions</span><select id="roiOrder" title="Sort without changing ROI identities or CSV order"><option value="draw">Draw order</option><option value="name">Name</option><option value="pos">Position along tissue</option><option value="peak">Peak ΔF/F₀</option><option value="response">Stimulus peak</option></select><button id="resetPicks" title="Clear the comparison and show every trace">Show all</button></div>');
   const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button><button id="znTrials" title="Line up repeated stimuli and show their mean and SEM">Average trials</button></div>');
   actions.prepend($('#riMeasure'));actions.append($('#riPlotBtn'));
-  sec.append(head,$('#riShapes'),layers,actions,$('#riStatus'));
+  sec.append(head,$('#riShapes'),$('#rgRow'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
   const detect=group('Find regions automatically','znDetect');
   detect.append($('#sdRow4'),$('#sdRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
@@ -6919,6 +7243,7 @@ function znWorkbench() {
   riUI();
 }
 function znUpdate() {
+  rgUI();
   const h=S.h, n=RI.rois.length, time=h?.nt>1;
   $('#znCount').textContent=n?n+' ROI'+(n===1?'':'s'):'';
   $('#znStim').hidden=$('#znCorr').hidden=!time;$('#znDetect').hidden=!time;$('#znRegions').hidden=!n;
@@ -8346,30 +8671,32 @@ function adGo(ws, id, open) { // show the place in the program
   });
 }
 const AD_BUILTIN = [
-  ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
+  ['Measure fluorescence in a region over time', 'Draw regions on a cell or tissue and get the mean intensity and ΔF/F₀ in every time point.', 'roi draw calcium gcamp trace curve intensity dff time course mean region cell multi measure plot z-axis profile', () => adGo('calcium', 'riShapes'), h => h.nt > 1],
   ['Compare responses to stimuli', 'Peak, area, latency and time to peak for every region and stimulus, in one table.', 'response peak amplitude latency auc area onset stimulus table matrix odor drug', () => adGo('calcium', 'znMatrix'), h => h.nt > 1],
   ['Average repeated trials', 'Line up repeated stimuli and plot the mean with its standard error.', 'trial repeat average mean sem error align overlay psth stimulus', () => adGo('calcium', 'znTrials'), h => h.nt > 1],
   ['Mark or import stimulus times', 'Drag on the plot, type times, or read a CSV when the file holds no stimulus signal.', 'stimulus stimuli mark csv import onset offset timing drug wash odor event', () => adGo('calcium', 'stimRow'), h => h.nt > 1],
   ['Name the stimuli', 'Give recorded valves or voltages their real names; they go into every table.', 'name rename valve label signal channel stimulus odor', () => { riPlotShow(!!RI.rois.length); adGo('calcium', 'riSigPick'); }, h => h.signals?.length > 0],
-  ['Subtract background', 'Use an empty region or the darkest pixels of each frame.', 'background subtract offset empty region bkg', () => adGo('calcium', 'znBg'), h => h.nt > 1],
+  ['Subtract background', 'Use an empty region or the darkest pixels of each frame.', 'background subtract offset empty region bkg rolling ball', () => adGo('calcium', 'znBg'), h => h.nt > 1],
   ['Correct bleaching or slow drift of the signal', 'Remove a slow trend from the curves; every fit can be inspected.', 'bleach photobleaching trend drift baseline decay fade correct', () => adGo('calcium', 'riDetrendRow'), h => h.nt > 1],
   ['Divide by a reference channel', 'Cancel movement and focus changes with a channel that does not respond, such as tdTomato.', 'reference ratio ratiometric tdtomato normalize fura two channels movement', () => adGo('calcium', 'znRefRow'), h => h.nt > 1 && h.nw > 1],
-  ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
+  ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue stackreg', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
   ['Find bright or responding regions automatically', 'Optional spot search in a time-lapse, inside an area you draw.', 'automatic detect find regions cells spots segmentation roi', () => adGo('calcium', 'sdDetect'), h => h.nt > 1],
+  ['Import regions, masks or label images', 'From ImageJ or Fiji (.roi, RoiSet.zip), Cellpose, StarDist and others (TIFF, PNG).', 'import open load fiji imagej roi rois roiset zip manager cellpose stardist mask masks label labels suite2p segmentation napari ilastik qupath regions', () => adGo('calcium', 'rgImport'), h => true],
+  ['Save regions for ImageJ, or as a mask or label image', 'A RoiSet for the ROI Manager, a label image, or a black and white mask.', 'export save fiji imagej roi rois roiset zip manager mask label labels regions create', () => adGo('calcium', 'rgSaveBtn'), h => true],
   ['See a stack in 3D', 'Turn, cut and save a confocal stack, or make a rotation movie.', '3d volume stack confocal rotate render z rotation movie', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
-  ['Count and measure objects in a stack', 'Find connected objects above a threshold in 3D, split touching ones, save volumes.', '3d objects count volume segment nuclei cells split watershed', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
+  ['Count and measure objects in a stack', 'Find connected objects above a threshold in 3D, split touching ones, save volumes.', '3d objects count volume segment nuclei cells split watershed analyze particles 3d objects counter', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
   ['Hide autofluorescence in 3D', 'Leave out material that glows in two channels at a fixed ratio.', 'autofluorescence background scale cuticle pigment remove hide', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1 && h.nw > 1],
-  ['Follow a moving cell', 'Keep one cell in the middle through a time-lapse.', 'track tracking follow cell moving migration swim crop', () => adGo('tracking', 'trkGo'), h => h.nt > 1],
-  ['Count cells by clicking', 'Number cells in named categories and save the counts of a folder.', 'count cells manual click score scoring category', () => adGo('tracking', 'annTools'), h => true],
-  ['Measure a distance', 'Drag a line; its length is shown in µm.', 'distance length measure ruler line size scale', () => adGo('tracking', 'annTools'), h => true],
-  ['Project a stack', 'Maximum or average of chosen sections.', 'projection maximum average mip z stack flatten', () => adGo('tracking', 'projBtns'), h => h.nz > 1],
-  ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
+  ['Follow a moving cell', 'Keep one cell in the middle through a time-lapse.', 'track tracking follow cell moving migration swim crop trackmate manual tracking', () => adGo('tracking', 'trkGo'), h => h.nt > 1],
+  ['Count cells by clicking', 'Number cells in named categories and save the counts of a folder.', 'count cells manual click score scoring category multi-point cell counter point tool', () => adGo('tracking', 'annTools'), h => true],
+  ['Measure a distance', 'Drag a line; its length is shown in µm.', 'distance length measure ruler line size scale straight line set scale', () => adGo('tracking', 'annTools'), h => true],
+  ['Project a stack', 'Maximum or average of chosen sections.', 'projection maximum average mip z stack flatten z project', () => adGo('tracking', 'projBtns'), h => h.nz > 1],
+  ['Show channels side by side', 'Up to four panels for a figure.', 'channels panels side by side merge figure split channels montage', () => adGo('tracking', 'pnOn'), h => h.nw > 1],
   ['Save a movie', 'MP4 or AVI of time points or sections, with a time stamp and scale bar.', 'movie video mp4 avi save export animation', () => { $('#bFile').click(); setTimeout(() => $('#fileMenu [data-m=movie]').classList.add('znFlash')); setTimeout(() => $('#fileMenu [data-m=movie]').classList.remove('znFlash'), 2600); }, h => h.nt > 1],
-  ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop', () => $('#bSave').click(), h => true],
+  ['Save a figure or TIFF', 'Pictures with scale bar, or raw data for Fiji.', 'save export tiff png picture figure fiji imagej scale bar crop hyperstack flatten', () => $('#bSave').click(), h => true],
   ['Verify results', 'See whether exported results and the raw file are the same as on the day of the export.', 'verify check hash fingerprint sha256 checksum integrity changed unchanged original raw data tampered fraud reproducible provenance', () => pvVerify(), () => NATIVE],
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
-  ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut', () => adGo('', 'dispSec'), h => true],
+  ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut b&c window level', () => adGo('', 'dispSec'), h => true],
   ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : [])
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
@@ -8383,7 +8710,6 @@ const AD_GAPS = [
   ['Neurite length or Sholl analysis', 'Fiji (SNT) does this.', 'neurite dendrite axon length branch sholl tracing trace morphology skeleton'],
   ['Local neuropil correction', 'One background region can be subtracted from all regions, but not a ring around each cell.', 'neuropil surround ring local contamination correction'],
   ['Percentage of positive cells', 'Cells can be counted by clicking in categories, but are not classified automatically.', 'positive cells percentage percent fraction labeled classify marker'],
-  ['Open Fiji ROIs or Cellpose masks', 'Regions from other programs cannot be read yet, except those drawn in ZEN.', 'import fiji imagej roi rois cellpose mask masks suite2p label'],
 ].map(([name, purpose, keywords]) => ({ name, purpose, keywords: keywords.split(' '), kind: 'gap' }));
 
 /* ---------- the user's own AI ---------- */
@@ -8977,7 +9303,7 @@ function chMenuOpen(i, x, y) {
   const act = {
     open: () => NATIVE ? nativePickFile() : $('#fileInput').click(), folder: () => pickFolder(),
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
-    csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), xpone: () => xpOne(), xpall: () => xpFolder(),
+    csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), rgin: () => rgPick(), rgout: () => RI.rois.length ? rgSaveOpen() : toast('There are no regions on this image yet.'), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
     verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, exit: () => window.close(),
   };

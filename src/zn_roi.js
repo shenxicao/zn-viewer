@@ -26,11 +26,12 @@ function riSetPose(r, t, np) { // the user moved or turned the ROI in time point
   r.cx = np.cx; r.cy = np.cy; r.ang = np.ang;
 }
 function riRadius(r) { if (r.shape === 'poly') { let m = 0; for (const p of r.pts) m = Math.max(m, Math.hypot(p[0], p[1])); return m; } return r.shape === 'rect' ? Math.hypot(r.rx, r.ry) : Math.max(r.rx, r.ry); }
+function riRings(r) { let s = 0; return r.rings ? r.rings.map(n => [s, s += n]) : [[0, r.pts.length]]; } // [first, end) in pts of every outline of a freehand region; one from a mask can have holes and separate parts
 function riInside(r, u, v) { // (u, v): a point in the ROI's own frame (origin at its center, not turned)
   if (r.shape === 'ellipse') return (u * u) / (r.rx * r.rx) + (v * v) / (r.ry * r.ry) <= 1;
   if (r.shape === 'rect') return Math.abs(u) <= r.rx && Math.abs(v) <= r.ry;
   let inside = false; const P = r.pts;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) inside = !inside; }
+  for (const [s, e] of riRings(r)) for (let i = s, j = e - 1; i < e; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) inside = !inside; }
   return inside;
 }
 function riPixels(r, pose, h) { // indexes (into a stored plane) of the pixels whose centers lie inside the ROI
@@ -147,13 +148,15 @@ function riPixelsB(r, pose, st) { // like riPixels, on the b x b averaged grid: 
   return out;
 }
 function riPx(r, pose, h, st) { return st && st.fill ? riPixelsB(r, pose, st) : riPixels(r, pose, h); }
-function riArea(r) { if (r.shape === 'ellipse') return Math.PI * r.rx * r.ry; if (r.shape === 'rect') return 4 * r.rx * r.ry; let s = 0; const P = r.pts; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(s) / 2; }
+function riArea(r) { if (r.shape === 'ellipse') return Math.PI * r.rx * r.ry; if (r.shape === 'rect') return 4 * r.rx * r.ry; let s = 0; const P = r.pts; for (const [a, b] of riRings(r)) for (let i = a, j = b - 1; i < b; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(s) / 2; }
 
 /* ---------- record beside the image ---------- */
 function riToFile(r,omit=false) {
   const o = { name: r.name, shape: r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand', x: r.cx, y: r.cy, angle: r.ang, background: !!r.bg, color_slot: r.slot };
-  if (r.shape === 'poly') o.points = r.pts.map(p => [p[0], p[1]]); else { o.half_width = r.rx; o.half_height = r.ry; }
+  if (r.shape === 'poly' && r.rings) { const [[, n], ...more] = riRings(r), P = r.pts.map(p => [p[0], p[1]]), a = P[0]; o.points = P.slice(0, n); o.outlines = r.rings.slice(); for (const [s, e] of more) o.points.push(a, ...P.slice(s, e), P[s]); if (more.length) o.points.push(a); } // joined by lines there and back, so that a version before 2.8.2 also reads the right shape
+  else if (r.shape === 'poly') o.points = r.pts.map(p => [p[0], p[1]]); else { o.half_width = r.rx; o.half_height = r.ry; }
   const trk = t => ({ by: t.by, positions: t.pos.map(p => [p[0], p[1], p[2]]), match: Array.from(t.score, v => Math.round(v * 100) / 100) });
+  if (r.from) o.imported_from = r.from;
   if (r.track&&omit!==true) o.followed = trk(r.track);
   if (r.trackPrev && r.track && omit!==true) o.followed_before_drift_correction = trk(r.trackPrev); // brought back when the drift correction is undone
   return o;
@@ -161,8 +164,9 @@ function riToFile(r,omit=false) {
 function riFromFile(o, h) {
   if (!o || !isFinite(+o.x) || !isFinite(+o.y)) return null;
   const r = { name: String(o.name || 'ROI'), shape: o.shape === 'box' ? 'rect' : o.shape === 'freehand' ? 'poly' : 'ellipse', cx: +o.x, cy: +o.y, ang: +o.angle || 0, bg: !!o.background, slot: +o.color_slot || 0, track: null, fix: null };
-  if (r.shape === 'poly') { if (!Array.isArray(o.points) || o.points.length < 3) return null; r.pts = o.points.map(p => [+p[0], +p[1]]); r.rx = r.ry = 0; } else { r.rx = Math.max(0.5, +o.half_width || 1); r.ry = Math.max(0.5, +o.half_height || 1); }
+  if (r.shape === 'poly') { if (!Array.isArray(o.points) || o.points.length < 3) return null; r.pts = o.points.map(p => [+p[0], +p[1]]); r.rx = r.ry = 0; const g = o.outlines, n = Array.isArray(g) && g.length > 1 && g.every(k => k > 2) ? g.reduce((a, b) => a + b, 0) : 0; if (n && (r.pts.length === n || r.pts.length === n + 2 * g.length - 1)) { if (r.pts.length > n) { const P = r.pts, out = P.slice(0, g[0]); let q = g[0]; for (const k of g.slice(1)) { out.push(...P.slice(q + 1, q + 1 + k)); q += k + 2; } r.pts = out; } r.rings = g.slice(); } } else { r.rx = Math.max(0.5, +o.half_width || 1); r.ry = Math.max(0.5, +o.half_height || 1); }
   const trk = f => f && Array.isArray(f.positions) && f.positions.length === h.nt ? { by: String(f.by || ''), pos: f.positions.map(p => [+p[0], +p[1], +p[2] || 0]), score: Float32Array.from(f.match || new Array(h.nt).fill(1)) } : null;
+  if (o.imported_from) r.from = String(o.imported_from);
   r.track = trk(o.followed); if (r.track) r.trackPrev = trk(o.followed_before_drift_correction);
   return r;
 }
@@ -417,6 +421,7 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
   for (const x of res.rois) {
     if (!RI.rois.includes(x.r)) continue; const r = x.r, a = riArea(r);
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
+    if (r.from) L.push('      imported from ' + r.from + '.');
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
   L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.8_Methods_and_References.txt.');
@@ -540,7 +545,7 @@ function riPath(g, r, pose, k, tx, ty) {
   g.save(); g.translate(pose.cx * k + tx, pose.cy * k + ty); g.rotate(pose.ang * Math.PI / 180); g.beginPath();
   if (r.shape === 'ellipse') g.ellipse(0, 0, Math.max(0.5, r.rx * k), Math.max(0.5, r.ry * k), 0, 0, 7);
   else if (r.shape === 'rect') g.rect(-r.rx * k, -r.ry * k, 2 * r.rx * k, 2 * r.ry * k);
-  else { (r.pts || []).forEach((p, i) => i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k)); g.closePath(); }
+  else if (r.pts) for (const [s, e] of riRings(r)) { for (let i = s; i < e; i++) g[i > s ? 'lineTo' : 'moveTo'](r.pts[i][0] * k, r.pts[i][1] * k); g.closePath(); }
   g.restore();
 }
 function riPaint(g, k, tx, ty, f, live) {
@@ -553,7 +558,7 @@ function riPaint(g, k, tx, ty, f, live) {
     if (r.bg) g.setLineDash([6 * f, 4 * f]); g.lineWidth = (sel ? LOOK.roiLine + 0.5 : LOOK.roiLine) * f; g.strokeStyle = col; g.stroke(); g.setLineDash([]);
     if (g === ctx && (RI.hot === r || RI.picks?.has(r))) {
       g.strokeStyle = RI.hot === r ? '#fff' : '#58ead4'; g.lineWidth = 3*f; g.stroke();
-      g.fillStyle = RI.hot === r ? '#ffffff55' : '#58ead41c'; g.fill();
+      g.fillStyle = RI.hot === r ? '#ffffff55' : '#58ead41c'; g.fill('evenodd');
     }
     if (r.name && (RI.labels !== false || (g === ctx && RI.hot === r))) labs.push({ s: r.name + (r.fix ? ' (fixing)' : ''), x: pose.cx * k + tx, y: pose.cy * k + ty, R: riRadius(r) * k, col, pri: (sel || RI.hot === r) ? 2 : RI.picks?.has(r) ? 1 : 0 });
     if (sel && r.shape !== 'poly') { const a = pose.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a); for (const [u, v] of [[r.rx, 0], [-r.rx, 0], [0, r.ry], [0, -r.ry]]) { const x = (pose.cx + u * cs - v * sn) * k + tx, y = (pose.cy + u * sn + v * cs) * k + ty; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1; g.fillRect(x - 3.5, y - 3.5, 7, 7); g.strokeRect(x - 3.5, y - 3.5, 7, 7); } }

@@ -95,6 +95,7 @@ if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and Vie
 // sight: no setting, region or result changes. Functions that are changing the data right now are never hidden.
 const FN = [ // section, id, name, what it covers
   ['riSec', 'draw', 'Draw regions', '#riSec > #riShapes'],
+  ['riSec', 'files', 'Import and save regions', '#riSec > #rgRow'],
   ['riSec', 'labels', 'Outlines, names, live values', '#riSec > .znLayers'],
   ['riSec', 'matrix', 'Response matrix', '#riSec #znMatrix'],
   ['riSec', 'trials', 'Average trials', '#riSec #znTrials'],

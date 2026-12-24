@@ -6,10 +6,10 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.8.1-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.8** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.8.1-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.8.1-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.8.1-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.8.1-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.8.2-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.8** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
+| macOS, Intel | `ZN-Viewer-2.8.2-mac-x64.dmg` | Same as above. |
+| Windows 10/11, 64-bit | `ZN-Viewer-2.8.2-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
+| Linux, 64-bit | `ZN-Viewer-2.8.2-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.8.2-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -148,6 +148,36 @@ ZN Viewer goes online only when you click **Get**, **Update** or **Check for new
    Movies (**Save movie**) are MP4 for QuickTime, PowerPoint and Keynote, or AVI for Fiji.
 
    Every table comes with a `_processing.txt` record of the settings. Keep it with the data.
+
+### Coming from ImageJ or Fiji: regions, masks and label images (new in 2.8.2)
+
+**Import regions…** (under Oval / Box / Freehand, or in the File menu) reads:
+
+- ImageJ regions: `.roi`, `RoiSet.zip`, or regions kept inside a TIFF. You can also drop `.roi` and `.zip` files on the image.
+- Label images from Cellpose, StarDist, ilastik and others (TIFF or PNG): every number becomes one region.
+- Black and white masks: every separate patch becomes one region.
+
+Then measure as usual: curves, ΔF/F0 and responses for every cell. The mask must have the same size as the image, or be a whole number of times smaller. Lines, points and text are left out, with a note. ImageJ slice positions are not used. For Cellpose, save the masks as PNG or TIFF; `_seg.npy` is not read.
+
+**Save regions…** writes a RoiSet for the ROI Manager, a 16-bit label image with a table of names, or a mask.
+
+| In ImageJ / Fiji | In ZN Viewer |
+|---|---|
+| ROI Manager, Open… / Save… | **Import regions…** and **Save regions…**, under Oval / Box / Freehand |
+| ROI Manager list | **Region list**: names, order, show or hide. Regions save themselves beside the image |
+| ROI Manager, Multi Measure; Plot Z-axis Profile | Automatic: the curves of all regions appear under the image. **Measure** refreshes them |
+| Set Measurements, Results table | **Intensity CSV…**, **Raw CSV…**, **Responses…** in Export |
+| ΔF/F₀ in Excel or a macro | Plot menu **ΔF/F0**, with **F₀** in the bar above the plot |
+| Subtract Background | A region on an empty place with **bkg** ticked, or the darkest pixels of each frame. This subtracts one value per frame; it is not a rolling ball |
+| Bleach Correction | **Trend** in the bar above the plot (changes the curves, not the image) |
+| Brightness/Contrast | **Display scaling**. Changes the look only, there is no Apply that alters the numbers |
+| Z Project… | **Projections** in the Tracking tab |
+| Make Montage, Split Channels | **Side-by-side panels** |
+| Analyze Particles on a mask | **Import regions…**: every separate patch of the mask becomes a region. For objects in a Z stack: **3D** tab |
+| Create Mask from regions | **Save regions…**, Mask or Label image |
+| Straight line, Measure; Cell Counter | **Scoring & measuring** in the Tracking tab |
+| Set Scale… | Read from the microscope file |
+| Macro, Plugins | **Find a function**: ready add-ons, or write your own |
 
 ### Stimuli that are not in the file
 

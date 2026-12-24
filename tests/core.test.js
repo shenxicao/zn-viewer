@@ -176,3 +176,16 @@ test('fingerprints cover every file of a Bruker recording',async()=>{
     assert.ok(!fs.readFileSync(path.join(dir,'cache'),'utf8').includes('T-1'));
   }finally{clearInterval(keep);fs.rmSync(dir,{recursive:true,force:true});}
 });
+const rg=require('../src/roi_io');
+test('a random mask survives tracing, an ImageJ ROI file and a ZIP',async()=>{
+  const W=23,H=17;let s=7;const m=Array.from({length:W*H},()=>(s=s*16807%2147483647)%5<3),on=(x,y)=>m[y*W+x];
+  const rings=rg.rgTrace(on,0,0,W-1,H-1),[f]=await rg.rgUnzip(rg.rgZip([{name:'a é.roi',data:rg.rgRoiFile({name:'a é',rings})}])),r=rg.rgRoi(f.data).region;
+  assert.equal(r.name,'a é');const out=[];let q=0;for(const n of r.outlines||[r.points.length]){out.push(r.points.slice(q,q+n).map(p=>[p[0]+r.x,p[1]+r.y]));q+=n;}
+  const g=rg.rgFill(out);for(let y=0;y<H;y++)for(let x=0;x<W;x++)assert.equal(g.has(x,y),on(x,y));
+});
+test('labels, masks and pictures are told apart; damaged files are refused',async()=>{
+  const img=(d,w=6)=>({w,h:d.length/w,data:Uint16Array.from(d)});
+  assert.equal(rg.rgMask(img([0,3,3,0,9,0,0,3,0,0,9,9])).kind,'label');const k=rg.rgMask(img([0,1,0,0,1,1,1,0,0,0,0,0]));assert.equal(k.kind,'mask');assert.equal(k.find({}).n,2);
+  assert.throws(()=>rg.rgMask(img(Array.from({length:600},(_,i)=>i*7919%251))),/ordinary picture/);
+  assert.deepEqual(rg.rgRoi(new Uint8Array(80)),{skip:'damaged'});await assert.rejects(rg.rgUnzip(new Uint8Array(50)),/damaged/);
+});

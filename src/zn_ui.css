@@ -19,7 +19,7 @@ button{border-radius:5px}
 .znLayers,.znLayers label{display:flex;align-items:center;gap:6px;color:var(--muted);margin:0}
 .znLayers{justify-content:space-between;margin:10px 0}
 .znLayers input,.riRow input[type=checkbox]{margin:0}
-#riShapes button,.znActions button{flex:1;white-space:nowrap}
+#rgRow{margin-top:6px}#rgRow button,#riShapes button,.znActions button{flex:1;white-space:nowrap}
 .znActions #znMatrix{flex:auto;background:#163b3b;color:#89e9dd;border-color:#2c605f}
 #right .primary{background:#85c4ff;color:#101820;border:1px solid #86c0f5;font-weight:600}
 #right .primary:hover:not(:disabled){background:#acd9ff}
@@ -232,3 +232,5 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 .gelOn #gelFrame{visibility:visible;pointer-events:auto}.gelOn #center{visibility:hidden}
 .gelOn #right{position:relative;z-index:4;align-self:start;max-height:100%}.gelOn:not(.gelHas) #right{align-self:stretch}.gelOn #right .znNav,.gelOn #right #znCust,.gelOn #right>.sec:not(#toolSec),.gelHas #right #toolSec{display:none!important}
 .gelOn #top .ib:not(#bLeftPanel,#bRightPanel,#bOpenDir,#bOpenFile,#bPrev,#bNext,#bBoth),.gelOn #luts,.gelOn #top .sep,.gelOn #posWrap{display:none!important}
+.rgDlg{min-width:min(460px,93vw)!important;max-width:min(560px,94vw)!important}.rgDlg .rgBody{padding:4px 20px 6px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45}.rgDlg footer{display:flex;justify-content:flex-end}.rgDlg footer button{min-width:96px;padding:6px 14px}.rgDlg .rgWhat,.rgDlg .rgNote{color:var(--muted);margin:0}.rgDlg .rgN{font-size:16px;font-weight:600}.rgDlg .rgBody>b{overflow-wrap:anywhere}.rgDlg input[type=number]{width:64px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:3px 6px}.rgKind{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rgKind:has(:checked){border-color:var(--accent-line);background:var(--accent-soft)}.rgKind>span{display:flex;flex-direction:column;gap:2px}.rgKind>span>span{color:var(--muted);font-size:12px}
+.ijMap{border-collapse:collapse;margin:6px 0 16px;font-size:13px;width:100%}.ijMap th,.ijMap td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}.ijMap th{color:var(--muted);font-weight:600}.ijMap td:first-child{width:38%}
