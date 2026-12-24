@@ -22,7 +22,7 @@
 <section class="band night" id="top"><div class="in">
 <header>
 <a class="name" href="#top"><img src="img/icon.png" width="38" height="38" alt="">ZN Viewer</a>
-<nav aria-label="Page"><a class="wide" href="#does">What it does</a><a href="#samples">Samples</a><a href="#download">Download</a><a class="wide" href="#questions">Questions</a></nav>
+<nav aria-label="Page"><a class="wide" href="#does">What it does</a><a class="wide" href="#build">Build your own</a><a href="#samples">Samples</a><a href="#download">Download</a><a class="wide" href="#questions">Questions</a></nav>
 </header>
 <div class="lead">
 <div><h1>Open microscope images. Measure, count and compare.</h1>
@@ -32,7 +32,7 @@
 </div>
 
 <div id="demo">
-<div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-3d" aria-controls="3d">3D stack</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
+<div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-3d" aria-controls="3d">3D stack</button><button type="button" role="tab" id="pick-track" aria-controls="track">Tracking</button><button type="button" role="tab" id="pick-gel" aria-controls="gel">Gel figure</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
 
 <div class="demo" id="calcium" role="tabpanel" aria-labelledby="pick-calcium">
 <div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out, then drag a circle and watch the curve follow. This is a computed movie with two stimuli, A and B.</p></div>
@@ -48,6 +48,22 @@
 <div class="play"><button type="button" id="hide3" aria-pressed="false" disabled>Hide autofluorescence</button></div>
 <svg class="plot" id="plot3" role="img" aria-label="Color ratio of the bright voxels: nuclei, scales and cells form three separate groups"></svg>
 <div class="vals"><div><b id="m3">0</b>µm³ hidden</div><label class="tick"><input type="checkbox" id="only3" disabled> Show hidden part only</label><p id="n3" aria-live="polite"></p></div>
+</div>
+
+<div class="demo" id="track" role="tabpanel" aria-labelledby="pick-track" hidden>
+<div class="ask"><h2>Can the box stay on a turning cell?</h2><p class="say">Drag the box onto any cell and follow it through 60 images, while the light fades. The cells are computed, so their true paths are known.</p></div>
+<div class="movie plain"><canvas id="ct" width="480" height="480" tabindex="0" role="img" aria-label="Computed movie of three swimming cells with a box; the arrow keys move the box"></canvas><div class="stim" id="st"></div></div>
+<div class="play"><button type="button" id="follow" class="go">Follow cell</button><input type="range" id="tt" min="0" max="59" value="0" disabled aria-label="Time in the movie"></div>
+<div class="plot pair"><figure><canvas id="cl" width="420" height="420" role="img" aria-label="The inside of the box, held still"></canvas><figcaption>Inside the box</figcaption></figure><svg id="plott" role="img" aria-label="How far the box has turned over time"></svg></div>
+<div class="vals"><div><b id="dt">0 µm</b>path of the box</div><div><b id="rt">0°</b>turned</div><p id="nt" aria-live="polite"></p></div>
+</div>
+
+<div class="demo" id="gel" role="tabpanel" aria-labelledby="pick-gel" hidden>
+<div class="ask"><h2>From a raw gel to a finished figure</h2><p class="say">Make the figure, then name the lanes and click a band to read its size. The gel is computed, so the true sizes are known. Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p></div>
+<div class="movie plain"><canvas id="cg" width="640" height="640" tabindex="0" role="img" aria-label="Computed gel picture with eight lanes; when the figure is made, the arrow keys choose a band"></canvas><div class="stim" id="sg"></div></div>
+<div class="play"><button type="button" id="make" class="go wide1" disabled>Make the figure</button></div>
+<div class="plot paper" id="figure"><p>Your figure appears here.</p></div>
+<div class="vals"><div><b id="bg">no band</b><span id="lg">chosen yet</span></div><label class="names">Lane names<input type="text" id="names" value="WT, KO, Het, H2O, WT, KO, Het" spellcheck="false" autocomplete="off" disabled></label><p id="ng" aria-live="polite"></p></div>
 </div>
 
 <div class="demo" id="cells" role="tabpanel" aria-labelledby="pick-cells" hidden>
@@ -74,7 +90,7 @@
 <tr><td>A folder of stained images</td><td data-l="Often">Repeat the same clicks for each one</td><td data-l="With ZN Viewer">The same settings for all, in one table</td></tr>
 </tbody></table></div>
 
-<div class="job"><div><h3>Turn a gel picture into a figure</h3><p>Straighten and crop it, name the lanes, label the marker. Save a picture or a PowerPoint slide. An unpublished gel is not uploaded anywhere.</p><p>Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p></div>
+<div class="job"><div><h3>Turn a gel picture into a figure</h3><p>Straighten and crop it, name the lanes, label the marker. Save a picture or a PowerPoint slide. An unpublished gel is not uploaded anywhere.</p><p>Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p><p><a href="#gel">Make one yourself</a></p></div>
 <img src="img/gel.webp" width="1500" height="1188" loading="lazy" alt="A computed gel with named lanes and marker sizes from 75 bp to 10 kb"></div>
 
 <div class="job flip"><div><h3>See a confocal stack in 3D</h3><p>Turn it, cut into it, hide autofluorescence, and separate touching objects. Save a table of volumes, positions and intensities, or a turning movie.</p><p><a href="#3d">Turn one yourself</a></p></div>
@@ -88,12 +104,41 @@
 
 <div class="fold"><h3>It also does this</h3><ul class="more">
 <li><b>Count cells by clicking,</b> in categories you name</li>
-<li><b>Follow a moving cell</b> through a time-lapse</li>
+<li><b>Follow a moving cell</b> through a time-lapse. <a href="#track">Try it</a></li>
 <li><b>Correct</b> background, bleaching and drift, each step optional and visible</li>
 <li><b>Measure distances</b> in µm</li>
 <li><b>Save pictures and movies</b> with scale bar and time stamp</li>
 <li><b>Exchange regions</b> with ImageJ and Fiji, as .roi or RoiSet.zip</li>
 </ul></div>
+</div></section>
+
+<section class="band grey" id="build"><div class="in">
+<div class="two"><div><h2>Build your own workflows and panels</h2></div><div><p>Your question may need a step that nobody has built yet. Arrange the panels you use into your own tab, and add the missing calculation yourself or with your own AI.</p></div></div>
+<div class="job"><div>
+<h3>Your own tab</h3><p>Click <b>+</b>, choose the functions you need, put them in your order and save the tab under your name. ZN Viewer opens similar files in it next time.</p>
+<h3>Your own function</h3><p>An add-on is one short file. It says what to ask and what to calculate. ZN Viewer builds the form and shows and saves the tables, plots and pictures. An add-on that does not need curves can also run on a whole folder.</p>
+<h3>Written by your own AI</h3><p>Copy the request, add what you want to measure, and give it to the AI you use. Then choose <b>Paste add-on…</b> in ZN Viewer. Test it on an image whose answer you know.</p>
+<div class="btns"><button type="button" class="btn2 light" id="ask">Copy a request for your AI</button><a href="https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md">Read the add-on format</a></div>
+</div>
+<figure class="code"><figcaption>A complete add-on. ZN Viewer makes the two input fields and the table.</figcaption><pre tabindex="0"><code>/* ZN-ADDON
+{ "id": "bright-share", "name": "Bright share of each region",
+  "version": "1.0.0", "api": 1, "license": "MIT",
+  "purpose": "Percentage of pixels above a limit, per region.",
+  "needs": { "pixels": "frame", "regions": 1 },
+  "inputs": [
+    { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
+    { "key": "limit", "label": "Limit", "type": "number", "default": 500 }
+  ] } */
+function run(input) {
+  const { ch, limit } = input.params, image = input.pixels[ch];
+  const rows = input.regions.map(r =&gt; {
+    const bright = r.pixels.filter(i =&gt; image[i] &gt; limit).length;
+    return [r.name, 100 * bright / r.pixels.length];
+  });
+  return { tables: [{ name: 'Bright share',
+    columns: ['region', 'bright pixels (%)'], rows }] };
+}</code></pre>
+<p>An add-on runs by itself, without access to your files or the internet, and cannot change your image or regions. Start from any of the <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">12 included ones</a>, whose code is open.</p></figure></div>
 </div></section>
 
 <section class="band night" id="samples"><div class="in two">

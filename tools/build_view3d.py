@@ -1,6 +1,7 @@
 # The 3D demo: a computed two-channel stack whose content is known, and the unchanged functions of the program's 3D view.
 # python3 build_view3d.py MAIN_FOLDER THIS_FOLDER
 import sys,re,gzip,numpy as np
+from take import take
 from scipy.ndimage import gaussian_filter as G
 src,out=sys.argv[1:3]; rng=np.random.default_rng(5)
 NX,NY,NZ=128,128,88                                  # voxels of 1 x 1 x 1 um
@@ -47,11 +48,6 @@ np.savez_compressed(sys.argv[3],glow=glow,label=label,other=other,st=st) if len(
 want={'state.js':['COLORS'],'display.js':['percentiles'],
 'zn_3d.js':['V3','v3I','v3Mul','v3Ry','v3Rx','v3Trans','v3BgKey','v3Shown','v3Voxel','v3Size','v3GL','v3Prog','v3Free','v3Bin','v3Load','v3Step','v3Tex2','v3White','v3None','v3Render','v3Density'],
 'zn_3dseg.js':['G3','G3_PAL','g3Dims','g3Reset','g3Active','g3Tick','g3Read','g3Read1','g3Label','g3VoxUm','g3State','g3Med','g3AF','g3AFRange','g3AFOff','g3Again']}
-def take(name,lines):
-    i=next(i for i,l in enumerate(lines) if re.match(r'(async )?function '+name+r'\(|const '+name+r' =',l)); j=i
-    if not re.search(r'[;}]\s*(//.*)?$',lines[i]) or lines[i].rstrip().endswith('{'):
-        j=next(j for j in range(i+1,len(lines)) if re.match(r'\};?\s*$',lines[j]) and '\n'.join(lines[i:j+1]).count('`')%2==0)
-    return '\n'.join(lines[i:j+1])
 ver=re.search(r'"version": "([^"]+)"',open(src+'/package.json').read())[1]
 code='\n'.join(f'// src/{f}\n'+'\n'.join(take(n,open(f'{src}/src/{f}').read().split('\n')) for n in ns) for f,ns in want.items())
 open(out+'/view3d.js','w').write(f'''// The 3D view of ZN Viewer {ver}: functions copied without changes by tools/build_view3d.py. The lines before the first

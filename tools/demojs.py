@@ -257,16 +257,169 @@ async function load3() {
 }
 new ResizeObserver(() => { if (v3 && shown === '3d') { plot3(); again3(); } }).observe($('plot3'));
 
+/* tracking: the functions with which the program follows a cell (track.js), on a computed movie */
+const ct = $('ct'), picT = ct.getContext('2d'), cl = $('cl'), picL = cl.getContext('2d'), TN = 240, TT = 60, TB = 48, UM = .5;
+let film = null, frames = [], box = null, path = null, atT = 0, runT = 0, playT = false, holdT = null, busyT = false, toldT = false, lastT = 0;
+const load1 = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+const poseT = t => path && path[t] ? path[t] : box;
+function drawT() {
+  if (!film || shown !== 'track') return;
+  const W = Math.min(720, Math.round(ct.clientWidth * Math.min(2, devicePixelRatio || 1))); if (!W) return;
+  if (ct.width !== W) ct.width = ct.height = W;
+  const k = W / TN, p = poseT(atT); picT.imageSmoothingEnabled = true; picT.drawImage(frames[atT], 0, 0, W, W);
+  if (path) { picT.beginPath(); for (let t = 0; t <= atT && path[t]; t++) picT[t ? 'lineTo' : 'moveTo'](path[t].cx * k, path[t].cy * k); picT.strokeStyle = '#f2b632'; picT.lineWidth = 1.6 * W / 320; picT.stroke(); }
+  const side = q => { picT.save(); picT.translate(q.cx * k, q.cy * k); picT.rotate(q.ang * Math.PI / 180); picT.strokeStyle = '#6ea3ff'; picT.lineWidth = 2.2 * W / 320; picT.strokeRect(-TB / 2 * k, -TB / 2 * k, TB * k, TB * k); picT.restore(); };
+  side(p);
+  const V = 420; if (cl.width !== V) cl.width = cl.height = V; // what is inside the box, upright
+  picL.save(); picL.fillStyle = '#000'; picL.fillRect(0, 0, V, V); picL.scale(V / TB, V / TB); picL.translate(TB / 2, TB / 2); picL.rotate(-p.ang * Math.PI / 180); picL.translate(-p.cx, -p.cy); picL.drawImage(frames[atT], 0, 0); picL.restore();
+  $('st').textContent = atT + ' s'; $('tt').value = atT; plotT();
+}
+function plotT() { // the direction of the box, and of the computed cell once the answer is shown
+  const g = $('plott'), W = g.clientWidth, H = g.clientHeight; if (!W) return;
+  const l = 46, r = 8, t = 20, b = 36, own = toldT && path ? truthT().turn : null, all = [0, 90, ...(path || []).filter(Boolean).map(p => p.ang), ...(own || [])];
+  const lo = Math.floor(Math.min(...all) / 90) * 90, hi = Math.ceil(Math.max(...all) / 90) * 90, X = v => l + v / (TT - 1) * (W - l - r), Y = v => H - b - (v - lo) / (hi - lo) * (H - b - t), step = hi - lo > 270 ? 180 : 90;
+  let o = `<text x="0" y="11">Turned (degrees)</text>`;
+  for (let v = lo; v <= hi; v += step) o += `<path d="M${l} ${Y(v)}H${W - r}" stroke="#2c3442"/><text x="${l - 7}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let v = 0; v < TT; v += 20) o += `<text x="${X(v)}" y="${H - b + 16}" text-anchor="middle">${v}</text>`;
+  o += `<text x="${(l + W - r) / 2}" y="${H - 3}" text-anchor="middle">Time (s)</text><path d="M${X(atT)} ${t}V${H - b}" stroke="#a9b4c4"/>`;
+  const line = v => v.map((a, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(a).toFixed(1)).join('');
+  if (path) o += `<path d="${line(path.filter(Boolean).map(p => p.ang))}" fill="none" stroke="#6ea3ff" stroke-width="3"/>`;
+  if (own) o += `<path d="${line(own)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  g.innerHTML = o;
+}
+const nearT = () => { let best = null; window.trackTruth.forEach((c, i) => { const d = Math.hypot(c[0][0] - box.cx, c[0][1] - box.cy); if (!best || d < best.d) best = { d, i }; }); return best; };
+function truthT() { // where a box that is fixed to the computed cell would be
+  const c = window.trackTruth[nearT().i], s = c[0], ox = box.cx - s[0], oy = box.cy - s[1]; let off = 0; const turn = [];
+  for (let t = 0; t < TT; t++) { const a = (c[t][2] - s[2]) * Math.PI / 180, x = c[t][0] + ox * Math.cos(a) - oy * Math.sin(a), y = c[t][1] + ox * Math.sin(a) + oy * Math.cos(a); turn.push(c[t][2] - s[2]); if (path[t]) off = Math.max(off, Math.hypot(path[t].cx - x, path[t].cy - y)); }
+  return { off, turn };
+}
+function tellT() {
+  const n = $('nt'), done = path && path.length === TT && !busyT, on = nearT().d < 14;
+  $('follow').textContent = busyT ? 'Following…' : !done ? 'Follow cell' : playT ? 'Pause' : 'Play'; $('follow').disabled = busyT; $('tt').disabled = !done;
+  let L = 0; if (path) for (let t = 1; t < path.length; t++) L += Math.hypot(path[t].cx - path[t - 1].cx, path[t].cy - path[t - 1].cy);
+  $('dt').textContent = path ? Math.round(L * UM) + ' µm' : '0 µm'; $('rt').textContent = path ? Math.round(path[path.length - 1].ang) + '°' : '0°';
+  if (busyT) n.textContent = 'The box is searched again in every image, with the code of ZN Viewer.';
+  else if (!done) n.textContent = on ? 'The box is on a cell. Follow it, or drag the box to another one.' : 'There is no whole cell in the box. Drag it onto one.';
+  else if (!on) n.textContent = 'There was no whole cell in the box, so this path means nothing. Drag the box onto a cell.';
+  else if (toldT) n.textContent = `The box was never more than ${(truthT().off * UM).toFixed(1)} µm from the true path. A cell is about 17 µm long. The dashed line is its true direction.`;
+  else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Compare with the true path'; b.onclick = () => { toldT = true; tellT(); drawT(); }; n.replaceChildren(b); }
+}
+const resetT = () => { path = null; toldT = false; playT = false; atT = 0; runT++; busyT = false; };
+function loopT(now) { if (!playT || shown !== 'track') { if (playT) { playT = false; tellT(); } return; } if (now - lastT > 90) { lastT = now; atT = (atT + 1) % TT; drawT(); } requestAnimationFrame(loopT); }
+const goT = () => { playT = true; lastT = 0; tellT(); requestAnimationFrame(loopT); };
+$('follow').onclick = async () => {
+  if (!film || busyT) return;
+  if (path && path.length === TT) { if (playT) { playT = false; tellT(); } else goT(); return; }
+  resetT(); const my = runT, K = window.track, o = K.trkDefaults(box); busyT = true; path = [box]; tellT();
+  const seen = new Map();
+  const get = async t => { await new Promise(r => setTimeout(r)); if (my !== runT) return null; const a = film.subarray(t * TN * TN, (t + 1) * TN * TN), i = K.trkImage(a, TN, TN, false, o.ds); i.fine = K.trkImage(a, TN, TN, false, o.dsFine); return i; };
+  const r = await K.trkFollow(get, box, 0, TT - 1, o, i => { const p = seen.get(i); if (my !== runT) return false; atT = i - 1; if (p) path[i] = p; drawT(); });
+  if (my !== runT) return;
+  path = Array.from({ length: TT }, (_, t) => r.poses.get(t)); busyT = false; atT = 0; tellT(); drawT(); if (!still3) goT();
+};
+$('tt').oninput = e => { playT = false; atT = +e.target.value; tellT(); drawT(); };
+const placeT = (x, y) => { resetT(); const m = TB / 2; box = { cx: Math.max(m, Math.min(TN - m, x)), cy: Math.max(m, Math.min(TN - m, y)), w: TB, h: TB, ang: 0 }; tellT(); drawT(); };
+const spotT = e => { const b = ct.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * TN, (e.clientY - b.top) / b.height * TN]; };
+ct.onpointerdown = e => { if (!film || e.button) return; const [x, y] = spotT(e), p = poseT(atT); holdT = !path && Math.abs(x - p.cx) < TB / 2 && Math.abs(y - p.cy) < TB / 2 ? [p.cx - x, p.cy - y] : [0, 0]; ct.setPointerCapture(e.pointerId); placeT(x + holdT[0], y + holdT[1]); };
+ct.onpointermove = e => { if (holdT) { const [x, y] = spotT(e); placeT(x + holdT[0], y + holdT[1]); } };
+ct.onpointerup = ct.onpointercancel = () => { holdT = null; };
+ct.onkeydown = e => { const d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }[e.key]; if (d && film) { e.preventDefault(); placeT(box.cx + d[0], box.cy + d[1]); } };
+async function loadT() {
+  if (film) { tellT(); return drawT(); }
+  if (busyT) return; busyT = true; $('st').textContent = 'Loading the movie…';
+  try {
+    const [data] = await Promise.all([fetch('track.bin').then(r => { if (!r.ok) throw Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), load1('track.js')]);
+    const a = new Uint8Array(data);
+    for (let t = 0; t < TT; t++) { const c = document.createElement('canvas'); c.width = c.height = TN; const im = new ImageData(TN, TN); for (let i = 0; i < TN * TN; i++) { const v = Math.min(255, Math.max(0, (a[t * TN * TN + i] - 6) * 1.7)); im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = v; im.data[4 * i + 3] = 255; } c.getContext('2d').putImageData(im, 0, 0); frames.push(c); }
+    film = a; busyT = false; const p = window.trackTruth[0][0]; placeT(p[0], p[1]);
+  } catch { busyT = false; $('st').textContent = 'The demo could not be loaded. Please reload the page.'; }
+}
+new ResizeObserver(() => drawT()).observe($('plott'));
+
+/* gel: the modules of GelFigure (gel.js), on a computed picture */
+const cg = $('cg'), picG = cg.getContext('2d');
+let gel = null, rawG = null, madeG = false, busyG = false, pickG = null, moveG = 0, toldG = false;
+const App = () => gel.App;
+function drawG(k = madeG ? 1 : 0) { // k: from the picture as it came (0) to straight and cropped (1)
+  if (!rawG || shown !== 'gel') return;
+  const W = Math.min(720, Math.round(cg.clientWidth * Math.min(2, devicePixelRatio || 1))); if (!W) return;
+  if (cg.width !== W) cg.width = cg.height = W;
+  const N = rawG.width, f = W / N; picG.setTransform(1, 0, 0, 1, 0, 0); picG.fillStyle = '#000'; picG.fillRect(0, 0, W, W);
+  picG.save(); picG.translate(W / 2, W / 2); if (madeG) picG.rotate(App().S.rotation * k * Math.PI / 180); picG.drawImage(rawG, -W / 2, -W / 2, W, W); picG.restore();
+  if (!madeG) return;
+  const S = App().S, c = S.crop, u = W / 320; picG.globalAlpha = k;
+  picG.fillStyle = 'rgba(14,18,24,.72)'; picG.beginPath(); picG.rect(0, 0, W, W); picG.rect(c.x * f, c.y * f, c.w * f, c.h * f); picG.fill('evenodd');
+  picG.strokeStyle = '#6ea3ff'; picG.lineWidth = 2 * u; picG.strokeRect(c.x * f, c.y * f, c.w * f, c.h * f);
+  picG.font = `600 ${13 * u}px system-ui,sans-serif`; picG.textAlign = 'center'; picG.fillStyle = '#fff';
+  S.lanes.forEach((l, i) => { if (l.x > c.x && l.x < c.x + c.w) picG.fillText(i + 1, l.x * f, c.y * f - 6 * u); });
+  if (pickG) { picG.strokeStyle = '#f2b632'; picG.lineWidth = 2.4 * u; const h = S.laneHalfW * 1.25; picG.strokeRect((S.lanes[pickG.i].x - h) * f, (pickG.y - 8) * f, 2 * h * f, 16 * f); }
+  picG.globalAlpha = 1;
+}
+function figureG() {
+  const A = App(), S = A.S, names = $('names').value.split(','); let j = 0;
+  const m = new Set(S.markers.map(q => q.lane)); S.lanes.forEach((l, i) => { if (!m.has(i)) l.name = (names[j++] || '').trim(); });
+  S.arrows = pickG ? [{ y: pickG.y, text: '', size: true }] : [];
+  const o = A.buildFigure(false), im = new Image(); im.alt = 'Finished gel figure with lane names and marker sizes'; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.svg); $('figure').replaceChildren(im);
+}
+function tellG() {
+  const n = $('ng'), p = pickG; $('make').textContent = madeG ? 'Start over' : 'Make the figure'; $('names').disabled = !madeG;
+  $('bg').textContent = p && p.bp ? Math.round(p.bp / 10) * 10 + ' bp' : 'no band'; $('lg').textContent = p ? 'chosen band, lane ' + (p.i + 1) : 'chosen yet';
+  if (!madeG) n.textContent = 'This is the raw picture, askew and unlabelled.';
+  else if (!p) n.textContent = 'Straightened, cropped and labelled. Click a band to read its size.';
+  else {
+    const own = window.gelTruth[p.i].filter(b => Math.abs(Math.log(b / p.bp)) < .12)[0];
+    if (toldG && own) n.textContent = `Computed as ${own.toLocaleString('en-US')} bp. Always confirm which marker you loaded.`;
+    else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Check the size'; b.onclick = () => { toldG = true; tellG(); }; n.replaceChildren(b); }
+  }
+}
+$('make').onclick = () => {
+  if (!gel || busyG) return; const my = ++moveG; pickG = null; toldG = false;
+  if (madeG) { madeG = false; $('figure').replaceChildren(Object.assign(document.createElement('p'), { textContent: 'Your figure appears here.' })); tellG(); return drawG(); }
+  madeG = true; tellG(); const t0 = performance.now();
+  const step = now => { if (my !== moveG) return; const k = still3 ? 1 : Math.min(1, Math.max(0, (now - t0) / 900)); drawG(k * k * (3 - 2 * k)); if (k < 1) requestAnimationFrame(step); else figureG(); };
+  requestAnimationFrame(step);
+};
+$('names').oninput = () => { if (madeG) figureG(); };
+function takeG(i, near) { // the band of a lane that is nearest to a height in the picture
+  const A = App(), S = A.S, q = A.lanePeaks(i).map(p => ({ i, y: p.y + S.crop.y, v: p.v })), top = Math.max(...S.lanes.map((l, j) => Math.max(0, ...A.lanePeaks(j).map(p => p.v)))); let b = null;
+  for (const p of q) if (p.v > top * .15 && (!b || Math.abs(p.y - near) < Math.abs(b.y - near))) b = p;
+  if (!b || Math.abs(b.y - near) > 26) return false;
+  const e = A.estimateInfo(b.y); b.bp = e && e.bp; pickG = b; tellG(); drawG(); figureG(); return true;
+}
+cg.onclick = e => {
+  if (!madeG) return; const b = cg.getBoundingClientRect(), N = rawG.width, x = (e.clientX - b.left) / b.width * N, y = (e.clientY - b.top) / b.height * N, L = App().S.lanes; let i = 0;
+  L.forEach((l, j) => { if (Math.abs(l.x - x) < Math.abs(L[i].x - x)) i = j; });
+  if (!takeG(i, y)) $('ng').textContent = 'No band there. Click a bright band.';
+};
+cg.onkeydown = e => { // lanes with left and right, bands with up and down
+  if (!madeG || !/^Arrow/.test(e.key)) return; e.preventDefault(); const A = App(), S = A.S, now = pickG || { i: 0, y: S.crop.y + S.crop.h / 2 };
+  if (/Left|Right/.test(e.key)) { const d = e.key === 'ArrowRight' ? 1 : -1; for (let i = now.i + d; S.lanes[i]; i += d) { const q = A.lanePeaks(i).map(p => p.y + S.crop.y).sort((a, b) => Math.abs(a - now.y) - Math.abs(b - now.y)); if (q.length && takeG(i, q[0])) return; } }
+  else { const q = A.lanePeaks(now.i).map(p => p.y + S.crop.y).filter(y => e.key === 'ArrowDown' ? y > now.y + 1 : y < now.y - 1).sort((a, b) => Math.abs(a - now.y) - Math.abs(b - now.y)); for (const y of q) if (takeG(now.i, y) && Math.abs(pickG.y - now.y) > 1) return; }
+};
+async function loadG() {
+  if (gel) { tellG(); return drawG(); }
+  if (busyG) return; busyG = true; $('sg').textContent = 'Loading the gel…';
+  try {
+    const [buffer] = await Promise.all([fetch('gel.tif').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), load1('gel.js')]);
+    const g = window.gelfigure; if (!await g.App.load({ name: 'gel.tif', buffer })) throw Error('gel');
+    const s = g.App.src, c = document.createElement('canvas'), im = new ImageData(s.w, s.h); c.width = s.w; c.height = s.h;
+    for (let i = 0; i < s.data.length; i++) { im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = s.data[i] * 255; im.data[4 * i + 3] = 255; } c.getContext('2d').putImageData(im, 0, 0);
+    gel = g; rawG = c; $('sg').textContent = ''; $('make').disabled = false; tellG(); drawG();
+  } catch { $('sg').textContent = 'The demo could not be loaded. Please reload the page.'; }
+  busyG = false;
+}
+new ResizeObserver(() => drawG()).observe(cg);
+
 /* choose a demo; each has its own link to share */
-const SITE = 'https://shenxicao.github.io/zn-viewer/', demos = ['calcium', '3d', 'cells'];
+const SITE = 'https://shenxicao.github.io/zn-viewer/', demos = ['calcium', '3d', 'track', 'gel', 'cells'];
 function open(d, link) {
   shown = d;
   for (const k of demos) { $(k).hidden = k !== d; $('pick-' + k).setAttribute('aria-selected', k === d); $('pick-' + k).tabIndex = k === d ? 0 : -1; }
-  if (d === 'cells') load(); else if (d === '3d') load3(); else plot();
+  if (d === 'cells') load(); else if (d === '3d') load3(); else if (d === 'track') loadT(); else if (d === 'gel') loadG(); else plot();
   if (link) history.replaceState(null, '', '#' + d);
 }
 document.querySelector('.pick').hidden = false;
-demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (s) { const n = demos[(i + s) % 3]; open(n, true); $('pick-' + n).focus(); } }; });
+demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: demos.length - 1 }[e.key]; if (s) { const n = demos[(i + s) % demos.length]; open(n, true); $('pick-' + n).focus(); } }; });
 const fromLink = () => { const d = location.hash.slice(1); if (demos.includes(d)) { open(d); $('demo').scrollIntoView({ block: 'nearest' }); } };
 open('calcium'); fromLink(); addEventListener('hashchange', fromLink);
 async function copy(button, url) {
@@ -274,6 +427,13 @@ async function copy(button, url) {
   try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; setTimeout(() => { button.textContent = old; }, 2500); }
   catch { prompt('Copy this link:', url); }
 }
+$('ask').onclick = e => copy(e.currentTarget, `Please write an add-on for ZN Viewer 2.8.3, a free program for microscope images.
+First read its add-on format: https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/FORMAT.md
+
+What I want to measure: [write it here]
+My images: [channels, single picture, stack or movie]
+
+Give me one complete JavaScript file in a code block, with the ZN-ADDON header and run(input). Use a published method and name it in "references". Add check() with a small computed image whose answer is known. Ask me first if a definition is unclear.`);
 $('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget, SITE + (shown === 'calcium' ? '#calcium' : shown + '/'));
 
 /* download: offer the visitor's own system first, then show its steps */
