@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://shenxicao.github.io/zn-viewer/">
 <meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=bbf31e61">
+<link rel="stylesheet" href="style.css?v=33392850">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZN Viewer","applicationCategory":"ScientificApplication","operatingSystem":"macOS, Windows, Linux","url":"https://shenxicao.github.io/zn-viewer/","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Opens Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision and TIFF microscope files, measures fluorescence over time, shows confocal stacks in 3D, counts cells and labels gel pictures."}</script>
 </head>
 <body>
@@ -32,50 +32,75 @@
 </div>
 
 <div id="demo">
-<div class="pick" role="tablist" aria-label="Demos" hidden><button type="button" role="tab" id="pick-calcium" aria-controls="calcium">Calcium imaging</button><button type="button" role="tab" id="pick-3d" aria-controls="3d">3D stack</button><button type="button" role="tab" id="pick-track" aria-controls="track">Tracking</button><button type="button" role="tab" id="pick-gel" aria-controls="gel">Gel figure</button><button type="button" role="tab" id="pick-cells" aria-controls="cells">Counting cells</button></div>
-
-<p id="nodemo" style="margin:0;padding:16px 20px 0" hidden>The demos did not start in this browser. Please reload the page once. If that does not help, try Chrome, Edge, Firefox or Safari 16.4 or newer. The downloads below work without them.</p>
-<div class="demo" id="calcium" role="tabpanel" aria-labelledby="pick-calcium">
-<div class="ask"><h2>Which cell does not respond?</h2><p class="say">Click the cells to find out, then drag a circle and watch the curve follow. This is a computed movie with two stimuli, A and B.</p></div>
+<div class="bar" id="bar" role="group" aria-label="Choose a demo" hidden><span class="nr" id="nr"></span><div class="segs" id="segs"></div><button type="button" id="prev" aria-label="Previous demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next"><span id="nextname"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<p id="nodemo" style="margin:0;padding:0 0 14px" hidden>The demos did not start in this browser. Please reload the page once. If that does not help, try Chrome, Edge, Firefox or Safari 16.4 or newer. The downloads below work without them.</p>
+<div class="deck" id="deck">
+<article class="demo" id="calcium" aria-labelledby="h-calcium">
+<div class="ask"><p class="tag"><b>Calcium imaging</b><span>Neuroscience</span></p><h2 id="h-calcium">Which cell does not respond?</h2><p class="say">Click the cells, then drag a circle: the curve follows.</p></div>
 <div class="movie" id="movie"><canvas id="cv" width="384" height="384" role="img" aria-label="Computed movie of nine cells, most of which light up after two stimuli"></canvas><div class="stim" id="stim"></div></div>
 <div class="play"><button type="button" id="pp">Play</button><input type="range" id="t" min="0" max="59" value="0" aria-label="Time in the movie"></div>
 <svg class="plot" id="plot" role="img" aria-label="Fluorescence change of the chosen cell over time"></svg>
 <div class="vals"><div><b id="va">71.2%</b>peak after A</div><div><b id="vb">64.2%</b>peak after B</div><p id="note" aria-live="polite"></p></div>
-</div>
+</article>
 
-<div class="demo" id="3d" role="tabpanel" aria-labelledby="pick-3d" hidden>
-<div class="ask"><h2>How many cells are under the scales?</h2><p class="say">Drag the picture to turn it, then hide the autofluorescence and count the green cells. The stack is computed, so the answer is known.</p></div>
-<div class="movie plain"><canvas id="c3" width="640" height="640" tabindex="0" role="img" aria-label="Computed 3D stack of a piece of tissue covered with glowing scales; the arrow keys turn it"></canvas><div class="stim" id="s3"></div></div>
-<div class="play"><button type="button" id="hide3" aria-pressed="false" disabled>Hide autofluorescence</button></div>
-<svg class="plot" id="plot3" role="img" aria-label="Color ratio of the bright voxels: nuclei, scales and cells form three separate groups"></svg>
-<div class="vals"><div><b id="m3">0</b>µm³ hidden</div><label class="tick"><input type="checkbox" id="only3" disabled> Show hidden part only</label><p id="n3" aria-live="polite"></p></div>
-</div>
-
-<div class="demo" id="track" role="tabpanel" aria-labelledby="pick-track" hidden>
-<div class="ask"><h2>Can the box stay on a turning cell?</h2><p class="say">Drag the box onto any cell and follow it through 60 images, while the light fades. The cells are computed, so their true paths are known.</p></div>
-<div class="movie plain"><canvas id="ct" width="480" height="480" tabindex="0" role="img" aria-label="Computed movie of three swimming cells with a box; the arrow keys move the box"></canvas><div class="stim" id="st"></div></div>
-<div class="play"><button type="button" id="follow" class="go">Follow cell</button><input type="range" id="tt" min="0" max="59" value="0" disabled aria-label="Time in the movie"></div>
-<div class="plot pair"><figure><canvas id="cl" width="420" height="420" role="img" aria-label="The inside of the box, held still"></canvas><figcaption>Inside the box</figcaption></figure><svg id="plott" role="img" aria-label="How far the box has turned over time"></svg></div>
-<div class="vals"><div><b id="dt">0 µm</b>path of the box</div><div><b id="rt">0°</b>turned</div><p id="nt" aria-live="polite"></p></div>
-</div>
-
-<div class="demo" id="gel" role="tabpanel" aria-labelledby="pick-gel" hidden>
-<div class="ask"><h2>From a raw gel to a finished figure</h2><p class="say">Make the figure, then name the lanes and click a band to read its size. The gel is computed, so the true sizes are known. Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p></div>
-<div class="movie plain"><canvas id="cg" width="640" height="640" tabindex="0" role="img" aria-label="Computed gel picture with eight lanes; when the figure is made, the arrow keys choose a band"></canvas><div class="stim" id="sg"></div></div>
-<div class="play"><button type="button" id="make" class="go wide1" disabled>Make the figure</button></div>
-<div class="plot paper" id="figure"><p>Your figure appears here.</p></div>
-<div class="vals"><div><b id="bg">no band</b><span id="lg">chosen yet</span></div><label class="names">Lane names<input type="text" id="names" value="WT, KO, Het, H2O, WT, KO, Het" spellcheck="false" autocomplete="off" disabled></label><p id="ng" aria-live="polite"></p></div>
-</div>
-
-<div class="demo" id="cells" role="tabpanel" aria-labelledby="pick-cells" hidden>
-<div class="ask"><h2>How many cells carry the marker?</h2><p class="say">Move the cutoff until you trust the count. Green cells count as positive. The image is computed, so the true answer is known.</p></div>
-<div class="movie plain"><canvas id="cc" width="300" height="300" role="img" aria-label="Computed image of 52 cell nuclei, outlined in green when they count as positive and in blue when not"></canvas></div>
+<article class="demo" id="cells" aria-labelledby="h-cells">
+<div class="ask"><p class="tag"><b>Cell counting</b><span>Cell biology, immunostaining</span></p><h2 id="h-cells">How many cells carry the marker?</h2><p class="say">Move the cutoff until you trust the count. Green counts as positive.</p></div>
+<div class="movie plain" style="background-image:url(img/poster-cells.webp)"><canvas id="cc" width="300" height="300" role="img" aria-label="Computed image of 52 cell nuclei, outlined in green when they count as positive and in blue when not"></canvas></div>
 <div class="play"><label for="cut">Cutoff <output id="cutv" for="cut">100</output></label><input type="range" id="cut" min="40" max="500" step="5" value="100"></div>
 <svg class="plot" id="cplot" role="img" aria-label="All cells from dim to bright, with the cutoff as a line"></svg>
 <div class="vals"><div><b id="cn">35 of 52</b>count as positive</div><div><b id="cp">67%</b>of the cells</div><p id="cnote" aria-live="polite"><button type="button" class="btn2" id="check">Check my cutoff</button></p></div>
+</article>
+
+<article class="demo" id="3d" aria-labelledby="h-3d">
+<div class="ask"><p class="tag"><b>3D microscopy</b><span>Confocal stacks</span></p><h2 id="h-3d">How many cells are under the scales?</h2><p class="say">Turn it, hide the autofluorescence, count the green cells.</p></div>
+<div class="movie plain" style="background-image:url(img/poster-3d.webp)"><canvas id="c3" width="640" height="640" tabindex="0" role="img" aria-label="Computed 3D stack of a piece of tissue covered with glowing scales; the arrow keys turn it"></canvas><div class="stim" id="s3"></div></div>
+<div class="play"><button type="button" id="hide3" aria-pressed="false" disabled>Hide autofluorescence</button></div>
+<svg class="plot" id="plot3" role="img" aria-label="Color ratio of the bright voxels: nuclei, scales and cells form three separate groups"></svg>
+<div class="vals"><div><b id="m3">0</b>µm³ hidden</div><label class="tick"><input type="checkbox" id="only3" disabled> Show hidden part only</label><p id="n3" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="frap" aria-labelledby="h-frap">
+<div class="ask"><p class="tag"><b>FRAP</b><span>Cell biology, protein dynamics</span></p><h2 id="h-frap">Which spot recovers faster?</h2><p class="say">Move the circle from A to B: the recovery is fitted at once.</p></div>
+<div class="movie plain" style="background-image:url(img/poster-frap.webp)"><canvas id="cf" width="640" height="640" tabindex="0" role="img" aria-label="Computed movie of three cells, two with a bleached spot; the arrow keys move the circle"></canvas><div class="stim" id="sf"></div></div>
+<div class="play"><button type="button" id="pf" disabled>Play</button><input type="range" id="tf" min="0" max="89" value="0" disabled aria-label="Time in the movie"></div>
+<svg class="plot" id="plotf" role="img" aria-label="Recovery of the bleached spot over time, with the fitted curve"></svg>
+<div class="vals"><div><b id="hf">4.0 s</b>half-time</div><div><b id="mf">45%</b>mobile</div><label class="tick"><input type="checkbox" id="reff" checked disabled> Correct fading</label><p id="nf" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="track" aria-labelledby="h-track">
+<div class="ask"><p class="tag"><b>Cell tracking</b><span>Live imaging, moving cells</span></p><h2 id="h-track">Can the box stay on a turning cell?</h2><p class="say">Drag the box onto any cell and follow it while the light fades.</p></div>
+<div class="movie plain" style="background-image:url(img/poster-track.webp)"><canvas id="ct" width="480" height="480" tabindex="0" role="img" aria-label="Computed movie of three swimming cells with a box; the arrow keys move the box"></canvas><div class="stim" id="st"></div></div>
+<div class="play"><button type="button" id="follow" class="go">Follow cell</button><input type="range" id="tt" min="0" max="59" value="0" disabled aria-label="Time in the movie"></div>
+<div class="plot pair"><figure><canvas id="cl" width="420" height="420" role="img" aria-label="The inside of the box, held still"></canvas><figcaption>Inside the box</figcaption></figure><svg id="plott" role="img" aria-label="How far the box has turned over time"></svg></div>
+<div class="vals"><div><b id="dt">0 µm</b>path of the box</div><div><b id="rt">0°</b>turned</div><p id="nt" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="gel" aria-labelledby="h-gel">
+<div class="ask"><p class="tag"><b>Gel figure</b><span>Molecular biology</span></p><h2 id="h-gel">From a raw gel to a finished figure</h2><p class="say">Make the figure, name the lanes, click a band. Uses <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>.</p></div>
+<div class="movie plain" style="background-image:url(img/poster-gel.webp)"><canvas id="cg" width="640" height="640" tabindex="0" role="img" aria-label="Computed gel picture with eight lanes; when the figure is made, the arrow keys choose a band"></canvas><div class="stim" id="sg"></div></div>
+<div class="play"><button type="button" id="make" class="go wide1" disabled>Make the figure</button></div>
+<div class="plot paper" id="figure"><p>Your figure appears here.</p></div>
+<div class="vals"><div><b id="bg">no band</b><span id="lg">chosen yet</span></div><label class="names">Lane names<input type="text" id="names" value="WT, KO, Het, H2O, WT, KO, Het" spellcheck="false" autocomplete="off" disabled></label><p id="ng" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="verify" aria-labelledby="h-verify">
+<div class="ask"><p class="tag"><b>Research integrity</b><span>PIs, lab managers</span></p><h2 id="h-verify">Can a number change unnoticed?</h2><p class="say">Edit any value in this exported table. Its fingerprint is checked again.</p></div>
+<div class="movie sheet"><p><b>responses.csv</b> exported</p><table><thead><tr><th>cell</th><th>peak A (%)</th><th>peak B (%)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="play"><button type="button" id="edit" class="go wide1" disabled>Change one digit</button></div>
+<svg class="plot" id="plotv" role="img" aria-label="Fingerprint of the table at export and now, drawn as bars"></svg>
+<div class="vals"><div><b id="v1">Unchanged</b>responses.csv</div><div><b id="v2">Unchanged</b>curves.csv</div><p id="nv" aria-live="polite"></p></div>
+</article>
+
+<article class="demo" id="own" aria-labelledby="h-own">
+<div class="ask"><p class="tag"><b>Add-ons</b><span>Your own methods</span></p><h2 id="h-own">Make the interface your own</h2><p class="say">Choose the functions for your own tab. What is missing becomes an add-on, written by you or your AI.</p></div>
+<div class="movie sheet tab"><p><b>My tab</b> <span id="count"></span></p><ol id="mine"></ol></div>
+<div class="plot parts" id="parts" role="group" aria-label="Functions for your tab"></div>
+<div class="vals"><a class="btn" href="#build">Build your own</a><button type="button" class="btn2" id="ask2">Copy a request for your AI</button></div>
+</article>
 </div>
 </div>
-<p class="under"><span>Developed by <a href="https://github.com/shenxicao">Shenxi Cao</a>. Open source, MIT license.</span> <a href="https://github.com/shenxicao/zn-viewer">Source code</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">Methods</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User guide</a> <button type="button" class="link" id="copydemo" hidden>Copy the link to this demo</button></p>
+<p class="under"><span>All samples are computed, so their true answers are known.</span> <button type="button" class="link" id="copydemo" hidden>Copy the link to this demo</button></p>
+<p class="under"><span>Developed by <a href="https://github.com/shenxicao">Shenxi Cao</a>. Open source, MIT license.</span> <a href="https://github.com/shenxicao/zn-viewer">Source code</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">Methods</a> <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User guide</a></p>
 <noscript><p style="margin-top:16px">The small demo needs JavaScript. The downloads below work without it.</p></noscript>
 </div></section>
 
@@ -102,7 +127,7 @@
 <div class="job"><div><h3>Type what you want to do</h3><p>Say it in your own words and ZN Viewer shows you the control, or offers a small add-on: positive cells, colocalization, FRAP, kymograph, Sholl analysis and others.</p><p>Every function shows its method and its source code, so you or your own AI can check how a number is made.</p></div>
 <img src="img/find.webp" width="1300" height="992" loading="lazy" alt="Typing count spots lists three matching functions"></div>
 
-<div class="job flip"><div><h3>Keep every result tied to its raw data</h3><p>Exported curves, measurements and microscope pictures come with a record of the settings and a fingerprint of the raw file and of each result. Next month or years later, Verify reads the files again and names each one that has changed.</p><p>This supports research integrity. One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.</p></div>
+<div class="job flip"><div><h3>Keep every result tied to its raw data</h3><p>Exported curves, measurements and microscope pictures come with a record of the settings and a fingerprint of the raw file and of each result. Next month or years later, Verify reads the files again and names each one that has changed.</p><p>This supports research integrity. One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.</p><p><a href="#verify">Change a number yourself</a></p></div>
 <img src="img/verify.webp" width="1200" height="702" loading="lazy" alt="Verify marks one table as changed and two files as unchanged"></div>
 
 <div class="fold"><h3>It also does this</h3><ul class="more">
@@ -202,6 +227,6 @@ function run(input) {
 <ul><li><a href="https://github.com/shenxicao/zn-viewer">Source code on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/releases">All versions</a></li><li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">Send feedback</a></li><li><a href="https://github.com/shenxicao/zn-viewer/discussions">Discussions on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/blob/main/THIRD_PARTY_LICENSES.md">Licenses of included software</a></li></ul>
 </div></footer>
 <script src="measure.js?v=c9e7e38d"></script>
-<script src="demo.js?v=e3368821"></script>
+<script src="demo.js?v=61e78d1e"></script>
 <script>if(!window.demoReady)document.getElementById("nodemo").hidden=false</script>
 </body></html>

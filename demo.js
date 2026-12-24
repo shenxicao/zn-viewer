@@ -43,11 +43,11 @@ function choose(i) {
 function tell() {
   const c = CELLS[sel], r = c.roi, say = v => Number.isFinite(v) ? (Math.abs(v) < 1000 ? v.toFixed(1) : Math.round(v)) + '%' : '\u2013', note = $('note');
   $('va').textContent = say(c.now ? c.now.peaks[0] : c.a); $('vb').textContent = say(c.now ? c.now.peaks[1] : c.b);
-  if (still(r)) note.textContent = sel === 4 ? 'This is the one. Cell 5 is brighter than most, but its signal hardly changes. That is why you measure the change (\u0394F/F0), not the brightness.' : 'Cell ' + (sel + 1) + ' responds to both. Now drag its circle, or pull the corner to resize it.';
+  if (still(r)) note.textContent = sel === 4 ? 'This is the one: bright, but its signal hardly changes.' : 'Cell ' + (sel + 1) + ' responds to both. Drag or resize its circle.';
   else {
     const back = document.createElement('button'); back.type = 'button'; back.className = 'link'; back.textContent = 'Put it back';
     back.onclick = () => { c.roi = c.home; c.now = null; choose(sel); };
-    note.replaceChildren((failed ? 'The movie could not be loaded, so the curve cannot follow.' : !c.now || c.now.of !== r ? 'Loading this part of the movie\u2026' : c.now.f0 < 25 ? 'Hardly any signal above the background here. F0 is close to zero, so \u0394F/F0 means nothing.' : 'Measured now from ' + c.now.n + ' pixels, by the same rules as in ZN Viewer.') + ' ', back);
+    note.replaceChildren((failed ? 'The movie could not be loaded, so the curve cannot follow.' : !c.now || c.now.of !== r ? 'Loading this part of the movie\u2026' : c.now.f0 < 25 ? 'Hardly any signal here, so \u0394F/F0 means nothing.' : 'Measured now from ' + c.now.n + ' pixels.') + ' ', back);
   }
 }
 
@@ -148,7 +148,7 @@ function count() {
       if (best[2] && c[5] === 'no') miss++; if (!best[2] && c[5] === 'yes') extra++;
     }
     const true_ = window.cellTruth.filter(t => t[2]).length, s = [miss && miss + ' of them missed', extra && extra + (extra > 1 ? ' others' : ' other') + ' counted by mistake'].filter(Boolean).join(', ');
-    $('cnote').textContent = true_ + ' cells carry the marker. At this cutoff: ' + s + '. No cutoff gets every cell right. With your own images, take it from a control and use the same one for all of them.';
+    $('cnote').textContent = true_ + ' cells carry the marker: ' + (s || 'all found') + '. For your images, take the cutoff from a control.';
   }
   const p = $('cplot'), W = p.clientWidth, H = p.clientHeight, l = 44, b = 24, t = 22, h = H - t - b, w = W - l - 8; if (w < 50) return;
   const v = r.plots[0].series[0].y, X = i => l + (i + .5) / v.length * w, Y = q => t + h - Math.min(q, 750) / 750 * h;
@@ -227,8 +227,8 @@ function tell3() {
   const on = !!v3.G3.af, n = $('n3'), k = $('only3');
   $('hide3').textContent = on ? 'Bring it back' : 'Hide autofluorescence'; $('hide3').setAttribute('aria-pressed', on);
   k.disabled = !on; k.checked = v3.G3.afshow; $('m3').textContent = on ? mono(volume3).toLocaleString('en-US') : '0';
-  if (!on) n.textContent = 'The scales glow in both channels and cover what is inside.';
-  else if (told3) n.textContent = 'Seven green cells, and 16 magenta nuclei. Only the view changes: nothing is subtracted from the image.';
+  if (!on) n.textContent = 'The scales glow in both channels.';
+  else if (told3) n.textContent = '7 green cells. Only the view changed, not the image.';
   else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Check my count'; b.onclick = () => { told3 = true; tell3(); }; n.replaceChildren(b); }
   plot3();
 }
@@ -297,10 +297,10 @@ function tellT() {
   $('follow').textContent = busyT ? 'Following…' : !done ? 'Follow cell' : playT ? 'Pause' : 'Play'; $('follow').disabled = busyT; $('tt').disabled = !done;
   let L = 0; if (path) for (let t = 1; t < path.length; t++) L += Math.hypot(path[t].cx - path[t - 1].cx, path[t].cy - path[t - 1].cy);
   $('dt').textContent = path ? Math.round(L * UM) + ' µm' : '0 µm'; $('rt').textContent = path ? Math.round(path[path.length - 1].ang) + '°' : '0°';
-  if (busyT) n.textContent = 'The box is searched again in every image, with the code of ZN Viewer.';
-  else if (!done) n.textContent = on ? 'The box is on a cell. Follow it, or drag the box to another one.' : 'There is no whole cell in the box. Drag it onto one.';
-  else if (!on) n.textContent = 'There was no whole cell in the box, so this path means nothing. Drag the box onto a cell.';
-  else if (toldT) n.textContent = `The box was never more than ${(truthT().off * UM).toFixed(1)} µm from the true path. A cell is about 17 µm long. The dashed line is its true direction.`;
+  if (busyT) n.textContent = 'Searching in every image.';
+  else if (!done) n.textContent = on ? 'The box is on a cell.' : 'Drag the box onto a whole cell.';
+  else if (!on) n.textContent = 'There was no whole cell in the box, so this path means nothing.';
+  else if (toldT) n.textContent = `Never more than ${(truthT().off * UM).toFixed(1)} µm off. Dashed: the true direction.`;
   else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Compare with the true path'; b.onclick = () => { toldT = true; tellT(); drawT(); }; n.replaceChildren(b); }
 }
 const resetT = () => { path = null; toldT = false; playT = false; atT = 0; runT++; busyT = false; };
@@ -363,11 +363,11 @@ function figureG() {
 function tellG() {
   const n = $('ng'), p = pickG; $('make').textContent = madeG ? 'Start over' : 'Make the figure'; $('names').disabled = !madeG;
   $('bg').textContent = p && p.bp ? Math.round(p.bp / 10) * 10 + ' bp' : 'no band'; $('lg').textContent = p ? 'chosen band, lane ' + (p.i + 1) : 'chosen yet';
-  if (!madeG) n.textContent = 'This is the raw picture, askew and unlabelled.';
-  else if (!p) n.textContent = 'Straightened, cropped and labelled. Click a band to read its size.';
+  if (!madeG) n.textContent = '';
+  else if (!p) n.textContent = 'Click a band to read its size.';
   else {
     const own = window.gelTruth[p.i].filter(b => Math.abs(Math.log(b / p.bp)) < .12)[0];
-    if (toldG && own) n.textContent = `Computed as ${own.toLocaleString('en-US')} bp. Always confirm which marker you loaded.`;
+    if (toldG && own) n.textContent = `Computed as ${own.toLocaleString('en-US')} bp.`;
     else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Check the size'; b.onclick = () => { toldG = true; tellG(); }; n.replaceChildren(b); }
   }
 }
@@ -409,32 +409,167 @@ async function loadG() {
 }
 new ResizeObserver(() => drawG()).observe(cg);
 
-/* choose a demo; each has its own link to share */
-const SITE = 'https://shenxicao.github.io/zn-viewer/', demos = ['calcium', '3d', 'track', 'gel', 'cells'];
-function open(d, link) {
-  shown = d;
-  for (const k of demos) { $(k).hidden = k !== d; $('pick-' + k).setAttribute('aria-selected', k === d); $('pick-' + k).tabIndex = k === d ? 0 : -1; }
-  if (d === 'cells') load(); else if (d === '3d') load3(); else if (d === 'track') loadT(); else if (d === 'gel') loadG(); else plot();
-  if (link) history.replaceState(null, '', '#' + d);
+/* FRAP: the program's own add-on (frap.js) on a computed movie */
+const cf = $('cf'), picF = cf.getContext('2d'), FN = 144, FT = 90;
+let filmF = null, framesF = [], spotF = null, fitF = null, atF = 0, playF = false, holdF = false, busyF = false, toldF = false, lastF = 0;
+const meanF = r => { // mean of the pixels whose center lies inside, in every image
+  const p = [], out = new Float64Array(FT);
+  for (let y = Math.max(0, Math.floor(r.y - r.ry)); y < Math.min(FN, r.y + r.ry + 1); y++) for (let x = Math.max(0, Math.floor(r.x - r.rx)); x < Math.min(FN, r.x + r.rx + 1); x++) if (((x + .5 - r.x) / r.rx) ** 2 + ((y + .5 - r.y) / r.ry) ** 2 <= 1) p.push(y * FN + x);
+  for (let t = 0; t < FT; t++) { let s = 0; for (const i of p) s += filmF[t * FN * FN + i]; out[t] = s / p.length; }
+  return out;
+};
+function calcF() {
+  const c = (region, r, background = false) => ({ region, background, channel: 0, raw: r.raw || (r.raw = meanF(r)) }), R = window.frapRegions, ref = $('reff').checked;
+  try {
+    const r = window.frap.run({ params: { ch: 0, when: 'Found by the largest drop', pre: 0, last: 0, ref: ref ? 'With regions named ref...' : 'No' }, traces: { time: Array.from({ length: FT }, (_, i) => i), timeUnit: 's', curves: [c('spot', spotF), c('ref', R.ref), c('background', R.bkg, true)] } }), v = r.tables[0].rows[0];
+    fitF = { half: v[1], mobile: v[3], measured: r.plots[0].series[0], line: r.plots[0].series[1] };
+  } catch { fitF = null; }
+  tellF(); plotF(); drawF();
 }
-document.querySelector('.pick').hidden = false;
-demos.forEach((d, i) => { const b = $('pick-' + d); b.onclick = () => open(d, true); b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: demos.length - 1 }[e.key]; if (s) { const n = demos[(i + s) % demos.length]; open(n, true); $('pick-' + n).focus(); } }; });
-const fromLink = () => { const d = location.hash.slice(1); if (demos.includes(d)) { open(d); const b = $('demo').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - 12, behavior: 'instant' }); } };
-open('calcium'); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
+const nearF = () => window.frapTruth.find(s => Math.hypot(s.x - spotF.x, s.y - spotF.y) < 5);
+function tellF() {
+  const n = $('nf'), s = nearF(), ok = fitF && Number.isFinite(fitF.half);
+  $('hf').textContent = ok ? fitF.half.toFixed(1) + ' s' : '–'; $('mf').textContent = ok ? Math.round(fitF.mobile * 100) + '%' : '–';
+  if (!ok) n.textContent = 'No bleached spot here.';
+  else if (!$('reff').checked) n.textContent = 'Fading during imaging now looks like lost signal.';
+  else if (!s) n.textContent = 'Center the circle on a spot.';
+  else if (toldF) n.textContent = `True values of ${s.name}: ${s.half} s and ${Math.round(s.mobile * 100)}%.`;
+  else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2'; b.textContent = 'Show the true values'; b.onclick = () => { toldF = true; tellF(); }; n.replaceChildren(b); }
+}
+function drawF() {
+  if (!filmF || shown !== 'frap') return;
+  const W = Math.min(720, Math.round(cf.clientWidth * Math.min(2, devicePixelRatio || 1))); if (!W) return;
+  if (cf.width !== W) cf.width = cf.height = W;
+  const k = W / FN, u = W / 320, R = window.frapRegions; picF.imageSmoothingEnabled = true; picF.drawImage(framesF[atF], 0, 0, W, W);
+  const ring = (r, color, dash, text) => { picF.beginPath(); picF.ellipse(r.x * k, r.y * k, r.rx * k, r.ry * k, 0, 0, 7); picF.setLineDash(dash.map(d => d * u)); picF.strokeStyle = color; picF.lineWidth = (dash.length ? 1.3 : 2.6) * u; picF.stroke(); picF.setLineDash([]); if (text) { picF.fillStyle = '#fff'; picF.fillText(text, r.x * k, r.y * k + 4 * u); } };
+  picF.textAlign = 'center'; picF.font = `${12 * u}px system-ui,sans-serif`; ring(R.ref, '#cdd6e4', [4, 4], 'reference'); ring(R.bkg, '#cdd6e4', [4, 4]); picF.fillText('background', R.bkg.x * k, (R.bkg.y - 15) * k);
+  picF.font = `650 ${15 * u}px system-ui,sans-serif`; for (const s of window.frapTruth) picF.fillText(s.name, s.x * k, (s.y - 14) * k);
+  ring(spotF, '#f5a34a', []); $('sf').textContent = atF < 10 ? 10 - atF + ' s before bleaching' : atF - 10 + ' s'; $('tf').value = atF;
+  const h = $('headf'); if (h) { const x = h.dataset.l * 1 + atF / (FT - 1) * h.dataset.w; h.setAttribute('x1', x); h.setAttribute('x2', x); }
+}
+function plotF() {
+  const p = $('plotf'), W = p.clientWidth, H = p.clientHeight, l = 44, r = 8, t = 22, b = 38; if (W < 50 || !filmF) return;
+  const X = v => l + (v + 10) / (FT - 1) * (W - l - r), Y = v => H - b - v / 1.1 * (H - b - t);
+  p.setAttribute('viewBox', `0 0 ${W} ${H}`); p.replaceChildren();
+  for (const v of [0, .5, 1]) { el(p, 'line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: '#2c3442' }); el(p, 'text', { x: l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, 100 * v + ''); }
+  for (const v of [0, 20, 40, 60]) el(p, 'text', { x: X(v), y: H - b + 17, 'text-anchor': 'middle' }, v + '');
+  el(p, 'text', { x: 0, y: 11 }, 'Brightness (% of before)'); el(p, 'text', { x: l, y: H - 3 }, 'Time after bleaching (s)');
+  if (fitF) {
+    fitF.measured.y.forEach((v, i) => { if (v >= 0 && v < 1.15) el(p, 'circle', { cx: X(fitF.measured.x[i]), cy: Y(v), r: 2.6, fill: '#8fa0ba' }); });
+    if (Number.isFinite(fitF.half)) {
+      el(p, 'polyline', { points: fitF.line.x.map((v, i) => X(v).toFixed(1) + ',' + Y(fitF.line.y[i]).toFixed(1)).join(' '), fill: 'none', stroke: '#f5a34a', 'stroke-width': 3 });
+      const y = fitF.line.y[0] + (fitF.line.y[fitF.line.y.length - 1] - fitF.line.y[0]) / 2; // where half of the recovery is reached
+      el(p, 'path', { d: `M${X(fitF.half)} ${H - b}V${Y(y)}`, stroke: '#f5a34a', 'stroke-dasharray': '4 4' }); el(p, 'text', { x: X(fitF.half) + 7, y: H - b - 8 }, 'half-time');
+    }
+  }
+  el(p, 'line', { id: 'headf', y1: t, y2: H - b, stroke: '#fff', 'stroke-opacity': .6, 'data-l': l, 'data-w': W - l - r });
+}
+const setF = on => { playF = on; $('pf').textContent = on ? 'Pause' : 'Play'; if (on) requestAnimationFrame(loopF); };
+function loopF(now) { if (!playF) return; if (shown !== 'frap') return setF(false); if (now - lastF > 90) { lastF = now; atF = (atF + 1) % FT; drawF(); } requestAnimationFrame(loopF); }
+$('pf').onclick = () => setF(!playF); $('tf').oninput = e => { setF(false); atF = +e.target.value; drawF(); }; $('reff').onchange = () => calcF();
+const placeF = (x, y) => { spotF = { x: Math.max(6, Math.min(FN - 6, x)), y: Math.max(6, Math.min(FN - 6, y)), rx: 6, ry: 6 }; calcF(); };
+const spotOf = e => { const b = cf.getBoundingClientRect(); placeF((e.clientX - b.left) / b.width * FN, (e.clientY - b.top) / b.height * FN); };
+cf.onpointerdown = e => { if (!filmF || e.button) return; holdF = true; cf.setPointerCapture(e.pointerId); spotOf(e); };
+cf.onpointermove = e => { if (holdF) spotOf(e); };
+cf.onpointerup = cf.onpointercancel = () => { if (holdF) { holdF = false; const s = window.frapTruth.find(s => Math.hypot(s.x - spotF.x, s.y - spotF.y) < 9); if (s) placeF(s.x, s.y); } }; // near a spot: take its center
+cf.onkeydown = e => { const d = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[e.key]; if (d && filmF) { e.preventDefault(); placeF(spotF.x + d[0], spotF.y + d[1]); } };
+async function loadF() {
+  if (filmF) { plotF(); return drawF(); }
+  if (busyF) return; busyF = true; $('sf').textContent = 'Loading the movie…';
+  try {
+    const [data] = await Promise.all([fetch('frap.bin?v=65d31044').then(r => { if (!r.ok) throw Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), load1('frap.js?v=5cde7d62')]);
+    const a = new Uint8Array(data);
+    for (let t = 0; t < FT; t++) { const c = document.createElement('canvas'); c.width = c.height = FN; const im = new ImageData(FN, FN); for (let i = 0; i < FN * FN; i++) { const v = Math.max(0, (a[t * FN * FN + i] - 8) * 1.45); im.data[4 * i] = v * .25; im.data[4 * i + 1] = v; im.data[4 * i + 2] = v * .55; im.data[4 * i + 3] = 255; } c.getContext('2d').putImageData(im, 0, 0); framesF.push(c); }
+    filmF = a; for (const k of ['pf', 'tf', 'reff']) $(k).disabled = false; const s = window.frapTruth[0]; atF = 10; placeF(s.x, s.y); if (!still3) setF(true);
+  } catch { $('sf').textContent = noDemo(); }
+  busyF = false;
+}
+new ResizeObserver(() => { plotF(); drawF(); }).observe($('plotf'));
+
+/* research integrity: SHA-256 fingerprints as in the program's Verify, on two tables with the values of the calcium demo */
+const values = CELLS.map(c => [c.a.toFixed(1), c.b.toFixed(1)]), table1 = v => 'cell,peak A (%),peak B (%)\n' + v.map((r, i) => i + 1 + ',' + r.join(',')).join('\n') + '\n';
+const table2 = () => 'time (s),' + CELLS.map((c, i) => 'cell ' + (i + 1)).join(',') + '\n' + CELLS[0].v.map((_, k) => [k / 2, ...CELLS.map(c => c.v[k])].join(',')).join('\n') + '\n';
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const fields = []; let saved = null, nowV = null, askedV = 0;
+values.forEach((r, i) => {
+  const tr = document.createElement('tr'); tr.append(Object.assign(document.createElement('td'), { textContent: i + 1 }));
+  r.forEach((v, j) => { const td = document.createElement('td'), f = document.createElement('input'); f.value = v; f.inputMode = 'decimal'; f.maxLength = 7; f.autocomplete = 'off'; f.setAttribute('aria-label', `Cell ${i + 1}, peak ${'AB'[j]}`); f.dataset.was = v; f.oninput = checkV; fields.push(f); td.append(f); tr.append(td); });
+  $('rows').append(tr);
+});
+async function checkV() {
+  if (!saved) return; const my = ++askedV, v = values.map((_, i) => [fields[2 * i].value, fields[2 * i + 1].value]), a = await sha(table1(v)), b = await sha(table2()); if (my !== askedV) return;
+  nowV = a; const put = (id, same) => { $(id).textContent = same ? 'Unchanged' : 'Changed'; $(id).className = same ? '' : 'bad'; }; put('v1', a === saved[0]); put('v2', b === saved[1]);
+  const other = fields.filter(f => { const c = f.value !== f.dataset.was; f.classList.toggle('now', c); return c; }), f = other[0];
+  $('edit').textContent = f ? 'Put it back' : 'Change one digit';
+  $('nv').textContent = !f ? 'Both files are the same as at export.' : (other.length > 1 ? `You changed ${other.length} values.` : `You changed ${f.dataset.was} to ${f.value || 'nothing'}.`) + ' The fingerprint no longer fits.';
+  plotV();
+}
+function plotV() { // 64 characters of each fingerprint, a bar for each
+  const p = $('plotv'), W = p.clientWidth, H = p.clientHeight; if (W < 50 || !saved) return; const w = W / 64, h = H / 2 - 26;
+  p.setAttribute('viewBox', `0 0 ${W} ${H}`); p.replaceChildren();
+  [['Fingerprint at export', saved[0]], ['Fingerprint now', nowV]].forEach(([name, s], k) => {
+    const y = k * (H / 2 + 4); el(p, 'text', { x: 0, y: y + 12 }, name); el(p, 'text', { x: W, y: y + 12, 'text-anchor': 'end', 'font-family': 'ui-monospace,Menlo,Consolas,monospace' }, s.slice(0, W > 420 ? 24 : 12) + '…');
+    for (let i = 0; i < 64; i++) { const q = 3 + parseInt(s[i], 16) / 15 * (h - 3); el(p, 'rect', { x: i * w, y: y + 20 + h - q, width: Math.max(1, w - 2), height: q, rx: 1, fill: k && s[i] !== saved[0][i] ? '#ff8a7a' : '#6f86ab' }); }
+  });
+}
+$('edit').onclick = () => {
+  if (fields.some(f => f.value !== f.dataset.was)) fields.forEach(f => { f.value = f.dataset.was; });
+  else { const f = fields[Math.floor(Math.random() * fields.length)], d = +f.value.slice(-1); f.value = f.value.slice(0, -1) + (d + 1) % 10; }
+  checkV();
+};
+async function loadV() {
+  if (saved) return plotV();
+  try { saved = [await sha(table1(values)), await sha(table2())]; $('edit').disabled = false; checkV(); } catch { $('nv').textContent = noDemo(); }
+}
+new ResizeObserver(plotV).observe($('plotv'));
+
+/* the last card: put a tab together */
+const parts = [['Response curves', 'peak, latency and area'], ['Count spots', 'number in each region'], ['FRAP recovery', 'half-time, mobile fraction'], ['Colocalization', 'Pearson, Manders'], ['Kymograph', 'position over time'], ['Sholl analysis', 'crossings per circle'], ['Your own function', 'whatever your question needs']], mine = [0, 2, 6];
+const pickers = parts.map(([name], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => { const k = mine.indexOf(i); if (k < 0) mine.push(i); else mine.splice(k, 1); tab(); }; $('parts').append(b); return b; });
+const rowsP = parts.map(([name, what], i) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = name; li.append(b, what); if (i === 6) li.className = 'own'; return li; });
+function tab() {
+  pickers.forEach((b, i) => b.setAttribute('aria-pressed', mine.includes(i))); $('mine').classList.toggle('many', mine.length > 4);
+  rowsP.forEach((r, i) => { if (!mine.includes(i)) r.remove(); }); mine.forEach((i, k) => { if ($('mine').children[k] !== rowsP[i]) $('mine').insertBefore(rowsP[i], $('mine').children[k] || null); });
+  $('count').textContent = mine.length ? mine.length + (mine.length > 1 ? ' functions' : ' function') : 'empty';
+}
+tab();
+
+/* the cards: scrolled or swiped sideways, one runs at a time; each has its own link to share */
+const SITE = 'https://shenxicao.github.io/zn-viewer/', deck = $('deck'), cards = [...deck.children], demos = cards.map(c => c.id), title = i => cards[i].querySelector('.tag b').textContent;
+const run = { calcium: plot, cells: load, '3d': load3, frap: loadF, track: loadT, gel: loadG, verify: loadV, own() {} };
+let cur = -1, aim = null, wake = 0, moved = false;
+const segs = demos.map((d, i) => { const b = document.createElement('button'); b.type = 'button'; b.title = title(i); b.setAttribute('aria-label', `Demo ${i + 1} of ${demos.length}: ${title(i)}`); b.style.setProperty('--a', getComputedStyle(cards[i]).getPropertyValue('--a')); b.onclick = () => go(i); $('segs').append(b); return b; });
+function mark(i) {
+  if (i === cur) return; cur = i; shown = demos[i];
+  cards.forEach((c, k) => { c.inert = k !== i; }); segs.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  $('nr').innerHTML = `<b>${i + 1}</b> / ${demos.length}`; $('prev').disabled = !i; const n = i + 1 < demos.length; $('next').disabled = !n; $('nextname').textContent = n ? title(i + 1) : 'Last card'; $('next').setAttribute('aria-label', n ? 'Next demo: ' + title(i + 1) : 'This is the last demo');
+  clearTimeout(wake); wake = setTimeout(() => { run[shown](); if (moved) history.replaceState(null, '', '#' + shown); }, 140); // not the cards that only pass by
+}
+const leftOf = i => cards[i].offsetLeft - (deck.clientWidth - cards[i].offsetWidth) / 2;
+function go(i, smooth = !still3) { if (i < 0 || i >= demos.length) return; moved ||= smooth; aim = i; mark(i); deck.scrollTo({ left: leftOf(i), behavior: smooth ? 'smooth' : 'instant' }); clearTimeout(go.t); go.t = setTimeout(() => { aim = null; }, 1200); }
+deck.addEventListener('scroll', () => { let n = 0; cards.forEach((c, i) => { if (Math.abs(leftOf(i) - deck.scrollLeft) < Math.abs(leftOf(n) - deck.scrollLeft)) n = i; }); if (aim !== null) { if (n === aim && Math.abs(leftOf(n) - deck.scrollLeft) < 2) aim = null; return; } if (n !== cur) { moved = true; mark(n); } }, { passive: true });
+for (const n of ['wheel', 'touchstart']) deck.addEventListener(n, () => { aim = null; }, { passive: true });
+deck.addEventListener('click', e => { if (e.target !== deck) return; const b = cards[cur].getBoundingClientRect(); if (e.clientX > b.right) go(cur + 1); else if (e.clientX < b.left) go(cur - 1); }); // a card at the side was clicked
+const arrows = e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); go(cur + s); } };
+$('bar').onkeydown = arrows; deck.addEventListener('keydown', e => { if (e.target === deck) arrows(e); });
+$('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('bar').hidden = false;
+let wide = 0; new ResizeObserver(() => { if (deck.clientWidth !== wide) { wide = deck.clientWidth; if (aim === null) deck.scrollTo({ left: leftOf(cur), behavior: 'instant' }); } }).observe(deck);
+const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - 8, behavior: 'instant' }); };
+mark(0); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
 if (location.search.startsWith('?v=')) history.replaceState(null, '', location.pathname + location.hash); addEventListener('hashchange', fromLink);
 async function copy(button, url) {
   const old = button.dataset.t || (button.dataset.t = button.textContent);
   try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; setTimeout(() => { button.textContent = old; }, 2500); }
   catch { prompt('Copy this link:', url); }
 }
-$('ask').onclick = e => copy(e.currentTarget, `Please write an add-on for ZN Viewer 2.8.3, a free program for microscope images.
+$('ask').onclick = $('ask2').onclick = e => copy(e.currentTarget, `Please write an add-on for ZN Viewer 2.8.3, a free program for microscope images.
 First read its add-on format: https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/FORMAT.md
 
 What I want to measure: [write it here]
 My images: [channels, single picture, stack or movie]
 
 Give me one complete JavaScript file in a code block, with the ZN-ADDON header and run(input). Use a published method and name it in "references". Add check() with a small computed image whose answer is known. Ask me first if a definition is unclear.`);
-$('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget, SITE + (shown === 'calcium' ? '#calcium' : shown + '/'));
+$('copydemo').hidden = false; $('copydemo').onclick = e => copy(e.currentTarget, SITE + (/calcium|own/.test(shown) ? '#' + shown : shown + '/'));
 
 /* download: offer the visitor's own system first, then show its steps */
 const ua = navigator.userAgent, phone = /iPhone|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
