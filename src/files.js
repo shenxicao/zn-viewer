@@ -316,7 +316,7 @@ async function openNode(node, pos) { // pos: the series to show, in formats wher
     if (h.truncated) toast('Note: this file is shorter than its header says (incomplete acquisition?). Missing sections cannot be shown.');
     await refresh(); if (my === openToken) wsShow3D();
   } catch (e) {
-    console.error(e); toast('Could not open ' + node.name + ': ' + e.message);
+    console.error(e); toast('Could not open ' + node.name + ': ' + e.message, 12000);
   } finally { if (my === openToken) { showBusy(false); S.openingNode = null; } }
 }
 function siblingFiles() { const n = S.openNode; if (!n || !n.parent || !n.parent.children) return []; const rows = visibleRows(); return rows.filter(r => r.kind === 'file' && isImage(r.name) && r.parent === n.parent); }

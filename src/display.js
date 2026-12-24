@@ -194,48 +194,92 @@ function percentiles(a, px, pLo, pHi) {
   const n = a.length;
   if (px.lut) {
     const cnt = countsOf(a, px), o = px.off;
-    const tLo = n * pLo, tHi = n * pHi; let acc = 0, lo = null, hi = null;
-    for (let v = 0; v < cnt.length; v++) { acc += cnt[v]; if (lo === null && acc > tLo) lo = v - o; if (acc >= tHi) { hi = v - o; break; } }
+    const tLo = n * pLo, tHi = n * pHi;
+    let acc = 0, lo = null, hi = null;
+    for (let v = 0; v < cnt.length; v++) {
+      acc += cnt[v];
+      if (lo === null && acc > tLo) lo = v - o;
+      if (acc >= tHi) {
+        hi = v - o;
+        break;
+      }
+    }
     if (hi === null) hi = cnt.length - 1 - o;
     return [lo, hi];
   }
-  const step = Math.max(1, Math.floor(n / 250000)); let s = new Float32Array(Math.ceil(n / step));
-  let m = 0; for (let i = 0; i < n; i += step) if (Number.isFinite(a[i])) s[m++] = a[i]; if (!m) return [0, 1]; s = s.subarray(0, m); // blank (NaN) pixels do not count
-  s.sort(); return [s[Math.floor((s.length - 1) * pLo)], s[Math.floor((s.length - 1) * pHi)]];
+  const step = Math.max(1, Math.floor(n / 250000));
+  let s = new Float32Array(Math.ceil(n / step));
+  let m = 0;
+  for (let i = 0; i < n; i += step) if (Number.isFinite(a[i])) s[m++] = a[i];
+  if (!m) return [0, 1];
+  s = s.subarray(0, m); // blank (NaN) pixels do not count
+  s.sort();
+  return [s[Math.floor((s.length - 1) * pLo)], s[Math.floor((s.length - 1) * pHi)]];
 }
 async function autoScale(c, a) {
-  const v3 = V3.on && V3.vol && V3.vol.ch[c.i]; if (v3) { [c.min, c.max] = v3.auto; return; }
+  const v3 = V3.on && V3.vol && V3.vol.ch[c.i];
+  if (v3) {
+    [c.min, c.max] = v3.auto;
+    return;
+  }
   const h = S.h;
   if ($('#histStack').checked && h.nz > 1 && !S.proj) {
     // sample up to 12 planes through the stack
-    const zs = []; const k = Math.min(12, h.nz); for (let j = 0; j < k; j++) zs.push(Math.round(j * (h.nz - 1) / Math.max(1, k - 1)));
+    const zs = [];
+    const k = Math.min(12, h.nz);
+    for (let j = 0; j < k; j++) zs.push(Math.round(j * (h.nz - 1) / Math.max(1, k - 1)));
     const arrs = await readSections(h, zs.map(z => h.sec(c.i, z, S.t)));
     const n = h.nx * h.ny, step = Math.max(1, Math.floor(arrs.length * n / 4e6));
-    const all = new h.px.arr(Math.ceil(arrs.length * n / step)); let j = 0;
+    const all = new h.px.arr(Math.ceil(arrs.length * n / step));
+    let j = 0;
     for (const p of arrs) for (let i = 0; i < n; i += step) all[j++] = p[i];
     a = all.subarray(0, j);
   }
   let [lo, hi] = percentiles(a, h.px, 0.00175, 0.99825);
   if (!(hi > lo)) hi = lo + (c.isF ? 1e-6 : 1);
-  c.min = lo; c.max = hi;
+  c.min = lo;
+  c.max = hi;
 }
 
-function buildLUT(c, px) { // stored value -> red, green and blue packed in 10 bits each, so that up to four channels can be added at once
+function buildLUT(c, px) {
+  // stored value -> red, green and blue packed in 10 bits each, so that up to four channels can be added at once
   const key = c.min + ',' + c.max + ',' + c.color;
   if (c._lutKey === key) return c._lut;
-  const [cr, cg, cb] = COLORS[c.color], size = px.lut, o = px.off, lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12), L = new Uint32Array(size);
-  for (let i = 0; i < size; i++) { let v = (i - o - lo) * sc; v = v <= 0 ? 0 : v >= 255 ? 255 : v; L[i] = Math.floor(v * cr) | Math.floor(v * cg) << 10 | Math.floor(v * cb) << 20; }
-  c._lutKey = key; return c._lut = L;
+  const [cr, cg, cb] = COLORS[c.color],
+    size = px.lut,
+    o = px.off,
+    lo = c.min,
+    sc = 255 / Math.max(c.max - c.min, 1e-12),
+    L = new Uint32Array(size);
+  for (let i = 0; i < size; i++) {
+    let v = (i - o - lo) * sc;
+    v = v <= 0 ? 0 : v >= 255 ? 255 : v;
+    L[i] = Math.floor(v * cr) | Math.floor(v * cg) << 10 | Math.floor(v * cb) << 20;
+  }
+  c._lutKey = key;
+  return c._lut = L;
 }
 const quick = { on: false, cv: document.createElement('canvas'), im: null }; // the reduced picture painted during playback of big images
 function paintLUT(d, P, L, nx, ny, flip, o) {
-  const m = P.length, one = m === 1 && L[0].map(p => 0xff000000 | (p >>> 20) << 16 | (p >>> 10 & 255) << 8 | p & 255), [a, b, c, q] = P, [A, B, C, Q] = L;
-  for (let y = 0; y < ny; y++) { // DV rows are stored bottom-up; draw the last row at the top (matches softWoRx and Fiji)
-    let i = (flip ? ny - 1 - y : y) * nx, j = y * nx; const e = j + nx;
-    if (one) { for (; j < e; i++, j++) d[j] = one[a[i] + o]; continue; }
+  const m = P.length,
+    one = m === 1 && L[0].map(p => 0xff000000 | p >>> 20 << 16 | (p >>> 10 & 255) << 8 | p & 255),
+    [a, b, c, q] = P,
+    [A, B, C, Q] = L;
+  for (let y = 0; y < ny; y++) {
+    // DV rows are stored bottom-up; draw the last row at the top (matches softWoRx and Fiji)
+    let i = (flip ? ny - 1 - y : y) * nx, j = y * nx;
+    const e = j + nx;
+    if (one) {
+      for (; j < e; i++, j++) d[j] = one[a[i] + o];
+      continue;
+    }
     for (; j < e; i++, j++) {
-      const p = m === 0 ? 0 : A[a[i] + o] + B[b[i] + o] + (m > 2 ? C[c[i] + o] : 0) + (m > 3 ? Q[q[i] + o] : 0); let r = p & 1023, g = p >>> 10 & 1023, u = p >>> 20;
-      if (r > 255) r = 255; if (g > 255) g = 255; if (u > 255) u = 255; d[j] = 0xff000000 | u << 16 | g << 8 | r;
+      const p = m === 0 ? 0 : A[a[i] + o] + B[b[i] + o] + (m > 2 ? C[c[i] + o] : 0) + (m > 3 ? Q[q[i] + o] : 0);
+      let r = p & 1023, g = p >>> 10 & 1023, u = p >>> 20;
+      if (r > 255) r = 255;
+      if (g > 255) g = 255;
+      if (u > 255) u = 255;
+      d[j] = 0xff000000 | u << 16 | g << 8 | r;
     }
   }
 }

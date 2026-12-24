@@ -1,0 +1,399 @@
+/* ZN-ADDON
+{
+  "id": "object-shapes",
+  "name": "Count and measure objects",
+  "version": "1.0.0",
+  "api": 1,
+  "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area.",
+  "author": "ZN Viewer contributors",
+  "license": "MIT",
+  "keywords": [
+    "object",
+    "objects",
+    "count",
+    "area",
+    "size",
+    "shape",
+    "particle",
+    "particles",
+    "analyze",
+    "measure",
+    "morphology",
+    "circularity",
+    "roundness",
+    "perimeter",
+    "feret",
+    "diameter",
+    "length",
+    "width",
+    "aspect",
+    "solidity",
+    "colony",
+    "colonies",
+    "seed",
+    "droplet",
+    "stained",
+    "covered",
+    "coverage",
+    "percent",
+    "confluence",
+    "fibrosis",
+    "nuclei",
+    "cells",
+    "grain",
+    "leaf"
+  ],
+  "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Benkrid K, Crookes D (2000) Design and FPGA implementation of a perimeter estimator. Queen's University of Belfast (perimeter, as in scikit-image)",
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089"
+  ],
+  "method": [
+    "Objects are groups of touching pixels above (or below) a threshold, or your regions.",
+    "Length and width: axes of the ellipse with the same second moments. Circularity = 4 pi area / perimeter squared. Solidity = area / area of the convex hull.",
+    "Feret diameter: the largest distance between two points of the outline."
+  ],
+  "tested": "Objects, area, perimeter, ellipse axes, angle, Feret diameter, solidity and brightness against scikit-image and SciPy on a computed image",
+  "checked": "independent",
+  "needs": {
+    "pixels": "frame",
+    "channels": 1,
+    "regions": 0
+  },
+  "inputs": [
+    {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
+    {"key": "what", "label": "Objects are", "type": "choice", "options": ["Brighter than a threshold", "Darker than a threshold", "The regions drawn or imported"], "default": "Brighter than a threshold", "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ."},
+    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels."},
+    {"key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Type a value to use the same one for all images you compare."},
+    {"key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": {"key": "method", "is": "Typed value"}},
+    {"key": "small", "label": "Smallest object (pixels)", "type": "number", "default": 20, "min": 1, "step": 1},
+    {"key": "large", "label": "Largest object (pixels, 0 = no limit)", "type": "number", "default": 0, "min": 0, "step": 1},
+    {"key": "holes", "label": "Fill holes", "type": "check", "default": true, "help": ""},
+    {"key": "edge", "label": "Leave out objects cut by the image edge", "type": "check", "default": true, "help": "Their size and shape are not known. Switch off to measure the area covered."}
+  ]
+}
+*/
+// Finds objects, then describes each one from its pixels.
+// Gaussian filter with mirrored edges, cut at 4 sigma, as in SciPy.
+function smooth(P, w, h, sigma) {
+  if (!(sigma > 0)) return Float64Array.from(P);
+  // weights exp(-x^2 / (2 sigma^2)), divided by their sum; a Gaussian in 2D is one pass along y, then one along x
+  const R = Math.floor(4 * sigma + 0.5), g = [];
+  let sum = 0;
+  for (let i = -R; i <= R; i++) {
+    const v = Math.exp(-i * i / (2 * sigma * sigma));
+    g.push(v);
+    sum += v;
+  }
+  const along = (src, vertical) => {
+    const out = new Float64Array(w * h),
+      n = vertical ? h : w,
+      m = vertical ? w : h,
+      s = vertical ? w : 1,
+      l = vertical ? 1 : w;
+    const at = Int32Array.from({ length: n + 2 * R }, (_, i) => {
+      // mirrored edges: d c b a | a b c d | d c b a
+      let p = (i - R) % (2 * n);
+      if (p < 0) p += 2 * n;
+      return p < n ? p : 2 * n - 1 - p;
+    });
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      let v = 0;
+      for (let d = 0; d < g.length; d++) v += g[d] * src[j * l + at[i + d] * s];
+      out[j * l + i * s] = v / sum;
+    }
+    return out;
+  };
+  return along(along(P, true), false);
+}
+// Otsu's threshold on 256 equal bins between the smallest and largest value; the centre of the best bin.
+function otsu(v) {
+  let lo = Infinity, hi = -Infinity;
+  for (const x of v) {
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  if (!(hi > lo)) return lo;
+  // histogram; c(i) is the value at the center of bin i
+  const n = 256, H = new Float64Array(n), s = (hi - lo) / n, c = i => lo + (i + 0.5) * s;
+  for (const x of v) H[Math.min(n - 1, Math.floor((x - lo) / s))]++;
+  let all = 0;
+  for (let i = 0; i < n; i++) all += H[i] * c(i);
+  let a = 0, m = 0, best = -1, at = 0;
+  for (let i = 0; i < n - 1; i++) {
+    a += H[i];
+    m += H[i] * c(i);
+    const b = v.length - a;
+    if (!a || !b) continue;
+    // between-class variance n1 n2 (mean1 - mean2)^2; the threshold is the bin where it is largest
+    const d = a * b * (m / a - (all - m) / b) ** 2;
+    if (d > best) {
+      best = d;
+      at = i;
+    }
+  }
+  return c(at);
+}
+// Connected groups of pixels for which test(i) is true, numbered from 1 in reading order.
+function groups(w, h, test, eight) {
+  const L = new Int32Array(w * h), list = [], stack = [];
+  for (let i = 0; i < L.length; i++) {
+    if (L[i] || !test(i)) continue;
+    // flood fill: take a pixel, add its neighbors that also pass the test, until none is left
+    const id = list.length + 1, px = [];
+    let edge = false;
+    L[i] = id;
+    stack.push(i);
+    while (stack.length) {
+      const p = stack.pop(), x = p % w, y = (p - x) / w;
+      px.push(p);
+      if (!x || !y || x === w - 1 || y === h - 1) edge = true;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+        if (!eight && a && b) continue;
+        const X = x + a, Y = y + b;
+        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        const q = Y * w + X;
+        if (!L[q] && test(q)) {
+          L[q] = id;
+          stack.push(q);
+        }
+      }
+    }
+    list.push({ px, edge });
+  }
+  return { L, list };
+}
+function percentile(v, p) {
+  // position p/100 x (n - 1) in the sorted values, linear between its two neighbors
+  const s = Float64Array.from(v).sort(), k = (s.length - 1) * p / 100, i = Math.floor(k);
+  return s[i] + (k - i) * (s[Math.min(s.length - 1, i + 1)] - s[i]);
+}
+// Perimeter from the pattern of border pixels (Benkrid & Crookes); a pixel outside the object or the image is background.
+function perimeter(set, px, w, h) {
+  const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && set.has(y * w + x), border = new Set();
+  for (const i of px) {
+    const x = i % w, y = (i - x) / w;
+    if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) border.add(i);
+  }
+  let sum = 0;
+  for (const i of border) {
+    const x = i % w,
+      y = (i - x) / w,
+      on = (a, b) => x + a >= 0 && y + b >= 0 && x + a < w && y + b < h && border.has(i + b * w + a) ? 1 : 0;
+    // each border pixel adds 1, sqrt 2 or (1 + sqrt 2) / 2, depending on how it continues to its neighbors
+    const s = on(1, 0) + on(-1, 0) + on(0, 1) + on(0, -1),
+      d = on(1, 1) + on(-1, 1) + on(1, -1) + on(-1, -1),
+      c = 1 + 2 * s + 10 * d;
+    if ([5, 7, 15, 17, 25, 27].includes(c)) sum += 1;else if (c === 21 || c === 33) sum += Math.SQRT2;
+    else if (c === 13 || c === 23) sum += (1 + Math.SQRT2) / 2;
+  }
+  return sum;
+}
+// Convex hull of the pixel corners, in units of length.
+function hull(px, w, ux, uy) {
+  const row = new Map();
+  for (const i of px) {
+    const x = i % w, y = (i - x) / w;
+    for (const v of [y, y + 1]) {
+      const r = row.get(v);
+      if (!r) row.set(v, [x, x + 1]);
+      else {
+        r[0] = Math.min(r[0], x);
+        r[1] = Math.max(r[1], x + 1);
+      }
+    }
+  }
+  const pts = [...row].flatMap(([y, [a, b]]) => [[a * ux, y * uy], [b * ux, y * uy]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+    cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  // monotone chain: walk along the sorted points and drop every one that would make a right turn
+  const half = l => {
+    const r = [];
+    for (const p of l) {
+      while (r.length > 1 && cross(r[r.length - 2], r[r.length - 1], p) <= 0) r.pop();
+      r.push(p);
+    }
+    r.pop();
+    return r;
+  };
+  return [...half(pts), ...half(pts.slice().reverse())];
+}
+function describe(px, P, w, h, ux, uy) {
+  const n = px.length, set = new Set(px);
+  let x = 0, y = 0, s = 0;
+  for (const i of px) {
+    x += i % w;
+    y += Math.floor(i / w);
+    s += P[i];
+  }
+  x /= n;
+  y /= n;
+  // second moments (variances and covariance) of the pixel positions
+  let a = 0, b = 0, c = 0;
+  for (const i of px) {
+    const dx = (i % w - x) * ux, dy = (Math.floor(i / w) - y) * uy;
+    a += dx * dx;
+    b += dy * dy;
+    c += dx * dy;
+  }
+  a = a / n + ux * ux / 12;
+  b = b / n + uy * uy / 12;
+  c /= n; // a pixel is a square, not a point
+  // axes of the ellipse with the same moments: 4 sqrt(eigenvalue)
+  const d = Math.sqrt((a - b) ** 2 + 4 * c * c),
+    major = 4 * Math.sqrt((a + b + d) / 2),
+    minor = 4 * Math.sqrt(Math.max(0, (a + b - d) / 2)),
+    H = hull(px, w, ux, uy);
+  // direction of the long axis: 1/2 atan2(2 cov, var x - var y), counted counterclockwise
+  let angle = d > 1e-9 * (a + b) ? -0.5 * Math.atan2(2 * c, a - b) * 180 / Math.PI + 0 : NaN;
+  if (angle < 0) angle += 180;
+  if (angle >= 180) angle -= 180;
+  // Feret diameter: largest distance between two hull points; ha: twice the hull area (shoelace formula)
+  let feret = 0, ha = 0;
+  H.forEach((p, i) => {
+    const q = H[(i + 1) % H.length];
+    ha += p[0] * q[1] - q[0] * p[1];
+    for (const r of H) feret = Math.max(feret, Math.hypot(p[0] - r[0], p[1] - r[1]));
+  });
+  // circularity = 4 pi area / perimeter^2; solidity = area / hull area
+  const area = n * ux * uy, per = Math.abs(ux / uy - 1) < 0.01 ? perimeter(set, px, w, h) * ux : NaN;
+  return {
+    x,
+    y,
+    n,
+    area,
+    per,
+    circ: per > 0 ? 4 * Math.PI * area / (per * per) : NaN,
+    major,
+    minor,
+    ratio: major / minor,
+    angle,
+    feret,
+    solidity: area / (Math.abs(ha) / 2),
+    mean: s / n,
+    sum: s
+  };
+}
+function run(input) {
+  const q = input.params,
+    { width: w, height: h, pixelSizeUm: um } = input.image,
+    P = input.pixels[q.ch],
+    drawn = q.what === 'The regions drawn or imported',
+    ux = um ? um[0] : 1,
+    uy = um ? um[1] : 1,
+    unit = um ? 'um' : 'px',
+    used = [];
+  const regions = input.regions.filter(r => !r.background && r.pixels.length);
+  let objects, all = 0, cut = 0, tiny = 0, big = 0, away = 0, places;
+  if (drawn) {
+    if (!regions.length) throw Error('There are no regions. Draw or import some, or let the objects be found by a threshold.');
+    objects = regions.map(r => ({
+      px: Array.from(r.pixels),
+      name: r.name,
+      edge: r.pixels.some(i => i % w === 0 || i % w === w - 1 || i < w || i >= w * (h - 1))
+    }));
+    places = [{ name: 'Whole image', size: w * h }];
+  } else {
+    const F = smooth(P, w, h, q.sigma),
+      limit = q.method === 'Otsu' ? otsu(F) : q.level,
+      dark = q.what === 'Darker than a threshold',
+      on = Uint8Array.from(F, v => (dark ? v < limit : v > limit) ? 1 : 0);
+    used.push({ name: 'Threshold of the smoothed image', value: limit });
+    if (q.holes) for (const g of groups(w, h, i => !on[i], false).list) if (!g.edge) for (const i of g.px) on[i] = 1;
+    objects = groups(w, h, i => on[i], true).list;
+    places = regions.length ? regions.map(r => ({ name: r.name, size: r.pixels.length, set: new Set(r.pixels) })) : [{ name: 'Whole image', size: w * h }];
+  }
+  all = objects.length;
+  const rows = [], from = [], kept = [], covered = places.map(() => new Set());
+  for (const o of objects) {
+    if (o.px.length < q.small) {
+      tiny++;
+      continue;
+    }
+    if (q.large > 0 && o.px.length > q.large) {
+      big++;
+      continue;
+    }
+    if (q.edge && o.edge) {
+      cut++;
+      continue;
+    }
+    const s = describe(o.px, P, w, h, ux, uy),
+      c = Math.round(s.y) * w + Math.round(s.x),
+      where = places.map((p, k) => k).filter(k => !places[k].set || places[k].set.has(c));
+    places.forEach((p, k) => { for (const i of o.px) if (!p.set || p.set.has(i)) covered[k].add(i); });
+    if (!where.length) {
+      away++;
+      continue;
+    }
+    kept.push(o);
+    for (const k of where) {
+      from.push(k);
+      rows.push([places[k].name, o.name || String(kept.length), s.x + 0.5, s.y + 0.5, s.n, s.area, s.per, s.circ, s.major, s.minor, s.ratio, s.angle, s.feret, s.solidity, s.mean, s.sum, unit]);
+    }
+  }
+  const sum = places.map((p, k) => {
+    const v = rows.filter((_, i) => from[i] === k),
+      col = c => v.map(r => r[c]).filter(Number.isFinite),
+      med = c => col(c).length ? percentile(col(c), 50) : NaN,
+      a = col(5),
+      m = a.reduce((x, y) => x + y, 0) / a.length;
+    return [p.name, v.length, v.length / (p.size * ux * uy), covered[k].size * ux * uy, 100 * covered[k].size / p.size, a.length ? m : NaN, med(5), a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)) : NaN, med(7), med(10), med(14), unit];
+  });
+  const lo = percentile(P, 0.5),
+    hi = Math.max(lo + 1e-9, percentile(P, 99.8)),
+    data = new Uint8Array(w * h * 3),
+    paint = (i, c) => { for (let k = 0; k < 3; k++) data[3 * i + k] = c[k]; };
+  for (let i = 0; i < P.length; i++) {
+    const v = Math.max(0, Math.min(255, 255 * (P[i] - lo) / (hi - lo)));
+    paint(i, [v, v, v]);
+  }
+  const mark = (o, c) => {
+      const s = new Set(o.px);
+      for (const i of o.px) {
+        const x = i % w;
+        if (!x || x === w - 1 || !s.has(i - 1) || !s.has(i + 1) || !s.has(i - w) || !s.has(i + w)) paint(i, c);
+      }
+    },
+    good = new Set(kept);
+  for (const o of objects) if (!good.has(o) && o.px.length >= q.small) mark(o, [255, 60, 60]);
+  for (const o of kept) mark(o, [0, 220, 255]);
+  const left = [tiny && tiny + ' smaller than the smallest', big && big + ' larger than the largest', cut && cut + ' cut by the image edge', away && away + ' outside the regions'].filter(Boolean);
+  return {
+    used,
+    notes: [kept.length + ' of ' + all + ' objects measured.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''), drawn ? 'Each region counts as one object.' : 'Check the picture: cyan measured, red left out. Objects that touch are one object; for crowded cells segment them in Cellpose or StarDist and import the regions.', 'Length and width: axes of the ellipse with the same second moments, each pixel taken as a small square (scikit-image takes it as a point, which gives slightly smaller values for tiny objects). Angle: 0 is horizontal, counted counterclockwise. Circularity = 4 pi area / perimeter^2; it can exceed 1 for objects of a few pixels. Feret: largest distance between two pixel corners. Solidity = area / area of the convex hull.', 'Area covered counts the pixels of measured objects' + (regions.length && !drawn ? ' inside each region' : '') + '. An object belongs to a region when its center lies in it.' + (um ? '' : ' The file holds no pixel size: all lengths are in pixels.') + (Math.abs(ux / uy - 1) < 0.01 ? '' : ' Pixels are not square: no perimeter is given.')],
+    tables: [{
+      name: 'Summary',
+      columns: ['region', 'objects', 'objects_per_unit_area', 'area_covered', 'area_covered_pct', 'mean_area', 'median_area', 'sd_area', 'median_circularity', 'median_length_to_width', 'median_brightness', 'unit'],
+      rows: sum
+    }, {
+      name: 'Objects',
+      columns: ['region', 'object', 'x_px', 'y_px', 'pixels', 'area', 'perimeter', 'circularity', 'length', 'width', 'length_to_width', 'angle_deg', 'feret_diameter', 'solidity', 'mean_brightness', 'summed_brightness', 'unit'],
+      rows
+    }],
+    images: [{ name: 'Objects', width: w, height: h, data }]
+  };
+}
+// A rectangle of 20 x 10 pixels and one of 4 x 4, value 100 on 0; the answers follow from the definitions.
+function check() {
+  const w = 60, h = 40, P = new Uint16Array(w * h);
+  for (let y = 10; y < 20; y++) for (let x = 5; x < 25; x++) P[y * w + x] = 100;
+  for (let y = 30; y < 34; y++) for (let x = 40; x < 44; x++) P[y * w + x] = 100;
+  const t = run({
+      params: {
+        ch: 0,
+        what: 'Brighter than a threshold',
+        sigma: 0,
+        method: 'Otsu',
+        small: 1,
+        large: 0,
+        holes: true,
+        edge: true
+      },
+      image: { width: w, height: h, pixelSizeUm: [0.5, 0.5] },
+      pixels: [P],
+      regions: []
+    }).tables,
+    r = t[1].rows,
+    near = (name, got, expected) => ({ name, got, expected, tolerance: 1e-9 });
+  return [near('Objects', r.length, 2), near('Area 200 x 0.25', r[0][5], 50), near('Perimeter of the border pixels, 2 x (19 + 9) x 0.5', r[0][6], 28), near('Length 20 x 0.5 x 4 / sqrt(12)', r[0][8], 40 / Math.sqrt(12)), near('Width 10 x 0.5 x 4 / sqrt(12)', r[0][9], 20 / Math.sqrt(12)), near('Angle', r[0][11], 0), near('Feret: diagonal', r[0][12], Math.hypot(10, 5)), near('Solidity', r[0][13], 1), near('Area covered in percent', t[0].rows[0][4], 9)];
+}

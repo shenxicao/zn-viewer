@@ -5,13 +5,23 @@ const pvOn = () => NATIVE && store.get('proof', true) !== false;
 function pvView() { // how a saved picture was displayed; tables and movies have this in their processing record
   const h = S.h; return { section: S.proj ? 'projection of sections ' + (PC.z0 + 1) + '-' + (PC.z1 + 1) + ' (' + PC.mode + ')' : 'section ' + (S.z + 1) + ' of ' + h.nz, time_point: S.t + 1, channels: S.ch.filter(c => c.on).map(c => chanDesc(c, c.i) + ', ' + c.color + ', display ' + c.min + '-' + c.max) };
 }
-async function pvMake(outputs, o = {}) { // o: { sources, addon, name, view, quiet }; never makes an export fail. Returns what went wrong
+async function pvMake(outputs, o = {}) {
+  // o: { sources, addon, name, view, quiet }; never makes an export fail. Returns what went wrong
   if (!pvOn()) return '';
   try {
     const src = o.sources || [S.openNode?.src?.path, ...(S.h?.setFiles || [])].filter(Boolean), a = o.addon;
-    const info = { program: 'ZN Viewer ' + ZN_VERSION, ...(a ? { addon: { id: a.meta.id, version: a.meta.version, sha256: a.sha256, from: a.source } } : {}), ...(o.view ? { view: o.view } : {}) };
-    await dvn.proof('make', outputs, src, info, o.name || null); return '';
-  } catch (e) { const t = 'Saved, but without fingerprints: ' + pvErr(e); if (!o.quiet) toast(t, 8000); return t; }
+    const info = {
+      program: 'ZN Viewer ' + ZN_VERSION,
+      ...(a ? { addon: { id: a.meta.id, version: a.meta.version, sha256: a.sha256, from: a.source } } : {}),
+      ...(o.view ? { view: o.view } : {})
+    };
+    await dvn.proof('make', outputs, src, info, o.name || null);
+    return '';
+  } catch (e) {
+    const t = 'Saved, but without fingerprints: ' + pvErr(e);
+    if (!o.quiet) toast(t, 8000);
+    return t;
+  }
 }
 const pvBeside = p => p.replace(/\.[^.\\/]+$/, '') + '_processing.txt';
 const PV_SAY = { same: 'Unchanged', changed: 'Changed', missing: 'Not found', unknown: 'No fingerprint', stopped: 'Not checked', error: 'Could not be read' };

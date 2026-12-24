@@ -7,14 +7,14 @@ function znLegacyPreset(){
   riAnalysisChanged();
 }
 function riMode(){return RI.detrend?(RI.bleach==='off'?'legacy':RI.bleach):'off';}
-function riRest(){
-  const h=S.h,sig=riSignal(),g=sig?.zen?h.signals.find(s=>s.multi)||sig:sig;
-  const codes=Array.from({length:h.nt},(_,i)=>{
-    if(!g)return 0;
-    const v=h.signalAt(g,i);
-    return !Number.isFinite(v)?-1:g.multi?Math.round(v):Number(v>(g.lo+g.hi)/2);
+function riRest() {
+  const h = S.h, sig = riSignal(), g = sig?.zen ? h.signals.find(s => s.multi) || sig : sig;
+  const codes = Array.from({ length: h.nt }, (_, i) => {
+    if (!g) return 0;
+    const v = h.signalAt(g, i);
+    return !Number.isFinite(v) ? -1 : g.multi ? Math.round(v) : Number(v > (g.lo + g.hi) / 2);
   });
-  return znRestIndices(codes,RI.res.times,RI.post+RI.delay);
+  return znRestIndices(codes, RI.res.times, RI.post + RI.delay);
 }
 function riLatencyText(){
   const c=RI.latency;
@@ -95,28 +95,46 @@ function riAnalysisChanged() {
   if(SD.show) sdShowMap(true);
 }
 function riEvents() {
-  const h=S.h, signal=riSignal(), seen=new Map();
-  if(!signal) return [];
-  const ft=pcFileTimes(h), time=i=>ft?ft.t[i]:i;
+  const h = S.h, signal = riSignal(), seen = new Map();
+  if (!signal) return [];
+  const ft = pcFileTimes(h), time = i => ft ? ft.t[i] : i;
   // A single valve still needs the other valves to delimit usable rest.
-  const all=signal.zen ? h.signals.find(g=>g.multi)||signal : signal;
-  const active=i=>{ const v=h.signalAt(all,i); return !Number.isFinite(v)?-1:all.multi?Math.round(v):Number(v>(all.lo+all.hi)/2); };
-  const out=[], marked=signal.manual?new Map(RI.stims.map(s=>[s.a,s])):null;
-  for(let a=0;a<h.nt;) {
-    const code=active(a);
-    if(code<=0 || !riStimOn(a)) {a++;continue;}
-    let b=a;const mine=marked?.get(a);
-    if(mine)b=mine.b;
-    else while(b+1<h.nt && active(b+1)===code && riStimOn(b+1)) b++;
-    const base=[], response=[];
-    for(let i=a-1;i>=0 && time(a)-time(i)<=RI.pre && active(i)===0;i--) base.push(i);
+  const all = signal.zen ? h.signals.find(g => g.multi) || signal : signal;
+  const active = i => {
+    const v = h.signalAt(all, i);
+    return !Number.isFinite(v) ? -1 : all.multi ? Math.round(v) : Number(v > (all.lo + all.hi) / 2);
+  };
+  const out = [], marked = signal.manual ? new Map(RI.stims.map(s => [s.a, s])) : null;
+  for (let a = 0; a < h.nt;) {
+    const code = active(a);
+    if (code <= 0 || !riStimOn(a)) {
+      a++;
+      continue;
+    }
+    let b = a;
+    const mine = marked?.get(a);
+    if (mine) b = mine.b;
+    else while (b + 1 < h.nt && active(b + 1) === code && riStimOn(b + 1)) b++;
+    const base = [], response = [];
+    for (let i = a - 1; i >= 0 && time(a) - time(i) <= RI.pre && active(i) === 0; i--) base.push(i);
     base.reverse();
     // the delay moves the whole response window later; the baseline stays before the onset
-    for(let i=a;i<=b;i++) if(time(i)-time(a)>=RI.delay) response.push(i);
-    for(let i=b+1;i<h.nt && time(i)-time(b)<=RI.post+RI.delay && active(i)===0;i++) if(time(i)-time(a)>=RI.delay) response.push(i);
-    const name=all.multi?all.multi[code-1]:signal.name, count=(seen.get(name)||0)+1;seen.set(name,count);
-    out.push({a,b,base,response,name,label:riAlias(name)||name,stimulus:mine?.name||riAlias(name)||name,conc:mine?.conc||'',trial:mine?.trial||String(count)});
-    a=b+1;
+    for (let i = a; i <= b; i++) if (time(i) - time(a) >= RI.delay) response.push(i);
+    for (let i = b + 1; i < h.nt && time(i) - time(b) <= RI.post + RI.delay && active(i) === 0; i++) if (time(i) - time(a) >= RI.delay) response.push(i);
+    const name = all.multi ? all.multi[code - 1] : signal.name, count = (seen.get(name) || 0) + 1;
+    seen.set(name, count);
+    out.push({
+      a,
+      b,
+      base,
+      response,
+      name,
+      label: riAlias(name) || name,
+      stimulus: mine?.name || riAlias(name) || name,
+      conc: mine?.conc || '',
+      trial: mine?.trial || String(count)
+    });
+    a = b + 1;
   }
   return out;
 }
@@ -128,16 +146,22 @@ function riF0Text(events=riLocalEvents()) {
   return 'F0 = mean of the rest up to '+RI.pre+(pcFileTimes(S.h)?' s':' frames')+' before each stimulus: '+events.map((e,i)=>e.base.length?(i+1)+' '+riSetShort(e.name)+' '+(e.base[0]+1)+'-'+(e.base.at(-1)+1):'').filter(Boolean).join(', ')+
     (none.length?'; no rest before stimulus '+none.join(', ')+', which keep the F0 in use before them':'');
 }
-function riEventStats(trace,event,times){return znEventStats(trace,event,times,{...RI.latency,mark:RI.mark,shift:RI.delay});}
+function riEventStats(trace, event, times) {
+  return znEventStats(trace, event, times, { ...RI.latency, mark: RI.mark, shift: RI.delay });
+}
 function riMarkText(){return RI.mark==='off'?'off':({up:'increases',down:'decreases',both:'increases and decreases'})[RI.mark]+' beyond the larger of '+RI.latency.sigma+' x baseline SD and '+RI.latency.floor+'%, for at least '+(RI.latency.legacy?'1 frame':RI.latency.seconds?RI.latency.seconds+' s':RI.latency.frames+' frames');}
-function riMatrix(w=RI.ch) {
-  const events=riEvents(), rows=[];
-  for(const x of RI.res.rois) {
-    if(x.r.bg || !RI.rois.includes(x.r)) continue;
-    const {values,status}=riProcess(x,w,RI.matrixTrend);
-    rows.push({r:x.r,correction:status.startsWith('Skipped')?status:RI.matrixTrend?riMode():'off',stats:events.map(e=>riEventStats(values,e,RI.res.times))});
+function riMatrix(w = RI.ch) {
+  const events = riEvents(), rows = [];
+  for (const x of RI.res.rois) {
+    if (x.r.bg || !RI.rois.includes(x.r)) continue;
+    const { values, status } = riProcess(x, w, RI.matrixTrend);
+    rows.push({
+      r: x.r,
+      correction: status.startsWith('Skipped') ? status : RI.matrixTrend ? riMode() : 'off',
+      stats: events.map(e => riEventStats(values, e, RI.res.times))
+    });
   }
-  return {events,rows};
+  return { events, rows };
 }
 const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel,stimulus_name,concentration,trial';
 function riMatrixCSV(file,header=true,w=RI.ch) {

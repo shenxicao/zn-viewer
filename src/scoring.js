@@ -55,7 +55,13 @@ function annLoad(node) {
   if (A.cat >= A.cats.length) A.cat = 0;
   annUI();
 }
-function annCounts() { const c = {}; for (const n of A.cats) c[n] = 0; for (const m of A.marks) if (m.type === 'cell') c[m.cat] = (c[m.cat] || 0) + 1; return c; }
+function annCounts() {
+  // number of marks in every category
+  const c = {};
+  for (const n of A.cats) c[n] = 0;
+  for (const m of A.marks) if (m.type === 'cell') c[m.cat] = (c[m.cat] || 0) + 1;
+  return c;
+}
 function annSave() {
   if (!A.path || A.corrupt || !S.h) return;
   const h = S.h, node = A.node, had = !!node.scored;
@@ -77,7 +83,11 @@ function annSave() {
 function annPushUndo() { A.undo.push(JSON.stringify(A.marks)); if (A.undo.length > 100) A.undo.shift(); ED.aRedo=[];edPush({kind:'ann'}); }
 function annChanged() { annSave(); annUI(); draw(); }
 function annUndo() { if (!S.h || !A.undo.length) return; annCancelText(); A.marks = JSON.parse(A.undo.pop()); A.sel = null; A.act = null; annChanged(); }
-function annNextN() { let n = 0; for (const m of A.marks) if (m.type === 'cell' && m.n > n) n = m.n; return n + 1; }
+function annNextN() {
+  let n = 0;
+  for (const m of A.marks) if (m.type === 'cell' && m.n > n) n = m.n;
+  return n + 1;
+}
 function annVis(m) {
   const h = S.h; if (!h) return 0;
   if (h.nt > 1 && m.t !== S.t) return 0;
@@ -86,10 +96,14 @@ function annVis(m) {
 }
 function annVisibleCount() { if (!A.show) return 0; let n = 0; for (const m of A.marks) if (annVis(m)) n++; return n; }
 function annLen(m) {
+  // length = sqrt((dx x pixel width)^2 + (dy x pixel height)^2)
   const h = S.h, dx = m.x2 - m.x1, dy = m.y2 - m.y1;
   return h && h.dx > 0 ? { v: Math.hypot(dx * h.dx, dy * (h.dy || h.dx)), u: 'µm' } : { v: Math.hypot(dx, dy), u: 'px' };
 }
-const annLenLabel = m => { const L = annLen(m); return L.v.toFixed(L.u === 'px' ? 1 : 2) + ' ' + L.u; };
+const annLenLabel = m => {
+  const L = annLen(m);
+  return L.v.toFixed(L.u === 'px' ? 1 : 2) + ' ' + L.u;
+};
 
 /* ---------- painting (used for the screen and for saved pictures) ---------- */
 function annOutlined(g, s, x, y, col, f) { g.lineWidth = 3 * f; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }

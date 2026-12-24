@@ -23,35 +23,127 @@ async function abLines(path, h, z) { // lines saved with the Measure tool on the
   return adLines((j.marks || []).map(annFromFile).filter(Boolean), z, 0);
 }
 async function abInput(m, params, h, rois, zMode, path) {
-  const need = m.needs, t = 0, z = zMode === 'middle' ? Math.floor(h.nz / 2) : 0, proj = zMode === 'max' && h.nz > 1 && need.pixels === 'frame', up = { nx: h.nx, ny: h.ny, flipY: false }, ws = Array.from({ length: h.nw }, (_, i) => i);
-  const chan = i => { const w = h.waves[i]; return chanDesc({ w, name: h.names?.[i] || '', label: h.labels?.[i] || waveLabel(w) }, i, h); };
-  const label = znUnique(rois.map(r => r.name)), input = { params, image: { width: h.nx, height: h.ny, sections: h.nz, timePoints: h.nt, section: z + 1, timePoint: 1, projection: proj ? { mode: 'max', first: 1, last: h.nz } : null, pixelSizeUm: h.dx > 0 ? [h.dx, h.dy || h.dx] : null, zStepUm: h.dz > 0 ? h.dz : null, channels: ws.map(i => ({ name: chan(i) })) }, pixels: [], regions: rois.map((r, i) => ({ name: label[i], background: !!r.bg, pixels: Int32Array.from(riPixels(r, riPose(r, t), up)) })), lines: m.needs.lines ? await abLines(path, h, proj ? -1 : z) : [] };
+  const need = m.needs,
+    t = 0,
+    z = zMode === 'middle' ? Math.floor(h.nz / 2) : 0,
+    proj = zMode === 'max' && h.nz > 1 && need.pixels === 'frame',
+    up = { nx: h.nx, ny: h.ny, flipY: false },
+    ws = Array.from({ length: h.nw }, (_, i) => i);
+  const chan = i => {
+    const w = h.waves[i];
+    return chanDesc({ w, name: h.names?.[i] || '', label: h.labels?.[i] || waveLabel(w) }, i, h);
+  };
+  const label = znUnique(rois.map(r => r.name)),
+    input = {
+      params,
+      image: {
+        width: h.nx,
+        height: h.ny,
+        sections: h.nz,
+        timePoints: h.nt,
+        section: z + 1,
+        timePoint: 1,
+        projection: proj ? { mode: 'max', first: 1, last: h.nz } : null,
+        pixelSizeUm: h.dx > 0 ? [h.dx, h.dy || h.dx] : null,
+        zStepUm: h.dz > 0 ? h.dz : null,
+        channels: ws.map(i => ({ name: chan(i) }))
+      },
+      pixels: [],
+      regions: rois.map((r, i) => ({
+        name: label[i],
+        background: !!r.bg,
+        pixels: Int32Array.from(riPixels(r, riPose(r, t), up))
+      })),
+      lines: m.needs.lines ? await abLines(path, h, proj ? -1 : z) : []
+    };
   if (input.lines.length < (m.needs.lines || 0)) throw Error('no line saved on the ' + (proj ? 'projection' : h.nz > 1 ? 'middle section' : 'image') + (h.nt > 1 ? ' at time point 1' : ''));
   if (need.pixels === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, 'max', 0, h.nz - 1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
-  else if (need.pixels === 'stack') for (const w of ws) { const a = []; for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h)); input.pixels.push(a); }
+  else if (need.pixels === 'stack') for (const w of ws) {
+    const a = [];
+    for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h));
+    input.pixels.push(a);
+  } else if (need.pixels === 'movie') {
+    for (const w of ws) input.pixels.push(await adMovie(h, w, z));
+    input.time = adTime(h);
+  }
   return input;
 }
-function abSaturated(input) { // percent of pixels at the detector limit, per channel
-  return input.pixels.map(p => { const planes = Array.isArray(p) ? p : [p]; let top = -Infinity, n = 0, all = 0; for (const a of planes) for (let i = 0; i < a.length; i++) { const v = a[i]; if (v > top) { top = v; n = 1; } else if (v === top) n++; } for (const a of planes) all += a.length; return [255, 1023, 4095, 16383, 65535].includes(top) ? 100 * n / all : 0; });
+function abSaturated(input) {
+  // percent of pixels at the detector limit, per channel
+  return input.pixels.map(p => {
+    const planes = Array.isArray(p) ? p : [p];
+    let top = -Infinity, n = 0, all = 0;
+    for (const a of planes) for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      if (v > top) {
+        top = v;
+        n = 1;
+      } else if (v === top) n++;
+    }
+    for (const a of planes) all += a.length;
+    return [255, 1023, 4095, 16383, 65535].includes(top) ? 100 * n / all : 0;
+  });
 }
-async function abRun(a, params, files, o) { // o: {z, stop(), job(j), step(text, i), each(item)}; one item per image and position
-  const items = [], m = a.meta, chans = Object.fromEntries(m.inputs.filter(i => i.type === 'channel').map(i => [i.label, params[i.key]]));
+async function abRun(a, params, files, o) {
+  // o: {z, stop(), job(j), step(text, i), each(item)}; one item per image and position
+  const items = [],
+    m = a.meta,
+    chans = Object.fromEntries(m.inputs.filter(i => i.type === 'channel').map(i => [i.label, params[i.key]]));
   for (const [k, f] of files.entries()) {
-    if (o.stop()) { items.push({ file: f.rel, pos: '', status: 'not run', why: 'Stopped' }); continue; }
-    o.step(f.rel, k); let h; const add = async it => { items.push(it); await o.each?.(it); };
-    try { h = await openImage(await new Node(dvn.basename(f.path), 'file', null, { path: f.path }).getFile()); } catch (e) { await add({ file: f.rel, pos: '', status: 'skipped', why: e.message }); continue; }
+    if (o.stop()) {
+      items.push({ file: f.rel, pos: '', status: 'not run', why: 'Stopped' });
+      continue;
+    }
+    o.step(f.rel, k);
+    let h;
+    const add = async it => {
+      items.push(it);
+      await o.each?.(it);
+    };
+    try {
+      h = await openImage(await new Node(dvn.basename(f.path), 'file', null, { path: f.path }).getFile());
+    } catch (e) {
+      await add({ file: f.rel, pos: '', status: 'skipped', why: e.message });
+      continue;
+    }
     for (let p = 0; p < (h.np || 1); p++) {
-      const it = { file: f.rel, pos: p + 1, status: 'skipped', why: '' }; if (o.stop()) { items.push({ ...it, status: 'not run', why: 'Stopped' }); continue; }
+      const it = { file: f.rel, pos: p + 1, status: 'skipped', why: '' };
+      if (o.stop()) {
+        items.push({ ...it, status: 'not run', why: 'Stopped' });
+        continue;
+      }
       try {
-        if (h.np > 1) h.setPos(p); const rois = await abRegions(f.path, h);
-        if (h.nw < m.needs.channels) throw Error('needs at least ' + m.needs.channels + ' channels, has ' + h.nw); for (const [l, c] of Object.entries(chans)) if (c >= h.nw) throw Error(l + ' is channel ' + (c + 1) + ', but the image has ' + h.nw);
-        if (rois.filter(r => !r.bg).length < m.needs.regions) throw Error('no saved regions'); if (m.needs.pixels === 'stack' && h.nz * h.nw * h.nx * h.ny * 4 > 1.5e9) throw Error('the stack is too large');
-        const input = await abInput(m, params, h, rois, o.z, f.path), sat = abSaturated(input); Object.assign(it, { image: input.image, nreg: rois.length, sat, setFiles: h.setFiles }); const j = adRun(a, input); o.job(j); it.result = await j; it.status = 'done';
-      } catch (e) { it.why = e.message; if (o.stop()) it.status = 'not run'; } finally { o.job(null); }
+        if (h.np > 1) h.setPos(p);
+        const rois = await abRegions(f.path, h);
+        if (h.nw < m.needs.channels) throw Error('needs at least ' + m.needs.channels + ' channels, has ' + h.nw);
+        for (const [l, c] of Object.entries(chans)) if (c >= h.nw) throw Error(l + ' is channel ' + (c + 1) + ', but the image has ' + h.nw);
+        if (rois.filter(r => !r.bg).length < m.needs.regions) throw Error('no saved regions');
+        if (m.needs.pixels === 'movie' && h.nt < 2) throw Error('not a time-lapse');
+        {
+          const big = adTooBig(m, h);
+          if (big) throw Error(big);
+        }
+        const input = await abInput(m, params, h, rois, o.z, f.path), sat = abSaturated(input);
+        Object.assign(it, { image: input.image, nreg: rois.length, sat, setFiles: h.setFiles });
+        const j = adRun(a, input);
+        o.job(j);
+        it.result = await j;
+        it.status = 'done';
+      } catch (e) {
+        it.why = e.message;
+        if (o.stop()) it.status = 'not run';
+      } finally { o.job(null); }
       await add(it);
     }
   }
-  const first = items.find(i => i.status === 'done'); for (const i of items) if (i.status === 'done') { const w = [], names = x => x.image.channels.map(c => c.name).join('; '); if (names(i) !== names(first)) w.push('Channels differ from the first image'); if (String(i.image.pixelSizeUm?.map(v => v.toPrecision(3))) !== String(first.image.pixelSizeUm?.map(v => v.toPrecision(3)))) w.push('Pixel size differs from the first image'); if (i.sat.some(v => v > 1)) w.push('More than 1 % of pixels at the detector limit'); i.warn = w.join('. '); }
+  const first = items.find(i => i.status === 'done');
+  for (const i of items) if (i.status === 'done') {
+    const w = [], names = x => x.image.channels.map(c => c.name).join('; ');
+    if (names(i) !== names(first)) w.push('Channels differ from the first image');
+    if (String(i.image.pixelSizeUm?.map(v => v.toPrecision(3))) !== String(first.image.pixelSizeUm?.map(v => v.toPrecision(3)))) w.push('Pixel size differs from the first image');
+    if (i.sat.some(v => v > 1)) w.push('More than 1 % of pixels at the detector limit');
+    i.warn = w.join('. ');
+  }
   return items;
 }
 function abTables(items, match) { // one table for each table the add-on returns, plus a list of all images and of calculated values

@@ -6,7 +6,7 @@ function znAddonMeta(code) {
   if(!h)throw Error('This is not a ZN Viewer add-on: it does not start with a /* ZN-ADDON { … } */ header.');
   let m;try{m=JSON.parse(h[1]);}catch(e){throw Error('The add-on header is not valid JSON: '+e.message);}
   const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'', list=(v,n)=>Array.isArray(v)?v.map(x=>str(x,n)).filter(Boolean).slice(0,40):[];
-  const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),tested:str(m.tested,300),checked:['computed','independent'].includes(m.checked)?m.checked:''};
+  const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),method:list(m.method,400),tested:str(m.tested,300),checked:['computed','independent'].includes(m.checked)?m.checked:''};
   o.selfCheck=/\bfunction\s+check\s*\(|\bcheck\s*=/.test(code);
   if(!/^[a-z0-9][a-z0-9-]{1,40}$/.test(o.id))throw Error('The add-on needs an "id" of small letters, digits and hyphens.');
   if(!o.name||!o.purpose)throw Error('The add-on needs a "name" and a "purpose".');
@@ -14,7 +14,7 @@ function znAddonMeta(code) {
   if(o.api!==1)throw Error('This add-on needs a newer version of ZN Viewer.');
   if(!/\bfunction\s+run\s*\(|\brun\s*=/.test(code))throw Error('The add-on has no run(input) function.');
   const n=m.needs||{};
-  o.needs={pixels:['frame','stack','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
+  o.needs={pixels:['frame','stack','movie','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
   const seen=new Set();
   o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
     const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};

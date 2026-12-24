@@ -18,10 +18,13 @@ async function adAdd(code, source) {
   const was = AD.list, a = { code, source, sha256: await adHash(code), added: new Date().toISOString().slice(0, 10), meta }; AD.list = [...was.filter(x => x !== old), a];
   try { adStore(); } catch (e) { AD.list = was; throw e; } return a;
 }
-async function adInstall(id) { // the list on GitHub is read first, so an add-on updated since this version still matches its checksum
+async function adFetch(id) { // the list on GitHub is read first, so an add-on updated since this version still matches its checksum
   let cat, file; try { cat = JSON.parse((await dvn.addon()).text); file = await dvn.addon(id); } catch (e) { throw Error('Could not download it: ' + e.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '. Without internet, download the file elsewhere and use Open file.'); }
-  const want = cat.addons?.find(a => a.id === id); if (!want || want.sha256 !== file.sha256) throw Error('The download does not match the published checksum, so it was not installed. Try again in a few minutes.');
-  AD.online = cat.addons; const a = await adAdd(file.text, 'list'); if (a) toastOk('Added ' + a.meta.name + ' ' + a.meta.version); return a;
+  const want = cat.addons?.find(a => a.id === id); if (!want || want.sha256 !== file.sha256) throw Error('The download does not match the published checksum, so it was not used. Try again in a few minutes.');
+  AD.online = cat.addons; return { code: file.text, source: 'list', sha256: file.sha256, meta: znAddonMeta(file.text) };
+}
+async function adInstall(id) {
+  const a = await adAdd((await adFetch(id)).code, 'list'); if (a) toastOk('Added ' + a.meta.name + ' ' + a.meta.version); return a;
 }
 
 /* ---------- running ---------- */
@@ -29,13 +32,29 @@ const AD_PRE = `(()=>{const no=['fetch','XMLHttpRequest','WebSocket','WebSocketS
 for(let o=self;o;o=Object.getPrototypeOf(o))for(const k of no)if(Object.prototype.hasOwnProperty.call(o,k))try{delete o[k]}catch(e){}
 for(const k of no)try{Object.defineProperty(self,k,{value:undefined,configurable:false,writable:false})}catch(e){}
 const post=self.postMessage.bind(self);self.addEventListener('message',async e=>{e.stopImmediatePropagation();try{if(e.data&&e.data.selfCheck){post({ok:await check()});return}if(typeof run!=='function')throw Error('The add-on has no run(input) function.');post({ok:await run(e.data)})}catch(x){post({err:String(x&&x.message||x)})}},{once:true})})();\n`;
-function adRun(a, input, read = znAddonResult) { // resolves with checked results; .stop() ends it
-  let w, fail; const job = new Promise((res, rej) => {
-    fail = rej; const url = URL.createObjectURL(new Blob([AD_PRE, a.code], { type: 'text/javascript' })); w = new Worker(url); URL.revokeObjectURL(url);
-    w.onmessage = e => { try { if (e.data?.err != null) throw Error(String(e.data.err).slice(0, 500)); res(read(e.data?.ok)); } catch (x) { rej(x); } };
-    w.onerror = e => { e.preventDefault(); rej(Error((e.message || 'The add-on could not be started') + (e.lineno ? ' (line ' + Math.max(1, e.lineno - AD_PRE.split('\n').length + 1) + ')' : ''))); }; w.onmessageerror = () => rej(Error('The results could not be read.'));
+function adRun(a, input, read = znAddonResult) {
+  // resolves with checked results; .stop() ends it
+  let w, fail;
+  const job = new Promise((res, rej) => {
+    fail = rej;
+    const url = URL.createObjectURL(new Blob([AD_PRE, a.code], { type: 'text/javascript' }));
+    w = new Worker(url);
+    URL.revokeObjectURL(url);
+    w.onmessage = e => {
+      try {
+        if (e.data?.err != null) throw Error(String(e.data.err).slice(0, 500));
+        res(read(e.data?.ok));
+      } catch (x) { rej(x); }
+    };
+    w.onerror = e => {
+      e.preventDefault();
+      rej(Error((e.message || 'The add-on could not be started') + (e.lineno ? ' (line ' + Math.max(1, e.lineno - AD_PRE.split('\n').length + 1) + ')' : '')));
+    };
+    w.onmessageerror = () => rej(Error('The results could not be read.'));
     w.postMessage(input);
-  }).finally(() => w.terminate()); job.stop = () => fail(Error('Stopped')); return job;
+  }).finally(() => w.terminate());
+  job.stop = () => fail(Error('Stopped'));
+  return job;
 }
 function adProblem(m) { // why it cannot run on what is open now
   const h = S.h; if (!h) return 'Open an image first.';
@@ -43,10 +62,14 @@ function adProblem(m) { // why it cannot run on what is open now
   if (RI.rois.filter(r => !r.bg).length < m.needs.regions) return m.needs.regions === 1 ? 'Draw a region first (Regions, on the right).' : 'Draw at least ' + m.needs.regions + ' regions first.';
   if (adLines(A.marks, S.proj ? -1 : S.z, S.t).length < m.needs.lines) return 'Draw a line on the image first: Measure tool in the top bar, or press M.';
   if (m.needs.traces && h.nt < 2) return 'This needs a time-lapse.';
-  if (m.needs.pixels === 'stack' && h.nz * h.nw * h.nx * h.ny * 4 > 1.5e9) return 'This stack is too large for an add-on.';
+  if (m.needs.pixels === 'movie' && h.nt < 2) return 'This needs a time-lapse.';
+  const big = adTooBig(m, h); if (big) return big;
   return '';
 }
 // Lines drawn with the Measure tool on this section (-1: on the projection) and time point, as they are saved (0.1 px).
+const adTooBig = (m, h) => { const n = { stack: h.nz, movie: h.nt }[m.needs.pixels] * h.nw * h.nx * h.ny * (h.planeBytes ? h.planeBytes / (h.nx * h.ny) : 4); return n > 1.5e9 ? 'This ' + (m.needs.pixels === 'movie' ? 'recording' : 'stack') + ' is too large for an add-on (' + (n / 1e9).toFixed(1) + ' GB; up to 1.5 GB). Save a smaller part of it as TIFF first.' : ''; };
+const adTime = h => { const f = pcFileTimes(h); return { values: f ? f.t.slice() : Array.from({ length: h.nt }, (_, i) => i), unit: f ? 's' : 'frames' }; };
+async function adMovie(h, w, z) { const a = []; for (let t = 0; t < h.nt; t += 32) for (const p of await readSections(h, Array.from({ length: Math.min(32, h.nt - t) }, (_, i) => h.sec(w, z, t + i)))) a.push(adUpright(p, h)); return a; }
 const adLines = (marks, z, t) => marks.filter(k => k.type === 'line' && k.z === z && k.t === t).map((k, i) => ({ name: 'Line ' + (i + 1), x1: r1(k.x1), y1: r1(k.y1), x2: r1(k.x2), y2: r1(k.y2) }));
 const adUpright = (p, h) => { if (!h.flipY) return p.slice(); const o = new p.constructor(p.length); for (let y = 0; y < h.ny; y++) o.set(p.subarray((h.ny - 1 - y) * h.nx, (h.ny - y) * h.nx), y * h.nx); return o; };
 const adChecked = a => a.source === 'list' ? { independent: 'Checked against independent code', computed: 'Tested on computed images' }[a.meta.checked] || 'Unverified' : 'Unverified';
@@ -57,6 +80,8 @@ async function adInput(m, params) {
   const input = { params, image: { width: h.nx, height: h.ny, sections: h.nz, timePoints: h.nt, section: z + 1, timePoint: t + 1, projection: proj ? { mode: PC.mode, first: PC.z0 + 1, last: PC.z1 + 1 } : null, pixelSizeUm: h.dx > 0 ? [h.dx, h.dy || h.dx] : null, zStepUm: h.dz > 0 ? h.dz : null, channels: S.ch.map((c, i) => ({ name: chanDesc(c, i) })) }, pixels: [], regions: RI.rois.map(r => ({ name: called.get(r), background: !!r.bg, pixels: Int32Array.from(riPixels(r, riPose(r, t), up)) })), lines: adLines(A.marks, proj ? -1 : z, t) };
   if (need.pixels === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, PC.mode, PC.z0, PC.z1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
   else if (need.pixels === 'stack') for (const w of ws) { const a = []; for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h)); input.pixels.push(a); }
+  else if (need.pixels === 'movie') for (const w of ws) { input.pixels.push(await adMovie(h, w, z)); if (S.h !== h) break; }
+  if (need.pixels === 'movie') { input.time = adTime(h); input.image.projection = null; }
   if (S.h !== h) throw Error('The image changed.');
   if (need.traces) { const res = RI.res, live = res.rois.filter(x => RI.rois.includes(x.r)); input.traces = { time: Array.from(res.times || Array.from({ length: res.nt }, (_, i) => i)), timeUnit: res.times ? 's' : 'frames', curves: live.flatMap(x => ws.map(w => ({ region: called.get(x.r), background: !!x.r.bg, channel: w, raw: Float64Array.from(x.F[w]), corrected: Float64Array.from(x.r.bg ? x.F[w] : riCorrected(x, w)), dff: x.r.bg ? null : Float64Array.from(riSeries(x, 'dff', w)) }))), stimuli: riEvents().map(e => ({ name: e.stimulus, concentration: e.conc, trial: e.trial, first: e.a, last: e.b, baseline: e.base, response: e.response })) }; }
   return input;
@@ -88,7 +113,8 @@ function adOpen(a, go1) { // go1: run at once
   const seen = () => vis.forEach(f => f()); form.addEventListener('change', seen); seen();
   const go = znNew('button', 'primary', 'Run'); go.id = 'adGo'; go.type = 'submit'; form.append(go);
   if (NATIVE && !m.needs.traces) { const b = znNew('button', '', 'Run on a folder…'); b.id = 'adFolder'; b.type = 'button'; b.title = 'Use these settings for many images and get one table'; b.onclick = () => { try { const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; dlg.close(); abOpen(a, params); } catch (x) { say(x.message, true); } }; form.append(b); }
-  if (m.references.length || m.tested || m.author || m.selfCheck) { const d = znNew('details'); d.append(znNew('summary', '', 'Method and references')); if (m.author) d.append(znNew('p', '', 'By ' + m.author)); d.append(znNew('p', '', 'Checked: ' + (m.tested || 'not stated. Compare a few results with another program.'))); if (m.selfCheck) { const b = znNew('button', '', 'Run its own check'); b.type = 'button'; b.id = 'adCheck'; b.title = 'Calculates images whose answer is known and compares'; b.onclick = async () => { b.disabled = true; say('Checking…'); try { const cases = await (job = adRun(a, { selfCheck: true }, znAddonCases)), good = cases.filter(c => c.ok).length; if (dlg.isConnected) { const t = { name: good + ' of ' + cases.length + ' correct', columns: ['result', 'test', 'got', 'expected', 'tolerance'], rows: cases.map(c => [c.ok ? 'ok' : 'WRONG', c.name, c.got, c.expected, c.tolerance]) }; out.replaceChildren(znNew('h4', good === cases.length ? '' : 'stErr', t.name), adTable(t, 100), znNew('p', 'znHint', 'The add-on brings these tests itself. They show that it still calculates what its author expected, not that the method suits your images.')); } } catch (x) { if (dlg.isConnected) say(x.message, true); } finally { job = null; b.disabled = false; } }; d.append(b); } for (const r of m.references) { const doi = /\b10\.\d{4,9}\/[^\s,;]+/.exec(r), p = znNew('p', '', r); if (doi && NATIVE) { p.append(' '); p.append(adLink('Open', 'https://doi.org/' + doi[0])); } d.append(p); } form.append(d); }
+  if (m.references.length || m.method.length || m.tested || m.author || m.selfCheck) { const d = znNew('details'); d.append(znNew('summary', '', 'Method and references')); if (m.author) d.append(znNew('p', '', 'By ' + m.author)); for (const t of m.method) d.append(znNew('p', '', t)); d.append(znNew('p', '', 'Checked: ' + (m.tested || 'not stated. Compare a few results with another program.'))); if (m.selfCheck) { const b = znNew('button', '', 'Run its own check'); b.type = 'button'; b.id = 'adCheck'; b.title = 'Calculates images whose answer is known and compares'; b.onclick = async () => { b.disabled = true; say('Checking…'); try { const cases = await (job = adRun(a, { selfCheck: true }, znAddonCases)), good = cases.filter(c => c.ok).length; if (dlg.isConnected) { const t = { name: good + ' of ' + cases.length + ' correct', columns: ['result', 'test', 'got', 'expected', 'tolerance'], rows: cases.map(c => [c.ok ? 'ok' : 'WRONG', c.name, c.got, c.expected, c.tolerance]) }; out.replaceChildren(znNew('h4', good === cases.length ? '' : 'stErr', t.name), adTable(t, 100), znNew('p', 'znHint', 'The add-on brings these tests itself. They show that it still calculates what its author expected, not that the method suits your images.')); } } catch (x) { if (dlg.isConnected) say(x.message, true); } finally { job = null; b.disabled = false; } }; d.append(b); } d.append(...srcRefs(m.references)); form.append(d); }
+  form.append(srcButton(a, () => adOpen(a))); if (NATIVE && demoFor(m.id) && demoHere()?.addon !== m.id) { const b = demoButton('adSample', 'Try a sample', demoFor(m.id)); const f = b.onclick; b.onclick = () => { dlg.close(); f(); }; form.append(b); }
   if (NATIVE) { const b = znNew('button', '', a.source === 'list' ? 'Make my own version…' : 'Edit code…'); b.id = 'adEditB'; b.type = 'button'; b.title = a.source === 'list' ? 'Opens a copy that you can change. This add-on stays as it is.' : 'Open the code'; b.onclick = () => adEdit(a); form.append(b); }
   let job = null; const say = (t, bad) => { out.replaceChildren(znNew('p', bad ? 'stErr' : 'znHint', t)); };
   const problem = adProblem(m); go.disabled = !!problem; say(problem || 'Choose the settings and click Run.', !!problem);
@@ -107,10 +133,11 @@ function adTable(t, max) { const box = znNew('div', 'adTable'), tb = znNew('tabl
 function adCanvas(m) { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const d = new ImageData(m.width, m.height); for (let i = 0, k = 0; k < d.data.length; k += 4) { d.data[k] = m.data[i++]; d.data[k + 1] = m.data[i++]; d.data[k + 2] = m.data[i++]; d.data[k + 3] = 255; } c.getContext('2d').putImageData(d, 0, 0); return c; }
 function adShow(out, a, r, rec) {
   const base = xpBase(S.openNode) + '_' + a.meta.id + '_', bar = (title, ...b) => { const d = znNew('div', 'adBar'); d.append(znNew('b', '', title), ...b); return d; }, btn = (t, f) => { const b = znNew('button', '', t); b.onclick = f; return b; }; out.replaceChildren();
-  for (const t of r.tables) {
+  const table = t => {
     const csv = () => '\uFEFF' + [t.columns, ...t.rows].map(q => q.map(xpCell).join(',')).join('\r\n') + '\r\n', box = adTable(t, 200);
     out.append(bar(t.name + (t.rows.length > 200 ? ' (first 200 of ' + t.rows.length + ')' : ''), btn('Copy', async () => { try { await navigator.clipboard.writeText([t.columns, ...t.rows].map(q => q.map(c => typeof c === 'number' && !Number.isFinite(c) ? '' : c).join('\t')).join('\n')); toastOk('Table copied'); } catch (e) { toast('Copy failed: ' + e.message); } }), btn('Save CSV…', () => znSaveText(base + adName(t.name) + '.csv', csv(), rec, 'Save table', a))), box);
-  }
+  }, long = t => t.rows.length > 12; // long tables come after the plots and pictures
+  r.tables.filter(t => !long(t)).forEach(table);
   for (const p of r.plots) {
     const svg = dark => znSvgPlot([{ title: p.title, series: p.series.map((s, i) => ({ ...s, color: PLOT_COL[i % PLOT_COL.length], points: p.kind === 'points', width: 1.6, alpha: p.kind === 'points' ? 0.35 : 1 })) }], { w: 460, h: 280, xLabel: p.xLabel, yLabel: p.yLabel, dark }), im = znNew('img'); im.src = znSvgUrl(svg(LOOK.theme !== 'light')); im.alt = p.title;
     const key = znNew('div', 'adKey'); if (p.series.length > 1) p.series.forEach((s, i) => { const k = znNew('span', '', s.name); k.style.borderColor = PLOT_COL[i % PLOT_COL.length]; key.append(k); }); out.append(bar(p.title || 'Plot', btn('Save plot…', () => znSavePlot(base + adName(p.title || 'plot'), svg(false), rec, a))), im, key);
@@ -119,6 +146,7 @@ function adShow(out, a, r, rec) {
     const c = adCanvas(m);
     out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); pvMake([path, pvBeside(path)], { addon: a }); } catch (e) { toast('Could not save: ' + e.message); } })), c);
   }
+  r.tables.filter(long).forEach(table);
   if (r.notes.length) { const ul = znNew('ul', 'qcList'); for (const n of r.notes) ul.append(znNew('li', '', n)); out.append(ul); }
 }
 function adLink(text, url) { const b = znNew('button', 'adLink', text); b.type = 'button'; b.title = url; b.onclick = () => NATIVE ? dvn.web(url).catch(e => toast(e.message)) : window.open(url); return b; }
@@ -167,13 +195,10 @@ const AD_BUILTIN = [
 // Questions ZN Viewer cannot answer yet. Saying so is better than offering something with another meaning.
 const AD_GAPS = [
   ['Average across animals or groups', 'Average trials only combines repeats within one recording. To compare animals, add a sample table (animal, group) to Batch CSV or to an add-on run on a folder, then average one value per animal in a statistics program.', 'average mean across animal mice flies group condition genotype replicate biological statistics compare between experiment'],
-  ['Kymograph', 'Intensity along a line over time is not available.', 'kymograph line time axonal transport velocity'],
   ['Count small spots in 3D', 'Count spots works on one section or projection. Count objects in 3D finds connected objects above a threshold, which suits larger, separate objects.', 'count spots puncta 3d stack volume synapses vesicles detect'],
   ['Infer spikes from calcium', 'Spontaneous calcium events finds calcium transients, but single spikes are not inferred.', 'infer spike spikes deconvolution action potential train'],
-  ['FRAP recovery', 'Region curves can be exported, but no recovery curve is fitted.', 'frap recovery photobleaching half-time mobile fraction bleach diffusion'],
-  ['Neurite length or Sholl analysis', 'Fiji (SNT) does this.', 'neurite dendrite axon length branch sholl tracing trace morphology skeleton'],
+  ['Neurite length or tracing', 'The add-on Sholl analysis counts branches at each distance from the cell body, but does not trace or measure them. Fiji (SNT) does this.', 'neurite dendrite axon length tracing trace skeleton'],
   ['Local neuropil correction', 'One background region can be subtracted from all regions, but not a ring around each cell.', 'neuropil surround ring local contamination correction'],
-  ['Percentage of positive cells', 'Cells can be counted by clicking in categories, but are not classified automatically.', 'positive cells percentage percent fraction labeled classify marker'],
 ].map(([name, purpose, keywords]) => ({ name, purpose, keywords: keywords.split(' '), kind: 'gap' }));
 
 /* ---------- the user's own AI ---------- */
@@ -204,11 +229,13 @@ function adFind(start = '') {
   };
   const fits = i => !S.h || i.kind === 'gap' || (i.kind === 'builtin' ? i.fits(S.h) : !(S.h.nw < i.needs.channels || i.needs.traces && S.h.nt < 2));
   const row = i => {
-    const d = znNew('div', 'fdRow'), t = znNew('div', 'fdText'), b = znNew('button', i.kind === 'online' || i.kind === 'gap' ? '' : 'primary', i.kind === 'builtin' ? 'Show me' : i.kind === 'mine' ? 'Open' : i.kind === 'gap' ? 'Ask your AI' : 'Get'); d.setAttribute('role', 'listitem'); const n = znNew('b', '', i.name); if (i.kind === 'mine' || i.kind === 'online') n.title = 'Verification: ' + adChecked(i.a || { source: 'list', meta: i }); n.append(znNew('small', '', i.kind === 'gap' ? 'not available yet' : i.kind === 'builtin' ? 'built in' : i.kind === 'mine' ? 'your add-on ' + i.version + ' · ' + adChecked(i.a).toLowerCase() : 'add-on · ' + adChecked({ source: 'list', meta: i }).toLowerCase())); t.append(n, znNew('span', '', i.purpose)); d.append(t); if (!fits(i)) { d.classList.add('dim'); d.title = 'Not for the image that is open now'; }
+    const d = znNew('div', 'fdRow'), t = znNew('div', 'fdText'), b = znNew('button', i.kind === 'online' || i.kind === 'gap' ? '' : 'primary', i.kind === 'builtin' || i.kind === 'mine' ? 'Open' : i.kind === 'gap' ? 'Ask your AI' : 'Get'); d.setAttribute('role', 'listitem'); const n = znNew('b', '', i.name); const how = i.kind === 'gap' ? '' : i.kind === 'builtin' ? srcTag(SRC_BUILTIN[i.name].checked) : adChecked(i.a || { source: 'list', meta: i }); if (how) n.title = 'Verification: ' + how; n.append(znNew('small', '', i.kind === 'gap' ? 'not available yet' : (i.kind === 'builtin' ? 'built in' : i.kind === 'mine' ? 'add-on ' + i.version : 'add-on, not installed') + ' · ' + how.toLowerCase())); t.append(n, znNew('span', '', i.purpose)); d.append(t); if (!fits(i)) { d.classList.add('dim'); d.title = 'Not for the image that is open now'; }
     if (i.kind === 'online') b.title = 'Downloads this add-on from the ZN Viewer page on GitHub'; b.onclick = async () => {
       err(''); if (i.kind === 'gap') { q('#fdAsk').click(); return; } if (i.kind === 'builtin') { dlg.close(); i.go(); return; } if (i.kind === 'mine') { dlg.close(); adOpen(i.a); return; }
       b.disabled = true; b.textContent = 'Getting…'; try { await adInstall(i.id); } catch (e) { err(e.message); } render();
-    }; d.append(b);
+    };
+    d.append(b);
+    if (i.kind !== 'gap') { const c = srcButton(i.a || i, () => adFind(inp.value)); if (i.kind === 'online') { c.title = 'Reads the code from GitHub and shows it. Nothing is installed.'; c.onclick = async () => { err(''); c.disabled = true; try { const a = await adFetch(i.id); if (dlg.isConnected) srcOpen(a, () => adFind(inp.value)); } catch (e) { err(e.message); } c.disabled = false; }; } d.append(c); }
     if (i.update) { const u = znNew('button', '', 'Update'); u.title = 'Version ' + i.update.version + ' is available'; u.onclick = async () => { u.disabled = true; try { await adInstall(i.id); } catch (e) { err(e.message); } render(); }; d.append(u); }
     if (i.kind === 'mine') { const x = znNew('button', 'adDel', '×'); x.title = 'Remove this add-on. Results already saved stay.'; x.onclick = async () => { try { await adRemove(i.a); } catch (e) { err(adErr(e)); } render(); }; d.append(x); } return d;
   };
@@ -218,7 +245,7 @@ function adFind(start = '') {
       const gap = show.find(i => i.kind === 'gap'), said = gap && !show.some(i => i.kind !== 'gap' && i.full) && (gap.full || gap === show[0]); if (!said) show = show.filter(i => i.kind !== 'gap'); else show = [gap, ...show.filter(i => i.kind !== 'gap')];
       const best = said ? [] : show.filter(i => i.full), rel = show.filter(i => i !== gap && !best.includes(i)), part = (t, l) => l.length ? [znNew('h4', '', t), ...l.map(row)] : [];
       list.replaceChildren(...(show.length ? [...(said ? part('Not available yet', [gap]) : []), ...part('Matches', best), ...part('Related: check that it means what you need', rel)] : [znNew('p', 'znHint', 'Nothing here matches. Try other words, or let your own AI write it.')])); list.scrollTop = 0; return; }
-    else { const f = all.filter(fits); show = [...f.filter(i => i.kind === 'mine'), ...f.filter(i => i.kind === 'online'), ...f.filter(i => i.kind === 'builtin')]; }
+    else { const f = all.filter(fits); show = [...f.filter(i => i.kind === 'mine'), ...f.filter(i => i.kind === 'builtin'), ...f.filter(i => i.kind === 'online')]; }
     list.replaceChildren(znNew('h4', '', S.h ? 'For the image that is open' : 'Everything')); list.append(...show.map(row)); list.scrollTop = 0;
   };
   inp.oninput = render; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) list.querySelector('.fdRow button')?.click(); } };

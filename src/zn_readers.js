@@ -430,6 +430,9 @@ async function openND2(file) {
   h.signalAt = (g, t) => { const f = seqOf(h.pos, t, 0); return f < g.v.length ? g.v[f] : NaN; };
   const ne = loops.find(l => l.phases && l.counts && l.counts.length > 1); if (ne && tLoops.length === 1) h.phases = ne.counts;
 
+  { const first = frameOff.find(v => v != null), c = first == null ? null : await rd(first, 16); // say it when the file is opened, not with an empty image
+    if (c && (c.length < 16 || new DataView(c.buffer).getUint32(0, true) !== MAGIC)) throw new Error('The list of images in this ND2 file does not point to images, so the file is damaged or was written in an unusual way. Try to open it in NIS-Elements and save it again.'); }
+
   // reading frames: every frame holds all channels of one position / time point / Z section, pixel by pixel
   let nameLen = -1; const recent = new Map();
   const frame = async f => {

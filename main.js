@@ -91,12 +91,13 @@ ipcMain.handle('zn:saveDialog', async (e, opts) => {
   if(r.canceled)return null;access(e).save(r.filePath);return r.filePath;
 });
 ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).resolve(p); createWindow(p || null, tile !== false, BrowserWindow.fromWebContents(e.sender)); });
-// Add-ons: the only time ZN Viewer goes online, and only when the user asks for the list or installs one.
+// Add-ons: ZN Viewer goes online only when the user asks for the list, installs one, or downloads a published example (below).
 // The page never supplies an address: it names an add-on, and this fixed folder is read.
 const ADDONS=!app.isPackaged&&process.env.ZN_ADDON_BASE||'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/';
 ipcMain.handle('zn:addon',async(e,id)=>{
   access(e);
   if(id!=null&&!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id))throw Error('Unknown add-on');
+  if(app.isPackaged&&app.getVersion().includes('-'))try{const b=await fs.promises.readFile(path.join(__dirname,'addons',id==null?'catalog.json':id+'.js'));return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex')};}catch(_){/* a preview brings add-ons that are not on the list yet; anything else is read below */}
   const {net}=require('electron'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);
   try{
     const r=await net.fetch(ADDONS+(id==null?'catalog.json':id+'.js'),{cache:'no-store',credentials:'omit',redirect:'error',signal:stop.signal});
@@ -137,6 +138,41 @@ ipcMain.handle('zn:addonFiles',async(e,op,name,text,was)=>{
 // opened here, read only to compare it, and the page gets no path and no content.
 const {Proofs}=require('./proof');let proofs=null;
 const proofStore=()=>proofs||=new Proofs(path.join(app.getPath('userData'),'fingerprints.json'),atomic,m=>{for(const w of viewers())if(!w.isDestroyed())w.webContents.send('zn:proof-state',m);});
+// Example images, in the app's own data folder so that regions can be stored beside them: computed samples, copied from the
+// app, and published images, which are read from the archive of their authors only when the user asks for one (published.js).
+const SAMPLES=path.join(__dirname,'examples'),exampleDirs={syn:()=>path.join(app.getPath('userData'),'Samples (synthetic)'),pub:()=>path.join(app.getPath('userData'),'Published examples')};
+const examples=async()=>{const read=async f=>JSON.parse(await fs.promises.readFile(path.join(SAMPLES,f),'utf8'));return[...await read('samples.json'),...await read('published.json')];};
+const exampleDir=async pub=>{const d=exampleDirs[pub?'pub':'syn']();await fs.promises.mkdir(d,{recursive:true});return fs.promises.realpath(d);};
+const examplePath=async x=>path.join(await exampleDir(x.pub),(x.pub?'':'synthetic_')+x.file),there=p=>fs.promises.stat(p).catch(()=>null);
+async function exampleRecords(x,to){ // the regions, stimuli and lines that come with it
+  for(const k of ['.rois.json','.scoring.json','.3d.json']){
+    const text=await fs.promises.readFile(path.join(SAMPLES,x.file+k),'utf8').catch(()=>null);
+    if(text)await fs.promises.writeFile(to+k,JSON.stringify({...JSON.parse(text),image:path.basename(to)},null,1));else await fs.promises.rm(to+k,{force:true});
+  }
+}
+ipcMain.handle('zn:samples',async e=>{
+  access(e);const list=await examples();for(const x of list)if(x.pub)x.have=!!await there(await examplePath(x));
+  return{list,dir:await exampleDir(false),pub:await exampleDir(true)};
+});
+ipcMain.handle('zn:sample',async(e,file,fresh)=>{
+  const scope=access(e),x=(await examples()).find(x=>x.file===file);if(!x)throw Error('Unknown sample');
+  const to=await examplePath(x),st=await there(to),from=path.join(SAMPLES,file);if(x.pub&&!st)throw Error('This example is not on this computer yet');
+  if(fresh||!x.pub&&(!st||st.size!==(await fs.promises.stat(from)).size)){if(!x.pub)await fs.promises.copyFile(from,to);await exampleRecords(x,to);}
+  scope.grant(to);return to;
+});
+// The page names an example; the address comes from examples/published.json in the app. Nothing about the user or their files is sent.
+let publishedStop=null;
+ipcMain.handle('zn:published',async(e,file)=>{
+  access(e);if(file==null){publishedStop?.abort();return false;}
+  const x=(await examples()).find(x=>x.pub&&x.file===file);if(!x)throw Error('Unknown example');if(publishedStop)throw Error('Another example is being downloaded');
+  const stop=publishedStop=new AbortController(),base=!app.isPackaged&&process.env.ZN_PUBLISHED_BASE,{net}=require('electron');let last=0;
+  try{
+    const data=await require('./published.js').make(x,(u,o)=>net.fetch(base?u.replace('https://',base+'/'):u,o),stop.signal,(got,all)=>{if(Date.now()-last>150&&!e.sender.isDestroyed()){last=Date.now();e.sender.send('zn:publishedAt',{file,got,all});}});
+    const to=await examplePath(x),part=to+'.partial';await fs.promises.writeFile(part,data);await exampleRecords(x,to);await fs.promises.rename(part,to);return true;
+  }catch(err){throw Error(stop.signal.aborted?'Stopped':err.message);}
+  finally{publishedStop=null;}
+});
+ipcMain.handle('zn:source',e=>{access(e);return fs.promises.readFile(path.join(__dirname,'proof.js'),'utf8');}); // shown to the user, as it runs
 ipcMain.handle('zn:proof',async(e,op,...a)=>{
   const scope=access(e),P=proofStore(),win=BrowserWindow.fromWebContents(e.sender),tell=(n,size)=>{if(!e.sender.isDestroyed())e.sender.send('zn:proof-state',{check:true,done:n,size});};
   if(op==='make'){
@@ -156,7 +192,7 @@ ipcMain.handle('zn:proof',async(e,op,...a)=>{
 });
 ipcMain.handle('zn:web',(e,url)=>{
   access(e);
-  if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/shenxicao\/zn-viewer(?:\/|$)|doi\.org\/10\.)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');
+  if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/shenxicao\/zn-viewer(?:\/|$)|doi\.org\/10\.|bbbc\.broadinstitute\.org\/BBBC\d+$)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');
   return shell.openExternal(url);
 });
 ipcMain.handle('zn:tile', e => { tileWindows(BrowserWindow.fromWebContents(e.sender)); });
@@ -232,7 +268,7 @@ function macMenu() {
 const GEL_TYPES=/\.(?:tiff?|png|jpe?g|bmp)$/i,GEL_WEB=/^https:\/\/github\.com\/BiosickQiuence\/GelFigure(?:[/?#][\w./?=&%+-]*)?$/;
 function gelReady(){
   protocol.handle(gel.SCHEME,gel.serve);
-  // No page of ZN Viewer uses the network. Only this process does, for the add-on list.
+  // No page of ZN Viewer uses the network. Only this process does, for the add-on list and published examples.
   session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(d,done)=>done({cancel:!!d.webContents||!!d.webContentsId}));
 }
 ipcMain.handle('zn:gel',async(e,p)=>{

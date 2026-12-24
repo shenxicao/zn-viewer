@@ -22,7 +22,7 @@ function wsTool() { // the tab of a gel figure or an add-on starts with the tool
   if (t === 'gel') {
     gelTool(sec, p, btns, go); return;
   }
-  const no = S.h ? adProblem(t.meta) : 'Open an image first.', b = znNew('span', 'adBadge' + (adChecked(t) === 'Unverified' ? ' no' : ''), adChecked(t)); go.textContent = 'Settings and run…'; go.onclick = () => adOpen(t); if (NATIVE) { const ed = znNew('button', '', t.source === 'list' ? 'Make my own version…' : 'Edit code…'); ed.onclick = () => adEdit(t); btns.append(ed); }
+  const no = S.h ? adProblem(t.meta) : 'Open an image first.', b = znNew('span', 'adBadge' + (adChecked(t) === 'Unverified' ? ' no' : ''), adChecked(t)); go.textContent = 'Settings and run…'; go.onclick = () => adOpen(t); btns.append(srcButton(t)); if (NATIVE) { const ed = znNew('button', '', t.source === 'list' ? 'Make my own version…' : 'Edit code…'); ed.onclick = () => adEdit(t); btns.append(ed); }
   sec.replaceChildren(znNew('h3', '', t.meta.name), p(t.meta.purpose), btns, ...(no ? [p(no)] : []), b);
 }
 function wsManage() { // everything that can have a tab, in one list

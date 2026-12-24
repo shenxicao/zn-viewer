@@ -12,109 +12,386 @@ async function g3Read(ch, forAF) { // the channel at Standard detail; lightly sm
   try { const d = await g3Read1(ch, forAF || G3.smooth); return d; } finally { if (forAF) G3.raw = keepRaw; }
 }
 async function g3Read1(ch, smooth) {
-  const h = S.h, t = S.t, { nx, ny, nz, b } = g3Dims(), n = nx * ny, A = h.px.name === 'uint8' || h.px.name === 'uint16' ? Uint16Array : Float32Array, int = A === Uint16Array, live = () => { if (S.h !== h || S.t !== t || !V3.on) throw new Error('stopped'); };
+  const h = S.h,
+    t = S.t,
+    { nx, ny, nz, b } = g3Dims(),
+    n = nx * ny,
+    A = h.px.name === 'uint8' || h.px.name === 'uint16' ? Uint16Array : Float32Array,
+    int = A === Uint16Array,
+    live = () => { if (S.h !== h || S.t !== t || !V3.on) throw new Error('stopped'); };
   if (!S.ch[ch]) throw new Error('stopped'); // another image was opened between two channels
   if (!G3.raw || G3.raw.ch !== ch || G3.raw.t !== t) {
     const d = new A(n * nz), q = 1 / (b * b);
     for (let z = 0; z < nz; z++) {
-      const [a] = await readSections(h, [h.sec(ch, z, t)]); live();
-      for (let y = 0, o = z * n; y < ny; y++) for (let x = 0; x < nx; x++, o++) { if (b === 1) { d[o] = a[y * h.nx + x]; continue; } let v = 0; for (let j = 0; j < b; j++) { let i = (y * b + j) * h.nx + x * b; for (let e = i + b; i < e; i++) v += a[i]; } d[o] = int ? v * q + .5 : v * q; }
-      if (z % 8 === 0) { v3Msg(`Reading ${S.ch[ch].label}… ${Math.round(100 * z / nz)} %`); await g3Tick(); live(); }
+      const [a] = await readSections(h, [h.sec(ch, z, t)]);
+      live();
+      for (let y = 0, o = z * n; y < ny; y++) for (let x = 0; x < nx; x++, o++) {
+        if (b === 1) {
+          d[o] = a[y * h.nx + x];
+          continue;
+        }
+        let v = 0;
+        for (let j = 0; j < b; j++) {
+          let i = (y * b + j) * h.nx + x * b;
+          for (let e = i + b; i < e; i++) v += a[i];
+        }
+        d[o] = int ? v * q + .5 : v * q;
+      }
+      if (z % 8 === 0) {
+        v3Msg(`Reading ${S.ch[ch].label}… ${Math.round(100 * z / nz)} %`);
+        await g3Tick();
+        live();
+      }
     }
     G3.raw = { ch, t, d, smooth: false };
   }
-  const R = G3.raw; if (!smooth) return R.d; if (R.s) return R.s;
-  const s = new A(n * nz), r = int ? .5 : 0, two = [new Float32Array(n), new Float32Array(n), new Float32Array(n)], w = new Float32Array(n);
-  const plane = (z, out) => { const o = z * n, d = R.d; for (let y = 0; y < ny; y++) for (let x = 0, i = y * nx; x < nx; x++, i++) w[i] = (d[o + i - (x ? 1 : 0)] + 2 * d[o + i] + d[o + i + (x < nx - 1 ? 1 : 0)]) / 4; for (let i = 0; i < n; i++) out[i] = (w[i < nx ? i : i - nx] + 2 * w[i] + w[i >= n - nx ? i : i + nx]) / 4; return out; };
+  const R = G3.raw;
+  if (!smooth) return R.d;
+  if (R.s) return R.s;
+  // 1-2-1 smoothing: (previous + 2 x this + next) / 4 along x, y and z
+  const s = new A(n * nz),
+    r = int ? .5 : 0,
+    two = [new Float32Array(n), new Float32Array(n), new Float32Array(n)],
+    w = new Float32Array(n);
+  const plane = (z, out) => {
+    const o = z * n, d = R.d;
+    for (let y = 0; y < ny; y++) for (let x = 0, i = y * nx; x < nx; x++, i++) w[i] = (d[o + i - (x ? 1 : 0)] + 2 * d[o + i] + d[o + i + (x < nx - 1 ? 1 : 0)]) / 4;
+    for (let i = 0; i < n; i++) out[i] = (w[i < nx ? i : i - nx] + 2 * w[i] + w[i >= n - nx ? i : i + nx]) / 4;
+    return out;
+  };
   let p = plane(0, two[0]), c = p, f = nz > 1 ? plane(1, two[1]) : p, spare = two[2];
   for (let z = 0; z < nz; z++) {
-    const o = z * n; for (let i = 0; i < n; i++) s[o + i] = (p[i] + 2 * c[i] + f[i]) / 4 + r;
-    const old = p !== c ? p : spare; p = c; c = f; if (z + 2 < nz) f = plane(z + 2, old); if (z % 8 === 0) { v3Msg(`Smoothing… ${Math.round(100 * z / nz)} %`); await g3Tick(); live(); }
+    const o = z * n;
+    for (let i = 0; i < n; i++) s[o + i] = (p[i] + 2 * c[i] + f[i]) / 4 + r;
+    const old = p !== c ? p : spare;
+    p = c;
+    c = f;
+    if (z + 2 < nz) f = plane(z + 2, old);
+    if (z % 8 === 0) {
+      v3Msg(`Smoothing… ${Math.round(100 * z / nz)} %`);
+      await g3Tick();
+      live();
+    }
   }
-  R.s = s; return s;
+  R.s = s;
+  return s;
 }
-function g3Otsu(d) { // Otsu 1979: the threshold that best separates two classes of voxels
-  let lo = Infinity, hi = -Infinity; for (let i = 0; i < d.length; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; } G3.max = hi; if (!(hi > lo)) return hi;
-  const N = d instanceof Uint16Array ? Math.min(4096, hi - lo + 1) : 4096, k = N / (hi - lo + (d instanceof Uint16Array ? 1 : 0)), H = new Float64Array(N); for (let i = 0; i < d.length; i++) H[Math.min(N - 1, (d[i] - lo) * k | 0)]++;
-  let sum = 0; for (let i = 0; i < N; i++) sum += i * H[i]; let w = 0, s = 0, best = -1, at = 0; for (let i = 0; i < N - 1; i++) { w += H[i]; s += i * H[i]; const u = d.length - w; if (!w || !u) continue; const m = s / w - (sum - s) / u, v = w * u * m * m; if (v > best) { best = v; at = i; } }
+function g3Otsu(d) {
+  // Otsu 1979: the threshold that best separates two classes of voxels
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < d.length; i++) {
+    const v = d[i];
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  G3.max = hi;
+  if (!(hi > lo)) return hi;
+  const N = d instanceof Uint16Array ? Math.min(4096, hi - lo + 1) : 4096,
+    k = N / (hi - lo + (d instanceof Uint16Array ? 1 : 0)),
+    H = new Float64Array(N);
+  for (let i = 0; i < d.length; i++) H[Math.min(N - 1, (d[i] - lo) * k | 0)]++;
+  // for every cut: between-class variance = n1 n2 (mean1 - mean2)^2; the threshold is the cut where it is largest
+  let sum = 0;
+  for (let i = 0; i < N; i++) sum += i * H[i];
+  let w = 0, s = 0, best = -1, at = 0;
+  for (let i = 0; i < N - 1; i++) {
+    w += H[i];
+    s += i * H[i];
+    const u = d.length - w;
+    if (!w || !u) continue;
+    const m = s / w - (sum - s) / u, v = w * u * m * m;
+    if (v > best) {
+      best = v;
+      at = i;
+    }
+  }
   return lo + (at + 1) / k;
 }
-async function g3Label(d, thr, minVox, gone, nx, ny, nz) { // runs along x joined with union-find; objects are numbered from the largest
-  let cap = 1 << 20, X0 = new Int32Array(cap), X1 = new Int32Array(cap), P = new Int32Array(cap), n = 0; const rows = new Int32Array(ny * nz + 1);
-  const find = i => { while (P[i] !== i) { P[i] = P[P[i]]; i = P[i]; } return i; };
+async function g3Label(d, thr, minVox, gone, nx, ny, nz) {
+  // runs along x joined with union-find; objects are numbered from the largest
+  // voxels at or above the threshold that touch, also at edges and corners (26 neighbors), are one object
+  let cap = 1 << 20, X0 = new Int32Array(cap), X1 = new Int32Array(cap), P = new Int32Array(cap), n = 0;
+  const rows = new Int32Array(ny * nz + 1);
+  const find = i => {
+    while (P[i] !== i) {
+      P[i] = P[P[i]];
+      i = P[i];
+    }
+    return i;
+  };
   for (let z = 0, r = 0; z < nz; z++) {
     for (let y = 0; y < ny; y++, r++) {
-      rows[r] = n; const o = r * nx;
+      rows[r] = n;
+      const o = r * nx;
       for (let x = 0; x < nx;) {
-        if (!(d[o + x] >= thr) || (gone && gone[o + x])) { x++; continue; } const a = x; while (x < nx && d[o + x] >= thr && !(gone && gone[o + x])) x++;
-        if (n === cap) { if (cap >= 1 << 25) throw new Error('too many separate pieces; raise the threshold'); cap *= 2; const g = v => { const w = new Int32Array(cap); w.set(v); return w; }; X0 = g(X0); X1 = g(X1); P = g(P); }
-        X0[n] = a; X1[n] = x - 1; P[n] = n; n++;
+        if (!(d[o + x] >= thr) || gone && gone[o + x]) {
+          x++;
+          continue;
+        }
+        const a = x;
+        while (x < nx && d[o + x] >= thr && !(gone && gone[o + x])) x++;
+        if (n === cap) {
+          if (cap >= 1 << 25) throw new Error('too many separate pieces; raise the threshold');
+          cap *= 2;
+          const g = v => {
+            const w = new Int32Array(cap);
+            w.set(v);
+            return w;
+          };
+          X0 = g(X0);
+          X1 = g(X1);
+          P = g(P);
+        }
+        X0[n] = a;
+        X1[n] = x - 1;
+        P[n] = n;
+        n++;
       }
       rows[r + 1] = n;
+      // join each run along x with the runs it touches in the rows before it (union-find)
       for (const [dz, dy] of [[0, -1], [-1, -1], [-1, 0], [-1, 1]]) {
-        if (z + dz < 0 || y + dy < 0 || y + dy >= ny) continue; const q = r + dz * ny + dy; let i = rows[r], j = rows[q]; const ie = n, je = rows[q + 1];
-        while (i < ie && j < je) { if (X1[j] < X0[i] - 1) j++; else if (X0[j] > X1[i] + 1) i++; else { const a = find(i), b = find(j); if (a !== b) { if (a < b) P[b] = a; else P[a] = b; } if (X1[j] < X1[i]) j++; else i++; } }
+        if (z + dz < 0 || y + dy < 0 || y + dy >= ny) continue;
+        const q = r + dz * ny + dy;
+        let i = rows[r], j = rows[q];
+        const ie = n, je = rows[q + 1];
+        while (i < ie && j < je) {
+          if (X1[j] < X0[i] - 1) j++;else if (X0[j] > X1[i] + 1) i++;
+          else {
+            const a = find(i), b = find(j);
+            if (a !== b) { if (a < b) P[b] = a;
+            else P[a] = b; }
+            if (X1[j] < X1[i]) j++;
+            else i++;
+          }
+        }
       }
     }
-    if (z % 8 === 0) { v3Msg(`Finding objects… ${Math.round(100 * z / nz)} %`); await g3Tick(); }
+    if (z % 8 === 0) {
+      v3Msg(`Finding objects… ${Math.round(100 * z / nz)} %`);
+      await g3Tick();
+    }
   }
-  const size = new Float64Array(n); for (let i = 0; i < n; i++) size[find(i)] += X1[i] - X0[i] + 1;
-  const roots = []; for (let i = 0; i < n; i++) if (P[i] === i && size[i] >= minVox) roots.push(i); roots.sort((a, b) => size[b] - size[a]); const total = roots.length; roots.length = Math.min(total, 65535);
-  const id = new Map(roots.map((r, i) => [r, i + 1])), lab = new Uint16Array(nx * ny * nz), objs = roots.map((r, i) => ({ id: i + 1, n: 0, sx: 0, sy: 0, sz: 0, b: [nx, ny, nz, 0, 0, 0] }));
-  for (let r = 0; r < ny * nz; r++) for (let i = rows[r]; i < rows[r + 1]; i++) { const k = id.get(find(i)); if (!k) continue; const o = objs[k - 1], y = r % ny, z = (r - y) / ny, a = X0[i], e = X1[i], m = e - a + 1; lab.fill(k, r * nx + a, r * nx + e + 1); o.n += m; o.sx += m * (a + e) / 2; o.sy += m * y; o.sz += m * z; const b = o.b; b[0] = Math.min(b[0], a); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], e); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z); }
+  const size = new Float64Array(n);
+  for (let i = 0; i < n; i++) size[find(i)] += X1[i] - X0[i] + 1;
+  const roots = [];
+  for (let i = 0; i < n; i++) if (P[i] === i && size[i] >= minVox) roots.push(i);
+  roots.sort((a, b) => size[b] - size[a]);
+  const total = roots.length;
+  roots.length = Math.min(total, 65535);
+  const id = new Map(roots.map((r, i) => [r, i + 1])),
+    lab = new Uint16Array(nx * ny * nz),
+    objs = roots.map((r, i) => ({ id: i + 1, n: 0, sx: 0, sy: 0, sz: 0, b: [nx, ny, nz, 0, 0, 0] }));
+  for (let r = 0; r < ny * nz; r++) for (let i = rows[r]; i < rows[r + 1]; i++) {
+    const k = id.get(find(i));
+    if (!k) continue;
+    const o = objs[k - 1], y = r % ny, z = (r - y) / ny, a = X0[i], e = X1[i], m = e - a + 1;
+    lab.fill(k, r * nx + a, r * nx + e + 1);
+    o.n += m;
+    o.sx += m * (a + e) / 2;
+    o.sy += m * y;
+    o.sz += m * z;
+    const b = o.b;
+    b[0] = Math.min(b[0], a);
+    b[1] = Math.min(b[1], y);
+    b[2] = Math.min(b[2], z);
+    b[3] = Math.max(b[3], e);
+    b[4] = Math.max(b[4], y);
+    b[5] = Math.max(b[5], z);
+  }
   return { lab, objs, total };
 }
 /* ---------- touching objects ---------- */
 // Watershed on the distance to the edge (Euclidean, in um). Voxels join from the deepest outwards; where two parts meet, they stay
 // apart if the neck is narrower than the chosen share of the smaller part's depth, and are one object otherwise.
-async function g3Depth(lab, nx, ny, nz, u) { // distance of every object voxel to the nearest voxel outside (Felzenszwalb & Huttenlocher 2012); the border of the stack is not an edge
-  const n = nx * ny, N = n * nz, D = new Float32Array(N), INF = 1e20, L = Math.max(nx, ny, nz), f = new Float64Array(L), v = new Int32Array(L), e = new Float64Array(L + 1); for (let i = 0; i < N; i++) D[i] = lab[i] ? INF : 0;
+async function g3Depth(lab, nx, ny, nz, u) {
+  // distance of every object voxel to the nearest voxel outside (Felzenszwalb & Huttenlocher 2012); the border of the stack is not an edge
+  // exact Euclidean distance to the nearest voxel outside: D(x) = min over q of (x - q)^2 + D(q), along x, y and z in turn
+  const n = nx * ny,
+    N = n * nz,
+    D = new Float32Array(N),
+    INF = 1e20,
+    L = Math.max(nx, ny, nz),
+    f = new Float64Array(L),
+    v = new Int32Array(L),
+    e = new Float64Array(L + 1);
+  for (let i = 0; i < N; i++) D[i] = lab[i] ? INF : 0;
   for (const [len, s, w, name] of [[nx, 1, u[0], 'x'], [ny, nx, u[1], 'y'], [nz, n, u[2], 'z']]) {
     const lines = N / len, w2 = w * w;
     for (let l = 0; l < lines; l++) {
-      const o = s === 1 ? l * nx : s === nx ? (l / nx | 0) * n + l % nx : l; let any = false, k = -1; for (let i = 0; i < len; i++) { f[i] = D[o + i * s]; if (f[i] > 0) any = true; }
-      if (any) {
-        for (let i = 0; i < len; i++) { if (f[i] >= INF) continue; let x = -Infinity; while (k >= 0) { const j = v[k]; x = (f[i] - f[j] + w2 * (i * i - j * j)) / (2 * w2 * (i - j)); if (x > e[k]) break; k--; x = -Infinity; } k++; v[k] = i; e[k] = x; }
-        if (k >= 0) { e[k + 1] = Infinity; for (let i = 0, j = 0; i < len; i++) { while (e[j + 1] < i) j++; const a = i - v[j]; D[o + i * s] = w2 * a * a + f[v[j]]; } }
+      const o = s === 1 ? l * nx : s === nx ? (l / nx | 0) * n + l % nx : l;
+      let any = false, k = -1;
+      for (let i = 0; i < len; i++) {
+        f[i] = D[o + i * s];
+        if (f[i] > 0) any = true;
       }
-      if (l % 40000 === 39999) { v3Msg(`Measuring depth (${name})… ${Math.round(100 * l / lines)} %`); await g3Tick(); }
+      // the minimum is the lower envelope of parabolas, one per voxel; x = where two parabolas meet
+      if (any) {
+        for (let i = 0; i < len; i++) {
+          if (f[i] >= INF) continue;
+          let x = -Infinity;
+          while (k >= 0) {
+            const j = v[k];
+            x = (f[i] - f[j] + w2 * (i * i - j * j)) / (2 * w2 * (i - j));
+            if (x > e[k]) break;
+            k--;
+            x = -Infinity;
+          }
+          k++;
+          v[k] = i;
+          e[k] = x;
+        }
+        if (k >= 0) {
+          e[k + 1] = Infinity;
+          for (let i = 0, j = 0; i < len; i++) {
+            while (e[j + 1] < i) j++;
+            const a = i - v[j];
+            D[o + i * s] = w2 * a * a + f[v[j]];
+          }
+        }
+      }
+      if (l % 40000 === 39999) {
+        v3Msg(`Measuring depth (${name})… ${Math.round(100 * l / lines)} %`);
+        await g3Tick();
+      }
     }
   }
-  for (let i = 0; i < N; i++) D[i] = D[i] >= INF ? L * Math.max(...u) : Math.sqrt(D[i]); return D;
+  for (let i = 0; i < N; i++) D[i] = D[i] >= INF ? L * Math.max(...u) : Math.sqrt(D[i]);
+  return D;
 }
 async function g3Split(lab, nx, ny, nz, u, neck, minVox) {
-  const n = nx * ny, N = n * nz, D = await g3Depth(lab, nx, ny, nz, u); let mx = 0, cnt = 0; for (let i = 0; i < N; i++) if (lab[i]) { cnt++; if (D[i] > mx) mx = D[i]; }
-  const Q = 65535 / (mx || 1), at = new Int32Array(65537), order = new Int32Array(cnt); for (let i = 0; i < N; i++) if (lab[i]) at[65536 - (D[i] * Q | 0)]++; for (let i = 1; i < 65537; i++) at[i] += at[i - 1]; for (let i = N - 1; i >= 0; i--) if (lab[i]) order[--at[65536 - (D[i] * Q | 0)]] = i;
-  const B = new Int32Array(N); let cap = 1 << 16, m = 1, P = new Int32Array(cap), top = new Float32Array(cap), size = new Float64Array(cap); const find = i => { while (P[i] !== i) { P[i] = P[P[i]]; i = P[i]; } return i; }, near = new Int32Array(26);
-  for (let k = 0; k < cnt; k++) {
-    const i = order[k], x = i % nx, y = (i / nx | 0) % ny, z = i / n | 0, d = D[i]; let c = 0, best = 0, bd = -1;
-    for (let dz = z ? -1 : 0; dz <= (z < nz - 1 ? 1 : 0); dz++) for (let dy = y ? -1 : 0; dy <= (y < ny - 1 ? 1 : 0); dy++) for (let dx = x ? -1 : 0; dx <= (x < nx - 1 ? 1 : 0); dx++) { const j = i + dz * n + dy * nx + dx, b = B[j]; if (!b) continue; const r = find(b); if (D[j] > bd) { bd = D[j]; best = r; } let q = 0; while (q < c && near[q] !== r) q++; if (q === c) near[c++] = r; }
-    if (!best) { if (m === cap) { cap *= 2; const g = (a, T) => { const w = new T(cap); w.set(a); return w; }; P = g(P, Int32Array); top = g(top, Float32Array); size = g(size, Float64Array); } P[m] = m; top[m] = d; size[m] = 1; B[i] = m++; }
-    else {
-      B[i] = best; size[best]++;
-      if (c > 1) for (let q = 0; q < c; q++) { let a = find(best), b = find(near[q]); if (a === b) continue; if (top[a] < top[b]) { const t = a; a = b; b = t; } if (d >= neck * top[b] || size[b] < minVox || size[a] < minVox) { P[b] = a; size[a] += size[b]; } }
-    }
-    if (k % 2000000 === 1999999) { v3Msg(`Splitting touching objects… ${Math.round(100 * k / cnt)} %`); await g3Tick(); }
+  const n = nx * ny, N = n * nz, D = await g3Depth(lab, nx, ny, nz, u);
+  let mx = 0, cnt = 0;
+  for (let i = 0; i < N; i++) if (lab[i]) {
+    cnt++;
+    if (D[i] > mx) mx = D[i];
   }
-  const roots = []; for (let i = 1; i < m; i++) if (P[i] === i && size[i] >= minVox) roots.push(i); roots.sort((a, b) => size[b] - size[a]); const total = roots.length; roots.length = Math.min(total, 65535);
-  const id = new Int32Array(m); roots.forEach((r, i) => { id[r] = i + 1; }); for (let i = 1; i < m; i++) if (P[i] !== i) id[i] = id[find(i)];
+  // voxels sorted from the deepest to the shallowest (counting sort)
+  const Q = 65535 / (mx || 1), at = new Int32Array(65537), order = new Int32Array(cnt);
+  for (let i = 0; i < N; i++) if (lab[i]) at[65536 - (D[i] * Q | 0)]++;
+  for (let i = 1; i < 65537; i++) at[i] += at[i - 1];
+  for (let i = N - 1; i >= 0; i--) if (lab[i]) order[--at[65536 - (D[i] * Q | 0)]] = i;
+  const B = new Int32Array(N);
+  let cap = 1 << 16, m = 1, P = new Int32Array(cap), top = new Float32Array(cap), size = new Float64Array(cap);
+  const find = i => {
+      while (P[i] !== i) {
+        P[i] = P[P[i]];
+        i = P[i];
+      }
+      return i;
+    },
+    near = new Int32Array(26);
+  // flooding from the deepest voxels: a voxel without a labeled neighbor starts a part, others join their deepest neighbor
+  for (let k = 0; k < cnt; k++) {
+    const i = order[k], x = i % nx, y = (i / nx | 0) % ny, z = i / n | 0, d = D[i];
+    let c = 0, best = 0, bd = -1;
+    for (let dz = z ? -1 : 0; dz <= (z < nz - 1 ? 1 : 0); dz++) for (let dy = y ? -1 : 0; dy <= (y < ny - 1 ? 1 : 0); dy++) for (let dx = x ? -1 : 0; dx <= (x < nx - 1 ? 1 : 0); dx++) {
+      const j = i + dz * n + dy * nx + dx, b = B[j];
+      if (!b) continue;
+      const r = find(b);
+      if (D[j] > bd) {
+        bd = D[j];
+        best = r;
+      }
+      let q = 0;
+      while (q < c && near[q] !== r) q++;
+      if (q === c) near[c++] = r;
+    }
+    if (!best) {
+      if (m === cap) {
+        cap *= 2;
+        const g = (a, T) => {
+          const w = new T(cap);
+          w.set(a);
+          return w;
+        };
+        P = g(P, Int32Array);
+        top = g(top, Float32Array);
+        size = g(size, Float64Array);
+      }
+      P[m] = m;
+      top[m] = d;
+      size[m] = 1;
+      B[i] = m++;
+    } else {
+      B[i] = best;
+      size[best]++;
+      // two parts meet here at depth d: they are one object if d >= neck x the depth of the shallower part, or if one is too small
+      if (c > 1) for (let q = 0; q < c; q++) {
+        let a = find(best), b = find(near[q]);
+        if (a === b) continue;
+        if (top[a] < top[b]) {
+          const t = a;
+          a = b;
+          b = t;
+        }
+        if (d >= neck * top[b] || size[b] < minVox || size[a] < minVox) {
+          P[b] = a;
+          size[a] += size[b];
+        }
+      }
+    }
+    if (k % 2000000 === 1999999) {
+      v3Msg(`Splitting touching objects… ${Math.round(100 * k / cnt)} %`);
+      await g3Tick();
+    }
+  }
+  const roots = [];
+  for (let i = 1; i < m; i++) if (P[i] === i && size[i] >= minVox) roots.push(i);
+  roots.sort((a, b) => size[b] - size[a]);
+  const total = roots.length;
+  roots.length = Math.min(total, 65535);
+  const id = new Int32Array(m);
+  roots.forEach((r, i) => { id[r] = i + 1; });
+  for (let i = 1; i < m; i++) if (P[i] !== i) id[i] = id[find(i)];
   const objs = roots.map((r, i) => ({ id: i + 1, n: 0, sx: 0, sy: 0, sz: 0, b: [nx, ny, nz, 0, 0, 0] }));
-  for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) { if (!lab[i]) continue; const k = lab[i] = id[B[i]]; if (!k) continue; const o = objs[k - 1], b = o.b; o.n++; o.sx += x; o.sy += y; o.sz += z; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (x > b[3]) b[3] = x; if (y > b[4]) b[4] = y; if (z > b[5]) b[5] = z; }
+  for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) {
+    if (!lab[i]) continue;
+    const k = lab[i] = id[B[i]];
+    if (!k) continue;
+    const o = objs[k - 1], b = o.b;
+    o.n++;
+    o.sx += x;
+    o.sy += y;
+    o.sz += z;
+    if (x < b[0]) b[0] = x;
+    if (y < b[1]) b[1] = y;
+    if (z < b[2]) b[2] = z;
+    if (x > b[3]) b[3] = x;
+    if (y > b[4]) b[4] = y;
+    if (z > b[5]) b[5] = z;
+  }
   return { lab, objs, total };
 }
-const g3VoxUm = () => { const d = v3Voxel(S.h), b = g3Dims().b; return [d[0] * b, d[1] * b, d[2]]; };
+const g3VoxUm = () => {
+  const d = v3Voxel(S.h), b = g3Dims().b;
+  return [d[0] * b, d[1] * b, d[2]];
+};
 async function g3Job(fn) { // one task at a time; the newest request wins
   if (G3.busy) { G3.next = fn; return; } G3.busy = true; g3UI();
   try { for (G3.next = fn; G3.next;) { const f = G3.next; G3.next = null; await f(); } g3Keep(); } catch (e) { if (e.message !== 'stopped') { console.error(e); toast('3D segmentation: ' + (e instanceof RangeError ? 'not enough memory' : e.message), 7000); } }
   finally { G3.busy = false; v3Msg(''); g3UI(); if (V3.on) draw(); }
 }
 async function g3Find(auto) {
-  const { nx, ny, nz } = g3Dims(), h = S.h, d = await g3Read(G3.ch), u = g3VoxUm(); G3.h = h; G3.t = S.t;
+  const { nx, ny, nz } = g3Dims(), h = S.h, d = await g3Read(G3.ch), u = g3VoxUm();
+  G3.h = h;
+  G3.t = S.t;
   if (store.get('g3Min', null) === null && (G3.min === null || G3.min === G3.minAuto)) G3.min = G3.minAuto = Math.max(20, +(60 * u[0] * u[1] * u[2]).toPrecision(1)); // until the user types one: about 60 voxels, so that single noisy voxels are not objects
-  if (auto || !isFinite(G3.thr)) { const v = g3Otsu(d); G3.thr = d instanceof Uint16Array ? Math.ceil(v) : +v.toPrecision(5); }
-  const least = Math.max(1, G3.min / (u[0] * u[1] * u[2])); let r = await g3Label(d, G3.thr, least, g3Hidden(), nx, ny, nz); if (S.h !== h) return;
-  if (G3.split && r.objs.length) r = await g3Split(r.lab, nx, ny, nz, u, G3.split / 100, least); if (S.h !== h) return;
-  G3.lab = r.lab; G3.objs = r.objs; G3.total = r.total; const old = [...G3.sel.values()]; G3.sel = new Map(); for (const s of old) if (r.lab[s]) G3.sel.set(r.lab[s], s); g3State();
+  if (auto || !isFinite(G3.thr)) {
+    const v = g3Otsu(d);
+    G3.thr = d instanceof Uint16Array ? Math.ceil(v) : +v.toPrecision(5);
+  }
+  const least = Math.max(1, G3.min / (u[0] * u[1] * u[2]));
+  let r = await g3Label(d, G3.thr, least, g3Hidden(), nx, ny, nz);
+  if (S.h !== h) return;
+  if (G3.split && r.objs.length) r = await g3Split(r.lab, nx, ny, nz, u, G3.split / 100, least);
+  if (S.h !== h) return;
+  G3.lab = r.lab;
+  G3.objs = r.objs;
+  G3.total = r.total;
+  const old = [...G3.sel.values()];
+  G3.sel = new Map();
+  for (const s of old) if (r.lab[s]) G3.sel.set(r.lab[s], s);
+  g3State();
 }
 function g3State() { // 0 cut away, 1 hidden object or background (transmitted light stays), 2 shown, 3+ shown in an object color
   G3.rev++; const gl = V3.gl; if (!gl) return; if (!g3Active()) { if (G3.tex) gl.deleteTexture(G3.tex); G3.tex = null; return; }
@@ -129,28 +406,139 @@ function g3State() { // 0 cut away, 1 hidden object or background (transmitted l
 // Pigment and cuticle such as scales glow in several channels at a nearly fixed ratio; a labeled cell has another ratio.
 // Voxels with the ratio of the chosen material that are bright and form large pieces are hidden. Nothing is subtracted, so
 // what stays has its original values.
-function g3Hidden() { if (!G3.af) return G3.gone; if (!G3.gone) return G3.af; const o = G3.af.slice(); for (let i = 0; i < o.length; i++) if (G3.gone[i]) o[i] = 1; return o; }
-function g3Med(d) { const s = new Float32Array(Math.min(200000, d.length)), k = d.length / s.length; for (let i = 0; i < s.length; i++) s[i] = d[Math.floor(i * k)]; s.sort(); return s; }
-async function g3AF(pick) { // pick: [sx, sy] on screen, the material to hide; otherwise its ratio is the commonest among bright voxels
-  const h = S.h, { nx, ny, nz } = g3Dims(), n = nx * ny, N = n * nz, u = g3VoxUm(); G3.h = h; G3.t = S.t;
-  if (!G3.afv || G3.afv.a !== G3.afa || G3.afv.b !== G3.afb) { G3.afv = null; const A = await g3Read(G3.afa, true), B = await g3Read(G3.afb, true); if (S.h !== h) return; G3.afv = { a: G3.afa, b: G3.afb, A, B, ba: g3Med(A)[100000 * Math.min(1, A.length / 200000) | 0], bb: g3Med(B)[100000 * Math.min(1, B.length / 200000) | 0] }; }
-  const V = G3.afv, { A, B, ba, bb } = V, lr = i => Math.log2(Math.max(1e-6, A[i] - ba, V.eps || 0) / Math.max(1e-6, B[i] - bb, V.eps || 0));
-  if (!V.top) { const s = new Float32Array(Math.min(2e6, N)), k = N / s.length; for (let i = 0; i < s.length; i++) { const q = Math.floor(i * k); s[i] = Math.min(A[q] - ba, B[q] - bb); } s.sort(); V.top = Math.max(1e-6, s[Math.floor(s.length * .999)]); V.eps = V.top * 1e-3; }
-  if (pick) {
-    const g = g3Geom(), qx = (pick[0] - stage.clientWidth / 2) / V3.zoom - V3.px, qy = (pick[1] - stage.clientHeight / 2) / V3.zoom - V3.py, st = Math.min(...g.u) / 2; let bi = -1, bv = V.top * .02;
-    for (let w = g.near + st / 2; w < g.rad; w += st) { const p = [0, 1, 2].map(c => Math.floor((g.R[c] * qx + g.R[3 + c] * qy + g.R[6 + c] * w + g.s[c] / 2) / g.u[c])); if (g.flip) p[1] = ny - 1 - p[1]; if (p[0] < 0 || p[1] < 0 || p[0] >= nx || p[1] >= ny || p[2] < PC.z0 || p[2] > PC.z1) continue; const i = (p[2] * ny + p[1]) * nx + p[0], v = Math.min(A[i] - ba, B[i] - bb); if (!(G3.gone && G3.gone[i]) && v > bv) { bv = v; bi = i; } }
-    if (bi < 0) { toast('Nothing there is bright in both channels.', 4000); if (!isFinite(G3.afr)) return; } else { const x = bi % nx, y = (bi / nx | 0) % ny, z = bi / n | 0, r = []; for (let c = -1; c < 2; c++) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (x + a >= 0 && y + b >= 0 && z + c >= 0 && x + a < nx && y + b < ny && z + c < nz) r.push(lr(bi + (c * ny + b) * nx + a)); r.sort((p, q) => p - q); G3.afr = r[r.length >> 1]; }
-  } else if (!isFinite(G3.afr)) {
-    const H = new Float64Array(120); for (let i = 0; i < N; i++) if (Math.min(A[i] - ba, B[i] - bb) > V.top * .1) { const b = Math.floor((lr(i) + 6) * 10); if (b >= 0 && b < 120) H[b]++; }
-    let at = 60, best = -1; for (let i = 2; i < 118; i++) { const v = H[i - 2] + 2 * H[i - 1] + 3 * H[i] + 2 * H[i + 1] + H[i + 2]; if (v > best) { best = v; at = i; } } G3.afr = -6 + (at + .5) / 10;
+function g3Hidden() {
+  if (!G3.af) return G3.gone;
+  if (!G3.gone) return G3.af;
+  const o = G3.af.slice();
+  for (let i = 0; i < o.length; i++) if (G3.gone[i]) o[i] = 1;
+  return o;
+}
+function g3Med(d) {
+  const s = new Float32Array(Math.min(200000, d.length)), k = d.length / s.length;
+  for (let i = 0; i < s.length; i++) s[i] = d[Math.floor(i * k)];
+  s.sort();
+  return s;
+}
+async function g3AF(pick) {
+  // pick: [sx, sy] on screen, the material to hide; otherwise its ratio is the commonest among bright voxels
+  const h = S.h, { nx, ny, nz } = g3Dims(), n = nx * ny, N = n * nz, u = g3VoxUm();
+  G3.h = h;
+  G3.t = S.t;
+  if (!G3.afv || G3.afv.a !== G3.afa || G3.afv.b !== G3.afb) {
+    G3.afv = null;
+    const A = await g3Read(G3.afa, true), B = await g3Read(G3.afb, true);
+    if (S.h !== h) return;
+    G3.afv = {
+      a: G3.afa,
+      b: G3.afb,
+      A,
+      B,
+      ba: g3Med(A)[100000 * Math.min(1, A.length / 200000) | 0],
+      bb: g3Med(B)[100000 * Math.min(1, B.length / 200000) | 0]
+    };
   }
-  const r0 = G3.afr, T = V.top * G3.aft / 100, q = new Uint8Array(N), k = Math.pow(2, r0), f1 = Math.pow(2, r0 - G3.afw), f2 = Math.pow(2, r0 + G3.afw), w1 = Math.pow(2, r0 - G3.afw - .4), w2 = Math.pow(2, r0 + G3.afw + .4);
-  for (let i = 0; i < N; i++) { const a = A[i] - ba, b = B[i] - bb; if (a > 0 && b > 0 && Math.min(a, b * k) >= T && a >= b * f1 && a <= b * f2) q[i] = 1; }
-  const { lab } = await g3Label(q, 1, Math.max(1, 200 / (u[0] * u[1] * u[2])), null, nx, ny, nz); if (S.h !== h) return; for (let i = 0; i < N; i++) q[i] = lab[i] ? 1 : 0;
+  // ratio of the two channels above background, as log2((A - bg) / (B - bg))
+  const V = G3.afv,
+    { A, B, ba, bb } = V,
+    lr = i => Math.log2(Math.max(1e-6, A[i] - ba, V.eps || 0) / Math.max(1e-6, B[i] - bb, V.eps || 0));
+  if (!V.top) {
+    const s = new Float32Array(Math.min(2e6, N)), k = N / s.length;
+    for (let i = 0; i < s.length; i++) {
+      const q = Math.floor(i * k);
+      s[i] = Math.min(A[q] - ba, B[q] - bb);
+    }
+    s.sort();
+    V.top = Math.max(1e-6, s[Math.floor(s.length * .999)]);
+    V.eps = V.top * 1e-3;
+  }
+  if (pick) {
+    const g = g3Geom(),
+      qx = (pick[0] - stage.clientWidth / 2) / V3.zoom - V3.px,
+      qy = (pick[1] - stage.clientHeight / 2) / V3.zoom - V3.py,
+      st = Math.min(...g.u) / 2;
+    let bi = -1, bv = V.top * .02;
+    for (let w = g.near + st / 2; w < g.rad; w += st) {
+      const p = [0, 1, 2].map(c => Math.floor((g.R[c] * qx + g.R[3 + c] * qy + g.R[6 + c] * w + g.s[c] / 2) / g.u[c]));
+      if (g.flip) p[1] = ny - 1 - p[1];
+      if (p[0] < 0 || p[1] < 0 || p[0] >= nx || p[1] >= ny || p[2] < PC.z0 || p[2] > PC.z1) continue;
+      const i = (p[2] * ny + p[1]) * nx + p[0], v = Math.min(A[i] - ba, B[i] - bb);
+      if (!(G3.gone && G3.gone[i]) && v > bv) {
+        bv = v;
+        bi = i;
+      }
+    }
+    if (bi < 0) {
+      toast('Nothing there is bright in both channels.', 4000);
+      if (!isFinite(G3.afr)) return;
+    } else {
+      const x = bi % nx, y = (bi / nx | 0) % ny, z = bi / n | 0, r = [];
+      for (let c = -1; c < 2; c++) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (x + a >= 0 && y + b >= 0 && z + c >= 0 && x + a < nx && y + b < ny && z + c < nz) r.push(lr(bi + (c * ny + b) * nx + a));
+      r.sort((p, q) => p - q);
+      G3.afr = r[r.length >> 1];
+    }
+  } else if (!isFinite(G3.afr)) {
+    // no material was picked: the commonest ratio among bright voxels
+    const H = new Float64Array(120);
+    for (let i = 0; i < N; i++) if (Math.min(A[i] - ba, B[i] - bb) > V.top * .1) {
+      const b = Math.floor((lr(i) + 6) * 10);
+      if (b >= 0 && b < 120) H[b]++;
+    }
+    let at = 60, best = -1;
+    for (let i = 2; i < 118; i++) {
+      const v = H[i - 2] + 2 * H[i - 1] + 3 * H[i] + 2 * H[i + 1] + H[i + 2];
+      if (v > best) {
+        best = v;
+        at = i;
+      }
+    }
+    G3.afr = -6 + (at + .5) / 10;
+  }
+  const r0 = G3.afr,
+    T = V.top * G3.aft / 100,
+    q = new Uint8Array(N),
+    k = Math.pow(2, r0),
+    f1 = Math.pow(2, r0 - G3.afw),
+    f2 = Math.pow(2, r0 + G3.afw),
+    w1 = Math.pow(2, r0 - G3.afw - .4),
+    w2 = Math.pow(2, r0 + G3.afw + .4);
+  // keep voxels bright in both channels whose ratio lies within the tolerance of the chosen one
+  for (let i = 0; i < N; i++) {
+    const a = A[i] - ba, b = B[i] - bb;
+    if (a > 0 && b > 0 && Math.min(a, b * k) >= T && a >= b * f1 && a <= b * f2) q[i] = 1;
+  }
+  const { lab } = await g3Label(q, 1, Math.max(1, 200 / (u[0] * u[1] * u[2])), null, nx, ny, nz);
+  if (S.h !== h) return;
+  for (let i = 0; i < N; i++) q[i] = lab[i] ? 1 : 0;
   // the blurred rim: up to 2 um further along each axis where the ratio still roughly fits
-  const near = q.slice(); [[1, nx, u[0]], [nx, ny, u[1]], [n, nz, u[2]]].forEach(([s, len, um], ax) => { const r = Math.round(2 / um); if (!r) return; const src = near.slice(), out = near; for (let l = 0; l < N / len; l++) { const o = ax === 0 ? l * nx : ax === 1 ? (l / nx | 0) * n + l % nx : l; let last = -1e9; for (let i = 0; i < len; i++) { if (src[o + i * s]) last = i; if (i - last <= r) out[o + i * s] = 1; } last = 1e9; for (let i = len - 1; i >= 0; i--) { if (src[o + i * s]) last = i; if (last - i <= r) out[o + i * s] = 1; } } });
-  for (let i = 0; i < N; i++) if (near[i] && !q[i]) { const a = A[i] - ba, b = B[i] - bb; if (a > 0 && b > 0 && a >= b * w1 && a <= b * w2) q[i] = 1; }
-  G3.af = q; let m = 0; for (let i = 0; i < N; i++) m += q[i]; G3.afum = m * u[0] * u[1] * u[2]; g3AFRange(); await g3Again();
+  const near = q.slice();
+  [[1, nx, u[0]], [nx, ny, u[1]], [n, nz, u[2]]].forEach(([s, len, um], ax) => {
+    const r = Math.round(2 / um);
+    if (!r) return;
+    const src = near.slice(), out = near;
+    for (let l = 0; l < N / len; l++) {
+      const o = ax === 0 ? l * nx : ax === 1 ? (l / nx | 0) * n + l % nx : l;
+      let last = -1e9;
+      for (let i = 0; i < len; i++) {
+        if (src[o + i * s]) last = i;
+        if (i - last <= r) out[o + i * s] = 1;
+      }
+      last = 1e9;
+      for (let i = len - 1; i >= 0; i--) {
+        if (src[o + i * s]) last = i;
+        if (last - i <= r) out[o + i * s] = 1;
+      }
+    }
+  });
+  for (let i = 0; i < N; i++) if (near[i] && !q[i]) {
+    const a = A[i] - ba, b = B[i] - bb;
+    if (a > 0 && b > 0 && a >= b * w1 && a <= b * w2) q[i] = 1;
+  }
+  G3.af = q;
+  let m = 0;
+  for (let i = 0; i < N; i++) m += q[i];
+  G3.afum = m * u[0] * u[1] * u[2];
+  g3AFRange();
+  await g3Again();
 }
 function g3AFRange() { // the display range of both channels, from what is still shown
   const { nx, ny, nz } = g3Dims(), n = nx * ny; for (const [ch, D] of [[G3.afa, G3.afv.A], [G3.afb, G3.afv.B]]) {
@@ -219,30 +607,107 @@ function g3Restore() { // after the first picture of an image or time point
 /* ---------- saving ---------- */
 function g3Text() { const u = g3VoxUm(), b = g3Dims().b, c = S.ch[G3.ch]; return [...(G3.lab ? [`Objects: channel ${chanDesc(c, c.i)}, threshold ${G3.thr} (voxels at or above it)${G3.smooth ? ', after 1-2-1 smoothing in x, y and z' : ''}; touching voxels joined (26 neighbors); ${G3.split ? `touching objects split by a watershed on the distance to the edge where the neck is narrower than ${G3.split} % of the smaller part; ` : ''}at least ${G3.min} µm³; ${G3.objs.length} found` + (G3.af ? ' (outside the hidden autofluorescence)' : ''), `Objects found on voxels of ${u.map(x => +x.toFixed(4)).join(' x ')} µm` + (b > 1 ? ` (${b} x ${b} pixels averaged)` : '')] : []), ...(G3.af ? [`Autofluorescence ${G3.afshow ? 'shown alone' : 'hidden'}: voxels whose ratio ${S.ch[G3.afa].label} / ${S.ch[G3.afb].label} is ${+Math.pow(2, G3.afr).toPrecision(3)} within a factor of ${+Math.pow(2, G3.afw).toPrecision(3)}, brighter than ${+(G3.afv.top * G3.aft / 100).toPrecision(3)} counts above background (${G3.aft} % of the bright level), in pieces of at least 200 µm³, plus the rim within 2 µm; ${Math.round(G3.afum)} µm³ in all. Nothing was subtracted from the other voxels`] : []), ...(G3.gone ? ['Some parts were cut away by hand with the lasso'] : [])]; }
 const g3ViewText = () => ({ all: G3.sel.size ? 'everything, selected objects in color' : 'everything', obj: 'objects only, one color each', sel: 'selected objects only', hide: 'selected objects hidden' })[G3.view];
-async function g3Save(kind) { // 'csv': table of objects; 'tif': label stack
-  if (!G3.lab || !G3.objs.length || G3.busy || V3.saving || PC.busy) return; const h = S.h, base = S.openNode.name.replace(/\.[^.]+$/, '') + (h.nt > 1 ? '_t' + (S.t + 1) : '') + (kind === 'csv' ? '_3D_objects.csv' : '_3D_labels.tif'), dir = NATIVE && S.openNode.src.path ? dvn.dirname(S.openNode.src.path) : '';
-  let p = await dvn.saveDialog({ title: kind === 'csv' ? 'Save table of 3D objects' : 'Save label stack', defaultPath: dvn.join(dir, base), filters: [kind === 'csv' ? { name: 'CSV table', extensions: ['csv'] } : { name: 'TIFF stack', extensions: ['tif'] }] }); if (!p || S.h !== h || !G3.lab) return; if (!p.toLowerCase().endsWith('.' + kind)) p += '.' + kind;
-  V3.saving = true; PC.busy = true; PC.saving = dvn.basename(p); pcUI(); v3UI(); let fd = null; const tmp = p + '.partial';
+async function g3Save(kind) {
+  // 'csv': table of objects; 'tif': label stack
+  if (!G3.lab || !G3.objs.length || G3.busy || V3.saving || PC.busy) return;
+  const h = S.h,
+    base = S.openNode.name.replace(/\.[^.]+$/, '') + (h.nt > 1 ? '_t' + (S.t + 1) : '') + (kind === 'csv' ? '_3D_objects.csv' : '_3D_labels.tif'),
+    dir = NATIVE && S.openNode.src.path ? dvn.dirname(S.openNode.src.path) : '';
+  let p = await dvn.saveDialog({
+    title: kind === 'csv' ? 'Save table of 3D objects' : 'Save label stack',
+    defaultPath: dvn.join(dir, base),
+    filters: [kind === 'csv' ? { name: 'CSV table', extensions: ['csv'] } : { name: 'TIFF stack', extensions: ['tif'] }]
+  });
+  if (!p || S.h !== h || !G3.lab) return;
+  if (!p.toLowerCase().endsWith('.' + kind)) p += '.' + kind;
+  V3.saving = true;
+  PC.busy = true;
+  PC.saving = dvn.basename(p);
+  pcUI();
+  v3UI();
+  let fd = null;
+  const tmp = p + '.partial';
   try {
     const { nx, ny, nz, b } = g3Dims(), u = g3VoxUm(), n = nx * ny;
     if (kind === 'tif') {
-      const hdr = tiffHeader({ w: nx, h: ny, bytes: 2, sf: 1, rgb: false, nc: 1, nz, nt: 1, ij: true, dx: h.dx > 0 ? u[0] : 0, dy: h.dx > 0 ? u[1] : 0, dz: h.dz, info: ['values=object numbers (0 = none)', ...g3Text()] }); fd = await dvn.tOpen(tmp); await dvn.tWrite(fd, hdr); let size = hdr.length;
-      const out = new Uint16Array(n); for (let z = 0; z < nz; z++) { for (let y = 0; y < ny; y++) { const s = (z * ny + (h.flipY ? ny - 1 - y : y)) * nx; out.set(G3.lab.subarray(s, s + nx), y * nx); } await dvn.tWrite(fd, new Uint8Array(out.buffer.slice(0))); size += n * 2; }
-      await dvn.tDone(fd, tmp, p, size); fd = null;
+      const hdr = tiffHeader({
+        w: nx,
+        h: ny,
+        bytes: 2,
+        sf: 1,
+        rgb: false,
+        nc: 1,
+        nz,
+        nt: 1,
+        ij: true,
+        dx: h.dx > 0 ? u[0] : 0,
+        dy: h.dx > 0 ? u[1] : 0,
+        dz: h.dz,
+        info: ['values=object numbers (0 = none)', ...g3Text()]
+      });
+      fd = await dvn.tOpen(tmp);
+      await dvn.tWrite(fd, hdr);
+      let size = hdr.length;
+      const out = new Uint16Array(n);
+      for (let z = 0; z < nz; z++) {
+        for (let y = 0; y < ny; y++) {
+          const s = (z * ny + (h.flipY ? ny - 1 - y : y)) * nx;
+          out.set(G3.lab.subarray(s, s + nx), y * nx);
+        }
+        await dvn.tWrite(fd, new Uint8Array(out.buffer.slice(0)));
+        size += n * 2;
+      }
+      await dvn.tDone(fd, tmp, p, size);
+      fd = null;
     } else {
-      const chs = S.ch.filter(c => !v3Trans(c)), N = G3.objs.length + 1, sum = chs.map(() => new Float64Array(N)), top = chs.map(() => new Float64Array(N).fill(-Infinity)), cnt = new Float64Array(N);
-      for (let z = 0; z < nz; z++) { // intensities come from the original pixels
+      const chs = S.ch.filter(c => !v3Trans(c)),
+        N = G3.objs.length + 1,
+        sum = chs.map(() => new Float64Array(N)),
+        top = chs.map(() => new Float64Array(N).fill(-Infinity)),
+        cnt = new Float64Array(N);
+      for (let z = 0; z < nz; z++) {
+        // intensities come from the original pixels
         const arrs = await readSections(h, chs.map(c => h.sec(c.i, z, G3.t)));
-        for (let y = 0; y < ny * b; y++) { const lr = (z * ny + (y / b | 0)) * nx; for (let x = 0; x < nx * b; x++) { const l = G3.lab[lr + (x / b | 0)]; if (!l) continue; cnt[l]++; for (let k = 0; k < chs.length; k++) { const v = arrs[k][y * h.nx + x]; sum[k][l] += v; if (v > top[k][l]) top[k][l] = v; } } }
+        for (let y = 0; y < ny * b; y++) {
+          const lr = (z * ny + (y / b | 0)) * nx;
+          for (let x = 0; x < nx * b; x++) {
+            const l = G3.lab[lr + (x / b | 0)];
+            if (!l) continue;
+            cnt[l]++;
+            for (let k = 0; k < chs.length; k++) {
+              const v = arrs[k][y * h.nx + x];
+              sum[k][l] += v;
+              if (v > top[k][l]) top[k][l] = v;
+            }
+          }
+        }
         if (z % 4 === 0) v3Msg(`Measuring objects… ${Math.round(100 * z / nz)} %`);
       }
-      const q = s => '"' + String(s).replaceAll('"', '""') + '"', f = v => String(+v.toPrecision(7)), L = [['object', 'selected', 'volume_um3', 'voxels', 'center_x_um', 'center_y_um', 'center_section', 'size_x_um', 'size_y_um', 'size_z_um', ...chs.flatMap(c => [q('mean_' + c.label), q('max_' + c.label)])].join(',')];
-      for (const o of G3.objs) { const cy = o.sy / o.n; L.push([o.id, G3.sel.has(o.id) ? 1 : 0, f(o.n * u[0] * u[1] * u[2]), o.n, f((o.sx / o.n + .5) * u[0]), f((h.flipY ? ny - cy - .5 : cy + .5) * u[1]), f(o.sz / o.n + 1), f((o.b[3] - o.b[0] + 1) * u[0]), f((o.b[4] - o.b[1] + 1) * u[1]), f((o.b[5] - o.b[2] + 1) * u[2]), ...chs.flatMap((c, k) => [f(sum[k][o.id] / cnt[o.id]), f(top[k][o.id])])].join(',')); }
+      const q = s => '"' + String(s).replaceAll('"', '""') + '"',
+        f = v => String(+v.toPrecision(7)),
+        L = [['object', 'selected', 'volume_um3', 'voxels', 'center_x_um', 'center_y_um', 'center_section', 'size_x_um', 'size_y_um', 'size_z_um', ...chs.flatMap(c => [q('mean_' + c.label), q('max_' + c.label)])].join(',')];
+      for (const o of G3.objs) {
+        // volume = voxels x voxel volume; center = mean position of the voxels
+        const cy = o.sy / o.n;
+        L.push([o.id, G3.sel.has(o.id) ? 1 : 0, f(o.n * u[0] * u[1] * u[2]), o.n, f((o.sx / o.n + .5) * u[0]), f((h.flipY ? ny - cy - .5 : cy + .5) * u[1]), f(o.sz / o.n + 1), f((o.b[3] - o.b[0] + 1) * u[0]), f((o.b[4] - o.b[1] + 1) * u[1]), f((o.b[5] - o.b[2] + 1) * u[2]), ...chs.flatMap((c, k) => [f(sum[k][o.id] / cnt[o.id]), f(top[k][o.id])])].join(','));
+      }
       await dvn.writeText(p, '\uFEFF' + L.join('\r\n') + '\r\n');
     }
-    await dvn.writeText(p.slice(0, -4) + '_processing.txt', [`ZN Viewer ${ZN_VERSION}: ${kind === 'csv' ? 'table of 3D objects' : '3D label stack, 16-bit, values are object numbers'}`, 'Source image: ' + (S.openNode.path || S.openNode.name), ...(h.nt > 1 ? ['Time point: ' + (G3.t + 1)] : []), ...(h.dx > 0 ? [] : ['Pixel size not recorded: 1 pixel is taken as 1 µm']), ...(h.dz > 0 ? [] : ['Z step not recorded: taken as the pixel size']), ...g3Text(), 'Volume = number of voxels x voxel volume. It depends on the threshold and on the resolution along Z.', 'Intensities: original pixel values inside each object, no background subtraction.', 'The original image file was not changed.'].join('\r\n') + '\r\n'); toastOk('Saved ' + dvn.basename(p), 4000);
-  } catch (e) { console.error(e); if (fd) await dvn.tAbort(fd, tmp).catch(() => { }); toast('Could not save: ' + e.message, 9000); }
-  finally { V3.saving = false; PC.busy = false; PC.saving = ''; v3Msg(''); pcUI(); v3UI(); if (S.h) draw(); }
+    await dvn.writeText(p.slice(0, -4) + '_processing.txt', [`ZN Viewer ${ZN_VERSION}: ${kind === 'csv' ? 'table of 3D objects' : '3D label stack, 16-bit, values are object numbers'}`, 'Source image: ' + (S.openNode.path || S.openNode.name), ...(h.nt > 1 ? ['Time point: ' + (G3.t + 1)] : []), ...(h.dx > 0 ? [] : ['Pixel size not recorded: 1 pixel is taken as 1 µm']), ...(h.dz > 0 ? [] : ['Z step not recorded: taken as the pixel size']), ...g3Text(), 'Volume = number of voxels x voxel volume. It depends on the threshold and on the resolution along Z.', 'Intensities: original pixel values inside each object, no background subtraction.', 'The original image file was not changed.'].join('\r\n') + '\r\n');
+    toastOk('Saved ' + dvn.basename(p), 4000);
+  } catch (e) {
+    console.error(e);
+    if (fd) await dvn.tAbort(fd, tmp).catch(() => {});
+    toast('Could not save: ' + e.message, 9000);
+  } finally {
+    V3.saving = false;
+    PC.busy = false;
+    PC.saving = '';
+    v3Msg('');
+    pcUI();
+    v3UI();
+    if (S.h) draw();
+  }
 }
 /* ---------- controls ---------- */
 function g3UI() {

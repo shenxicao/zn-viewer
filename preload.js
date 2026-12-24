@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('dvn',{
   gel:p=>ipcRenderer.invoke('zn:gel',p), gelOld:()=>ipcRenderer.invoke('zn:gelOld'),
   proof:(...a)=>ipcRenderer.invoke('zn:proof',...a),onProof:cb=>ipcRenderer.on('zn:proof-state',(_,m)=>cb(m)),
   addonFiles:(...a)=>ipcRenderer.invoke('zn:addonFiles',...a),
+  samples:()=>ipcRenderer.invoke('zn:samples'),sample:(f,fresh)=>ipcRenderer.invoke('zn:sample',f,fresh),published:f=>ipcRenderer.invoke('zn:published',f??null),onPublished:cb=>ipcRenderer.on('zn:publishedAt',(_,x)=>cb(x)),
+  source:()=>ipcRenderer.invoke('zn:source'),
   addon:id=>ipcRenderer.invoke('zn:addon',id??null),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),
   pathForFile:f=>{const p=webUtils.getPathForFile(f);return p&&ipcRenderer.sendSync('zn:drop',p)?p:'';},

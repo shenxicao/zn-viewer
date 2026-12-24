@@ -18,19 +18,19 @@ function znWorkbench() {
   document.addEventListener('keydown',e=>{if(XP.busy) e.stopImmediatePropagation();},true);
   if(!store.get('layout')) right.prepend(sec);
   lookPanel();
-  const nav=znNew('div','znNav');
+  const nav=znNew('div','znNav'), headH=()=>right.querySelector('.znTop')?.offsetHeight||86; // the part of the panel that stays on top
   for(const [label,id,tip] of [['Regions','riSec','Draw, measure and compare regions'],['Display','dispSec','Adjust colors and brightness'],['Export','znExport','Save tables and raw curves'],['Tools','pcSec','Projection, cropping and scoring'],['Look','lookSec','Theme, accent color, sizes of text, curves and ROI labels']]) {
     const b=znNew('button','',label); b.title=tip; b.dataset.section=id;
     b.onclick=()=>{
       const el=document.getElementById(id), area=el.closest('.sec');
       if(area.style.display==='none') {area.style.display='';lySave();wsUI();}
-      right.scrollTop+=el.getBoundingClientRect().top-right.getBoundingClientRect().top-86;
+      right.scrollTop+=el.getBoundingClientRect().top-right.getBoundingClientRect().top-headH();
     };
     nav.append(b);
   }
   right.prepend(nav);
   const current=()=>{
-    const y=right.getBoundingClientRect().top+102;
+    const y=right.getBoundingClientRect().top+headH()+16;
     let active=[...nav.children].find(b=>!b.hidden)?.dataset.section,dist=-Infinity;
     for(const b of nav.children) {
       const el=document.getElementById(b.dataset.section), r=el.getBoundingClientRect();

@@ -11,19 +11,30 @@ const pcRangeText = () => `${PC.z0 + 1}–${PC.z1 + 1}`;
 const pcProjName = () => (PC.mode === 'avg' ? 'Average' : 'Max') + ' projection' + (pcPartial() ? ' of Z ' + pcRangeText() : '');
 const pcTag = () => (PC.mode === 'avg' ? 'AVG' : 'MAX') + (pcPartial() ? `_z${PC.z0 + 1}-${PC.z1 + 1}` : '');
 async function projectSections(h, w, t, mode, z0, z1) {
-  const n = h.nx * h.ny, isInt = h.px.name !== 'float32'; let out = null, sum = null, cnt = 0;
+  // average: sum of the sections / their number (rounded for whole numbers); maximum: the largest value at each x, y
+  const n = h.nx * h.ny, isInt = h.px.name !== 'float32';
+  let out = null, sum = null, cnt = 0;
   const chunk = Math.max(1, Math.floor(96e6 / h.planeBytes));
   for (let za = z0; za <= z1; za += chunk) {
-    const zs = []; for (let z = za; z <= Math.min(z1, za + chunk - 1); z++) zs.push(h.sec(w, z, t));
+    const zs = [];
+    for (let z = za; z <= Math.min(z1, za + chunk - 1); z++) zs.push(h.sec(w, z, t));
     const arrs = await readSections(h, zs);
     for (const a of arrs) {
       cnt++;
-      if (mode === 'avg') { if (!sum) sum = new Float64Array(n); for (let i = 0; i < n; i++) sum[i] += a[i]; }
-      else if (!out) { out = new h.px.arr(n); out.set(a); }
-      else for (let i = 0; i < n; i++) if (a[i] > out[i]) out[i] = a[i];
+      if (mode === 'avg') {
+        if (!sum) sum = new Float64Array(n);
+        for (let i = 0; i < n; i++) sum[i] += a[i];
+      } else if (!out) {
+        out = new h.px.arr(n);
+        out.set(a);
+      } else for (let i = 0; i < n; i++) if (a[i] > out[i]) out[i] = a[i];
     }
   }
-  if (mode === 'avg') { out = new h.px.arr(n); if (isInt) for (let i = 0; i < n; i++) out[i] = Math.round(sum[i] / cnt); else for (let i = 0; i < n; i++) out[i] = sum[i] / cnt; }
+  if (mode === 'avg') {
+    out = new h.px.arr(n);
+    if (isInt) for (let i = 0; i < n; i++) out[i] = Math.round(sum[i] / cnt);
+    else for (let i = 0; i < n; i++) out[i] = sum[i] / cnt;
+  }
   return out;
 }
 function pcSetView(v) { // 'off' | 'max' | 'avg'
@@ -142,26 +153,51 @@ function pcSetFixed(w, hh) {
 function pcClearCrop() { PC.crop = null; PC.act = null; if (PC.track) { PC.track = null; pcTrackStore(); } PC.fix = false; PC.lock = false; pcUI(); draw(); }
 /* ---------- taking the box out of a plane ---------- */
 function pcFullRect(h) { return { cx: h.nx / 2, cy: h.ny / 2, w: h.nx, h: h.ny, ang: 0 }; }
-function cropPlane(h, a, r, outW, outH) { // -> typed array, top row first; outW/outH smaller than the box gives a quick preview
-  const W = outW || r.w, H = outH || r.h, out = new h.px.arr(W * H), nx = h.nx, ny = h.ny, isInt = h.px.name !== 'float32';
+function cropPlane(h, a, r, outW, outH) {
+  // -> typed array, top row first; outW/outH smaller than the box gives a quick preview
+  const W = outW || r.w,
+    H = outH || r.h,
+    out = new h.px.arr(W * H),
+    nx = h.nx,
+    ny = h.ny,
+    isInt = h.px.name !== 'float32';
   const x0 = r.cx - r.w / 2, y0 = r.cy - r.h / 2;
-  if (r.ang === 0 && W === r.w && H === r.h && Number.isInteger(x0) && Number.isInteger(y0)) { // exact copy
+  if (r.ang === 0 && W === r.w && H === r.h && Number.isInteger(x0) && Number.isInteger(y0)) {
+    // exact copy
     for (let y = 0; y < H; y++) {
-      const yy = y0 + y; if (yy < 0 || yy >= ny) continue;
-      const sy = h.flipY ? ny - 1 - yy : yy, xa = Math.max(0, x0), xb = Math.min(nx, x0 + W); if (xb <= xa) continue;
+      const yy = y0 + y;
+      if (yy < 0 || yy >= ny) continue;
+      const sy = h.flipY ? ny - 1 - yy : yy, xa = Math.max(0, x0), xb = Math.min(nx, x0 + W);
+      if (xb <= xa) continue;
       out.set(a.subarray(sy * nx + xa, sy * nx + xb), y * W + (xa - x0));
     }
     return out;
   }
-  const t = r.ang * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t), fx = r.w / W, fy = r.h / H, quick = W !== r.w || H !== r.h;
+  // turned box: bilinear interpolation between the four pixels around each point
+  const t = r.ang * Math.PI / 180,
+    cs = Math.cos(t),
+    sn = Math.sin(t),
+    fx = r.w / W,
+    fy = r.h / H,
+    quick = W !== r.w || H !== r.h;
   for (let j = 0; j < H; j++) {
     const v = (j + .5) * fy - r.h / 2;
     for (let i = 0; i < W; i++) {
       const u = (i + .5) * fx - r.w / 2, x = r.cx + u * cs - v * sn - .5, y = r.cy + u * sn + v * cs - .5;
       if (x < -.5 || y < -.5 || x > nx - .5 || y > ny - .5) continue;
-      if (quick) { const xi = clamp(Math.round(x), 0, nx - 1), yi = clamp(Math.round(y), 0, ny - 1); out[j * W + i] = a[(h.flipY ? ny - 1 - yi : yi) * nx + xi]; continue; }
-      const xa = clamp(Math.floor(x), 0, nx - 1), xb = Math.min(nx - 1, xa + 1), ya = clamp(Math.floor(y), 0, ny - 1), yb = Math.min(ny - 1, ya + 1);
-      const wx = clamp(x - xa, 0, 1), wy = clamp(y - ya, 0, 1), ra = (h.flipY ? ny - 1 - ya : ya) * nx, rb = (h.flipY ? ny - 1 - yb : yb) * nx;
+      if (quick) {
+        const xi = clamp(Math.round(x), 0, nx - 1), yi = clamp(Math.round(y), 0, ny - 1);
+        out[j * W + i] = a[(h.flipY ? ny - 1 - yi : yi) * nx + xi];
+        continue;
+      }
+      const xa = clamp(Math.floor(x), 0, nx - 1),
+        xb = Math.min(nx - 1, xa + 1),
+        ya = clamp(Math.floor(y), 0, ny - 1),
+        yb = Math.min(ny - 1, ya + 1);
+      const wx = clamp(x - xa, 0, 1),
+        wy = clamp(y - ya, 0, 1),
+        ra = (h.flipY ? ny - 1 - ya : ya) * nx,
+        rb = (h.flipY ? ny - 1 - yb : yb) * nx;
       const val = (a[ra + xa] * (1 - wx) + a[ra + xb] * wx) * (1 - wy) + (a[rb + xa] * (1 - wx) + a[rb + xb] * wx) * wy;
       out[j * W + i] = isInt ? Math.round(val) : val;
     }
@@ -170,13 +206,25 @@ function cropPlane(h, a, r, outW, outH) { // -> typed array, top row first; outW
 }
 /* scale raw values to 0-255 exactly as the screen does, and add them into an RGB buffer (stride 3 or 4) */
 function pcAddColor(dst, stride, a, c, colorName) {
+  // display only: 255 (value - min) / (max - min), cut to 0-255, times the channel color, colors added
   const [cr, cg, cb] = COLORS[colorName] || COLORS.Gray, lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12);
   for (let i = 0, j = 0; i < a.length; i++, j += stride) {
-    let v = (a[i] - lo) * sc; if (v <= 0) continue; if (v > 255) v = 255;
-    dst[j] = Math.min(255, dst[j] + ((v * cr) | 0)); dst[j + 1] = Math.min(255, dst[j + 1] + ((v * cg) | 0)); dst[j + 2] = Math.min(255, dst[j + 2] + ((v * cb) | 0));
+    let v = (a[i] - lo) * sc;
+    if (v <= 0) continue;
+    if (v > 255) v = 255;
+    dst[j] = Math.min(255, dst[j] + (v * cr | 0));
+    dst[j + 1] = Math.min(255, dst[j + 1] + (v * cg | 0));
+    dst[j + 2] = Math.min(255, dst[j + 2] + (v * cb | 0));
   }
 }
-function pcGray(a, c) { const out = new Uint8Array(a.length), lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12); for (let i = 0; i < a.length; i++) { const v = (a[i] - lo) * sc; out[i] = v <= 0 ? 0 : v >= 255 ? 255 : v; } return out; }
+function pcGray(a, c) {
+  const out = new Uint8Array(a.length), lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12);
+  for (let i = 0; i < a.length; i++) {
+    const v = (a[i] - lo) * sc;
+    out[i] = v <= 0 ? 0 : v >= 255 ? 255 : v;
+  }
+  return out;
+}
 function pcPreview() {
   const cv = $('#cropPrev'); if (!cv) return;
   const c = pcLive(), h = S.h;
@@ -210,63 +258,133 @@ function pcUI() {
     : PC.fixed ? `${A.tool === 'crop' ? 'Click a cell in the image' : 'Place a crop box on a cell'} (${PC.fw} × ${PC.fh} px).${document.body.dataset.ws === 'tracking' && h.nt > 1 ? ' ZN Viewer can then follow the cell through time and hold it still.' : ''}` : A.tool === 'crop' ? 'Drag a box in the image.' : 'No crop box.';
 }
 /* ---------- write TIFF files ---------- */
-function tiffHeader(o) { // o: w,h,bytes,sf,rgb,nc,nz,nt, then either {ij:true,dx,dy,dz,ranges,colors} (ImageJ hyperstack) or {dpi} (plain picture); info: extra description lines
-  const N = (o.rgb ? 1 : o.nc) * o.nz * o.nt, spp = o.rgb ? 3 : 1, planeBytes = o.w * o.h * o.bytes * spp, enc = new TextEncoder();
+function tiffHeader(o) {
+  // o: w,h,bytes,sf,rgb,nc,nz,nt, then either {ij:true,dx,dy,dz,ranges,colors} (ImageJ hyperstack) or {dpi} (plain picture); info: extra description lines
+  const N = (o.rgb ? 1 : o.nc) * o.nz * o.nt,
+    spp = o.rgb ? 3 : 1,
+    planeBytes = o.w * o.h * o.bytes * spp,
+    enc = new TextEncoder();
   let d = '';
   if (o.ij) {
-    d = 'ImageJ=1.54f\n'; if (N > 1) d += `images=${N}\n`; if (o.nc > 1) d += `channels=${o.nc}\n`; if (o.nz > 1) d += `slices=${o.nz}\n`; if (o.nt > 1) d += `frames=${o.nt}\n`;
-    if (N > 1) d += 'hyperstack=true\n'; if (o.nc > 1) d += 'mode=composite\n'; if (o.dx > 0) d += 'unit=micron\n'; if (o.nz > 1 && o.dz > 0) d += `spacing=${+o.dz.toFixed(4)}\n`; if (o.nt > 1 && o.fint > 0) d += `finterval=${+o.fint.toFixed(4)}\n`; d += 'loop=false\n';
+    d = 'ImageJ=1.54f\n';
+    if (N > 1) d += `images=${N}\n`;
+    if (o.nc > 1) d += `channels=${o.nc}\n`;
+    if (o.nz > 1) d += `slices=${o.nz}\n`;
+    if (o.nt > 1) d += `frames=${o.nt}\n`;
+    if (N > 1) d += 'hyperstack=true\n';
+    if (o.nc > 1) d += 'mode=composite\n';
+    if (o.dx > 0) d += 'unit=micron\n';
+    if (o.nz > 1 && o.dz > 0) d += `spacing=${+o.dz.toFixed(4)}\n`;
+    if (o.nt > 1 && o.fint > 0) d += `finterval=${+o.fint.toFixed(4)}\n`;
+    d += 'loop=false\n';
   }
   d += (o.info || []).join('\n') + '\n';
   const desc = enc.encode(d + '\0');
   let md = null, mdCounts = [];
-  if (o.ij && o.colors) { // ImageJ metadata: display ranges + one color table per channel
+  if (o.ij && o.colors) {
+    // ImageJ metadata: display ranges + one color table per channel
     const it = o.infoText || 'written by ZN Viewer';
-    mdCounts = [28, it.length * 2, o.nc * 16, ...o.colors.map(() => 768)]; md = new DataView(new ArrayBuffer(mdCounts.reduce((a, b) => a + b, 0)));
-    md.setUint32(0, 0x494a494a, true); md.setUint32(4, 0x696e666f, true); md.setUint32(8, 1, true); md.setUint32(12, 0x72616e67, true); md.setUint32(16, 1, true); md.setUint32(20, 0x6c757473, true); md.setUint32(24, o.nc, true);
-    let q = 28; for (let i = 0; i < it.length; i++, q += 2) md.setUint16(q, it.charCodeAt(i), true);
-    for (const [a, b] of o.ranges) { md.setFloat64(q, a, true); md.setFloat64(q + 8, b, true); q += 16; }
-    for (const col of o.colors) { for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) md.setUint8(q + ch * 256 + i, Math.round(i * col[ch])); q += 768; }
+    mdCounts = [28, it.length * 2, o.nc * 16, ...o.colors.map(() => 768)];
+    md = new DataView(new ArrayBuffer(mdCounts.reduce((a, b) => a + b, 0)));
+    md.setUint32(0, 0x494a494a, true);
+    md.setUint32(4, 0x696e666f, true);
+    md.setUint32(8, 1, true);
+    md.setUint32(12, 0x72616e67, true);
+    md.setUint32(16, 1, true);
+    md.setUint32(20, 0x6c757473, true);
+    md.setUint32(24, o.nc, true);
+    let q = 28;
+    for (let i = 0; i < it.length; i++, q += 2) md.setUint16(q, it.charCodeAt(i), true);
+    for (const [a, b] of o.ranges) {
+      md.setFloat64(q, a, true);
+      md.setFloat64(q + 8, b, true);
+      q += 16;
+    }
+    for (const col of o.colors) {
+      for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) md.setUint8(q + ch * 256 + i, Math.round(i * col[ch]));
+      q += 768;
+    }
   }
   const res = o.ij ? o.dx > 0 : true, mdLen = md ? md.byteLength : 0;
   const cmap = !!(o.ij && o.colors && o.nc === 1 && !o.rgb); // one channel: ImageJ takes its color from a ColorMap tag, not from the per-channel tables
   const nTags = 11 + (res ? 3 : 0), nTagsFirst = nTags + 1 + (md ? 2 : 0) + (cmap ? 1 : 0);
   const ifdSize = n => 2 + n * 12 + 4, pad = v => v + (v & 1);
   let off = 8 + ifdSize(nTagsFirst);
-  const offDesc = off; off = pad(off + desc.length);
-  const offRes = off; off += res ? 16 : 0;
-  const offBps = off; off += o.rgb ? 6 : 0; off = pad(off);
-  const offCmap = off; off += cmap ? 1536 : 0;
-  const offCounts = off; off += mdCounts.length * 4;
-  const offMd = off; off = pad(off + mdLen);
-  const offIfds = off; off += (N - 1) * ifdSize(nTags);
+  const offDesc = off;
+  off = pad(off + desc.length);
+  const offRes = off;
+  off += res ? 16 : 0;
+  const offBps = off;
+  off += o.rgb ? 6 : 0;
+  off = pad(off);
+  const offCmap = off;
+  off += cmap ? 1536 : 0;
+  const offCounts = off;
+  off += mdCounts.length * 4;
+  const offMd = off;
+  off = pad(off + mdLen);
+  const offIfds = off;
+  off += (N - 1) * ifdSize(nTags);
   const offData = off;
   if (offData + N * planeBytes > 4294967000) throw new Error('the result would be larger than 4 GB, which a TIFF file cannot hold — choose a smaller crop or fewer sections');
   const dv = new DataView(new ArrayBuffer(offData)), u8 = new Uint8Array(dv.buffer);
-  dv.setUint16(0, 0x4949, true); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true);
-  u8.set(desc, offDesc); if (md) u8.set(new Uint8Array(md.buffer), offMd);
+  dv.setUint16(0, 0x4949, true);
+  dv.setUint16(2, 42, true);
+  dv.setUint32(4, 8, true);
+  u8.set(desc, offDesc);
+  if (md) u8.set(new Uint8Array(md.buffer), offMd);
   mdCounts.forEach((c, i) => dv.setUint32(offCounts + i * 4, c, true));
   if (cmap) for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) dv.setUint16(offCmap + (ch * 256 + i) * 2, Math.round(i * o.colors[0][ch]) * 257, true);
   if (o.rgb) for (let i = 0; i < 3; i++) dv.setUint16(offBps + i * 2, 8, true);
   if (res) {
-    if (o.ij) { dv.setUint32(offRes, Math.round(1e6 / o.dx), true); dv.setUint32(offRes + 4, 1e6, true); dv.setUint32(offRes + 8, Math.round(1e6 / (o.dy || o.dx)), true); dv.setUint32(offRes + 12, 1e6, true); }
-    else { dv.setUint32(offRes, o.dpi || 300, true); dv.setUint32(offRes + 4, 1, true); dv.setUint32(offRes + 8, o.dpi || 300, true); dv.setUint32(offRes + 12, 1, true); }
+    if (o.ij) {
+      dv.setUint32(offRes, Math.round(1e6 / o.dx), true);
+      dv.setUint32(offRes + 4, 1e6, true);
+      dv.setUint32(offRes + 8, Math.round(1e6 / (o.dy || o.dx)), true);
+      dv.setUint32(offRes + 12, 1e6, true);
+    } else {
+      dv.setUint32(offRes, o.dpi || 300, true);
+      dv.setUint32(offRes + 4, 1, true);
+      dv.setUint32(offRes + 8, o.dpi || 300, true);
+      dv.setUint32(offRes + 12, 1, true);
+    }
   }
   for (let i = 0; i < N; i++) {
-    const first = i === 0; let p = first ? 8 : offIfds + (i - 1) * ifdSize(nTags);
-    dv.setUint16(p, first ? nTagsFirst : nTags, true); p += 2;
-    const tag = (t, type, count, val) => { dv.setUint16(p, t, true); dv.setUint16(p + 2, type, true); dv.setUint32(p + 4, count, true); if (type === 3 && count === 1) dv.setUint16(p + 8, val, true); else dv.setUint32(p + 8, val, true); p += 12; };
-    tag(256, 4, 1, o.w); tag(257, 4, 1, o.h);
-    if (o.rgb) tag(258, 3, 3, offBps); else tag(258, 3, 1, o.bytes * 8);
-    tag(259, 3, 1, 1); tag(262, 3, 1, o.rgb ? 2 : 1);
+    const first = i === 0;
+    let p = first ? 8 : offIfds + (i - 1) * ifdSize(nTags);
+    dv.setUint16(p, first ? nTagsFirst : nTags, true);
+    p += 2;
+    const tag = (t, type, count, val) => {
+      dv.setUint16(p, t, true);
+      dv.setUint16(p + 2, type, true);
+      dv.setUint32(p + 4, count, true);
+      if (type === 3 && count === 1) dv.setUint16(p + 8, val, true);
+      else dv.setUint32(p + 8, val, true);
+      p += 12;
+    };
+    tag(256, 4, 1, o.w);
+    tag(257, 4, 1, o.h);
+    if (o.rgb) tag(258, 3, 3, offBps);
+    else tag(258, 3, 1, o.bytes * 8);
+    tag(259, 3, 1, 1);
+    tag(262, 3, 1, o.rgb ? 2 : 1);
     if (first) tag(270, 2, desc.length, offDesc);
-    tag(273, 4, 1, offData + i * planeBytes); tag(277, 3, 1, spp); tag(278, 4, 1, o.h); tag(279, 4, 1, planeBytes);
-    if (res) { tag(282, 5, 1, offRes); tag(283, 5, 1, offRes + 8); }
+    tag(273, 4, 1, offData + i * planeBytes);
+    tag(277, 3, 1, spp);
+    tag(278, 4, 1, o.h);
+    tag(279, 4, 1, planeBytes);
+    if (res) {
+      tag(282, 5, 1, offRes);
+      tag(283, 5, 1, offRes + 8);
+    }
     tag(284, 3, 1, 1);
     if (res) tag(296, 3, 1, o.ij ? 1 : 2);
     if (first && cmap) tag(320, 3, 768, offCmap);
     tag(339, 3, 1, o.sf);
-    if (first && md) { tag(50838, 4, mdCounts.length, offCounts); tag(50839, 1, mdLen, offMd); }
+    if (first && md) {
+      tag(50838, 4, mdCounts.length, offCounts);
+      tag(50839, 1, mdLen, offMd);
+    }
     dv.setUint32(p, i < N - 1 ? offIfds + i * ifdSize(nTags) : 0, true);
   }
   return u8;
@@ -327,82 +445,177 @@ function pcExportDialog() {
   $('#expDlg').style.display = 'flex'; $('#xdOk').focus();
 }
 function xdClose() { $('#expDlg').style.display = 'none'; stage.focus(); }
-async function pcExport(opt) { // opt: what ('current'|'stack'|'max'|'avg'), bits ('16'|'8'), merge, sep ('none'|'gray'|'color'), colors[]
-  const h = S.h, node = S.openNode; if (!h || !NATIVE || !node || !node.src.path || PC.busy) return;
-  const cropped = !!PC.crop, r = Object.assign({}, PC.crop || pcFullRect(h)), z0 = PC.z0, z1 = PC.z1, zc = S.z, tc = S.t, what = h.nz < 2 ? 'current' : opt.what, is8 = opt.bits === '8', c8 = opt.bits === 'c8';
+async function pcExport(opt) {
+  // opt: what ('current'|'stack'|'max'|'avg'), bits ('16'|'8'), merge, sep ('none'|'gray'|'color'), colors[]
+  const h = S.h, node = S.openNode;
+  if (!h || !NATIVE || !node || !node.src.path || PC.busy) return;
+  const cropped = !!PC.crop,
+    r = Object.assign({}, PC.crop || pcFullRect(h)),
+    z0 = PC.z0,
+    z1 = PC.z1,
+    zc = S.z,
+    tc = S.t,
+    what = h.nz < 2 ? 'current' : opt.what,
+    is8 = opt.bits === '8',
+    c8 = opt.bits === 'c8';
   const bcOn = BC.on && h.nt > 1 && !!BC.cur, tracked = cropped && !!PC.track && !PC.fix;
-  const partial = pcPartial(), zr = partial ? `_z${z0 + 1}-${z1 + 1}` : '';
-  const chans = S.ch.filter(c => c.on), t0 = is8 ? tc : PC.t0, t1 = is8 ? tc : PC.t1, tr = !is8 && pcTPartial() ? `_t${t0 + 1}-${t1 + 1}` : '';
-  if (!chans.length) { toast('Switch on at least one channel first.'); return; }
-  if (is8 && !opt.merge && opt.sep === 'none') { toast('Tick "Merged color image" or choose how to save the single channels.'); return; }
+  const partial = pcPartial(),
+    zr = partial ? `_z${z0 + 1}-${z1 + 1}` : '';
+  const chans = S.ch.filter(c => c.on),
+    t0 = is8 ? tc : PC.t0,
+    t1 = is8 ? tc : PC.t1,
+    tr = !is8 && pcTPartial() ? `_t${t0 + 1}-${t1 + 1}` : '';
+  if (!chans.length) {
+    toast('Switch on at least one channel first.');
+    return;
+  }
+  if (is8 && !opt.merge && opt.sep === 'none') {
+    toast('Tick "Merged color image" or choose how to save the single channels.');
+    return;
+  }
   const dir = dvn.dirname(node.src.path), base = node.name.replace(/\.[^.]+$/, '');
   const content = h.nz < 2 ? '' : what === 'current' ? `_z${zc + 1}` : what === 'stack' ? zr : (what === 'avg' ? '_AVG' : '_MAX') + zr;
   const chTag = !is8 && chans.length < S.ch.length ? '_' + chans.map(c => String(c.label).replace(/[^\w.-]+/g, '-')).join('+') : '';
-  const outputs = main => { // which files a given main name produces
+  const outputs = main => {
+    // which files a given main name produces
     if (!is8) return [{ path: main, kind: 'data' }];
     const stem = main.replace(/\.tiff?$/i, ''), list = [];
     if (opt.merge) list.push({ path: main, kind: 'merge' });
-    if (opt.sep !== 'none') for (const c of chans) list.push({ path: `${stem}_${String(c.label).replace(/[^\w.-]+/g, '-')}.tif`, kind: opt.sep, c });
+    if (opt.sep !== 'none') for (const c of chans) list.push({
+      path: `${stem}_${String(c.label).replace(/[^\w.-]+/g, '-')}.tif`,
+      kind: opt.sep,
+      c
+    });
     return list;
   };
   const nameFor = n => base + (cropped ? '_crop' + n : '') + content + tr + chTag + (is8 ? '_RGB' : c8 ? '_8bit' : '') + (!cropped && !content && !tr && !chTag && !is8 && !c8 ? '_composite' : '') + (tracked && !is8 ? '_followed' : '') + (bcOn ? '_bleachcorr' : '') + '.tif';
-  let n = 1; if (cropped) while (n < 999 && (await Promise.all(outputs(dvn.join(dir, nameFor(n))).map(o=>dvn.stat(o.path)))).some(Boolean)) n++;
-  let p = await dvn.saveDialog({ title: 'Save as TIFF', defaultPath: dvn.join(dir, nameFor(n)), filters: [{ name: 'TIFF image', extensions: ['tif'] }] });
-  if (!p) return; if (!/\.tiff?$/i.test(p)) p += '.tif';
+  let n = 1;
+  if (cropped) while (n < 999 && (await Promise.all(outputs(dvn.join(dir, nameFor(n))).map(o => dvn.stat(o.path)))).some(Boolean)) n++;
+  let p = await dvn.saveDialog({
+    title: 'Save as TIFF',
+    defaultPath: dvn.join(dir, nameFor(n)),
+    filters: [{ name: 'TIFF image', extensions: ['tif'] }]
+  });
+  if (!p) return;
+  if (!/\.tiff?$/i.test(p)) p += '.tif';
   const outs = outputs(p);
-  if (outs.some(o => o.path.toLowerCase() === node.src.path.toLowerCase())) { toast('Choose a different name — ZN Viewer will not overwrite the image that is open.'); return; }
-  const clash=[]; for(const o of outs)if(o.path!==p&&await dvn.stat(o.path))clash.push(o); if (clash.length && !confirm('These files already exist and will be replaced:\n' + clash.map(o => dvn.basename(o.path)).join('\n'))) return;
+  if (outs.some(o => o.path.toLowerCase() === node.src.path.toLowerCase())) {
+    toast('Choose a different name — ZN Viewer will not overwrite the image that is open.');
+    return;
+  }
+  const clash = [];
+  for (const o of outs) if (o.path !== p && (await dvn.stat(o.path))) clash.push(o);
+  if (clash.length && !confirm('These files already exist and will be replaced:\n' + clash.map(o => dvn.basename(o.path)).join('\n'))) return;
   const nzOut = what === 'stack' ? z1 - z0 + 1 : 1, nT = t1 - t0 + 1, total = nT * nzOut;
   const ftX = h.nt > 1 ? pcFileTimes(h) : null;
-  const info = [`source=${node.name}`, `region=${cropped ? `crop box center x ${r1(r.cx)} y ${r1(r.cy)} size ${r.w}x${r.h} turned ${r.ang} deg` + (tracked ? ' at time point ' + (tc + 1) + ', following the cell (moved and turned to keep it still in every time point)' : '') : 'whole frame'}`,
-    `content=${what === 'current' ? 'section ' + (zc + 1) : what === 'stack' ? 'sections ' + (z0 + 1) + '-' + (z1 + 1) : (what === 'avg' ? 'average' : 'max') + ' projection of sections ' + (z0 + 1) + '-' + (z1 + 1)}`,
-    h.nt > 1 ? `time_points=${t0 + 1}-${t1 + 1} of ${h.nt}` : '', ftX ? `frame_interval_s=${+ftX.step.toFixed(4)} (${ftX.src})` : '', h.dx > 0 ? `pixel_size_um=${+h.dx.toFixed(5)}` : '', bcOn ? 'photobleaching_correction=' + bcMethodName() + ' (each time point adjusted to the brightness of the first; values are not raw)' : '', 'written_by=ZN Viewer ' + ZN_VERSION].filter(Boolean);
-  PC.busy = true; PC.saving = dvn.basename(p); pcUI(); $('#busy').textContent = 'Saving… 0%'; showBusy(true);
-  const tStart = Date.now(); let prog = 0, how = '';
+  const info = [`source=${node.name}`, `region=${cropped ? `crop box center x ${r1(r.cx)} y ${r1(r.cy)} size ${r.w}x${r.h} turned ${r.ang} deg` + (tracked ? ' at time point ' + (tc + 1) + ', following the cell (moved and turned to keep it still in every time point)' : '') : 'whole frame'}`, `content=${what === 'current' ? 'section ' + (zc + 1) : what === 'stack' ? 'sections ' + (z0 + 1) + '-' + (z1 + 1) : (what === 'avg' ? 'average' : 'max') + ' projection of sections ' + (z0 + 1) + '-' + (z1 + 1)}`, h.nt > 1 ? `time_points=${t0 + 1}-${t1 + 1} of ${h.nt}` : '', ftX ? `frame_interval_s=${+ftX.step.toFixed(4)} (${ftX.src})` : '', h.dx > 0 ? `pixel_size_um=${+h.dx.toFixed(5)}` : '', bcOn ? 'photobleaching_correction=' + bcMethodName() + ' (each time point adjusted to the brightness of the first; values are not raw)' : '', 'written_by=ZN Viewer ' + ZN_VERSION].filter(Boolean);
+  PC.busy = true;
+  PC.saving = dvn.basename(p);
+  pcUI();
+  $('#busy').textContent = 'Saving… 0%';
+  showBusy(true);
+  const tStart = Date.now();
+  let prog = 0, how = '';
   try {
     if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) throw new Error('unsupported computer type');
     const colorOf = c => opt.colors[c.i] || c.color;
     for (const o of outs) {
-      if (o.kind === 'data') o.hdr = tiffHeader({ w: r.w, h: r.h, bytes: c8 ? 1 : h.px.bytes, sf: c8 ? 1 : h.px.name === 'float32' ? 3 : h.px.name === 'int16' ? 2 : 1, rgb: false, nc: chans.length, nz: nzOut, nt: nT, ij: true, dx: h.dx, dy: h.dy, dz: h.dz, fint: ftX ? ftX.step : 0, info,
+      if (o.kind === 'data') o.hdr = tiffHeader({
+        w: r.w,
+        h: r.h,
+        bytes: c8 ? 1 : h.px.bytes,
+        sf: c8 ? 1 : h.px.name === 'float32' ? 3 : h.px.name === 'int16' ? 2 : 1,
+        rgb: false,
+        nc: chans.length,
+        nz: nzOut,
+        nt: nT,
+        ij: true,
+        dx: h.dx,
+        dy: h.dy,
+        dz: h.dz,
+        fint: ftX ? ftX.step : 0,
+        info,
         infoText: [...info, ...(c8 ? ['values=8-bit, display-scaled (not raw data)', ...chans.map((c, i) => `Channel ${i + 1} display range = ${c.min}-${c.max}`)] : []), ...chans.map((c, i) => `Wavelength ${i + 1} (in nm) = ${c.w || 0}`), ...chans.map((c, i) => `Channel ${i + 1} = ${chanDesc(c, c.i)} (channel ${c.i + 1} of the original)`)].join('\n') + '\n',
-        ranges: chans.map(c => c8 ? [0, 255] : [isFinite(c.min) ? c.min : 0, isFinite(c.max) ? c.max : 1]), colors: chans.map(c => COLORS[colorOf(c)] || [1, 1, 1]) });
+        ranges: chans.map(c => c8 ? [0, 255] : [isFinite(c.min) ? c.min : 0, isFinite(c.max) ? c.max : 1]),
+        colors: chans.map(c => COLORS[colorOf(c)] || [1, 1, 1])
+      });
       else {
         const extra = o.kind === 'merge' ? chans.map(c => `channel ${c.label}=${colorOf(c)}, display ${c.min}-${c.max}`) : [`channel ${o.c.label}=${o.kind === 'gray' ? 'grayscale' : colorOf(o.c)}, display ${o.c.min}-${o.c.max}`];
-        o.hdr = tiffHeader({ w: r.w, h: r.h, bytes: 1, sf: 1, rgb: o.kind !== 'gray', nc: 1, nz: nzOut, nt: 1, dpi: 300, info: ['8-bit picture for figures (display-scaled, not raw data)', ...info, ...extra] });
+        o.hdr = tiffHeader({
+          w: r.w,
+          h: r.h,
+          bytes: 1,
+          sf: 1,
+          rgb: o.kind !== 'gray',
+          nc: 1,
+          nz: nzOut,
+          nt: 1,
+          dpi: 300,
+          info: ['8-bit picture for figures (display-scaled, not raw data)', ...info, ...extra]
+        });
       }
       o.size = o.hdr.length + (o.kind === 'data' ? chans.length * (c8 ? 1 : h.px.bytes) : o.kind === 'gray' ? 1 : 3) * r.w * r.h * total;
-      o.tmp=o.path+'.partial';o.fd=await dvn.tOpen(o.tmp);await dvn.tWrite(o.fd,o.hdr);
+      o.tmp = o.path + '.partial';
+      o.fd = await dvn.tOpen(o.tmp);
+      await dvn.tWrite(o.fd, o.hdr);
     }
-    const put=(o,bytes)=>dvn.tWrite(o.fd,bytes);
-    const ws = chans.map(c => c.i); let done = 0;
+    const put = (o, bytes) => dvn.tWrite(o.fd, bytes);
+    const ws = chans.map(c => c.i);
+    let done = 0;
     for (let ti = 0; ti < nT; ti++) for (let zi = 0; zi < nzOut; zi++) {
-      const t = t0 + ti; let planes;
+      const t = t0 + ti;
+      let planes;
       if (what === 'stack' || what === 'current') planes = await readSections(h, ws.map(w => h.sec(w, what === 'stack' ? z0 + zi : zc, t)));
-      else { planes = []; for (const w of ws) planes.push(await projectSections(h, w, t, what, z0, z1)); }
-      const rt = (tracked && pcRectAt(t)) || r, cut = planes.map((a, i) => cropPlane(h, bcApply(h, a, ws[i], t), rt));
+      else {
+        planes = [];
+        for (const w of ws) planes.push(await projectSections(h, w, t, what, z0, z1));
+      }
+      const rt = tracked && pcRectAt(t) || r, cut = planes.map((a, i) => cropPlane(h, bcApply(h, a, ws[i], t), rt));
       for (const o of outs) {
-        if (o.kind === 'data') { for(const [i,a] of cut.entries()) await put(o, c8 ? pcGray(a, chans[i]) : new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); continue; }
-        if (o.kind === 'gray') { await put(o, pcGray(cut[chans.indexOf(o.c)], o.c)); continue; }
+        if (o.kind === 'data') {
+          for (const [i, a] of cut.entries()) await put(o, c8 ? pcGray(a, chans[i]) : new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+          continue;
+        }
+        if (o.kind === 'gray') {
+          await put(o, pcGray(cut[chans.indexOf(o.c)], o.c));
+          continue;
+        }
         const rgb = new Uint8Array(r.w * r.h * 3);
-        if (o.kind === 'merge') chans.forEach((c, i) => pcAddColor(rgb, 3, cut[i], c, colorOf(c))); else pcAddColor(rgb, 3, cut[chans.indexOf(o.c)], o.c, colorOf(o.c));
+        if (o.kind === 'merge') chans.forEach((c, i) => pcAddColor(rgb, 3, cut[i], c, colorOf(c)));
+        else pcAddColor(rgb, 3, cut[chans.indexOf(o.c)], o.c, colorOf(o.c));
         await put(o, rgb);
       }
-      done++; prog = done; if (done === 1) saveLog(`TIFF start: ${p} | ${opt.what}, ${opt.bits}, ${total} steps, ${outs.map(o => fmtSize(o.size)).join(' + ')}`);
+      done++;
+      prog = done;
+      if (done === 1) saveLog(`TIFF start: ${p} | ${opt.what}, ${opt.bits}, ${total} steps, ${outs.map(o => fmtSize(o.size)).join(' + ')}`);
       $('#cropInfo').textContent = $('#busy').textContent = `Saving… ${Math.round(100 * done / total)}%`;
       if (S.h !== h) throw new Error('another image was opened before saving finished');
     }
-    for (const o of outs) if (o.fd !== undefined) { const fd = o.fd; o.fd = undefined; $('#busy').textContent = 'Finishing the file…'; await new Promise(r => setTimeout(r, 30)); how = await dvn.tDone(fd, o.tmp, o.path, o.size); o.tmp = null; }
+    for (const o of outs) if (o.fd !== undefined) {
+      const fd = o.fd;
+      o.fd = undefined;
+      $('#busy').textContent = 'Finishing the file…';
+      await new Promise(r => setTimeout(r, 30));
+      how = await dvn.tDone(fd, o.tmp, o.path, o.size);
+      o.tmp = null;
+    }
     saveLog('TIFF done in ' + ((Date.now() - tStart) / 1000).toFixed(1) + ' s' + (typeof how === 'string' ? ' (' + how + ')' : ''));
     toastOk(outs.length === 1 ? 'Saved ' + dvn.basename(outs[0].path) : `Saved ${outs.length} files: ` + outs.map(o => dvn.basename(o.path)).join(', '));
     pvMake(outs.map(o => o.path));
     if (S.root && S.root.src.path === dvn.dirname(p)) await nativeRefresh();
   } catch (e) {
-    console.error(e); let gone = !!dvn.tOpen;
+    console.error(e);
+    let gone = !!dvn.tOpen;
     for (const o of outs) if (o.tmp) { try { await dvn.tAbort(o.fd, o.tmp); } catch (e2) { gone = false; } }
     saveLog('TIFF FAILED after ' + ((Date.now() - tStart) / 1000).toFixed(1) + ' s at step ' + prog + ': ' + (e.code ? e.code + ' ' : '') + e.message);
     stickyError('NOT SAVED: ' + e.message + (gone ? '. Nothing was written; please save again.' : '. Any file left behind is incomplete and will not open correctly; delete it and save again.'));
+  } finally {
+    PC.busy = false;
+    PC.saving = '';
+    showBusy(false);
+    $('#busy').textContent = 'Loading…';
+    pcUI();
   }
-  finally { PC.busy = false; PC.saving = ''; showBusy(false); $('#busy').textContent = 'Loading…'; pcUI(); }
 }
 (function () {
   document.querySelectorAll('#projBtns button').forEach(b => b.onclick = () => pcSetView(b.dataset.proj));

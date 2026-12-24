@@ -14,7 +14,10 @@ const v3Trans = c => c.w < 0 || /^(td|tl|bf|dic|ph\d?|pol|trans\w*|bright\w*)\b/
 // transmitted light: 'nat' dark specimen on a light background, 'inv' bright on black, 'raw' as recorded; each keeps its own strength and background
 const v3BgKey = () => v3Shown().some(c => v3Trans(c) && V3.vol?.ch[c.i]) ? V3.tdStyle : 'none', v3Bg = () => V3.bgs[v3BgKey()] / 100;
 const v3Shown = () => S.ch.filter(c => c.on && !V3.skip[c.i]).slice(0, 4);
-function v3Voxel(h) { const dx = h.dx > 0 ? h.dx : 1, dy = h.dy > 0 ? h.dy : dx; return [dx, dy, h.dz > 0 ? h.dz : dx]; }
+function v3Voxel(h) {
+  const dx = h.dx > 0 ? h.dx : 1, dy = h.dy > 0 ? h.dy : dx;
+  return [dx, dy, h.dz > 0 ? h.dz : dx];
+}
 function v3Size() { const v = V3.vol, d = v3Voxel(v.h); return [v.nx * v.bin * d[0], v.ny * v.bin * d[1], v.nz * d[2]]; } // µm
 
 /* ---------- graphics ---------- */
@@ -75,28 +78,95 @@ void main() {
   ${each(i => `if (g${i}) { float d = ghost * clamp((m${i} - w${i}.x) * w${i}.y, 0., 1.); if (nat) back *= 1. - d; else back += d * c${i}; } `)}acc += (1. - A) * min(back, vec3(1.));
   o = vec4(min(acc, vec3(1.)), 1.);
 }`;
-  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('3D shader: ' + gl.getShaderInfoLog(s)); return s; };
-  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}')); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  const mk = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('3D shader: ' + gl.getShaderInfoLog(s));
+    return s;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}'));
+  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('3D shader: ' + gl.getProgramInfoLog(p));
-  const u = {}, k = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < k; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+  const u = {}, k = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < k; i++) {
+    const nm = gl.getActiveUniform(p, i).name;
+    u[nm] = gl.getUniformLocation(p, nm);
+  }
   return V3.prog[n] = { p, u };
 }
 function v3Free() { if (V3.vol && V3.gl) for (const c of Object.values(V3.vol.ch)) { V3.gl.deleteTexture(c.tex); if (c.mask) V3.gl.deleteTexture(c.mask); } V3.vol = null; }
-function v3Bin(h, full, nch) { // pixels averaged in x and y so that the stack fits comfortably in graphics memory
-  const mx = V3.gl.getParameter(V3.gl.MAX_3D_TEXTURE_SIZE); if (h.nz > mx) throw new Error('more than ' + mx + ' sections');
-  const cap = full ? 1e9 / Math.max(1, nch) : 8e7; let b = 1; while (Math.floor(h.nx / b) > mx || Math.floor(h.ny / b) > mx || Math.floor(h.nx / b) * Math.floor(h.ny / b) * h.nz > cap) b++; return b;
+function v3Bin(h, full, nch) {
+  // pixels averaged in x and y so that the stack fits comfortably in graphics memory
+  const mx = V3.gl.getParameter(V3.gl.MAX_3D_TEXTURE_SIZE);
+  if (h.nz > mx) throw new Error('more than ' + mx + ' sections');
+  const cap = full ? 1e9 / Math.max(1, nch) : 8e7;
+  let b = 1;
+  while (Math.floor(h.nx / b) > mx || Math.floor(h.ny / b) > mx || Math.floor(h.nx / b) * Math.floor(h.ny / b) * h.nz > cap) b++;
+  return b;
 }
-function v3Dark(a, W, nx, ny, b, out, m) { // transmitted light: how far each pixel is below the bright background, so that empty areas become black
-  const q = 1 / (b * b); for (let y = 0, o = 0; y < ny; y++) for (let x = 0; x < nx; x++, o++) { let v = 0; for (let j = 0; j < b; j++) { let i = (y * b + j) * W + x * b; for (let e = i + b; i < e; i++) v += a[i]; } out[o] = v * q; }
-  // background: a quadratic surface fitted to the bright pixels of this section, refitted four times without the specimen
-  const st = Math.max(1, Math.round(Math.max(nx, ny) / 128)), P = []; for (let y = st >> 1; y < ny; y += st) for (let x = st >> 1; x < nx; x += st) { const X = 2 * x / nx - 1, Y = 2 * y / ny - 1; P.push([1, X, Y, X * X, X * Y, Y * Y, out[y * nx + x]]); }
-  const vals = P.map(p => p[6]).sort((p, r) => p - r), p80 = vals[vals.length * .8 | 0]; let c = [p80, 0, 0, 0, 0, 0]; const at = p => { let s = 0; for (let i = 0; i < 6; i++) s += c[i] * p[i]; return s; };
-  for (let k = 0; k < 4; k++) {
-    const lo = k ? .93 : .8, M = Array.from({ length: 6 }, () => new Float64Array(7)); let n = 0; for (const p of P) { const f = at(p); if (p[6] < f * lo || p[6] > f * 1.15) continue; n++; for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) M[i][j] += p[i] * p[j]; } if (n < P.length * .05) break;
-    let bad = false; for (let i = 0; i < 6; i++) { let r = i; for (let j = i + 1; j < 6; j++) if (Math.abs(M[j][i]) > Math.abs(M[r][i])) r = j; [M[i], M[r]] = [M[r], M[i]]; if (Math.abs(M[i][i]) < 1e-9 * n) { bad = true; break; } for (let j = 0; j < 6; j++) if (j !== i) { const f = M[j][i] / M[i][i]; for (let e = i; e < 7; e++) M[j][e] -= f * M[i][e]; } } if (bad) break; c = M.map((r, i) => r[6] / r[i]);
+function v3Dark(a, W, nx, ny, b, out, m) {
+  // transmitted light: how far each pixel is below the bright background, so that empty areas become black
+  const q = 1 / (b * b);
+  for (let y = 0, o = 0; y < ny; y++) for (let x = 0; x < nx; x++, o++) {
+    let v = 0;
+    for (let j = 0; j < b; j++) {
+      let i = (y * b + j) * W + x * b;
+      for (let e = i + b; i < e; i++) v += a[i];
+    }
+    out[o] = v * q;
   }
-  if (!m.b0) m.b0 = Math.max(p80, 1e-9); const lo = p80 * .3;
-  for (let y = 0, o = 0; y < ny; y++) { const Y = 2 * y / ny - 1, u = c[0] + c[2] * Y + c[5] * Y * Y, v = c[1] + c[4] * Y; for (let x = 0; x < nx; x++, o++) { const X = 2 * x / nx - 1; out[o] = Math.max(0, m.b0 * (1 - out[o] / Math.max(lo, u + (v + c[3] * X) * X))); } }
+  // background: a quadratic surface fitted to the bright pixels of this section, refitted four times without the specimen
+  const st = Math.max(1, Math.round(Math.max(nx, ny) / 128)), P = [];
+  for (let y = st >> 1; y < ny; y += st) for (let x = st >> 1; x < nx; x += st) {
+    const X = 2 * x / nx - 1, Y = 2 * y / ny - 1;
+    P.push([1, X, Y, X * X, X * Y, Y * Y, out[y * nx + x]]);
+  }
+  const vals = P.map(p => p[6]).sort((p, r) => p - r), p80 = vals[vals.length * .8 | 0];
+  let c = [p80, 0, 0, 0, 0, 0];
+  const at = p => {
+    let s = 0;
+    for (let i = 0; i < 6; i++) s += c[i] * p[i];
+    return s;
+  };
+  for (let k = 0; k < 4; k++) {
+    const lo = k ? .93 : .8, M = Array.from({ length: 6 }, () => new Float64Array(7));
+    let n = 0;
+    for (const p of P) {
+      const f = at(p);
+      if (p[6] < f * lo || p[6] > f * 1.15) continue;
+      n++;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) M[i][j] += p[i] * p[j];
+    }
+    if (n < P.length * .05) break;
+    let bad = false;
+    for (let i = 0; i < 6; i++) {
+      let r = i;
+      for (let j = i + 1; j < 6; j++) if (Math.abs(M[j][i]) > Math.abs(M[r][i])) r = j;
+      [M[i], M[r]] = [M[r], M[i]];
+      if (Math.abs(M[i][i]) < 1e-9 * n) {
+        bad = true;
+        break;
+      }
+      for (let j = 0; j < 6; j++) if (j !== i) {
+        const f = M[j][i] / M[i][i];
+        for (let e = i; e < 7; e++) M[j][e] -= f * M[i][e];
+      }
+    }
+    if (bad) break;
+    c = M.map((r, i) => r[6] / r[i]);
+  }
+  if (!m.b0) m.b0 = Math.max(p80, 1e-9);
+  const lo = p80 * .3;
+  for (let y = 0, o = 0; y < ny; y++) {
+    const Y = 2 * y / ny - 1, u = c[0] + c[2] * Y + c[5] * Y * Y, v = c[1] + c[4] * Y;
+    for (let x = 0; x < nx; x++, o++) {
+      const X = 2 * x / nx - 1;
+      out[o] = Math.max(0, m.b0 * (1 - out[o] / Math.max(lo, u + (v + c[3] * X) * X)));
+    }
+  }
 }
 function v3Specks(m, nx, ny) { // transmitted light: loose dirt in the background, as a mask over x and y (0 where it is hidden). Dirt is in every section, so it turns into streaks when the stack is turned
   const T = m.b0 * .15, L = new Int32Array(nx * ny), size = [0], st = []; let big = 0; for (let i = 0; i < L.length; i++) { if (L[i] || !(m.max[i] >= T)) continue; const id = size.length; let n = 0; L[i] = id; st.push(i); while (st.length) { const c = st.pop(), x = c % nx, y = c / nx | 0; n++; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = x + a, Y = y + b, j = Y * nx + X; if (X >= 0 && Y >= 0 && X < nx && Y < ny && !L[j] && m.max[j] >= T) { L[j] = id; st.push(j); } } } size.push(n); if (n > big) big = n; }
@@ -104,67 +174,202 @@ function v3Specks(m, nx, ny) { // transmitted light: loose dirt in the backgroun
   for (let y = 0, i = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) { if (!L[i] || size[L[i]] * 50 >= big) continue; any = 1; for (let b = Math.max(0, y - r); b <= Math.min(ny - 1, y + r); b++) for (let a = Math.max(0, x - r); a <= Math.min(nx - 1, x + r); a++) { const j = b * nx + a; if (!L[j] || size[L[j]] * 50 < big) M[j] = 0; } }
   return any ? M : null;
 }
-async function v3Load() { // read the shown channels that are not on the graphics card yet
+async function v3Load() {
+  // read the shown channels that are not on the graphics card yet
   const h = S.h, t = S.t, gl = v3GL(), want = v3Shown(), bin = v3Bin(h, V3.full, want.length);
   if (V3.vol && (V3.vol.h !== h || V3.vol.t !== t || V3.vol.bin !== bin)) v3Free();
-  const need = want.filter(c => !V3.vol?.ch[c.i]); const nx = Math.floor(h.nx / bin), ny = Math.floor(h.ny / bin), nz = h.nz, vol = V3.vol || (V3.vol = { h, t, bin, nx, ny, nz, ch: {} }); // also with every channel off: an empty box
-  if (!need.length) return true; const my = ++V3.loading;
+  const need = want.filter(c => !V3.vol?.ch[c.i]);
+  const nx = Math.floor(h.nx / bin),
+    ny = Math.floor(h.ny / bin),
+    nz = h.nz,
+    vol = V3.vol || (V3.vol = { h, t, bin, nx, ny, nz, ch: {} }); // also with every channel off: an empty box
+  if (!need.length) return true;
+  const my = ++V3.loading;
   const made = need.map(c => {
-    while (gl.getError()) ; const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, tex); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R16F, nx, ny, nz);
-    const bad = gl.getError() === gl.OUT_OF_MEMORY; for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR);
+    while (gl.getError());
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R16F, nx, ny, nz);
+    const bad = gl.getError() === gl.OUT_OF_MEMORY;
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.CLAMP_TO_EDGE);
-    return { c, tex, bad, scale: h.px.name === 'uint8' ? 255 : h.px.name === 'float32' ? Math.max(Math.abs(c.dmax), Math.abs(c.dmin), 1e-12) : 65535, max: new Float32Array(nx * ny).fill(-Infinity), dark: v3Trans(c) && V3.tdStyle !== 'raw' };
+    return {
+      c,
+      tex,
+      bad,
+      scale: h.px.name === 'uint8' ? 255 : h.px.name === 'float32' ? Math.max(Math.abs(c.dmax), Math.abs(c.dmin), 1e-12) : 65535,
+      max: new Float32Array(nx * ny).fill(-Infinity),
+      dark: v3Trans(c) && V3.tdStyle !== 'raw'
+    };
   });
   const drop = () => made.forEach(m => gl.deleteTexture(m.tex));
-  if (made.some(m => m.bad)) { drop(); throw new Error('not enough graphics memory; try Standard detail or fewer channels'); }
+  if (made.some(m => m.bad)) {
+    drop();
+    throw new Error('not enough graphics memory; try Standard detail or fewer channels');
+  }
   const row = new Float32Array(nx * ny), q = 1 / (bin * bin);
   for (let z = 0; z < nz; z++) {
     const arrs = await readSections(h, need.map(c => h.sec(c.i, z, t)));
-    if (my !== V3.loading || !V3.on || S.h !== h || V3.gl !== gl) { if (V3.gl === gl) drop(); return false; }
+    if (my !== V3.loading || !V3.on || S.h !== h || V3.gl !== gl) {
+      if (V3.gl === gl) drop();
+      return false;
+    }
     arrs.forEach((a, k) => {
-      const m = made[k], f = 1 / m.scale; if (m.dark) { v3Dark(a, h.nx, nx, ny, bin, row, m); for (let o = 0; o < row.length; o++) { if (row[o] > m.max[o]) m.max[o] = row[o]; row[o] *= f; } }
-      else for (let y = 0, o = 0; y < ny; y++) for (let x = 0; x < nx; x++, o++) {
-        let v; if (bin === 1) v = a[y * h.nx + x]; else { v = 0; for (let j = 0; j < bin; j++) { let i = (y * bin + j) * h.nx + x * bin; for (let e = i + bin; i < e; i++) v += a[i]; } v *= q; }
-        if (v > m.max[o]) m.max[o] = v; row[o] = v * f;
+      const m = made[k], f = 1 / m.scale;
+      if (m.dark) {
+        v3Dark(a, h.nx, nx, ny, bin, row, m);
+        for (let o = 0; o < row.length; o++) {
+          if (row[o] > m.max[o]) m.max[o] = row[o];
+          row[o] *= f;
+        }
+      } else for (let y = 0, o = 0; y < ny; y++) for (let x = 0; x < nx; x++, o++) {
+        let v;
+        if (bin === 1) v = a[y * h.nx + x];
+        else {
+          v = 0;
+          for (let j = 0; j < bin; j++) {
+            let i = (y * bin + j) * h.nx + x * bin;
+            for (let e = i + bin; i < e; i++) v += a[i];
+          }
+          v *= q;
+        }
+        if (v > m.max[o]) m.max[o] = v;
+        row[o] = v * f;
       }
-      gl.bindTexture(gl.TEXTURE_3D, m.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, nx, ny, 1, gl.RED, gl.FLOAT, row);
+      gl.bindTexture(gl.TEXTURE_3D, m.tex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, nx, ny, 1, gl.RED, gl.FLOAT, row);
     });
-    if (z % 4 === 0) { v3Msg(`Loading the stack… ${Math.round(100 * z / nz)} %`); await new Promise(r => setTimeout(r)); }
-  }
-  for (const m of made) {
-    let mask = null; if (m.dark) { const M = v3Specks(m, nx, ny); if (M) { mask = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mask); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, nx, ny, 0, gl.RED, gl.UNSIGNED_BYTE, M); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); v3Tex2(gl); } }
-    const got = vol.ch[m.c.i] = { tex: m.tex, mask, scale: m.scale, dark: m.dark }, w = V3.win[m.c.i];
-    { // display range from the maximum projection of the whole stack, the same rule as the 2D view; Auto uses it too
-      let [lo, hi] = percentiles(m.max, {}, 0.00175, 0.99825); if (m.dark) lo = m.b0 * .15; if (!(hi > lo)) hi = lo + (m.c.isF ? 1e-6 : 1); let top = hi; for (const v of m.max) if (v > top) top = v;
-      if (!m.c.isF) { lo = Math.round(lo); hi = Math.max(lo + 1, Math.round(hi)); }
-      got.auto = [lo, hi]; if (!w.set) { w.set = true; m.c.min = lo; m.c.max = hi; } m.c.dmin = Math.min(m.c.dmin, lo); m.c.dmax = Math.max(m.c.dmax, top);
+    if (z % 4 === 0) {
+      v3Msg(`Loading the stack… ${Math.round(100 * z / nz)} %`);
+      await new Promise(r => setTimeout(r));
     }
   }
-  syncSliders(); drawHist(); drawLuts(); v3Msg(''); v3UI(); return true;
+  for (const m of made) {
+    let mask = null;
+    if (m.dark) {
+      const M = v3Specks(m, nx, ny);
+      if (M) {
+        mask = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, mask);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, nx, ny, 0, gl.RED, gl.UNSIGNED_BYTE, M);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        v3Tex2(gl);
+      }
+    }
+    const got = vol.ch[m.c.i] = { tex: m.tex, mask, scale: m.scale, dark: m.dark }, w = V3.win[m.c.i];
+    {
+      // display range from the maximum projection of the whole stack, the same rule as the 2D view; Auto uses it too
+      let [lo, hi] = percentiles(m.max, {}, 0.00175, 0.99825);
+      if (m.dark) lo = m.b0 * .15;
+      if (!(hi > lo)) hi = lo + (m.c.isF ? 1e-6 : 1);
+      let top = hi;
+      for (const v of m.max) if (v > top) top = v;
+      if (!m.c.isF) {
+        lo = Math.round(lo);
+        hi = Math.max(lo + 1, Math.round(hi));
+      }
+      got.auto = [lo, hi];
+      if (!w.set) {
+        w.set = true;
+        m.c.min = lo;
+        m.c.max = hi;
+      }
+      m.c.dmin = Math.min(m.c.dmin, lo);
+      m.c.dmax = Math.max(m.c.dmax, top);
+    }
+  }
+  syncSliders();
+  drawHist();
+  drawLuts();
+  v3Msg('');
+  v3UI();
+  return true;
 }
-function v3Step() { // one voxel or less; an odd division of the Z step so that the front view passes through every section center
-  const v = V3.vol, d = v3Voxel(v.h), s = Math.min(d[0] * v.bin, d[1] * v.bin, d[2]); if (V3.mode === 'vol') return s; let k = Math.ceil(d[2] / s - 1e-3); if (k % 2 === 0) k++; return d[2] / k;
+function v3Step() {
+  // one voxel or less; an odd division of the Z step so that the front view passes through every section center
+  const v = V3.vol, d = v3Voxel(v.h), s = Math.min(d[0] * v.bin, d[1] * v.bin, d[2]);
+  if (V3.mode === 'vol') return s;
+  let k = Math.ceil(d[2] / s - 1e-3);
+  if (k % 2 === 0) k++;
+  return d[2] / k;
 }
 function v3Tex2(gl) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
 function v3White(gl) { if (!gl._white) { gl._white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gl._white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); v3Tex2(gl); } return gl._white; }
 function v3None(gl) { if (!gl._none) { gl._none = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, gl._none); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R8UI, 1, 1, 1); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } return gl._none; }
-async function v3Render(W, H, view, coarse, alive) { // W x H pixels; view: {R, um per pixel, pan in um}. Drawn in strips so that no single step keeps the graphics card busy for long
-  const gl = V3.gl, vol = V3.vol, size = v3Size(), chs = v3Shown().filter(c => vol.ch[c.i]), out = gl.canvas; if (out.width !== W || out.height !== H) { out.width = W; out.height = H; }
-  gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); const bg = v3Bg(); gl.clearColor(bg, bg, bg, 1); gl.clear(gl.COLOR_BUFFER_BIT); if (!chs.length) return true;
-  const { p, u } = v3Prog(chs.length), d = v3Voxel(vol.h), R = view.R, st = v3Step() * (coarse ? 2 : 1), [z0, z1] = [PC.z0, PC.z1]; gl.useProgram(p);
-  chs.forEach((c, i) => { const v = vol.ch[c.i]; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_3D, v.tex); gl.uniform1i(u['v' + i], i); gl.uniform1i(u['k' + i], chs.length + 1 + i); gl.activeTexture(gl.TEXTURE0 + chs.length + 1 + i); gl.bindTexture(gl.TEXTURE_2D, (V3.specks && v.mask) || v3White(gl)); gl.uniform2f(u['w' + i], c.min / v.scale, v.scale / Math.max(c.max - c.min, 1e-12)); gl.uniform3fv(u['c' + i], COLORS[c.color]); gl.uniform1i(u['g' + i], v3Trans(c) ? 1 : 0); });
-  const cutOn = !!G3.tex; gl.uniform1i(u.hasSt, cutOn ? 1 : 0); gl.uniform1i(u.st, chs.length); gl.activeTexture(gl.TEXTURE0 + chs.length); gl.bindTexture(gl.TEXTURE_3D, cutOn ? G3.tex : v3None(gl)); gl.uniform1f(u.ghost, V3.tds[V3.tdStyle] / 100); gl.uniform1f(u.bg, bg); gl.uniform1i(u.nat, V3.tdStyle === 'nat' ? 1 : 0); gl.uniform3fv(u['pal[0]'], G3_PAL.flat());
+async function v3Render(W, H, view, coarse, alive) {
+  // W x H pixels; view: {R, um per pixel, pan in um}. Drawn in strips so that no single step keeps the graphics card busy for long
+  const gl = V3.gl, vol = V3.vol, size = v3Size(), chs = v3Shown().filter(c => vol.ch[c.i]), out = gl.canvas;
+  if (out.width !== W || out.height !== H) {
+    out.width = W;
+    out.height = H;
+  }
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.SCISSOR_TEST);
+  const bg = v3Bg();
+  gl.clearColor(bg, bg, bg, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  if (!chs.length) return true;
+  const { p, u } = v3Prog(chs.length),
+    d = v3Voxel(vol.h),
+    R = view.R,
+    st = v3Step() * (coarse ? 2 : 1),
+    [z0, z1] = [PC.z0, PC.z1];
+  gl.useProgram(p);
+  chs.forEach((c, i) => {
+    const v = vol.ch[c.i];
+    gl.activeTexture(gl.TEXTURE0 + i);
+    gl.bindTexture(gl.TEXTURE_3D, v.tex);
+    gl.uniform1i(u['v' + i], i);
+    gl.uniform1i(u['k' + i], chs.length + 1 + i);
+    gl.activeTexture(gl.TEXTURE0 + chs.length + 1 + i);
+    gl.bindTexture(gl.TEXTURE_2D, V3.specks && v.mask || v3White(gl));
+    gl.uniform2f(u['w' + i], c.min / v.scale, v.scale / Math.max(c.max - c.min, 1e-12));
+    gl.uniform3fv(u['c' + i], COLORS[c.color]);
+    gl.uniform1i(u['g' + i], v3Trans(c) ? 1 : 0);
+  });
+  const cutOn = !!G3.tex;
+  gl.uniform1i(u.hasSt, cutOn ? 1 : 0);
+  gl.uniform1i(u.st, chs.length);
+  gl.activeTexture(gl.TEXTURE0 + chs.length);
+  gl.bindTexture(gl.TEXTURE_3D, cutOn ? G3.tex : v3None(gl));
+  gl.uniform1f(u.ghost, V3.tds[V3.tdStyle] / 100);
+  gl.uniform1f(u.bg, bg);
+  gl.uniform1i(u.nat, V3.tdStyle === 'nat' ? 1 : 0);
+  gl.uniform3fv(u['pal[0]'], G3_PAL.flat());
   gl.uniformMatrix3fv(u.inv, false, R); // rows of R read as columns: the transpose, which is the inverse
-  gl.uniform3fv(u.size, size); gl.uniform3f(u.vox, d[0] * vol.bin, d[1] * vol.bin, d[2]); gl.uniform2f(u.res, W, H); gl.uniform2f(u.pan, view.px, view.py); gl.uniform1f(u.px, view.um);
-  gl.uniform2f(u.zr, z0 / vol.nz, (z1 + 1) / vol.nz); gl.uniform2f(u.zc, (z0 + .5) / vol.nz, (z1 + .5) / vol.nz); gl.uniform1f(u.step_, st); gl.uniform1f(u.cut, V3.cut); gl.uniform1f(u.dens, v3Density());
-  const axis = coarse || V3.mode === 'vol' ? 0 : [R[6], R[7], R[8]].findIndex(v => Math.abs(v) > 1 - 1e-9) + 1; gl.uniform1i(u.axis, axis);
-  gl.uniform1i(u.vol, V3.mode === 'vol' ? 1 : 0); gl.uniform1i(u.shade, V3.shade ? 1 : 0); gl.uniform1i(u.flip, vol.h.flipY ? 1 : 0);
-  const depth = 2 * (Math.abs(R[6]) * size[0] + Math.abs(R[7]) * size[1] + Math.abs(R[8]) * size[2]) / 2 / st, rows = Math.max(8, Math.floor(2.5e8 / (W * depth * chs.length * (axis || V3.shade && V3.mode === 'vol' ? 4 : 1))));
+  gl.uniform3fv(u.size, size);
+  gl.uniform3f(u.vox, d[0] * vol.bin, d[1] * vol.bin, d[2]);
+  gl.uniform2f(u.res, W, H);
+  gl.uniform2f(u.pan, view.px, view.py);
+  gl.uniform1f(u.px, view.um);
+  gl.uniform2f(u.zr, z0 / vol.nz, (z1 + 1) / vol.nz);
+  gl.uniform2f(u.zc, (z0 + .5) / vol.nz, (z1 + .5) / vol.nz);
+  gl.uniform1f(u.step_, st);
+  gl.uniform1f(u.cut, V3.cut);
+  gl.uniform1f(u.dens, v3Density());
+  const axis = coarse || V3.mode === 'vol' ? 0 : [R[6], R[7], R[8]].findIndex(v => Math.abs(v) > 1 - 1e-9) + 1;
+  gl.uniform1i(u.axis, axis);
+  gl.uniform1i(u.vol, V3.mode === 'vol' ? 1 : 0);
+  gl.uniform1i(u.shade, V3.shade ? 1 : 0);
+  gl.uniform1i(u.flip, vol.h.flipY ? 1 : 0);
+  const depth = 2 * (Math.abs(R[6]) * size[0] + Math.abs(R[7]) * size[1] + Math.abs(R[8]) * size[2]) / 2 / st,
+    rows = Math.max(8, Math.floor(2.5e8 / (W * depth * chs.length * (axis || V3.shade && V3.mode === 'vol' ? 4 : 1))));
   gl.enable(gl.SCISSOR_TEST);
   for (let y = 0; y < H; y += rows) {
-    gl.scissor(0, y, W, rows); gl.drawArrays(gl.TRIANGLES, 0, 3); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
-    while (true) { await new Promise(r => setTimeout(r)); if (V3.gl !== gl) return false; const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; }
-    gl.deleteSync(f); if (alive && !alive()) return false;
+    gl.scissor(0, y, W, rows);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    while (true) {
+      await new Promise(r => setTimeout(r));
+      if (V3.gl !== gl) return false;
+      const s = gl.clientWaitSync(f, 0, 0);
+      if (s !== gl.TIMEOUT_EXPIRED) break;
+    }
+    gl.deleteSync(f);
+    if (alive && !alive()) return false;
   }
   return !gl.getError();
 }

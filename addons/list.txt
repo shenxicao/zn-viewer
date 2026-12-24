@@ -5,3 +5,9 @@ count-spots
 line-profile
 nuclear-cytoplasmic-ratio
 calcium-events
+object-shapes
+positive-cells
+kymograph
+frap-recovery
+sholl-analysis
+fiber-orientation

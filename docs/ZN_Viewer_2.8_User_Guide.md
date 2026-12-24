@@ -6,10 +6,12 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 | System | File | How to install |
 |---|---|---|
-| macOS, Apple silicon (M1 and later) | `ZN-Viewer-2.8.2-mac-arm64.dmg` | Open the .dmg and drag **ZN Viewer 2.8** to Applications. The first time, right-click the app and choose **Open**, because the app is signed locally and not notarized by Apple. |
-| macOS, Intel | `ZN-Viewer-2.8.2-mac-x64.dmg` | Same as above. |
-| Windows 10/11, 64-bit | `ZN-Viewer-2.8.2-win-x64.exe` (installer) or `…-win-x64.zip` (no install) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**. |
-| Linux, 64-bit | `ZN-Viewer-2.8.2-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-2.8.2-linux-amd64.deb`. tar.gz: unpack and run `zn-viewer`. |
+| macOS, Apple silicon (M1 and later) | [`ZN-Viewer-Mac-Apple-silicon.dmg`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg) | Open the .dmg and drag **ZN Viewer 2.8** onto **Applications**. The first time you open it, macOS stops it, because the program is not checked by Apple (that needs a paid account). Click **Done**, open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** and enter your Mac password; if it asks once more, click **Open**. The button stays for about an hour after you tried to open the program. You do this once for each version. |
+| macOS, Intel | [`ZN-Viewer-Mac-Intel.dmg`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg) | Same as above. |
+| Windows 10/11, 64-bit | [`ZN-Viewer-Windows.exe`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) (installer) or [`ZN-Viewer-Windows-no-install.zip`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows says that it protected your PC, click **More info**, then **Run anyway**. |
+| Linux, 64-bit | [`ZN-Viewer-Linux.AppImage`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage), [`ZN-Viewer-Linux.deb`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) or [`ZN-Viewer-Linux.tar.gz`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz) | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-Linux.deb`. tar.gz: unpack and run `zn-viewer`. |
+
+Which Mac do you have? Open the Apple menu → **About This Mac**. *Chip: Apple M…* is Apple silicon, *Processor: Intel* is Intel. The links always give the newest version. Then click **Try a sample image** on the start page to see what the program does without a file of your own.
 
 Large movies need memory. 16 GB RAM is enough for a 27 GB CZI (4512 × 4512 pixels, 2 channels, 652 frames) when you draw a search area first.
 
@@ -46,6 +48,7 @@ The **Gel** tab turns a picture of a DNA or protein gel into a labelled figure: 
 If the open image is a single TIFF, PNG, JPG or BMP picture, it is used at once; the file itself is not changed. Click another picture in the file list to go on with the next gel. Your work is stored on this computer: open the same picture again, or use **Recent projects**, to continue. Other tabs show the image as usual.
 
 - **Check the marker.** GelFigure starts with a common marker, not with yours. Choose your marker before you use the sizes.
+- **Confirm the ladder.** The ladder is guessed from its bands, and the guess can be wrong, for example when a protein gel is read as DNA. Until you confirm it or choose your own, the Review list and the check before export say that the sizes are not reliable. For a protein gel, change the gel type first.
 - **Nothing is uploaded.** The Gel tab has no internet access. GelFigure's optional AI service would send the gel to a company, so it is switched off here. It is available on the GelFigure website.
 - **Keep the original image** and save a `.gelfig` project if you want to continue later. If you use the figure in a paper, name GelFigure as well as ZN Viewer.
 
@@ -79,6 +82,44 @@ The sample table also works for time-lapses: choose it under **Export**, and **B
 - **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei count as one.
 - **Spontaneous calcium events:** needs a time-lapse with regions. It finds events in each curve without a stimulus and gives their number, rate, amplitude, duration and area. Look at the plots, and at **negative events** in the table: they show how often noise or movement passes the threshold. **Sensitivity** has three fixed choices: Balanced is the start, Sensitive finds more weak events but marks more noise, Strict the opposite; **Typed values** lets you set the limits. Use one choice for all recordings you compare. An event is not followed into a stimulus or across a pause in the recording: it is cut there, counted, and left out of the mean values (column `cut_by`). Set the baseline window several times longer than your longest event. It cannot run on a folder yet.
 
+### Short tips for new users (new in 2.8.3)
+
+The first time a file is open in **Calcium**, **3D**, **Tracking** or an add-on, a small card at the top of the settings panel explains the main steps, with an outline around the button it talks about. It covers nothing and changes no setting, and you can work normally while it is there. **Skip** closes it for this workspace and **No more tips** for all of them. **Help > Show the tips again** brings them back.
+
+### Try it with a sample image (new in 2.8.3)
+
+**Try a sample image** on the start page lists 16 samples: calcium imaging, 3D, tracking, gel, and one for every add-on of the list. The first tip of a workspace, the window of an add-on and Help lead to them too. Regions, stimuli and lines are already drawn where they are needed.
+
+The samples are **synthetic**: computed by the scripts in `examples/`, not recorded. Each file name starts with `synthetic_`, so the word is also in the records and exported file names. While a sample is open, a card in the settings panel says what to try and what the correct answer is (for a gel, a message says it). You can therefore also use the samples to check that a function works correctly on your computer.
+
+ZN Viewer copies a sample into its own data folder before it opens it. Your files and folders are not touched, and what you draw on a sample is kept. **Start over** brings it back as it was. **Back to my file** returns to the image you had open.
+
+### Published data (new in 2.8.3)
+
+The second page of the same list holds 8 real images from published studies: counting nuclei, nucleus to cytoplasm (with and without a drug), nuclei in 3D, EdU-positive cells, FRAP, calcium with a ratio sensor, and a kymograph. They are **not part of ZN Viewer**. When you press **Download**, ZN Viewer reads only the parts it needs from the public archive where the authors put them (Broad Bioimage Benchmark Collection or Zenodo, at most 36 MB), makes an ordinary TIFF, and checks it against a known fingerprint. Pixel values are not changed; joining, picking and cropping are stated for each image. After that, the image stays in the data folder of ZN Viewer and opens without the internet. Nothing about you or your files is sent.
+
+Each example names its authors, paper and licence. Please cite them when you use an image. BBBC001 may not be used commercially. **Agrees with the source** is written only where the source gives a number and ZN Viewer met it. The settings were chosen after looking at the images, so these are demonstrations, not blind tests. The others show what a function does on real data, and say that there is no number to compare with.
+
+### Check the source code of any function (new in 2.8.3)
+
+Built-in functions and add-ons are treated the same. **Find a function** (Ctrl+K, Cmd+K on a Mac) shows for each one how it was checked and has a **Source code** button. The window of an add-on has the same button, and the sections of the settings panel have a small **</>**.
+
+- **Left:** how the method works, how it was checked, and the references.
+- **Right:** the code that runs. For a built-in function it is read from the running program, for an add-on it is its file. Comments in green say which formula the next lines calculate.
+- **Copy for my AI** copies the stated method, the references and the code, with questions to check. Nothing is sent anywhere: you paste it into the AI you use.
+- **Save as file…** keeps the code with your analysis. The **SHA-256** at the bottom is the same on every computer that has the same code, so two people can see that they used the same calculation.
+
+"Checked against independent code" means that the results were compared with other software or a separate program. "Tested on computed images" means images with a known answer. "Unverified" means that nobody has stated a check, as with add-ons you add from a file. None of these replaces a test on your own kind of data. Add-ons on the list that you have not installed can be read before you get them.
+
+### Objects, positive cells, movement, FRAP, branches and fibers (new in 2.8.3)
+
+- **Count and measure objects:** finds objects brighter or darker than a threshold, or takes your regions, and gives number, area, area covered, length, width, roundness and brightness. Use it for cells, colonies, seeds, droplets or stained area. Objects that touch count as one; for crowded cells segment them in Cellpose or StarDist and import the regions.
+- **Percentage of positive cells:** compares the mean of each cell minus the background with a cutoff, for one or two markers. Cells are your regions or nuclei found in a stain. Take the cutoff from a control without the marker and type it for every image; **Otsu between cells** always makes two groups, even when all cells are alike.
+- **Kymograph:** draw a line with the Measure tool (**M**) along the path in a time-lapse. The picture shows position from left to right and time from top to bottom. **Speed of the brightest spot** is only for one bright thing at a steady speed. The line does not follow the tissue: correct drift first.
+- **FRAP recovery:** needs a region on the bleached spot, a region ticked **bkg**, and a region over the whole cell whose name begins with **ref**. It gives half-time and mobile fraction. Record until the curve is flat, or the mobile fraction is uncertain. It does not calculate a diffusion coefficient.
+- **Sholl analysis:** draw a region on the cell body. Circles grow from its center and the crossings with branches are counted. Check in the picture that thin branches are above the threshold.
+- **Fiber direction and alignment:** the main direction (0 is horizontal, counted counterclockwise) and the coherency, from 0 for no preferred direction to 1 for perfectly aligned. Compare only images taken in the same way.
+
 ### Fingerprints: show that files have not changed (new in 2.8)
 
 With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It holds the SHA-256 checksum of the raw file, of the results and of the processing record, the date, and the versions of ZN Viewer and of the add-on. One changed byte gives another checksum. Nothing leaves your computer.
@@ -107,7 +148,7 @@ Each add-on shows **Checked against independent code**, **Tested on computed ima
 
 Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. Without internet, copy the `.js` file from the [`addons`](https://github.com/shenxicao/zn-viewer/tree/main/addons) folder on another computer and use **Open add-on file…**. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
 
-ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, or a link that opens your browser.
+ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Download** for a published example image, or a link that opens your browser.
 
 ## 2. Open data
 

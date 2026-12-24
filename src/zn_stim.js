@@ -2,14 +2,31 @@
 // Stimuli marked by hand or read from a table become one more signal of the recording, so everything that uses a recorded
 // signal (F0 windows, response table, maps, exports) works the same way. They are saved in the .rois.json record.
 function stimAttach(h = S.h) {
-  if (!h) return; const list = RI.stims || [], had = (h.signals || []).findIndex(g => g.manual), cur = RI.sig >= 0 ? h.signals?.[RI.sig] : null;
+  if (!h) return;
+  const list = RI.stims || [],
+    had = (h.signals || []).findIndex(g => g.manual),
+    cur = RI.sig >= 0 ? h.signals?.[RI.sig] : null;
   if (had < 0 && !list.length) return;
   h.signals = (h.signals || []).filter(g => !g.manual);
   if (list.length) {
     const codes = [...new Set(list.map(znStimLabel))], v = new Float64Array(h.nt);
     for (const s of list) v.fill(codes.indexOf(znStimLabel(s)) + 1, s.a, s.b + 1);
-    h.signals.push({ id: 'marked', name: 'Marked stimuli', unit: '', v, lo: 0, hi: 1, multi: codes, rest: 'rest', manual: true });
-    if (!h.signalAt?.marked) { const old = h.signalAt, f = (g, t) => g.manual ? g.v[t] ?? NaN : old ? old(g, t) : NaN; f.marked = true; h.signalAt = f; }
+    h.signals.push({
+      id: 'marked',
+      name: 'Marked stimuli',
+      unit: '',
+      v,
+      lo: 0,
+      hi: 1,
+      multi: codes,
+      rest: 'rest',
+      manual: true
+    });
+    if (!h.signalAt?.marked) {
+      const old = h.signalAt, f = (g, t) => g.manual ? g.v[t] ?? NaN : old ? old(g, t) : NaN;
+      f.marked = true;
+      h.signalAt = f;
+    }
   }
   if (cur) RI.sig = h.signals.findIndex(g => cur.manual ? g.manual : g === cur);
 }
@@ -18,13 +35,23 @@ function stimRestore(list, h) {
   try { RI.stims = znCheckStimuli(s); } catch (e) { RI.stims = []; toast('The marked stimuli saved with this image overlap and were not loaded.'); }
   stimAttach(h);
 }
-function stimSet(list) { // throws when two overlap
-  const h = S.h, had = RI.stims.length; RI.stims = znCheckStimuli(list); stimAttach(h);
-  if (RI.stims.length && (!had || !riSignal())) RI.sig = h.signals.findIndex(g => g.manual); else if (!RI.stims.length && !riSignal()) RI.sig = riDefaultSignal(h);
-  RI.window = 'each'; if (RI.baseAuto) RI.base = riDefaultBase(h); RI.missing = false; riAnalysisChanged();
+function stimSet(list) {
+  // throws when two overlap
+  const h = S.h, had = RI.stims.length;
+  RI.stims = znCheckStimuli(list);
+  stimAttach(h);
+  if (RI.stims.length && (!had || !riSignal())) RI.sig = h.signals.findIndex(g => g.manual);
+  else if (!RI.stims.length && !riSignal()) RI.sig = riDefaultSignal(h);
+  RI.window = 'each';
+  if (RI.baseAuto) RI.base = riDefaultBase(h);
+  RI.missing = false;
+  riAnalysisChanged();
 }
-function riLabelAt() { // the name of the stimulus that is on in each time point
-  const a = new Array(S.h?.nt || 0).fill(''); for (const e of riEvents()) for (let t = e.a; t <= e.b; t++) a[t] = e.label; return t => a[t] || '';
+function riLabelAt() {
+  // the name of the stimulus that is on in each time point
+  const a = new Array(S.h?.nt || 0).fill('');
+  for (const e of riEvents()) for (let t = e.a; t <= e.b; t++) a[t] = e.label;
+  return t => a[t] || '';
 }
 const stimTime = (t, end) => { const ft = pcFileTimes(S.h); if (!ft) return t + 1; const x = end ? t + 1 < ft.t.length ? ft.t[t + 1] : ft.t[t] + (ft.step || 0) : ft.t[t]; return +x.toFixed(3); };
 
@@ -146,13 +173,31 @@ async function znSavePlot(name, svg, record, addon) {
 }
 
 /* ---------- repeated trials ---------- */
-function trialData(w = RI.ch) { // per stimulus name: every ROI's aligned trials, their mean, and the mean over ROIs
-  const groups = new Map(); for (const e of riEvents()) (groups.get(e.label) || groups.set(e.label, []).get(e.label)).push(e);
-  const list = RI.res.rois.filter(x => !x.r.bg && RI.rois.includes(x.r)).map(x => ({ r: x.r, v: riProcess(x, w, RI.matrixTrend).values }));
+function trialData(w = RI.ch) {
+  // per stimulus name: every ROI's aligned trials, their mean, and the mean over ROIs
+  const groups = new Map();
+  for (const e of riEvents()) (groups.get(e.label) || groups.set(e.label, []).get(e.label)).push(e);
+  const list = RI.res.rois.filter(x => !x.r.bg && RI.rois.includes(x.r)).map(x => ({
+    r: x.r,
+    v: riProcess(x, w, RI.matrixTrend).values
+  }));
   return [...groups].map(([label, events]) => {
-    const rois = list.map(({ r, v }) => { const al = znAlign(v, RI.res.times, events), good = al.trials.filter(t => t.f0 > 0); return { r, al, good, m: znMeanSem(good.map(t => t.y)) }; });
-    const time = rois[0]?.al.time || [], T = i => RI.res.times ? RI.res.times[i] : i, len = events.map(e => T(Math.min(e.b + 1, RI.res.nt - 1)) - T(e.a));
-    return { label, events, rois, time, on: Math.max(...len), varied: Math.max(...len) - Math.min(...len) > 1.5 * (rois[0]?.al.dt || 1), all: znMeanSem(rois.filter(x => x.good.length).map(x => x.m.mean)) };
+    const rois = list.map(({ r, v }) => {
+      const al = znAlign(v, RI.res.times, events), good = al.trials.filter(t => t.f0 > 0);
+      return { r, al, good, m: znMeanSem(good.map(t => t.y)) };
+    });
+    const time = rois[0]?.al.time || [],
+      T = i => RI.res.times ? RI.res.times[i] : i,
+      len = events.map(e => T(Math.min(e.b + 1, RI.res.nt - 1)) - T(e.a));
+    return {
+      label,
+      events,
+      rois,
+      time,
+      on: Math.max(...len),
+      varied: Math.max(...len) - Math.min(...len) > 1.5 * (rois[0]?.al.dt || 1),
+      all: znMeanSem(rois.filter(x => x.good.length).map(x => x.m.mean))
+    };
   });
 }
 async function znTrialsOpen() {

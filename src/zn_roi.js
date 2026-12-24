@@ -12,9 +12,11 @@ const RI = {
 };
 const riFix1 = v => Math.round(v * 100) / 100;
 function riColor(r) { return r.bg ? RI_BG_COLOR : RI_COLORS[r.slot % RI_COLORS.length]; }
-function riPose(r, t) { // where the ROI is in time point t
+function riPose(r, t) {
+  // where the ROI is in time point t
   if (r.fix && t === r.fix.t) return r.fix;
-  const p = r.track && r.track.pos[t]; return p ? { cx: p[0], cy: p[1], ang: p[2] } : { cx: r.cx, cy: r.cy, ang: r.ang };
+  const p = r.track && r.track.pos[t];
+  return p ? { cx: p[0], cy: p[1], ang: p[2] } : { cx: r.cx, cy: r.cy, ang: r.ang };
 }
 function riSetPose(r, t, np) { // the user moved or turned the ROI in time point t
   if (r.fix) { r.fix = { t: r.fix.t, cx: np.cx, cy: np.cy, ang: np.ang }; return; }
@@ -25,19 +27,47 @@ function riSetPose(r, t, np) { // the user moved or turned the ROI in time point
   }
   r.cx = np.cx; r.cy = np.cy; r.ang = np.ang;
 }
-function riRadius(r) { if (r.shape === 'poly') { let m = 0; for (const p of r.pts) m = Math.max(m, Math.hypot(p[0], p[1])); return m; } return r.shape === 'rect' ? Math.hypot(r.rx, r.ry) : Math.max(r.rx, r.ry); }
-function riRings(r) { let s = 0; return r.rings ? r.rings.map(n => [s, s += n]) : [[0, r.pts.length]]; } // [first, end) in pts of every outline of a freehand region; one from a mask can have holes and separate parts
-function riInside(r, u, v) { // (u, v): a point in the ROI's own frame (origin at its center, not turned)
-  if (r.shape === 'ellipse') return (u * u) / (r.rx * r.rx) + (v * v) / (r.ry * r.ry) <= 1;
+function riRadius(r) {
+  if (r.shape === 'poly') {
+    let m = 0;
+    for (const p of r.pts) m = Math.max(m, Math.hypot(p[0], p[1]));
+    return m;
+  }
+  return r.shape === 'rect' ? Math.hypot(r.rx, r.ry) : Math.max(r.rx, r.ry);
+}
+function riRings(r) {
+  let s = 0;
+  return r.rings ? r.rings.map(n => [s, s += n]) : [[0, r.pts.length]];
+} // [first, end) in pts of every outline of a freehand region; one from a mask can have holes and separate parts
+function riInside(r, u, v) {
+  // (u, v): a point in the ROI's own frame (origin at its center, not turned)
+  // ellipse: (u / rx)^2 + (v / ry)^2 <= 1
+  if (r.shape === 'ellipse') return u * u / (r.rx * r.rx) + v * v / (r.ry * r.ry) <= 1;
   if (r.shape === 'rect') return Math.abs(u) <= r.rx && Math.abs(v) <= r.ry;
-  let inside = false; const P = r.pts;
-  for (const [s, e] of riRings(r)) for (let i = s, j = e - 1; i < e; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) inside = !inside; }
+  // outline: a ray to one side crosses the edge an odd number of times when the point is inside (even-odd rule)
+  let inside = false;
+  const P = r.pts;
+  for (const [s, e] of riRings(r)) for (let i = s, j = e - 1; i < e; j = i++) {
+    const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1];
+    if (yi > v !== yj > v && u < (xj - xi) * (v - yi) / (yj - yi) + xi) inside = !inside;
+  }
   return inside;
 }
-function riPixels(r, pose, h) { // indexes (into a stored plane) of the pixels whose centers lie inside the ROI
+function riPixels(r, pose, h) {
+  // indexes (into a stored plane) of the pixels whose centers lie inside the ROI
   const R = riRadius(r) + 1, a = -pose.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), out = [];
-  const x0 = Math.max(0, Math.floor(pose.cx - R)), x1 = Math.min(h.nx - 1, Math.ceil(pose.cx + R)), y0 = Math.max(0, Math.floor(pose.cy - R)), y1 = Math.min(h.ny - 1, Math.ceil(pose.cy + R));
-  for (let y = y0; y <= y1; y++) { const dy = y + 0.5 - pose.cy, row = (h.flipY ? h.ny - 1 - y : y) * h.nx; for (let x = x0; x <= x1; x++) { const dx = x + 0.5 - pose.cx; if (riInside(r, dx * cs - dy * sn, dx * sn + dy * cs)) out.push(row + x); } }
+  const x0 = Math.max(0, Math.floor(pose.cx - R)),
+    x1 = Math.min(h.nx - 1, Math.ceil(pose.cx + R)),
+    y0 = Math.max(0, Math.floor(pose.cy - R)),
+    y1 = Math.min(h.ny - 1, Math.ceil(pose.cy + R));
+  // a pixel belongs to the region when its center (x + 0.5, y + 0.5) lies inside it
+  for (let y = y0; y <= y1; y++) {
+    const dy = y + 0.5 - pose.cy, row = (h.flipY ? h.ny - 1 - y : y) * h.nx;
+    for (let x = x0; x <= x1; x++) {
+      const dx = x + 0.5 - pose.cx;
+      if (riInside(r, dx * cs - dy * sn, dx * sn + dy * cs)) out.push(row + x);
+    }
+  }
   return out;
 }
 /* ---------- movie kept in memory; big movies are kept averaged over b x b pixels (1.8) ---------- */
@@ -52,11 +82,30 @@ function riBinFor(h, c) { // pixels averaged (b x b) so the kept part fits in RI
   c = c || riCrop(h); const bpp = Math.max(1, h.planeBytes / (h.nx * h.ny)), W = c.x1 - c.x0, H = c.y1 - c.y0;
   for (let b = 1; b <= 16; b++) if (h.nt * h.nw * Math.floor(W / b) * Math.floor(H / b) * bpp <= RI.binMax) return b; return 0;
 }
-function riBin(a, h, b, nxb, nyb, x0 = 0, y0 = 0) { // b x b mean of the part from (x0, y0), stored the right way up (flipY already applied)
-  const C = a.BYTES_PER_ELEMENT === 1 ? Uint8Array : a instanceof Uint16Array ? Uint16Array : Float32Array, out = new C(nxb * nyb), acc = new Float64Array(nxb), k = 1 / (b * b), rnd = C !== Float32Array;
-  for (let by = 0; by < nyb; by++) { acc.fill(0);
-    for (let dy = 0; dy < b; dy++) { const y = y0 + by * b + dy, src = (h.flipY ? h.ny - 1 - y : y) * h.nx + x0; for (let bx = 0, o = src; bx < nxb; bx++, o += b) { let s = 0; for (let dx = 0; dx < b; dx++) s += a[o + dx]; acc[bx] += s; } }
-    const row = by * nxb; for (let bx = 0; bx < nxb; bx++) { const v = acc[bx] * k; out[row + bx] = rnd ? Math.round(v) : v; } }
+function riBin(a, h, b, nxb, nyb, x0 = 0, y0 = 0) {
+  // b x b mean of the part from (x0, y0), stored the right way up (flipY already applied)
+  const C = a.BYTES_PER_ELEMENT === 1 ? Uint8Array : a instanceof Uint16Array ? Uint16Array : Float32Array,
+    out = new C(nxb * nyb),
+    acc = new Float64Array(nxb),
+    k = 1 / (b * b),
+    rnd = C !== Float32Array;
+  // mean of b x b pixels; whole numbers are rounded
+  for (let by = 0; by < nyb; by++) {
+    acc.fill(0);
+    for (let dy = 0; dy < b; dy++) {
+      const y = y0 + by * b + dy, src = (h.flipY ? h.ny - 1 - y : y) * h.nx + x0;
+      for (let bx = 0, o = src; bx < nxb; bx++, o += b) {
+        let s = 0;
+        for (let dx = 0; dx < b; dx++) s += a[o + dx];
+        acc[bx] += s;
+      }
+    }
+    const row = by * nxb;
+    for (let bx = 0; bx < nxb; bx++) {
+      const v = acc[bx] * k;
+      out[row + bx] = rnd ? Math.round(v) : v;
+    }
+  }
   return out;
 }
 function riFS() { return riStackOk() && RI.stack.fill ? RI.stack : null; } // the kept part of a big movie, when there is one
@@ -111,44 +160,155 @@ function riPool() { // a few workers that decompress and average planes; null wh
   } catch (e) { console.warn('ZN: no workers, decoding on one core', e); }
   return RI_POOL;
 }
-async function riFillStack(label) { // read a big movie once into memory, b x b averaged; shared by measuring, live curves and the maps
-  if (riFS()) return RI.stack; const h = S.h, c = riCrop(h), b = riBinFor(h, c); if (b < 1) return null; const key = riStackKey();
+async function riFillStack(label) {
+  // read a big movie once into memory, b x b averaged; shared by measuring, live curves and the maps
+  if (riFS()) return RI.stack;
+  const h = S.h, c = riCrop(h), b = riBinFor(h, c);
+  if (b < 1) return null;
+  const key = riStackKey();
   if (RI.filling && RI.filling.h === h && RI.filling.key === key) return RI.filling.p;
   const epoch = RI.epoch;
   const run = async () => {
-    const nt = h.nt, nw = h.nw, nxb = Math.floor((c.x1 - c.x0) / b), nyb = Math.floor((c.y1 - c.y0) / b), proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1, p = Array.from({ length: nw }, () => new Array(nt)), ws = [...Array(nw).keys()], t0 = performance.now(); let last = t0;
-    const p2 = Array.from({length:nw}, () => new Float64Array(nt)), hist = new Uint32Array(65536);
-    function storeFrame(a,w,t) {
-      p2[w][t] = sdPct(a,2,hist);
-      p[w][t] = riBin(a,h,b,nxb,nyb,c.x0,c.y0);
+    const nt = h.nt,
+      nw = h.nw,
+      nxb = Math.floor((c.x1 - c.x0) / b),
+      nyb = Math.floor((c.y1 - c.y0) / b),
+      proj = S.proj ? PC.mode : null,
+      z = S.z,
+      z0 = PC.z0,
+      z1 = PC.z1,
+      p = Array.from({ length: nw }, () => new Array(nt)),
+      ws = [...Array(nw).keys()],
+      t0 = performance.now();
+    let last = t0;
+    const p2 = Array.from({ length: nw }, () => new Float64Array(nt)), hist = new Uint32Array(65536);
+    function storeFrame(a, w, t) {
+      p2[w][t] = sdPct(a, 2, hist);
+      p[w][t] = riBin(a, h, b, nxb, nyb, c.x0, c.y0);
     }
-    $('#busy').textContent = 'Reading the movie into memory (once)…'; $('#busy').style.display = 'block';
-    const pool = !proj && h.rawPlane && h.flipY !== true ? riPool() : null; let done = 0, next = 0;
-    const show = () => { if (performance.now() - last < 150) return; last = performance.now(); const el = (last - t0) / 1000, left = done > 4 ? el / done * (nt - done) : NaN; $('#busy').style.display = 'block'; $('#busy').textContent = `Reading the movie into memory (once): ${Math.round(100 * done / nt)}%` + (isFinite(left) ? ` · about ${left > 90 ? Math.round(left / 60) + ' min' : Math.max(1, Math.round(left)) + ' s'} left` : ''); $('#riStatus').textContent = `${label || 'Loading the movie'}: keeping ${c.x1 - c.x0 < h.nx || c.y1 - c.y0 < h.ny ? 'the drawn area' : 'it'} in memory${b > 1 ? `, ${b}×${b} pixels averaged` : ' at full size'}… ${Math.round(100 * done / nt)}%`; };
+    $('#busy').textContent = 'Reading the movie into memory (once)…';
+    $('#busy').style.display = 'block';
+    const pool = !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
+    let done = 0, next = 0;
+    const show = () => {
+      if (performance.now() - last < 150) return;
+      last = performance.now();
+      const el = (last - t0) / 1000, left = done > 4 ? el / done * (nt - done) : NaN;
+      $('#busy').style.display = 'block';
+      $('#busy').textContent = `Reading the movie into memory (once): ${Math.round(100 * done / nt)}%` + (isFinite(left) ? ` · about ${left > 90 ? Math.round(left / 60) + ' min' : Math.max(1, Math.round(left)) + ' s'} left` : '');
+      $('#riStatus').textContent = `${label || 'Loading the movie'}: keeping ${c.x1 - c.x0 < h.nx || c.y1 - c.y0 < h.ny ? 'the drawn area' : 'it'} in memory${b > 1 ? `, ${b}×${b} pixels averaged` : ' at full size'}… ${Math.round(100 * done / nt)}%`;
+    };
     const one = async t => {
-      if (pool) { for (const w of ws) { const sec = h.sec(w, z, t), rp = await h.rawPlane(sec);
-          if (rp) { const result = await pool.run({ raw: rp.raw, comp: rp.comp, bps: rp.bps, W: rp.W, H: rp.H, b, nxb, nyb, x0: c.x0, y0: c.y0 }, [rp.raw.buffer]); p[w][t] = result.out; p2[w][t] = result.p2; }
-          else { const [a] = await readSections(h, [sec]); storeFrame(a,w,t); } } }
-      else { let planes; if (proj) { planes = []; for (const w of ws) planes.push(await projectSections(h, w, t, proj, z0, z1)); } else planes = await readSections(h, ws.map(w => h.sec(w, z, t))); planes.forEach((a, w) => { storeFrame(a,w,t); }); }
+      if (pool) {
+        for (const w of ws) {
+          const sec = h.sec(w, z, t), rp = await h.rawPlane(sec);
+          if (rp) {
+            const result = await pool.run({
+              raw: rp.raw,
+              comp: rp.comp,
+              bps: rp.bps,
+              W: rp.W,
+              H: rp.H,
+              b,
+              nxb,
+              nyb,
+              x0: c.x0,
+              y0: c.y0
+            }, [rp.raw.buffer]);
+            p[w][t] = result.out;
+            p2[w][t] = result.p2;
+          } else {
+            const [a] = await readSections(h, [sec]);
+            storeFrame(a, w, t);
+          }
+        }
+      } else {
+        let planes;
+        if (proj) {
+          planes = [];
+          for (const w of ws) planes.push(await projectSections(h, w, t, proj, z0, z1));
+        } else planes = await readSections(h, ws.map(w => h.sec(w, z, t)));
+        planes.forEach((a, w) => { storeFrame(a, w, t); });
+      }
       if (epoch !== RI.epoch || S.h !== h || riStackKey() !== key || XP.cancel) throw new Error('the image changed');
-      done++; show();
+      done++;
+      show();
     };
     const lanes = pool ? pool.n + 2 : 1;
-    await Promise.all(Array.from({ length: lanes }, async () => { while (next < nt) { const t = next++; await one(t); if (!pool) await new Promise(r => setTimeout(r)); } }));
-    $('#busy').textContent = 'Loading…'; $('#busy').style.display = 'none';
-    RI.stack = { h, key, p, p2, b, nx: nxb, ny: nyb, ox: c.x0, oy: c.y0, fill: true, part: c.x1 - c.x0 < h.nx || c.y1 - c.y0 < h.ny }; return RI.stack;
+    await Promise.all(Array.from({ length: lanes }, async () => {
+      while (next < nt) {
+        const t = next++;
+        await one(t);
+        if (!pool) await new Promise(r => setTimeout(r));
+      }
+    }));
+    $('#busy').textContent = 'Loading…';
+    $('#busy').style.display = 'none';
+    RI.stack = {
+      h,
+      key,
+      p,
+      p2,
+      b,
+      nx: nxb,
+      ny: nyb,
+      ox: c.x0,
+      oy: c.y0,
+      fill: true,
+      part: c.x1 - c.x0 < h.nx || c.y1 - c.y0 < h.ny
+    };
+    return RI.stack;
   };
-  const pr = run().finally(() => { if (/^Reading the movie/.test($('#busy').textContent)) { $('#busy').textContent = 'Loading…'; $('#busy').style.display = 'none'; } if (RI.filling && RI.filling.p === pr) RI.filling = null; }); RI.filling = { h, key, p: pr }; return pr;
+  const pr = run().finally(() => {
+    if (/^Reading the movie/.test($('#busy').textContent)) {
+      $('#busy').textContent = 'Loading…';
+      $('#busy').style.display = 'none';
+    }
+    if (RI.filling && RI.filling.p === pr) RI.filling = null;
+  });
+  RI.filling = { h, key, p: pr };
+  return pr;
 }
-function riPixelsB(r, pose, st) { // like riPixels, on the b x b averaged grid: the bins whose centers lie inside the ROI
-  const b = st.b, ox = st.ox || 0, oy = st.oy || 0, R = riRadius(r) + b, a = -pose.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), out = [];
-  const x0 = Math.max(0, Math.floor((pose.cx - ox - R) / b)), x1 = Math.min(st.nx - 1, Math.ceil((pose.cx - ox + R) / b)), y0 = Math.max(0, Math.floor((pose.cy - oy - R) / b)), y1 = Math.min(st.ny - 1, Math.ceil((pose.cy - oy + R) / b));
-  for (let y = y0; y <= y1; y++) { const dy = oy + (y + 0.5) * b - pose.cy; for (let x = x0; x <= x1; x++) { const dx = ox + (x + 0.5) * b - pose.cx; if (riInside(r, dx * cs - dy * sn, dx * sn + dy * cs)) out.push(y * st.nx + x); } }
-  if (!out.length && b>1 && pose.cx>=ox && pose.cy>=oy && pose.cx<ox+st.nx*b && pose.cy<oy+st.ny*b) { const x = clamp(Math.floor((pose.cx - ox) / b), 0, st.nx - 1), y = clamp(Math.floor((pose.cy - oy) / b), 0, st.ny - 1); out.push(y * st.nx + x); } // an ROI smaller than one bin: its bin
+function riPixelsB(r, pose, st) {
+  // like riPixels, on the b x b averaged grid: the bins whose centers lie inside the ROI
+  const b = st.b,
+    ox = st.ox || 0,
+    oy = st.oy || 0,
+    R = riRadius(r) + b,
+    a = -pose.ang * Math.PI / 180,
+    cs = Math.cos(a),
+    sn = Math.sin(a),
+    out = [];
+  const x0 = Math.max(0, Math.floor((pose.cx - ox - R) / b)),
+    x1 = Math.min(st.nx - 1, Math.ceil((pose.cx - ox + R) / b)),
+    y0 = Math.max(0, Math.floor((pose.cy - oy - R) / b)),
+    y1 = Math.min(st.ny - 1, Math.ceil((pose.cy - oy + R) / b));
+  for (let y = y0; y <= y1; y++) {
+    const dy = oy + (y + 0.5) * b - pose.cy;
+    for (let x = x0; x <= x1; x++) {
+      const dx = ox + (x + 0.5) * b - pose.cx;
+      if (riInside(r, dx * cs - dy * sn, dx * sn + dy * cs)) out.push(y * st.nx + x);
+    }
+  }
+  if (!out.length && b > 1 && pose.cx >= ox && pose.cy >= oy && pose.cx < ox + st.nx * b && pose.cy < oy + st.ny * b) {
+    const x = clamp(Math.floor((pose.cx - ox) / b), 0, st.nx - 1),
+      y = clamp(Math.floor((pose.cy - oy) / b), 0, st.ny - 1);
+    out.push(y * st.nx + x);
+  } // an ROI smaller than one bin: its bin
   return out;
 }
-function riPx(r, pose, h, st) { return st && st.fill ? riPixelsB(r, pose, st) : riPixels(r, pose, h); }
-function riArea(r) { if (r.shape === 'ellipse') return Math.PI * r.rx * r.ry; if (r.shape === 'rect') return 4 * r.rx * r.ry; let s = 0; const P = r.pts; for (const [a, b] of riRings(r)) for (let i = a, j = b - 1; i < b; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(s) / 2; }
+function riPx(r, pose, h, st) {
+  return st && st.fill ? riPixelsB(r, pose, st) : riPixels(r, pose, h);
+}
+function riArea(r) {
+  if (r.shape === 'ellipse') return Math.PI * r.rx * r.ry;
+  if (r.shape === 'rect') return 4 * r.rx * r.ry;
+  // shoelace formula: area = |sum(x1 y2 - x2 y1)| / 2
+  let s = 0;
+  const P = r.pts;
+  for (const [a, b] of riRings(r)) for (let i = a, j = b - 1; i < b; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1];
+  return Math.abs(s) / 2;
+}
 
 /* ---------- record beside the image ---------- */
 function riToFile(r,omit=false) {
@@ -261,71 +421,160 @@ function riAutoMeasure(force) { // small movies are re-measured by themselves af
   riAutoMeasure._t = setTimeout(() => riMeasure(true), force ? 0 : 350);
 }
 async function riMeasure(quiet, exact = false) {
-  const h = S.h; if (!h || !RI.rois.length) return; if (RI.busy) { RI.again = true; RI.cancel = true; return; }
-  const signature=xpSignature(), my = ++RI.token, rois = RI.rois.slice(), nt = h.nt, nw = h.nw, proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1, src = riSrcText();
-  const P2 = Array.from({ length: nw }, () => new Float64Array(nt)), p2buf = new Uint32Array(65536); // 2nd-percentile pixel of each frame (pipeline background)
-  const F = rois.map(() => Array.from({ length: nw }, () => new Float64Array(nt))), N = rois.map(() => new Int32Array(nt)), fixed = [];
-  let cache = riStackOk() ? RI.stack : null; if (cache && cache.fill && !rois.every(r => riCovers(cache, r))) { cache = null; RI.stack = null; } // an ROI left the part kept in memory: read it again
+  const h = S.h;
+  if (!h || !RI.rois.length) return;
+  if (RI.busy) {
+    RI.again = true;
+    RI.cancel = true;
+    return;
+  }
+  const signature = xpSignature(),
+    my = ++RI.token,
+    rois = RI.rois.slice(),
+    nt = h.nt,
+    nw = h.nw,
+    proj = S.proj ? PC.mode : null,
+    z = S.z,
+    z0 = PC.z0,
+    z1 = PC.z1,
+    src = riSrcText();
+  const P2 = Array.from({ length: nw }, () => new Float64Array(nt)),
+    p2buf = new Uint32Array(65536); // 2nd-percentile pixel of each frame (pipeline background)
+  const F = rois.map(() => Array.from({ length: nw }, () => new Float64Array(nt))),
+    N = rois.map(() => new Int32Array(nt)),
+    fixed = [];
+  let cache = riStackOk() ? RI.stack : null;
+  if (cache && cache.fill && !rois.every(r => riCovers(cache, r))) {
+    cache = null;
+    RI.stack = null;
+  } // an ROI left the part kept in memory: read it again
   if (exact && cache && cache.b > 1) cache = null;
   const streaming = exact && !cache && riBig(h);
   const keep = !cache && !riBig(h) ? Array.from({ length: nw }, () => new Array(nt)) : null, key = riStackKey();
-  RI.busy = true; RI.cancel = false; RI.again = false; RI.streaming=streaming; riUI();
-  if(streaming) { $('#busy').textContent='Measuring full resolution…'; $('#busy').style.display='block'; } if (!quiet && !cache) showBusy(true);
+  RI.busy = true;
+  RI.cancel = false;
+  RI.again = false;
+  RI.streaming = streaming;
+  riUI();
+  if (streaming) {
+    $('#busy').textContent = 'Measuring full resolution…';
+    $('#busy').style.display = 'block';
+  }
+  if (!quiet && !cache) showBusy(true);
   let ok = false, last = performance.now();
   try {
-    if (!cache && !streaming && riBig(h)) { cache = await riFillStack('Measuring'); if (S.h !== h || my !== RI.token || RI.cancel) return; }
+    if (!cache && !streaming && riBig(h)) {
+      cache = await riFillStack('Measuring');
+      if (S.h !== h || my !== RI.token || RI.cancel) return;
+    }
     rois.forEach((r, i) => { fixed[i] = r.track || r.fix ? null : riPx(r, riPose(r, 0), h, cache); });
-    const ws = []; for (let w = 0; w < nw; w++) ws.push(w);
-    const exactPool=streaming && !proj && h.rawPlane && !h.flipY ? riPool() : null;
-    if(exactPool) {
-      exactPool.fixed(fixed.map(v=>v?Int32Array.from(v):null));
-      let next=0, done=0, failed=false;
-      const valid=()=>!failed && S.h===h && my===RI.token && !RI.cancel;
-      const lane=async()=>{
+    const ws = [];
+    for (let w = 0; w < nw; w++) ws.push(w);
+    const exactPool = streaming && !proj && h.rawPlane && !h.flipY ? riPool() : null;
+    if (exactPool) {
+      exactPool.fixed(fixed.map(v => v ? Int32Array.from(v) : null));
+      let next = 0, done = 0, failed = false;
+      const valid = () => !failed && S.h === h && my === RI.token && !RI.cancel;
+      const lane = async () => {
         try {
-          while(next<nt && valid()) {
-            const t=next++;
-            const masks=rois.map((r,i)=>fixed[i] || riPixels(r,riPose(r,t),h));
-            masks.forEach((px,i)=>N[i][t]=px.length);
-            for(const w of ws) {
-              const sec=h.sec(w,z,t), rp=await h.rawPlane(sec);
-              if(!valid()) return;
-              if(rp) {
-                const dynamic=masks.map((v,i)=>fixed[i]?null:Int32Array.from(v));
-                const q=await exactPool.run({...rp,masks:dynamic},[rp.raw.buffer]);
-                P2[w][t]=q.p2;
-                q.means.forEach((v,i)=>F[i][w][t]=v);
+          while (next < nt && valid()) {
+            const t = next++;
+            const masks = rois.map((r, i) => fixed[i] || riPixels(r, riPose(r, t), h));
+            masks.forEach((px, i) => N[i][t] = px.length);
+            for (const w of ws) {
+              const sec = h.sec(w, z, t), rp = await h.rawPlane(sec);
+              if (!valid()) return;
+              if (rp) {
+                const dynamic = masks.map((v, i) => fixed[i] ? null : Int32Array.from(v));
+                const q = await exactPool.run({ ...rp, masks: dynamic }, [rp.raw.buffer]);
+                P2[w][t] = q.p2;
+                q.means.forEach((v, i) => F[i][w][t] = v);
               } else {
-                const [a]=await readSections(h,[sec]);
-                P2[w][t]=sdPct(a,2,p2buf);
-                masks.forEach((px,i)=>F[i][w][t]=px.length?px.reduce((sum,k)=>sum+a[k],0)/px.length:NaN);
+                const [a] = await readSections(h, [sec]);
+                P2[w][t] = sdPct(a, 2, p2buf);
+                masks.forEach((px, i) => F[i][w][t] = px.length ? px.reduce((sum, k) => sum + a[k], 0) / px.length : NaN);
               }
             }
             done++;
-            if(valid()) $('#busy').textContent=$('#riStatus').textContent='Full resolution · '+done+' / '+nt;
+            if (valid()) $('#busy').textContent = $('#riStatus').textContent = 'Full resolution · ' + done + ' / ' + nt;
           }
-        } catch(e) {failed=true; throw e;}
+        } catch (e) {
+          failed = true;
+          throw e;
+        }
       };
-      try{await Promise.all(Array.from({length:exactPool.n},lane));}
-      finally{exactPool.fixed(null);}
-      if(!valid()) return;
+      try { await Promise.all(Array.from({ length: exactPool.n }, lane)); } finally { exactPool.fixed(null); }
+      if (!valid()) return;
     } else for (let t = 0; t < nt; t++) {
-      let planes; if (cache) planes = cache.p.map(a => a[t]); else { if (proj) { planes = []; for (const w of ws) planes.push(await projectSections(h, w, t, proj, z0, z1)); } else planes = await readSections(h, ws.map(w => h.sec(w, z, t))); if (keep) planes.forEach((a, w) => { keep[w][t] = a.slice(); }); }
+      let planes;
+      if (cache) planes = cache.p.map(a => a[t]);
+      else {
+        if (proj) {
+          planes = [];
+          for (const w of ws) planes.push(await projectSections(h, w, t, proj, z0, z1));
+        } else planes = await readSections(h, ws.map(w => h.sec(w, z, t)));
+        if (keep) planes.forEach((a, w) => { keep[w][t] = a.slice(); });
+      }
       if (S.h !== h || my !== RI.token || RI.cancel) return;
       for (let w = 0; w < nw; w++) P2[w][t] = cache?.p2 ? cache.p2[w][t] : sdPct(planes[w], 2, p2buf);
       rois.forEach((r, i) => {
-        const px = fixed[i] || riPx(r, riPose(r, t), h, cache), n = px.length; N[i][t] = n;
-        for (let w = 0; w < nw; w++) { const a = planes[w]; let s = 0; for (let k = 0; k < n; k++) s += a[px[k]]; F[i][w][t] = n ? s / n : NaN; }
+        const px = fixed[i] || riPx(r, riPose(r, t), h, cache), n = px.length;
+        N[i][t] = n;
+        for (let w = 0; w < nw; w++) {
+          const a = planes[w];
+          // mean of the raw pixel values inside the region: F = sum / number of pixels
+          let s = 0;
+          for (let k = 0; k < n; k++) s += a[px[k]];
+          F[i][w][t] = n ? s / n : NaN;
+        }
       });
-      if (performance.now() - last > 120) { $('#riStatus').textContent = `Measuring… ${Math.round(100 * (t + 1) / nt)}%`; if(streaming) $('#busy').textContent=$('#riStatus').textContent; await new Promise(r => setTimeout(r)); last = performance.now(); if (S.h !== h || my !== RI.token || RI.cancel) return; }
+      if (performance.now() - last > 120) {
+        $('#riStatus').textContent = `Measuring… ${Math.round(100 * (t + 1) / nt)}%`;
+        if (streaming) $('#busy').textContent = $('#riStatus').textContent;
+        await new Promise(r => setTimeout(r));
+        last = performance.now();
+        if (S.h !== h || my !== RI.token || RI.cancel) return;
+      }
     }
     const ft = pcFileTimes(h);
-    if (signature!==xpSignature() || key!==riStackKey()) return;
-    RI.res = { nt, nw, key, signature, epoch: RI.epoch, src: src + (cache && cache.fill ? (cache.b > 1 ? `, averaged over ${cache.b}×${cache.b} pixels` : '') + ` (the movie is too big to keep in memory whole at full size${cache.part ? '; only the drawn detection area is kept' : ''})` : ''), bin: cache ? cache.b || 1 : 1, proj: !!proj, z, times: ft ? ft.t.slice() : null, timeSrc: ft ? ft.src : '', p2: P2, rois: rois.map((r, i) => ({ r, F: F[i], N: N[i] })) };
+    if (signature !== xpSignature() || key !== riStackKey()) return;
+    RI.res = {
+      nt,
+      nw,
+      key,
+      signature,
+      epoch: RI.epoch,
+      src: src + (cache && cache.fill ? (cache.b > 1 ? `, averaged over ${cache.b}×${cache.b} pixels` : '') + ` (the movie is too big to keep in memory whole at full size${cache.part ? '; only the drawn detection area is kept' : ''})` : ''),
+      bin: cache ? cache.b || 1 : 1,
+      proj: !!proj,
+      z,
+      times: ft ? ft.t.slice() : null,
+      timeSrc: ft ? ft.src : '',
+      p2: P2,
+      rois: rois.map((r, i) => ({ r, F: F[i], N: N[i] }))
+    };
     if (keep) RI.stack = { h, key, p: keep, p2: P2 };
-    RI.stale = false; ok = true; if (!RI.open && nt > 1) riPlotShow(true);
-  } catch (e) { if(RI.cancel||XP.cancel)return false; console.error(e); toast('Could not measure: ' + e.message, 8000); }
-  finally { if(streaming) $('#busy').textContent='Loading…'; RI.streaming=false; RI.busy = false; RI.cancel = false; showBusy(false); riUI(); riPlot(); if (S.h === h) draw(); /* the values on the image */ if (RI.again && S.h === h) { RI.again = false; riAutoMeasure(true); } }
+    RI.stale = false;
+    ok = true;
+    if (!RI.open && nt > 1) riPlotShow(true);
+  } catch (e) {
+    if (RI.cancel || XP.cancel) return false;
+    console.error(e);
+    toast('Could not measure: ' + e.message, 8000);
+  } finally {
+    if (streaming) $('#busy').textContent = 'Loading…';
+    RI.streaming = false;
+    RI.busy = false;
+    RI.cancel = false;
+    showBusy(false);
+    riUI();
+    riPlot();
+    if (S.h === h) draw(); /* the values on the image */
+    if (RI.again && S.h === h) {
+      RI.again = false;
+      riAutoMeasure(true);
+    }
+  }
   return ok;
 }
 function riStackKey() { return (S.h?.pos || 0) + '/' + (S.proj ? PC.mode + ':' + PC.z0 + '-' + PC.z1 : 'z' + S.z); }
@@ -341,29 +590,74 @@ function riLiveSched(r) { // at most once per screen refresh
   const first = !riLiveSched.r; riLiveSched.r = r; if (!first) return;
   requestAnimationFrame(() => { const q = riLiveSched.r; riLiveSched.r = null; if (riLiveMeasure(q)) { q.live = true; if (!RI.open) riPlotShow(true); riPlot(); draw(); } });
 }
-function riBgTrace(w) { // mean of the background ROI(s) in channel w, per time point (or the 2nd-percentile pixel of each frame); null when there is none
+function riBgTrace(w) {
+  // mean of the background ROI(s) in channel w, per time point (or the 2nd-percentile pixel of each frame); null when there is none
   if (RI.bgMode === 'p2') return RI.res && RI.res.p2 ? RI.res.p2[w] : null;
-  const res = RI.res, bgs = res ? res.rois.filter(x => x.r.bg && RI.rois.includes(x.r)) : []; if (!bgs.length) return null;
-  const out = new Float64Array(res.nt); for (let t = 0; t < res.nt; t++) { let s = 0; for (const b of bgs) s += b.F[w][t]; out[t] = s / bgs.length; } return out;
+  const res = RI.res, bgs = res ? res.rois.filter(x => x.r.bg && RI.rois.includes(x.r)) : [];
+  if (!bgs.length) return null;
+  // background B(t) = mean of the regions ticked bkg, frame by frame
+  const out = new Float64Array(res.nt);
+  for (let t = 0; t < res.nt; t++) {
+    let s = 0;
+    for (const b of bgs) s += b.F[w][t];
+    out[t] = s / bgs.length;
+  }
+  return out;
 }
 // The order is fixed: background, reference channel, trend. Then F0. Steps that are off do nothing.
 function riRefOn(w){return RI.ref>=0&&RI.ref<(RI.res?.nw||0)&&RI.ref!==w;}
-function riProcess(x,w,apply=true,useRef=true) {
-  const less=c=>{const bg=RI.bgSub&&!x.r.bg?riBgTrace(c):null;return Float64Array.from(x.F[c],(v,i)=>v-(bg?bg[i]:0));};
-  const plain=less(w), ref=useRef&&riRefOn(w)&&!x.r.bg?less(RI.ref):null, input=ref?znReference(plain,ref):plain;
-  const mode=apply?riMode():'off';
-  return {plain,ref,...znCorrect(input,RI.res.times,RI.base,mode,['rest','exp'].includes(mode)?riRest():[]),input};
+function riProcess(x, w, apply = true, useRef = true) {
+  const less = c => {
+    const bg = RI.bgSub && !x.r.bg ? riBgTrace(c) : null;
+    return Float64Array.from(x.F[c], (v, i) => v - (bg ? bg[i] : 0));
+  };
+  const plain = less(w),
+    ref = useRef && riRefOn(w) && !x.r.bg ? less(RI.ref) : null,
+    input = ref ? znReference(plain, ref) : plain;
+  const mode = apply ? riMode() : 'off';
+  return {
+    plain,
+    ref,
+    ...znCorrect(input, RI.res.times, RI.base, mode, ['rest', 'exp'].includes(mode) ? riRest() : []),
+    input
+  };
 }
-function riCorrected(x,w){return riProcess(x,w).values;}
-function riF0(tr) { if (!RI.base) return NaN; let s = 0, n = 0; for (let t = RI.base[0]; t <= Math.min(RI.base[1], tr.length - 1); t++) if (isFinite(tr[t])) { s += tr[t]; n++; } return n ? s / n : NaN; }
-function riSeries(x, metric, w, den) { // the numbers plotted or saved for one ROI
+function riCorrected(x, w) {
+  return riProcess(x, w).values;
+}
+function riF0(tr) {
+  if (!RI.base) return NaN;
+  // F0 = mean of the baseline frames
+  let s = 0, n = 0;
+  for (let t = RI.base[0]; t <= Math.min(RI.base[1], tr.length - 1); t++) if (isFinite(tr[t])) {
+    s += tr[t];
+    n++;
+  }
+  return n ? s / n : NaN;
+}
+function riSeries(x, metric, w, den) {
+  // the numbers plotted or saved for one ROI
   const res = RI.res, nt = res.nt;
   if (metric === 'raw') return x.F[w];
-  const c = riCorrected(x, w); if (metric === 'bgsub') return c;
+  const c = riCorrected(x, w);
+  if (metric === 'bgsub') return c;
   const out = new Float64Array(nt);
-  if (metric === 'ratio') { const c = riProcess(x, w, true, false).values, d = riProcess(x, den, true, false).values; for (let t = 0; t < nt; t++) out[t] = d[t] !== 0 ? c[t] / d[t] : NaN; return out; }
-  const ev = riLocalEvents(); if (ev) { const f = znLocalF0(c, ev).f0; for (let t = 0; t < nt; t++) out[t] = f[t] > 0 ? 100 * (c[t] - f[t]) / f[t] : NaN; return out; }
-  const f0 = riF0(c); for (let t = 0; t < nt; t++) out[t] = f0 > 0 ? 100 * (c[t] - f0) / f0 : NaN; return out;
+  // ratio = F1 / F2, both after background subtraction
+  if (metric === 'ratio') {
+    const c = riProcess(x, w, true, false).values, d = riProcess(x, den, true, false).values;
+    for (let t = 0; t < nt; t++) out[t] = d[t] !== 0 ? c[t] / d[t] : NaN;
+    return out;
+  }
+  // dF/F0 (%) = 100 (F - F0) / F0, with a new F0 before every stimulus, or one F0 for the whole recording
+  const ev = riLocalEvents();
+  if (ev) {
+    const f = znLocalF0(c, ev).f0;
+    for (let t = 0; t < nt; t++) out[t] = f[t] > 0 ? 100 * (c[t] - f[t]) / f[t] : NaN;
+    return out;
+  }
+  const f0 = riF0(c);
+  for (let t = 0; t < nt; t++) out[t] = f0 > 0 ? 100 * (c[t] - f0) / f0 : NaN;
+  return out;
 }
 const RI_METRIC = { dff: 'ΔF/F0 (%)', bgsub: 'Mean, corrected', raw: 'Mean, raw', ratio: 'Ratio' };
 function riMetricNote() {
@@ -447,92 +741,292 @@ async function riCopy() {
 
 /* ---------- following a moving cell ---------- */
 async function riFollow(all) {
-  const h = S.h; if (!h || h.nt < 2 || RI.busy || PC.busy) return; const list = all ? RI.rois.filter(r => !r.bg) : RI.sel ? [RI.sel] : []; if (!list.length) { toast('Click an ROI first (or draw one), then follow it.'); return; }
-  const w = clamp(+$('#riTrkCh').value || 0, 0, h.nw - 1), t0 = S.t, proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1, rotate = $('#riRot').checked;
-  const plane = trkPlanes(h, w, z, proj, z0, z1), cacheImg = new Map(); let room = list.length > 1 ? 6e8 : 0; // frames are kept for the next region, up to 600 MB
-  PC.busy = true; RI.following = true; RI.cancel = false; pcUI(); riUI(); showBusy(true);
+  const h = S.h;
+  if (!h || h.nt < 2 || RI.busy || PC.busy) return;
+  const list = all ? RI.rois.filter(r => !r.bg) : RI.sel ? [RI.sel] : [];
+  if (!list.length) {
+    toast('Click an ROI first (or draw one), then follow it.');
+    return;
+  }
+  const w = clamp(+$('#riTrkCh').value || 0, 0, h.nw - 1),
+    t0 = S.t,
+    proj = S.proj ? PC.mode : null,
+    z = S.z,
+    z0 = PC.z0,
+    z1 = PC.z1,
+    rotate = $('#riRot').checked;
+  const plane = trkPlanes(h, w, z, proj, z0, z1), cacheImg = new Map();
+  let room = list.length > 1 ? 6e8 : 0; // frames are kept for the next region, up to 600 MB
+  PC.busy = true;
+  RI.following = true;
+  RI.cancel = false;
+  pcUI();
+  riUI();
+  showBusy(true);
   try {
     for (let li = 0; li < list.length; li++) {
-      const r = list[li], p0 = riPose(r, t0), R = riRadius(r), side = Math.max(32, Math.min(Math.min(h.nx, h.ny), 2 * R * 1.6 + 8));
-      const box = { cx: p0.cx, cy: p0.cy, ang: p0.ang, w: side, h: side }, opt = trkDefaults(box); opt.rotate = rotate; if (!rotate) opt.maxTurn = 0;
-      const getImg = async t => { if (S.h !== h || RI.cancel) return null; const k = t + ',' + opt.ds + ',' + opt.dsFine; let im = cacheImg.get(k); if (!im) { const a = await plane(t); im = trkImage(a, h.nx, h.ny, h.flipY, opt.ds); im.fine = trkImage(a, h.nx, h.ny, h.flipY, opt.dsFine); const b = im.d.byteLength + im.fine.d.byteLength; if (b < room) { room -= b; cacheImg.set(k, im); } } return im; };
-      const fromFix = !!r.fix && !!r.track, total = fromFix ? h.nt - 1 - t0 : h.nt - 1; let done = 0, lastP = performance.now();
-      const prog = () => { done++; if (performance.now() - lastP > 150) { lastP = performance.now(); $('#riStatus').textContent = `Following ${r.name}… ${Math.round(100 * done / Math.max(1, total))}%`; } return !RI.cancel && S.h === h; };
-      const fwd = await trkFollow(getImg, box, t0, h.nt - 1, opt, prog), back = fromFix || t0 === 0 ? null : await trkFollow(getImg, box, t0, 0, opt, prog);
-      if (S.h !== h || RI.cancel) { if (S.h === h) toast('Following was cancelled.'); return; }
+      const r = list[li],
+        p0 = riPose(r, t0),
+        R = riRadius(r),
+        side = Math.max(32, Math.min(Math.min(h.nx, h.ny), 2 * R * 1.6 + 8));
+      const box = { cx: p0.cx, cy: p0.cy, ang: p0.ang, w: side, h: side }, opt = trkDefaults(box);
+      opt.rotate = rotate;
+      if (!rotate) opt.maxTurn = 0;
+      const getImg = async t => {
+        if (S.h !== h || RI.cancel) return null;
+        const k = t + ',' + opt.ds + ',' + opt.dsFine;
+        let im = cacheImg.get(k);
+        if (!im) {
+          const a = await plane(t);
+          im = trkImage(a, h.nx, h.ny, h.flipY, opt.ds);
+          im.fine = trkImage(a, h.nx, h.ny, h.flipY, opt.dsFine);
+          const b = im.d.byteLength + im.fine.d.byteLength;
+          if (b < room) {
+            room -= b;
+            cacheImg.set(k, im);
+          }
+        }
+        return im;
+      };
+      const fromFix = !!r.fix && !!r.track, total = fromFix ? h.nt - 1 - t0 : h.nt - 1;
+      let done = 0, lastP = performance.now();
+      const prog = () => {
+        done++;
+        if (performance.now() - lastP > 150) {
+          lastP = performance.now();
+          $('#riStatus').textContent = `Following ${r.name}… ${Math.round(100 * done / Math.max(1, total))}%`;
+        }
+        return !RI.cancel && S.h === h;
+      };
+      const fwd = await trkFollow(getImg, box, t0, h.nt - 1, opt, prog),
+        back = fromFix || t0 === 0 ? null : await trkFollow(getImg, box, t0, 0, opt, prog);
+      if (S.h !== h || RI.cancel) {
+        if (S.h === h) toast('Following was cancelled.');
+        return;
+      }
       const pos = new Array(h.nt), score = new Float32Array(h.nt).fill(1);
-      if (fromFix) for (let t = 0; t < t0; t++) { pos[t] = r.track.pos[t]; score[t] = r.track.score[t]; }
-      for (const res of [fwd, back]) if (res) for (const [t, p] of res.poses) { pos[t] = [p.cx, p.cy, p.ang]; score[t] = res.scores.get(t); }
-      for (let t = 0; t < h.nt; t++) if (!pos[t]) { toast('Following stopped early; try again.'); return; }
+      if (fromFix) for (let t = 0; t < t0; t++) {
+        pos[t] = r.track.pos[t];
+        score[t] = r.track.score[t];
+      }
+      for (const res of [fwd, back]) if (res) for (const [t, p] of res.poses) {
+        pos[t] = [p.cx, p.cy, p.ang];
+        score[t] = res.scores.get(t);
+      }
+      for (let t = 0; t < h.nt; t++) if (!pos[t]) {
+        toast('Following stopped early; try again.');
+        return;
+      }
       pos[t0] = [p0.cx, p0.cy, p0.ang];
-      r.track = { pos, score, by: chanDesc(S.ch[w], w) + ', ' + (proj ? (proj === 'avg' ? 'average' : 'maximum') + `-intensity projection of Z sections ${z0 + 1}-${z1 + 1}` : `Z section ${z + 1}`) + (rotate ? '; shifts and turns' : '; shifts only') + `; search area ${Math.round(side)} px square around the ROI` + (fromFix ? `; repositioned by hand at time point ${t0 + 1} and followed again from there` : '') };
-      r.fix = null; r.cx = p0.cx; r.cy = p0.cy; r.ang = p0.ang;
+      r.track = {
+        pos,
+        score,
+        by: chanDesc(S.ch[w], w) + ', ' + (proj ? (proj === 'avg' ? 'average' : 'maximum') + `-intensity projection of Z sections ${z0 + 1}-${z1 + 1}` : `Z section ${z + 1}`) + (rotate ? '; shifts and turns' : '; shifts only') + `; search area ${Math.round(side)} px square around the ROI` + (fromFix ? `; repositioned by hand at time point ${t0 + 1} and followed again from there` : '')
+      };
+      r.fix = null;
+      r.cx = p0.cx;
+      r.cy = p0.cy;
+      r.ang = p0.ang;
     }
     toastOk(list.length > 1 ? `Followed ${list.length} ROIs through ${h.nt} time points.` : `Followed ${list[0].name} through ${h.nt} time points.`);
-  } catch (e) { console.error(e); toast('Could not follow: ' + e.message, 8000); }
-  finally { PC.busy = false; RI.following = false; RI.cancel = false; showBusy(false); pcUI(); riChanged(); }
+  } catch (e) {
+    console.error(e);
+    toast('Could not follow: ' + e.message, 8000);
+  } finally {
+    PC.busy = false;
+    RI.following = false;
+    RI.cancel = false;
+    showBusy(false);
+    pcUI();
+    riChanged();
+  }
 }
 function riDrifted() { return RI.rois.some(r => r.track && /^Drift correction/.test(r.track.by)); }
-async function riDriftCorrect() { // motion correction: one shift per time point for the whole tissue (rigid, no turning), applied to the ROIs
-  const h = S.h; if (!h || h.nt < 2 || RI.busy || PC.busy || !RI.rois.length) return;
+async function riDriftCorrect() {
+  // motion correction: one shift per time point for the whole tissue (rigid, no turning), applied to the ROIs
+  const h = S.h;
+  if (!h || h.nt < 2 || RI.busy || PC.busy || !RI.rois.length) return;
   if (riDrifted()) {
     let back = 0;
-    for (const r of RI.rois) if (r.track && /^Drift correction/.test(r.track.by)) { r.track = r.trackPrev || null; if (r.trackPrev) back++; r.trackPrev = null; r.fix = null; }
-    toastOk('Drift correction removed; the ROIs stay where they are drawn' + (back ? `, and ${back} ROI${back > 1 ? 's follow their cells' : ' follows its cell'} again.` : '.')); riChanged(); return;
+    for (const r of RI.rois) if (r.track && /^Drift correction/.test(r.track.by)) {
+      r.track = r.trackPrev || null;
+      if (r.trackPrev) back++;
+      r.trackPrev = null;
+      r.fix = null;
+    }
+    toastOk('Drift correction removed; the ROIs stay where they are drawn' + (back ? `, and ${back} ROI${back > 1 ? 's follow their cells' : ' follows its cell'} again.` : '.'));
+    riChanged();
+    return;
   }
   const withBg = !!$('#riDriftBg')?.checked, mine = r => r.track && !/^Drift correction/.test(r.track.by);
   const own = RI.rois.filter(r => mine(r) && (withBg || !r.bg));
   let replace = false;
   if (own.length) replace = confirm(`${own.length} ROI${own.length > 1 ? 's already follow their cells' : ' already follows its cell'} ("Follow moving cell").\n\nOK: replace ${own.length > 1 ? 'those tracks' : 'that track'} with the drift correction as well (undoing the drift correction brings ${own.length > 1 ? 'them' : 'it'} back).\nCancel: keep ${own.length > 1 ? 'them' : 'it'}; only the other ROIs are corrected.`);
   const targets = RI.rois.filter(r => (withBg || !r.bg) && (replace || !mine(r)));
-  if (!targets.length) { toast('Every ROI already follows its own cell; nothing to correct.'); return; }
-  const w = clamp(+$('#riTrkCh').value || 0, 0, h.nw - 1), t0 = S.t, proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1;
+  if (!targets.length) {
+    toast('Every ROI already follows its own cell; nothing to correct.');
+    return;
+  }
+  // One rigid shift for the whole field per time point: the region that holds the ROIs is matched to the reference time
+  // point by normalized cross-correlation (trkFollow, turning switched off). The ROIs move; no pixel is resampled.
+  const w = clamp(+$('#riTrkCh').value || 0, 0, h.nw - 1),
+    t0 = S.t,
+    proj = S.proj ? PC.mode : null,
+    z = S.z,
+    z0 = PC.z0,
+    z1 = PC.z1;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const tissue = RI.rois.filter(r => !r.bg).length ? RI.rois.filter(r => !r.bg) : RI.rois; // the background ROI does not widen the region that is matched
-  if (SD.area && SD.area.length > 2) for (const [x, y] of SD.area) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  else for (const r of tissue) { const p = riPose(r, t0), R = riRadius(r) + 24; x0 = Math.min(x0, p.cx - R); y0 = Math.min(y0, p.cy - R); x1 = Math.max(x1, p.cx + R); y1 = Math.max(y1, p.cy + R); }
-  x0 = clamp(x0, 0, h.nx - 1); x1 = clamp(x1, 1, h.nx); y0 = clamp(y0, 0, h.ny - 1); y1 = clamp(y1, 1, h.ny);
-  const box = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ang: 0, w: Math.max(48, x1 - x0), h: Math.max(48, y1 - y0) }, opt = trkDefaults(box); opt.rotate = false; opt.maxTurn = 0; opt.update = 0.1;
+  if (SD.area && SD.area.length > 2) for (const [x, y] of SD.area) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  } else for (const r of tissue) {
+    const p = riPose(r, t0), R = riRadius(r) + 24;
+    x0 = Math.min(x0, p.cx - R);
+    y0 = Math.min(y0, p.cy - R);
+    x1 = Math.max(x1, p.cx + R);
+    y1 = Math.max(y1, p.cy + R);
+  }
+  x0 = clamp(x0, 0, h.nx - 1);
+  x1 = clamp(x1, 1, h.nx);
+  y0 = clamp(y0, 0, h.ny - 1);
+  y1 = clamp(y1, 1, h.ny);
+  const box = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ang: 0, w: Math.max(48, x1 - x0), h: Math.max(48, y1 - y0) },
+    opt = trkDefaults(box);
+  opt.rotate = false;
+  opt.maxTurn = 0;
+  opt.update = 0.1;
   // The fine picture (dsFine x dsFine means) is decoded and averaged in the worker pool when the file allows it;
   // the coarse picture is k x k means of the fine one, so each plane is decoded once.
-  const k = Math.max(1, Math.round(opt.ds / opt.dsFine)), dsF = opt.dsFine; opt.ds = dsF * k;
-  const fw = Math.floor(h.nx / dsF), fh = Math.floor(h.ny / dsF), pool = !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
+  const k = Math.max(1, Math.round(opt.ds / opt.dsFine)), dsF = opt.dsFine;
+  opt.ds = dsF * k;
+  const fw = Math.floor(h.nx / dsF),
+    fh = Math.floor(h.ny / dsF),
+    pool = !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
   const coarse = f => {
     const cw = Math.floor(f.w / k), ch = Math.floor(f.h / k), out = new Float32Array(cw * ch), inv = 1 / (k * k);
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { let s = 0; for (let j = 0; j < k; j++) { const row = (y * k + j) * f.w + x * k; for (let i = 0; i < k; i++) s += f.d[row + i]; } out[y * cw + x] = s * inv; }
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      let s = 0;
+      for (let j = 0; j < k; j++) {
+        const row = (y * k + j) * f.w + x * k;
+        for (let i = 0; i < k; i++) s += f.d[row + i];
+      }
+      out[y * cw + x] = s * inv;
+    }
     return { d: out, w: cw, h: ch, ds: opt.ds };
   };
   const load = async t => {
     if (S.h !== h || RI.cancel) return null;
-    let fine = null; const sec = proj ? -1 : h.sec(w, z, t);
-    if (pool) { const rp = await h.rawPlane(sec); if (rp && rp.W === h.nx && rp.H === h.ny) { const res = await pool.run({ raw: rp.raw, comp: rp.comp, bps: rp.bps, W: rp.W, H: rp.H, b: dsF, nxb: fw, nyb: fh, x0: 0, y0: 0 }, [rp.raw.buffer]); fine = { d: Float32Array.from(res.out), w: fw, h: fh, ds: dsF }; } }
-    if (!fine) { const a = proj ? await projectSections(h, w, t, proj, z0, z1) : (await readSections(h, [sec]))[0]; fine = trkImage(a, h.nx, h.ny, h.flipY, dsF); }
-    const im = coarse(fine); im.fine = fine; return im;
+    let fine = null;
+    const sec = proj ? -1 : h.sec(w, z, t);
+    if (pool) {
+      const rp = await h.rawPlane(sec);
+      if (rp && rp.W === h.nx && rp.H === h.ny) {
+        const res = await pool.run({
+          raw: rp.raw,
+          comp: rp.comp,
+          bps: rp.bps,
+          W: rp.W,
+          H: rp.H,
+          b: dsF,
+          nxb: fw,
+          nyb: fh,
+          x0: 0,
+          y0: 0
+        }, [rp.raw.buffer]);
+        fine = { d: Float32Array.from(res.out), w: fw, h: fh, ds: dsF };
+      }
+    }
+    if (!fine) {
+      const a = proj ? await projectSections(h, w, t, proj, z0, z1) : (await readSections(h, [sec]))[0];
+      fine = trkImage(a, h.nx, h.ny, h.flipY, dsF);
+    }
+    const im = coarse(fine);
+    im.fine = fine;
+    return im;
   };
   const lanes = pool ? pool.n + 2 : 3;
-  PC.busy = true; RI.following = true; RI.cancel = false; pcUI(); riUI(); showBusy(true);
+  PC.busy = true;
+  RI.following = true;
+  RI.cancel = false;
+  pcUI();
+  riUI();
+  showBusy(true);
   try {
-    const im0 = await load(t0); if (!im0) return;
-    const getter = dir => { // reads ahead in the direction of the pass, several planes at once; each plane is used once and dropped
-      const q = new Map(); let next = t0 + dir;
+    const im0 = await load(t0);
+    if (!im0) return;
+    const getter = dir => {
+      // reads ahead in the direction of the pass, several planes at once; each plane is used once and dropped
+      const q = new Map();
+      let next = t0 + dir;
       return async t => {
         if (t === t0) return im0;
-        while ((next - t) * dir < lanes && next >= 0 && next < h.nt) { const p = load(next); p.catch(() => {}); q.set(next, p); next += dir; }
-        const p = q.get(t) || load(t); q.delete(t); return p;
+        while ((next - t) * dir < lanes && next >= 0 && next < h.nt) {
+          const p = load(next);
+          p.catch(() => {});
+          q.set(next, p);
+          next += dir;
+        }
+        const p = q.get(t) || load(t);
+        q.delete(t);
+        return p;
       };
     };
-    let done = 0, lastP = performance.now(); const prog = () => { done++; if (performance.now() - lastP > 150) { lastP = performance.now(); $('#riStatus').textContent = $('#busy').textContent = `Correcting drift… ${Math.round(100 * done / Math.max(1, h.nt - 1))}%`; } return !RI.cancel && S.h === h; };
-    const fwd = await trkFollow(getter(1), box, t0, h.nt - 1, opt, prog), back = t0 === 0 ? null : await trkFollow(getter(-1), box, t0, 0, opt, prog);
-    if (S.h !== h || RI.cancel) { if (S.h === h) toast('Drift correction was cancelled.'); return; }
+    let done = 0, lastP = performance.now();
+    const prog = () => {
+      done++;
+      if (performance.now() - lastP > 150) {
+        lastP = performance.now();
+        $('#riStatus').textContent = $('#busy').textContent = `Correcting drift… ${Math.round(100 * done / Math.max(1, h.nt - 1))}%`;
+      }
+      return !RI.cancel && S.h === h;
+    };
+    const fwd = await trkFollow(getter(1), box, t0, h.nt - 1, opt, prog),
+      back = t0 === 0 ? null : await trkFollow(getter(-1), box, t0, 0, opt, prog);
+    if (S.h !== h || RI.cancel) {
+      if (S.h === h) toast('Drift correction was cancelled.');
+      return;
+    }
     const dx = new Float64Array(h.nt), dy = new Float64Array(h.nt), score = new Float32Array(h.nt).fill(1);
-    for (const res of [fwd, back]) if (res) for (const [t, p] of res.poses) { dx[t] = p.cx - box.cx; dy[t] = p.cy - box.cy; score[t] = res.scores.get(t); }
-    let big = 0; for (let t = 0; t < h.nt; t++) big = Math.max(big, Math.hypot(dx[t], dy[t]));
+    // shift(t) = where the region matches best at t minus where it was in the reference time point
+    for (const res of [fwd, back]) if (res) for (const [t, p] of res.poses) {
+      dx[t] = p.cx - box.cx;
+      dy[t] = p.cy - box.cy;
+      score[t] = res.scores.get(t);
+    }
+    let big = 0;
+    for (let t = 0; t < h.nt; t++) big = Math.max(big, Math.hypot(dx[t], dy[t]));
     const by = 'Drift correction: whole-field shift, ' + chanDesc(S.ch[w], w) + ', reference time point ' + (t0 + 1) + `, region ${Math.round(box.w)} × ${Math.round(box.h)} px`;
-    for (const r of targets) { const p0 = riPose(r, t0); r.trackPrev = mine(r) ? r.track : null; r.track = { pos: Array.from({ length: h.nt }, (_, t) => [p0.cx + dx[t], p0.cy + dy[t], p0.ang]), score: Float32Array.from(score), by }; r.fix = null; r.cx = p0.cx; r.cy = p0.cy; r.ang = p0.ang; }
-    const kept = []; if (RI.rois.some(r => r.bg && !targets.includes(r))) kept.push('the background ROI'); if (own.length && !replace) kept.push(own.length > 1 ? 'ROIs with their own tracks' : 'the ROI with its own track');
+    for (const r of targets) {
+      const p0 = riPose(r, t0);
+      r.trackPrev = mine(r) ? r.track : null;
+      r.track = {
+        pos: Array.from({ length: h.nt }, (_, t) => [p0.cx + dx[t], p0.cy + dy[t], p0.ang]),
+        score: Float32Array.from(score),
+        by
+      };
+      r.fix = null;
+      r.cx = p0.cx;
+      r.cy = p0.cy;
+      r.ang = p0.ang;
+    }
+    const kept = [];
+    if (RI.rois.some(r => r.bg && !targets.includes(r))) kept.push('the background ROI');
+    if (own.length && !replace) kept.push(own.length > 1 ? 'ROIs with their own tracks' : 'the ROI with its own track');
     toastOk(`Drift corrected: the tissue moved up to ${big.toFixed(1)} px; ${targets.length} ROI${targets.length > 1 ? 's follow' : ' follows'} it` + (kept.length ? ` (${kept.join(' and ')} left as before).` : '.'));
-  } catch (e) { console.error(e); toast('Could not correct drift: ' + e.message, 8000); }
-  finally { PC.busy = false; RI.following = false; RI.cancel = false; showBusy(false); pcUI(); riChanged(); }
+  } catch (e) {
+    console.error(e);
+    toast('Could not correct drift: ' + e.message, 8000);
+  } finally {
+    PC.busy = false;
+    RI.following = false;
+    RI.cancel = false;
+    showBusy(false);
+    pcUI();
+    riChanged();
+  }
 }
 function riTrackNote(r) {
   if (!r.track) return ''; const sc = Array.from(r.track.score), sorted = sc.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1] || 1, lim = Math.min(0.8, med - 0.15), low = [];

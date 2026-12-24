@@ -1,18 +1,61 @@
-# ZN Viewer: free microscopy image viewer and fluorescence analysis (ND2, CZI, LIF, TIFF)
+# ZN Viewer: open microscope files, measure them, make the figure
 
-**From raw microscopy files to reproducible measurements, without writing code.** Open the original file, measure fluorescence and ΔF/F0 over time, view confocal stacks in 3D, count cells, label a gel, and check later that raw data and results have not changed. Type what you want to do and ZN Viewer shows where it is, offers a small add-on, or helps your own AI write one. For neuroscience, cell biology and molecular biology. Free, open source, no Python, MATLAB or Fiji needed. Your original files are never changed.
+**A free desktop program for everyday microscopy in biology. No coding, no account. Your images stay on your computer and are never changed.**
 
-![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
+![Three steps with a computed movie: outline the cells, click Measure, get the response of every cell to every stimulus](docs/images/response.png)
 
-**Jump to:** [What it does](#what-it-does) · [Recently added](#recently-added) · [Add-ons and your own AI](#ask-for-what-you-need) · [Install](#install) · [Feedback](#feedback-is-very-welcome)
+*From a calcium movie to the response of every cell to every stimulus. If your Nikon ND2 file holds the stimulus signal, ZN Viewer reads the times from the file.*
 
-*All pictures show the computed files in [`examples/`](examples), not experimental data.*
+<p>
+<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg"><img src="docs/images/get-mac.svg" alt="Download for Mac with Apple silicon (M1 or newer)" height="54"></a>
+<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe"><img src="docs/images/get-windows.svg" alt="Download for Windows 10 or 11" height="54"></a>
+<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg"><img src="docs/images/get-mac-intel.svg" alt="Download for Mac with Intel processor" height="54"></a>
+<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage"><img src="docs/images/get-linux.svg" alt="Download for Linux (AppImage)" height="54"></a>
+</p>
 
-## Why I made this
+The first time, your computer will warn you, because the program has no paid certificate. [What to click](#install) takes a minute. So far it is tested only on Macs with Apple silicon; if you try another system, [please tell us](https://github.com/shenxicao/zn-viewer/discussions).
 
-Calcium imaging, electrical recordings, tissue staining: every paper seems to process, name and report this kind of data in its own way, and there is little common standard. I think this is also what holds back AI in biology. What is missing is real, standardized data, and checkers that can tell whether a result is right.
+## Try it without any data of your own
 
-ZN Viewer is a small step in that direction for microscope images. It reads the original file, uses the same written-down calculations every time, saves every setting beside the result, and has had its main measurements checked against independent code. It is far from a finished answer, and it does not handle electrical recordings. I am sharing it as much for the idea as for the tool, and I hope it prompts others to build something better.
+Start ZN Viewer and click **Try a sample image**. The picture above is the first sample, *Calcium imaging*: it opens with its cells already outlined, so you see curves at once.
+
+- **16 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
+- **8 published images** with credit to their authors: counting nuclei, a protein moving into the nucleus, FRAP, a calcium sensor and more. ZN Viewer downloads one (up to 36 MB) when you ask for it.
+
+![The list of published example images](docs/images/samples.png)
+
+## What it saves you
+
+| You have | Often | With ZN Viewer |
+|---|---|---|
+| An ND2, CZI or LIF file, and no microscope software on your laptop | Wait for the analysis computer, or export to TIFF first | Open the original file and look, measure, save a picture |
+| A recording with several stimuli | Match frame numbers and stimulus times in a spreadsheet | One table: peak, latency and area for every cell and stimulus |
+| Regions drawn in Fiji, or masks as TIFF or PNG | Draw them again | Import them, and take them back later |
+| A gel picture | Crop and label it in PowerPoint | Lanes and marker labelled, saved as picture or slide |
+| A folder of stained images | Repeat the same clicks for each one | The same settings for all, one table |
+| Last year's result | Guess which settings were used | A record beside every table, and a check that nothing was changed |
+
+**Jump to:** [Install](#install) · [What it does](#what-it-does) · [Recently added](#recently-added) · [Add-ons and your own AI](#ask-for-what-you-need) · [Why I made this](#why-i-made-this) · [Feedback](#feedback-is-very-welcome)
+
+## Install
+
+You do not need a GitHub account.
+
+**Mac.** Not sure which one you have? Apple menu → **About This Mac**: *Chip: Apple M…* is Apple silicon, *Processor: Intel* is Intel.
+
+1. Download it with the button above ([Apple silicon](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg), [Intel](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg)), open the file, and drag **ZN Viewer** onto **Applications**.
+2. Open ZN Viewer from Applications. Your Mac stops it: click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** beside ZN Viewer, and enter your Mac password. If it asks once more, click **Open**. The button is there for about an hour after step 2.
+
+**Windows 10 or 11.** Download the [installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) and run it. If Windows says that it protected your PC, click **More info**, then **Run anyway**. On a computer where you may not install programs, use the [version without installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip): unzip it and start `ZN Viewer.exe`.
+
+**Linux.** [AppImage](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage) (make it executable, then run it), [.deb](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) for Debian and Ubuntu, or [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz).
+
+*Why the warning?* Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its whole source code is on this page, and [checksums](https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt) let you confirm that a download is complete. You do these steps once for each version. On a computer managed by your institute, ask its IT staff.
+
+**Tested so far:** only on Macs with Apple silicon. The packages for Windows, Linux and Intel Macs are made the same way but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+
+The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) explains the rest. To run from source, see [For developers](#for-developers).
 
 ## Who it is for
 
@@ -29,6 +72,8 @@ ZN Viewer works on fluorescence images, whatever the organism or tissue. For exa
 So far it has mostly been used on calcium imaging and confocal stacks of insect sensory organs. If you try it on something else, [tell us how it went](#feedback-is-very-welcome).
 
 ## What it does
+
+*All pictures show computed files, not experimental data, except the list of published examples.*
 
 ### Open the original file
 
@@ -47,6 +92,8 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 - **Save:** a picture with scale bar, an MP4 or AVI movie with time stamp, or a TIFF with the raw values for Fiji.
 
 ### Measure fluorescence over time
+
+![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
 
 - **ΔF/F0 at once:** draw regions, or let ZN Viewer suggest some, and click **Measure**.
 - **Every step is visible:** stimulus, background, reference channel, bleaching trend, F0 and responses stand in order above the plot. The corrections are optional; click a step to change it. *You and your readers can see what was done to a curve.*
@@ -90,7 +137,7 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 
 ![A computed gel picture with named lanes and marker sizes, in the Gel tab](docs/images/gel.png)
 
-Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a PowerPoint slide. This happens in the same window as everything else: click the next gel in the file list to go on, and earlier work opens again. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure), which is built in. *It works offline, so an unpublished gel is not uploaded.*
+Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a PowerPoint slide. This happens in the same window as everything else: click the next gel in the file list to go on, and earlier work opens again. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure), which is built in. *It works offline, so an unpublished gel is not uploaded.* The ladder is first guessed from the picture; ZN Viewer says so until you confirm it or choose your own.
 
 ### Do the same for a whole folder
 
@@ -109,6 +156,14 @@ Questions about edited or invented data are hard to answer when only a spreadshe
 
 *It helps honest work to be shown as such, and accidental changes to be found. It shows changes since the export, but cannot prove that data are genuine: someone who changes a file can also make a new record. Note the record code in your lab notebook on the day of the export; a record made later has another code. Gel figures and scoring tables have no fingerprints yet.*
 
+### See how every number is made
+
+Every function, built in or added, has a **Source code** button. It shows how the method works, how it was checked, and the code that really runs, with comments that tie each formula to its lines. **Copy for my AI** hands all of this to your own AI, so that it can check the code for you. *You do not have to trust a black box, and a lab can agree on a method it has read.*
+
+### Learn it as you go
+
+The first time you use a task, a few **short tips** appear at the top of the settings panel. They cover nothing, and you can skip them. Every task and every add-on also has a **sample image** with a known answer. *You can learn a function, or check it, before you use it on your own data.*
+
 ### Make it yours
 
 Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Add or remove them, and choose which functions each one shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
@@ -117,6 +172,10 @@ Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Ad
 
 | Version | New | What it is good for |
 |---|---|---|
+| 2.8.3 | **Try a sample image**, short tips, published example data | See each function work, and check its answer, without data of your own |
+| 2.8.3 | Six add-ons: count and measure objects, percentage of positive cells, kymograph, FRAP recovery, Sholl analysis, fiber direction | Cell shape, staining, transport along a line, recovery after bleaching, branching, tissue alignment |
+| 2.8.3 | **Source code** of every function | You, or your own AI, can read and check how a number is made |
+| 2.8.3 | Simpler download and first start | One button for each system, and the steps written where you need them |
 | 2.8.2 | Import and save regions: ImageJ/Fiji ROIs, label images, masks | Outline cells in Fiji, Cellpose or StarDist, get their ΔF/F0 and stimulus responses here, and take regions back |
 | 2.8.1 | Gel figures inside the main window | Go from one gel to the next in the file list, without a separate window |
 | 2.8 | Fingerprints and **Verify** | Supports research integrity: see whether raw data or results were changed after the export |
@@ -134,8 +193,23 @@ All versions and downloads are on the [releases page](https://github.com/shenxic
 Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
 1. **It is built in:** ZN Viewer takes you to the control.
-2. **There is an [add-on](addons):** one click gets it. Now available: two-channel colocalization (Pearson, Manders), nuclear to cytoplasmic ratio, line profile, spontaneous calcium events, region statistics for still images, and spot counting.
+2. **There is an [add-on](addons):** one click gets it. There are twelve now, in the table below.
 3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
+
+| Add-on | What it is good for |
+|---|---|
+| Count and measure objects | Number, size and shape of cells, nuclei or particles |
+| Percentage of positive cells | How many nuclei carry a marker, such as EdU or an antibody stain |
+| Nuclear to cytoplasmic ratio | A protein that moves in or out of the nucleus |
+| Two-channel colocalization | Pearson and Manders values for two stains |
+| Count spots | Puncta, vesicles, or nuclei as spots |
+| Line profile | Intensity along a line, across a membrane or a band |
+| Kymograph | Speed of something that moves along a line |
+| FRAP recovery | Half-time and mobile fraction after bleaching |
+| Spontaneous calcium events | Activity without a stimulus |
+| Sholl analysis | How strongly a neuron or glial cell branches |
+| Fiber direction and alignment | Order in collagen, actin or muscle |
+| Region statistics | A plain table of values for each region |
 
 **One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
 
@@ -153,29 +227,11 @@ An add-on is one readable file. It runs by itself, with no access to your files 
 
 The calculations are standard methods. They are written out with references in [Methods and References](ZN_Viewer_2.8_Methods_and_References.txt).
 
-## Install
+## Why I made this
 
-Download the file for your computer from the [latest release](https://github.com/shenxicao/zn-viewer/releases/latest):
+Calcium imaging, electrical recordings, tissue staining: every paper seems to process, name and report this kind of data in its own way, and there is little common standard. I think this is also what holds back AI in biology. What is missing is real, standardized data, and checkers that can tell whether a result is right.
 
-| Computer | File |
-|---|---|
-| Mac with Apple silicon (M1 or later) | `…-mac-arm64.dmg` |
-| Mac with Intel processor | `…-mac-x64.dmg` |
-| Windows 10/11 | `…-win-x64.exe`, or `…-win-x64.zip` to run without installing |
-| Linux | `…-linux-x86_64.AppImage`, `…-linux-amd64.deb` or `…-linux-x64.tar.gz` |
-
-The packages are not signed with a paid certificate, so the system warns you the first time. The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) says how to open them and explains the rest. To try the program without your own data, download the two `.tif` files in [`examples/`](examples).
-
-To run from source instead, install [Node.js](https://nodejs.org), then:
-
-```bash
-git clone https://github.com/shenxicao/zn-viewer.git
-cd zn-viewer
-npm ci
-npm start
-```
-
-**Tested so far:** only on Macs with Apple silicon. Windows, Linux and Intel Macs should work but have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+ZN Viewer is a small step in that direction for microscope images. It reads the original file, uses the same written-down calculations every time, saves every setting beside the result, and has had its main measurements checked against independent code. It is far from a finished answer, and it does not handle electrical recordings. I am sharing it as much for the idea as for the tool, and I hope it prompts others to build something better.
 
 ## Checking the numbers
 
@@ -211,6 +267,15 @@ This is not a published method. If it helped your work, cite the software with i
 
 ## For developers
 
+Install [Node.js](https://nodejs.org), then:
+
+```bash
+git clone https://github.com/shenxicao/zn-viewer.git
+cd zn-viewer
+npm ci
+npm start
+```
+
 Edit `src/`, never `viewer.html`: `npm start` rebuilds it. Tests:
 
 ```bash
@@ -229,6 +294,8 @@ node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium e
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
 node tests/proof_test.js   # fingerprints and Verify
+node tests/samples_test.js && node tests/tips_test.js && node tests/source_test.js   # samples, tips, source code
+node tests/published_test.js --live - -   # downloads the published examples (100 MB)
 python3 tests/make_masks.py /tmp/masks && PY=python3 node tests/regions_test.js /tmp/masks   # ImageJ regions, masks, label images
 node tests/gel_test.js GEL.tif   # the gel window; needs a picture of a gel with 8 lanes
 ```

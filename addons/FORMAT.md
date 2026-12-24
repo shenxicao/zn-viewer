@@ -14,6 +14,7 @@ An add-on is one plain JavaScript file. It starts with a JSON header in a commen
   "license": "MIT",
   "keywords": ["words", "people", "would", "search"],
   "references": ["Author (year) Journal. doi:10.xxxx/xxxxx"],
+  "method": ["How it works, one short sentence or formula per step"],
   "tested": "What the numbers were compared with",
   "checked": "computed",
   "needs": { "pixels": "frame", "traces": false, "channels": 1, "regions": 1 },
@@ -37,7 +38,8 @@ function run(input) {
 ## Header
 
 - Required: `id` (small letters, digits, hyphens), `name`, `version` (like 1.0.0), `purpose`.
-- `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown) or `"none"`.
+- `method` (shown from ZN Viewer 2.8.3): how it works, one short sentence or formula per step. Everyone can open the source code of an add-on, so put the formula in a comment next to the lines that calculate it, such as `// dF/F0 = (F - F0) / F0`, and one statement per line.
+- `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown), `"movie"` (from ZN Viewer 2.8.3: every time point of the section shown) or `"none"`. Older versions give a single section for `"movie"`: check with `Array.isArray(input.pixels[0])`.
 - `needs.traces`: true to get the curves of the regions over time and the stimuli.
 - `needs.channels`, `needs.regions`: the smallest number that makes sense.
 - `needs.lines` (from ZN Viewer 2.5): the smallest number of lines drawn with the Measure tool.
@@ -47,7 +49,8 @@ function run(input) {
 
 - `params`: the values chosen in the form, by key.
 - `image`: `{ width, height, sections, timePoints, section, timePoint, projection, pixelSizeUm: [x, y] or null, zStepUm or null, channels: [{ name }] }`. `section` and `timePoint` count from 1.
-- `pixels[channel]`: a typed array of `width * height` raw values, row by row from the top left; the pixel at (x, y) is `[y * width + x]`. With `"stack"` it is `pixels[channel][section]`, both counted from 0.
+- `pixels[channel]`: a typed array of `width * height` raw values, row by row from the top left; the pixel at (x, y) is `[y * width + x]`. With `"stack"` it is `pixels[channel][section]` and with `"movie"` `pixels[channel][time]`, all counted from 0.
+- `time` (with `"movie"`): `{ values, unit }`, the time of every image in seconds (`"s"`) or, when the file holds none, its number (`"frames"`).
 - `regions`: `[{ name, background, pixels }]`, where `pixels` holds the indices of the pixels inside the region at this time point.
 - `lines` (from ZN Viewer 2.5): `[{ name, x1, y1, x2, y2 }]`, the lines drawn with the Measure tool on this section, in pixels from the top left corner of the image. The centre of the first pixel is (0.5, 0.5).
 - `traces` (when asked for): `{ time, timeUnit, curves: [{ region, background, channel, raw, corrected, dff }], stimuli: [{ name, concentration, trial, first, last, baseline, response }] }`. Times are seconds or frames. `first`, `last`, `baseline` and `response` are zero-based frame indices.

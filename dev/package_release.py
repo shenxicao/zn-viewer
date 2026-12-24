@@ -3,7 +3,8 @@
   python3 dev/package_release.py OUTPUT_DIRECTORY
 
 Makes: macOS Apple-silicon and Intel .dmg, Windows installer (.exe) and portable .zip,
-Linux AppImage, .deb and .tar.gz, the source archive and SHA256SUMS.txt.
+Linux AppImage, .deb and .tar.gz, and SHA256SUMS.txt. The names hold no version, so that the links
+releases/latest/download/NAME on the home page always give the newest one. GitHub adds the source archive.
 Needs: Node/npx (electron-builder 25 is fetched by npx), Homebrew `makensis` and `squashfs`
 (electron-builder's own NSIS and fpm helpers are Intel-only and fail without Rosetta).
 None of the packages is code-signed with a paid certificate; macOS apps are signed ad hoc.
@@ -26,9 +27,10 @@ run('node', 'dev/sync.js', cwd=root)
 pkg = json.loads((root / 'package.json').read_text())
 v = pkg['version']; short = '.'.join(v.split('.')[:2]); credit = 'Paredez Lab and Laursen Lab, University of Washington'
 methods = f'ZN_Viewer_{short}_Methods_and_References.txt'
-files = ['io.js', 'proof.js', 'gelpage.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
+files = ['io.js', 'proof.js','published.js', 'gelpage.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
 work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True); (stage / 'gel').mkdir()
+(stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
 for f in files: shutil.copyfile(root / f, stage / f)
 shutil.copyfile(root / 'icon/ZN_Viewer.ico', stage / 'res/icon.ico'); shutil.copyfile(root / 'icon/ZN_Viewer.icns', stage / 'res/icon.icns'); shutil.copyfile(root / 'ZN_Viewer.png', stage / 'res/icon.png')
 extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
@@ -64,7 +66,7 @@ run('npx', '-y', 'electron-builder@25.1.8', '--win', 'nsis', '--x64', '--prepack
 dist = stage / 'dist'
 
 # Linux .deb (no fpm) and AppImage (squashfs + the official type-2 runtime)
-run(sys.executable, root / 'dev/mkdeb.py', dist / 'linux-unpacked', stage / 'res/icon.png', out / f'ZN-Viewer-{v}-linux-amd64.deb', v)
+run(sys.executable, root / 'dev/mkdeb.py', dist / 'linux-unpacked', stage / 'res/icon.png', out / 'ZN-Viewer-Linux.deb', v)
 runtime = work / 'runtime-x86_64'
 urllib.request.urlretrieve('https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64', runtime)
 if not runtime.read_bytes()[:4] == b'\x7fELF': raise SystemExit('AppImage runtime download is not an ELF file')
@@ -74,24 +76,27 @@ shutil.copyfile(stage / 'res/icon.png', appdir / 'zn-viewer.png'); os.symlink('z
 (appdir / 'zn-viewer.desktop').write_text('[Desktop Entry]\nName=ZN Viewer\nExec=zn-viewer %U\nTerminal=false\nType=Application\nIcon=zn-viewer\nStartupWMClass=ZN Viewer\nComment=Calcium imaging viewer and ROI analysis\nCategories=Science;\n')
 (appdir / 'AppRun').write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/zn-viewer" --no-sandbox "$@"\n'); (appdir / 'AppRun').chmod(0o755)
 run('mksquashfs', appdir, work / 'app.sqfs', '-root-owned', '-noappend', '-no-xattrs', '-comp', 'zstd', '-quiet', '-no-progress')
-ai = out / f'ZN-Viewer-{v}-linux-x86_64.AppImage'; ai.write_bytes(runtime.read_bytes() + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755)
-for f, g in [(f'ZN-Viewer-{v}-win-x64.exe', None), (f'ZN-Viewer-{v}-win-x64.zip', None), (f'ZN-Viewer-{v}-linux-x64.tar.gz', None)]: shutil.copyfile(dist / f, out / f)
+ai = out / 'ZN-Viewer-Linux.AppImage'; ai.write_bytes(runtime.read_bytes() + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755)
+for f, g in [('win-x64.exe', 'Windows.exe'), ('win-x64.zip', 'Windows-no-install.zip'), ('linux-x64.tar.gz', 'Linux.tar.gz')]: shutil.copyfile(dist / f'ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-{g}')
 
 # macOS: Apple silicon from the installed Electron (dev/package_mac.py), Intel from electron-builder; both signed ad hoc, as .dmg
 def dmg(app, arch):
     d = work / ('dmg-' + arch); d.mkdir(); target = d / f'ZN Viewer {short}.app'
     run('ditto', app, target); run('codesign', '--force', '--deep', '--sign', '-', target); run('codesign', '--verify', '--deep', '--strict', target)
-    os.symlink('/Applications', d / 'Applications')
-    guide = root / 'docs' / f'ZN_Viewer_{short}_User_Guide.md'
-    if guide.exists(): shutil.copyfile(guide, d / guide.name)
-    run('hdiutil', 'create', '-quiet', '-volname', f'ZN Viewer {short}', '-srcfolder', d, '-ov', '-format', 'UDZO', out / f'ZN-Viewer-{v}-mac-{arch}.dmg')
+    os.symlink('/Applications', d / 'Applications'); (d / '.background').mkdir(); shutil.copyfile(root / 'dev/dmg/background.tiff', d / '.background/background.tiff')
+    # the look of the window is written by the dmgbuild copy that electron-builder brings along
+    tool = max(Path.home().glob('.npm/_npx/*/node_modules/dmg-builder/vendor/dmgbuild/core.py'), key=lambda p: p.stat().st_mtime); vol = f'ZN Viewer {short}'
+    if Path('/Volumes', vol).exists(): raise SystemExit(f'Eject {vol} first')
+    run('hdiutil', 'create', '-quiet', '-volname', vol, '-srcfolder', d, '-ov', '-format', 'UDRW', '-fs', 'HFS+', work / f'{arch}.dmg')
+    run('hdiutil', 'attach', '-quiet', '-nobrowse', '-noautoopen', work / f'{arch}.dmg')
+    try:
+        run(sys.executable, tool, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1', volumePath=f'/Volumes/{vol}', iconTextSize='13', iconSize='112', windowX='240', windowY='160', windowWidth='660', windowHeight='528',
+            backgroundFile=f'/Volumes/{vol}/.background/background.tiff', iconLocations=f"'{target.name}': (165, 142), 'Applications': (495, 142)"))
+    finally: run('hdiutil', 'detach', '-quiet', f'/Volumes/{vol}')
+    run('hdiutil', 'convert', '-quiet', work / f'{arch}.dmg', '-format', 'UDZO', '-o', out / f'ZN-Viewer-Mac-{arch}.dmg')
 arm = work / 'arm'; run(sys.executable, root / 'dev/package_mac.py', arm)
-dmg(arm / f'ZN Viewer {short}.app', 'arm64'); dmg(dist / 'mac' / 'ZN Viewer.app', 'x64')
+dmg(arm / f'ZN Viewer {short}.app', 'Apple-silicon'); dmg(dist / 'mac' / 'ZN Viewer.app', 'Intel')
 
-# source archive of the committed tree
-run('git', 'archive', '--format=zip', f'--prefix=zn-viewer-{v}/', '-o', out / f'ZN-Viewer-{v}-source.zip', 'HEAD', cwd=root)
-for doc in (root / 'docs').glob('*.*'): shutil.copyfile(doc, out / doc.name)
-shutil.copyfile(root / methods, out / methods)
 with open(out / 'SHA256SUMS.txt', 'w') as fh:
     for f in sorted(out.glob('ZN-Viewer-*')): fh.write(hashlib.sha256(f.read_bytes()).hexdigest() + '  ' + f.name + '\n')
 shutil.rmtree(work, ignore_errors=True)

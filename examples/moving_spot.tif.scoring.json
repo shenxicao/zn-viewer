@@ -1,0 +1,39 @@
+{
+ "app": "ZN_Viewer",
+ "format": 1,
+ "image": "moving_spot.tif",
+ "width": 150,
+ "height": 80,
+ "sections": 1,
+ "timepoints": 40,
+ "pixel_size_um": [
+  0.25,
+  0.25
+ ],
+ "z_step_um": null,
+ "scored_by": "ZN Viewer sample",
+ "saved": "2026-12-24T09:44:46.198Z",
+ "coordinates": "x and y are in pixels from the top-left corner of the image as displayed (same as ImageJ). z and t count from 1; z \"MAX\" means the mark was drawn on the maximum projection.",
+ "categories": [
+  "Category 1",
+  "Category 2"
+ ],
+ "counts": {
+  "Category 1": 0,
+  "Category 2": 0
+ },
+ "marks": [
+  {
+   "type": "line",
+   "x1": 15.5,
+   "y1": 12.5,
+   "x2": 111.7,
+   "y2": 54.6,
+   "length": 26.252,
+   "length_unit": "um",
+   "z": 1,
+   "t": 1,
+   "color": "Yellow"
+  }
+ ]
+}

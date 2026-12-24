@@ -2,12 +2,22 @@
 // The crop box is treated as a template. In each next time point the box is moved and turned to where the picture inside it
 // matches best (normalized cross-correlation, so fading does not matter), searching coarse to fine. The template is refreshed
 // slowly so the match follows the cell as it changes.
-function trkImage(a, nx, ny, flipY, ds) { // plane -> small float picture, top row first, averaged over ds×ds pixels
-  if (ds === 1 && !flipY && (a instanceof Uint16Array || a instanceof Uint8Array || a instanceof Float32Array)) return { d: a, w: nx, h: ny, ds }; // nothing to average: use the plane itself
+function trkImage(a, nx, ny, flipY, ds) {
+  // plane -> small float picture, top row first, averaged over ds×ds pixels
+  if (ds === 1 && !flipY && (a instanceof Uint16Array || a instanceof Uint8Array || a instanceof Float32Array)) return {
+    d: a,
+    w: nx,
+    h: ny,
+    ds
+  }; // nothing to average: use the plane itself
+  // mean of ds x ds pixels
   const w = Math.floor(nx / ds), h = Math.floor(ny / ds), out = new Float32Array(w * h), inv = 1 / (ds * ds);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let s = 0;
-    for (let j = 0; j < ds; j++) { const yy = y * ds + j, row = (flipY ? ny - 1 - yy : yy) * nx + x * ds; for (let i = 0; i < ds; i++) s += a[row + i]; }
+    for (let j = 0; j < ds; j++) {
+      const yy = y * ds + j, row = (flipY ? ny - 1 - yy : yy) * nx + x * ds;
+      for (let i = 0; i < ds; i++) s += a[row + i];
+    }
     out[y * w + x] = s * inv;
   }
   return { d: out, w, h, ds };
@@ -19,60 +29,129 @@ function trkPlanes(h, w, z, proj, z0, z1) { // t -> plane to follow in; big plan
     const p = getPlane(h, w, z, t); for (let i = 1; i <= n; i++) { const q = t + i * dir; if (q >= 0 && q < h.nt) getPlane(h, w, z, q).catch(() => {}); } return p;
   };
 }
-function trkGrid(box, ds) { // sample points of the box (in box coordinates) and their weights: a soft ellipse, so neighbors in the corners count little
-  const gw = Math.max(8, Math.round(box.w / ds)), gh = Math.max(8, Math.round(box.h / ds)), n = gw * gh, u = new Float32Array(n), v = new Float32Array(n), wt = new Float32Array(n);
+function trkGrid(box, ds) {
+  // sample points of the box (in box coordinates) and their weights: a soft ellipse, so neighbors in the corners count little
+  const gw = Math.max(8, Math.round(box.w / ds)),
+    gh = Math.max(8, Math.round(box.h / ds)),
+    n = gw * gh,
+    u = new Float32Array(n),
+    v = new Float32Array(n),
+    wt = new Float32Array(n);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-    const k = j * gw + i; u[k] = ((i + .5) / gw - .5) * box.w; v[k] = ((j + .5) / gh - .5) * box.h;
-    const r = Math.hypot(u[k] / (box.w / 2), v[k] / (box.h / 2)), e = r <= 0.7 ? 1 : r >= 1.05 ? 0 : 1 - (r - 0.7) / 0.35;
+    const k = j * gw + i;
+    u[k] = ((i + .5) / gw - .5) * box.w;
+    v[k] = ((j + .5) / gh - .5) * box.h;
+    const r = Math.hypot(u[k] / (box.w / 2), v[k] / (box.h / 2)),
+      e = r <= 0.7 ? 1 : r >= 1.05 ? 0 : 1 - (r - 0.7) / 0.35;
     wt[k] = e * e * (3 - 2 * e);
   }
   return { gw, gh, n, u, v, wt };
 }
-function trkSample(img, g, cx, cy, angDeg, out, stride) { // picture values under the box placed at (cx, cy, ang)
-  const t = angDeg * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t), d = img.d, w = img.w, h = img.h, inv = 1 / img.ds;
+function trkSample(img, g, cx, cy, angDeg, out, stride) {
+  // picture values under the box placed at (cx, cy, ang)
+  // bilinear interpolation of the picture at the template's points, placed at (cx, cy) and turned by ang
+  const t = angDeg * Math.PI / 180,
+    cs = Math.cos(t),
+    sn = Math.sin(t),
+    d = img.d,
+    w = img.w,
+    h = img.h,
+    inv = 1 / img.ds;
   for (let k = 0; k < g.n; k += stride) {
     let x = (cx + g.u[k] * cs - g.v[k] * sn) * inv - 0.5, y = (cy + g.u[k] * sn + g.v[k] * cs) * inv - 0.5;
-    if (x < -0.5 || y < -0.5 || x > w - 0.5 || y > h - 0.5) { out[k] = NaN; continue; } // outside the picture: not counted
-    if (x < 0) x = 0; else if (x > w - 1.001) x = w - 1.001; if (y < 0) y = 0; else if (y > h - 1.001) y = h - 1.001;
+    if (x < -0.5 || y < -0.5 || x > w - 0.5 || y > h - 0.5) {
+      out[k] = NaN;
+      continue;
+    } // outside the picture: not counted
+    if (x < 0) x = 0;
+    else if (x > w - 1.001) x = w - 1.001;
+    if (y < 0) y = 0;
+    else if (y > h - 1.001) y = h - 1.001;
     const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, p = yi * w + xi;
     out[k] = (d[p] * (1 - fx) + d[p + 1] * fx) * (1 - fy) + (d[p + w] * (1 - fx) + d[p + w + 1] * fx) * fy;
   }
 }
-function trkNormalize(p, g) { // zero weighted mean, unit weighted spread
-  let sw = 0, s = 0; for (let k = 0; k < g.n; k++) { if (p[k] !== p[k]) continue; sw += g.wt[k]; s += g.wt[k] * p[k]; }
-  const m = sw ? s / sw : 0; let q = 0; for (let k = 0; k < g.n; k++) { if (p[k] !== p[k]) continue; p[k] -= m; q += g.wt[k] * p[k] * p[k]; }
-  const sd = Math.sqrt(q / (sw || 1)) || 1; for (let k = 0; k < g.n; k++) if (p[k] === p[k]) p[k] /= sd;
+function trkNormalize(p, g) {
+  // zero weighted mean, unit weighted spread
+  // (p - weighted mean) / weighted SD: brightness and contrast no longer matter
+  let sw = 0, s = 0;
+  for (let k = 0; k < g.n; k++) {
+    if (p[k] !== p[k]) continue;
+    sw += g.wt[k];
+    s += g.wt[k] * p[k];
+  }
+  const m = sw ? s / sw : 0;
+  let q = 0;
+  for (let k = 0; k < g.n; k++) {
+    if (p[k] !== p[k]) continue;
+    p[k] -= m;
+    q += g.wt[k] * p[k] * p[k];
+  }
+  const sd = Math.sqrt(q / (sw || 1)) || 1;
+  for (let k = 0; k < g.n; k++) if (p[k] === p[k]) p[k] /= sd;
 }
-function trkScore(tpl, p, g, stride) { // weighted correlation of the template with a candidate patch, over the points both have
+function trkScore(tpl, p, g, stride) {
+  // weighted correlation of the template with a candidate patch, over the points both have
+  // weighted Pearson correlation r = cov(a, b) / sqrt(var(a) var(b)), also called normalized cross-correlation
   let sw = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, all = 0;
   for (let k = 0; k < g.n; k += stride) {
-    const w = g.wt[k]; if (!w) continue; all += w; const b = p[k], a = tpl[k]; if (b !== b || a !== a) continue;
-    sw += w; sa += w * a; sb += w * b; saa += w * a * a; sbb += w * b * b; sab += w * a * b;
+    const w = g.wt[k];
+    if (!w) continue;
+    all += w;
+    const b = p[k], a = tpl[k];
+    if (b !== b || a !== a) continue;
+    sw += w;
+    sa += w * a;
+    sb += w * b;
+    saa += w * a * a;
+    sbb += w * b * b;
+    sab += w * a * b;
   }
   if (sw < 0.5 * all) return -1; // more than half of the box is off the picture
-  const ma = sa / sw, mb = sb / sw, va = saa / sw - ma * ma, vb = sbb / sw - mb * mb; if (!(va > 1e-9) || !(vb > 1e-9)) return -1;
+  const ma = sa / sw, mb = sb / sw, va = saa / sw - ma * ma, vb = sbb / sw - mb * mb;
+  if (!(va > 1e-9) || !(vb > 1e-9)) return -1;
   return (sab / sw - ma * mb) / Math.sqrt(va * vb);
 }
 function trkStep(img, g, tpl, pose, opt, buf) {
   // Look nearby first. If the match is poor the cell may have swung round, so look over all turns; if it is still poor it may
   // have moved far, so look over a wider area. A farther answer must be clearly better to be preferred.
   let r = trkStep1(img, g, tpl, pose, opt, buf, Math.min(30, opt.maxTurn), opt.maxShift);
-  if (r.score < 0.9 && opt.rotate && opt.maxTurn > 30) { const r2 = trkStep1(img, g, tpl, pose, opt, buf, opt.maxTurn, opt.maxShift); if (r2.score > r.score + 0.02) r = r2; }
-  if (r.score < 0.75) { const r3 = trkStep1(img, g, tpl, pose, opt, buf, opt.maxTurn, opt.maxShift * 2.5); if (r3.score > r.score + 0.05) r = r3; }
+  if (r.score < 0.9 && opt.rotate && opt.maxTurn > 30) {
+    const r2 = trkStep1(img, g, tpl, pose, opt, buf, opt.maxTurn, opt.maxShift);
+    if (r2.score > r.score + 0.02) r = r2;
+  }
+  if (r.score < 0.75) {
+    const r3 = trkStep1(img, g, tpl, pose, opt, buf, opt.maxTurn, opt.maxShift * 2.5);
+    if (r3.score > r.score + 0.05) r = r3;
+  }
   return r;
 }
-function trkStep1(img, g, tpl, pose, opt, buf, maxTurn, D) { // best pose of the box in a new picture, starting from the previous pose
+function trkStep1(img, g, tpl, pose, opt, buf, maxTurn, D) {
+  // best pose of the box in a new picture, starting from the previous pose
   const ds = img.ds, A = opt.rotate ? maxTurn : 0, W = img.w * ds, H = img.h * ds;
-  const pen = (dx, dy, da) => 0.04 * ((dx * dx + dy * dy) / (D * D) + (A ? (da * da) / (A * A) : 0));
-  const evalAt = (dx, dy, da, stride) => { const x = pose.cx + dx, y = pose.cy + dy; if (x < 0 || y < 0 || x > W || y > H) return -2; /* the cell's center stays on the picture */ trkSample(img, g, pose.cx + dx, pose.cy + dy, pose.ang + da, buf, stride); return trkScore(tpl, buf, g, stride) - pen(dx, dy, da); };
+  // a small cost for far moves, so that of two equal matches the nearer one wins
+  const pen = (dx, dy, da) => 0.04 * ((dx * dx + dy * dy) / (D * D) + (A ? da * da / (A * A) : 0));
+  const evalAt = (dx, dy, da, stride) => {
+    const x = pose.cx + dx, y = pose.cy + dy;
+    if (x < 0 || y < 0 || x > W || y > H) return -2; /* the cell's center stays on the picture */
+    trkSample(img, g, pose.cx + dx, pose.cy + dy, pose.ang + da, buf, stride);
+    return trkScore(tpl, buf, g, stride) - pen(dx, dy, da);
+  };
   // coarse: every other shift position, 5° steps, a thinned set of points; keep the three best
+  // full search on a coarse grid; the best three are refined below
   const st = Math.max(2, 2 * ds), aStep = 5, top = [];
   for (let da = -A; da <= A + 1e-6; da += aStep) for (let dy = -D; dy <= D + 1e-6; dy += st) for (let dx = -D; dx <= D + 1e-6; dx += st) {
     const s = evalAt(dx, dy, da, 3);
-    if (top.length < 3 || s > top[top.length - 1].s) { top.push({ s, dx, dy, da }); top.sort((p, q) => q.s - p.s); if (top.length > 3) top.pop(); }
+    if (top.length < 3 || s > top[top.length - 1].s) {
+      top.push({ s, dx, dy, da });
+      top.sort((p, q) => q.s - p.s);
+      if (top.length > 3) top.pop();
+    }
   }
   let best = null;
-  for (const c of top) { // refine each in two rounds with all points
+  // hill climbing with ever smaller steps
+  for (const c of top) {
+    // refine each in two rounds with all points
     let b = { s: evalAt(c.dx, c.dy, c.da, 1), dx: c.dx, dy: c.dy, da: c.da };
     for (const [sh, an] of [[st / 2, 2.5], [st / 4, 1.25], [Math.max(0.5, st / 8), 0.6]]) {
       let improved = true, guard = 0;
@@ -80,25 +159,38 @@ function trkStep1(img, g, tpl, pose, opt, buf, maxTurn, D) { // best pose of the
         improved = false;
         for (const [ox, oy, oa] of [[sh, 0, 0], [-sh, 0, 0], [0, sh, 0], [0, -sh, 0], [0, 0, an], [0, 0, -an]]) {
           if (oa && !A) continue;
-          const s = evalAt(b.dx + ox, b.dy + oy, b.da + oa, 1); if (s > b.s + 1e-6) { b = { s, dx: b.dx + ox, dy: b.dy + oy, da: b.da + oa }; improved = true; }
+          const s = evalAt(b.dx + ox, b.dy + oy, b.da + oa, 1);
+          if (s > b.s + 1e-6) {
+            b = { s, dx: b.dx + ox, dy: b.dy + oy, da: b.da + oa };
+            improved = true;
+          }
         }
       }
     }
     if (!best || b.s > best.s) best = b;
   }
   const np = { cx: pose.cx + best.dx, cy: pose.cy + best.dy, ang: pose.ang + best.da };
-  trkSample(img, g, np.cx, np.cy, np.ang, buf, 1); const score = trkScore(tpl, buf, g, 1);
+  trkSample(img, g, np.cx, np.cy, np.ang, buf, 1);
+  const score = trkScore(tpl, buf, g, 1);
   return { pose: np, score };
 }
-function trkRefine(img, g, tpl, pose, buf) { // final alignment on a finer picture, in steps down to a quarter pixel and an eighth of a degree
-  const at = (cx, cy, ang) => { trkSample(img, g, cx, cy, ang, buf, 1); return trkScore(tpl, buf, g, 1); };
+function trkRefine(img, g, tpl, pose, buf) {
+  // final alignment on a finer picture, in steps down to a quarter pixel and an eighth of a degree
+  const at = (cx, cy, ang) => {
+    trkSample(img, g, cx, cy, ang, buf, 1);
+    return trkScore(tpl, buf, g, 1);
+  };
   let b = { cx: pose.cx, cy: pose.cy, ang: pose.ang, s: at(pose.cx, pose.cy, pose.ang) };
   for (const [sh, an] of [[1, 0.5], [0.5, 0.25], [0.25, 0.125]]) {
     let improved = true, guard = 0;
     while (improved && guard++ < 8) {
       improved = false;
       for (const [ox, oy, oa] of [[sh, 0, 0], [-sh, 0, 0], [0, sh, 0], [0, -sh, 0], [0, 0, an], [0, 0, -an]]) {
-        const s = at(b.cx + ox, b.cy + oy, b.ang + oa); if (s > b.s + 1e-7) { b = { cx: b.cx + ox, cy: b.cy + oy, ang: b.ang + oa, s }; improved = true; }
+        const s = at(b.cx + ox, b.cy + oy, b.ang + oa);
+        if (s > b.s + 1e-7) {
+          b = { cx: b.cx + ox, cy: b.cy + oy, ang: b.ang + oa, s };
+          improved = true;
+        }
       }
     }
   }
@@ -109,32 +201,73 @@ function trkRefine(img, g, tpl, pose, buf) { // final alignment on a finer pictu
 async function trkFollow(getImg, box, tStart, tEnd, opt, onProgress) {
   const ds = opt.ds, g = trkGrid(box, ds), buf = new Float32Array(g.n), tpl = new Float32Array(g.n);
   let pose = { cx: box.cx, cy: box.cy, ang: box.ang };
-  const img0 = await getImg(tStart); if (!img0) return { poses: new Map(), scores: new Map() }; // cancelled at once
-  trkSample(img0, g, pose.cx, pose.cy, pose.ang, tpl, 1); trkNormalize(tpl, g);
-  const gF = img0.fine ? trkGrid(box, opt.dsFine) : null, bufF = gF && new Float32Array(gF.n), tplF = gF && new Float32Array(gF.n);
-  if (gF) { trkSample(img0.fine, gF, pose.cx, pose.cy, pose.ang, tplF, 1); trkNormalize(tplF, gF); }
-  const poses = new Map([[tStart, pose]]), scores = new Map([[tStart, 1]]), dir = tEnd >= tStart ? 1 : -1, total = Math.abs(tEnd - tStart);
+  const img0 = await getImg(tStart);
+  if (!img0) return { poses: new Map(), scores: new Map() }; // cancelled at once
+  trkSample(img0, g, pose.cx, pose.cy, pose.ang, tpl, 1);
+  trkNormalize(tpl, g);
+  const gF = img0.fine ? trkGrid(box, opt.dsFine) : null,
+    bufF = gF && new Float32Array(gF.n),
+    tplF = gF && new Float32Array(gF.n);
+  if (gF) {
+    trkSample(img0.fine, gF, pose.cx, pose.cy, pose.ang, tplF, 1);
+    trkNormalize(tplF, gF);
+  }
+  const poses = new Map([[tStart, pose]]),
+    scores = new Map([[tStart, 1]]),
+    dir = tEnd >= tStart ? 1 : -1,
+    total = Math.abs(tEnd - tStart);
   for (let t = tStart + dir, i = 1; dir > 0 ? t <= tEnd : t >= tEnd; t += dir, i++) {
-    const img = await getImg(t); if (!img) break;
-    const r = trkStep(img, g, tpl, pose, opt, buf); pose = r.pose;
+    const img = await getImg(t);
+    if (!img) break;
+    // best place at t, searched around the place at the previous time point
+    const r = trkStep(img, g, tpl, pose, opt, buf);
+    pose = r.pose;
     if (gF && img.fine && r.score > 0.3 && !opt.noFine) pose = trkRefine(img.fine, gF, tplF, pose, bufF);
-    poses.set(t, pose); scores.set(t, r.score);
+    poses.set(t, pose);
+    scores.set(t, r.score);
     // refresh the template slowly (less when the match was poor, so a bad frame does not spoil it)
-    trkSample(img, g, pose.cx, pose.cy, pose.ang, buf, 1); trkNormalize(buf, g);
+    trkSample(img, g, pose.cx, pose.cy, pose.ang, buf, 1);
+    trkNormalize(buf, g);
+    // template = (1 - al) x template + al x new picture
     const al = r.score > 0.5 ? opt.update : r.score > 0.3 ? opt.update / 3 : 0;
-    if (al) { for (let k = 0; k < g.n; k++) { const b = buf[k]; if (b !== b) continue; tpl[k] = tpl[k] !== tpl[k] ? b : (1 - al) * tpl[k] + al * b; } trkNormalize(tpl, g); }
-    if (al && gF && img.fine) { trkSample(img.fine, gF, pose.cx, pose.cy, pose.ang, bufF, 1); trkNormalize(bufF, gF); for (let k = 0; k < gF.n; k++) { const b = bufF[k]; if (b !== b) continue; tplF[k] = tplF[k] !== tplF[k] ? b : (1 - al) * tplF[k] + al * b; } trkNormalize(tplF, gF); }
+    if (al) {
+      for (let k = 0; k < g.n; k++) {
+        const b = buf[k];
+        if (b !== b) continue;
+        tpl[k] = tpl[k] !== tpl[k] ? b : (1 - al) * tpl[k] + al * b;
+      }
+      trkNormalize(tpl, g);
+    }
+    if (al && gF && img.fine) {
+      trkSample(img.fine, gF, pose.cx, pose.cy, pose.ang, bufF, 1);
+      trkNormalize(bufF, gF);
+      for (let k = 0; k < gF.n; k++) {
+        const b = bufF[k];
+        if (b !== b) continue;
+        tplF[k] = tplF[k] !== tplF[k] ? b : (1 - al) * tplF[k] + al * b;
+      }
+      trkNormalize(tplF, gF);
+    }
     if (onProgress && onProgress(i, total) === false) break;
   }
   return { poses, scores };
 }
-function trkSmooth(pos) { // light 3-point smoothing of a run of poses to take out jitter
-  const n = pos.length; if (n < 3) return pos;
+function trkSmooth(pos) {
+  // light 3-point smoothing of a run of poses to take out jitter
+  const n = pos.length;
+  if (n < 3) return pos;
   const out = pos.map(p => Object.assign({}, p));
   for (let i = 1; i < n - 1; i++) for (const k of ['cx', 'cy', 'ang']) out[i][k] = 0.25 * pos[i - 1][k] + 0.5 * pos[i][k] + 0.25 * pos[i + 1][k];
   return out;
 }
-const trkDefaults = box => ({ ds: Math.max(1, Math.round(Math.max(box.w, box.h) / 56)), dsFine: Math.max(1, Math.round(Math.max(box.w, box.h) / 125)), maxShift: Math.max(10, 0.3 * Math.min(box.w, box.h)), maxTurn: 90, rotate: true, update: 0.3 });
+const trkDefaults = box => ({
+  ds: Math.max(1, Math.round(Math.max(box.w, box.h) / 56)),
+  dsFine: Math.max(1, Math.round(Math.max(box.w, box.h) / 125)),
+  maxShift: Math.max(10, 0.3 * Math.min(box.w, box.h)),
+  maxTurn: 90,
+  rotate: true,
+  update: 0.3
+});
 /* ---------- following a cell: the crop box moves and turns with the cell in every time point ---------- */
 PC.track = null; PC.lock = false; PC.fix = false; PC.cancel = false; PC.lockZoom = null; PC.lockK = 1; PC.smooth = store.get('smooth', true) !== false;
 const pcR1 = v => Math.round(v * 10) / 10;
@@ -185,27 +318,79 @@ function pcFollowUI() {
   $('#trkInfo').textContent = !on || h.nt < 2 ? '' : PC.fix ? 'Fixing: move and turn the box onto the cell in this time point, then click "Follow from here". Earlier time points are kept.' : T ? pcTrackInfo() : '';
 }
 async function pcFollow() {
-  const h = S.h; if (!h || h.nt < 2 || !PC.crop || PC.busy) return;
-  const fromFix = PC.fix && !!PC.track, w = clamp(+$('#trkCh').value || 0, 0, h.nw - 1), box = Object.assign({}, PC.crop), t0 = S.t, proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1;
-  const opt = trkDefaults(box); opt.rotate = $('#trkRot').checked;
-  const plane = trkPlanes(h, w, z, proj, z0, z1), getImg = async t => { if (S.h !== h || PC.cancel) return null; const a = await plane(t); const im = trkImage(a, h.nx, h.ny, h.flipY, opt.ds); im.fine = trkImage(a, h.nx, h.ny, h.flipY, opt.dsFine); return im; };
-  const total = fromFix ? h.nt - 1 - t0 : h.nt - 1; let done = 0;
-  const prog = () => { done++; if (done % 3 === 0 || done === total) $('#trkInfo').textContent = `Following the cell… ${Math.round(100 * done / Math.max(1, total))}%`; return !PC.cancel && S.h === h; };
-  PC.busy = true; PC.following = true; PC.cancel = false; pcUI(); showBusy(true);
+  const h = S.h;
+  if (!h || h.nt < 2 || !PC.crop || PC.busy) return;
+  const fromFix = PC.fix && !!PC.track,
+    w = clamp(+$('#trkCh').value || 0, 0, h.nw - 1),
+    box = Object.assign({}, PC.crop),
+    t0 = S.t,
+    proj = S.proj ? PC.mode : null,
+    z = S.z,
+    z0 = PC.z0,
+    z1 = PC.z1;
+  const opt = trkDefaults(box);
+  opt.rotate = $('#trkRot').checked;
+  const plane = trkPlanes(h, w, z, proj, z0, z1),
+    getImg = async t => {
+      if (S.h !== h || PC.cancel) return null;
+      const a = await plane(t);
+      const im = trkImage(a, h.nx, h.ny, h.flipY, opt.ds);
+      im.fine = trkImage(a, h.nx, h.ny, h.flipY, opt.dsFine);
+      return im;
+    };
+  const total = fromFix ? h.nt - 1 - t0 : h.nt - 1;
+  let done = 0;
+  const prog = () => {
+    done++;
+    if (done % 3 === 0 || done === total) $('#trkInfo').textContent = `Following the cell… ${Math.round(100 * done / Math.max(1, total))}%`;
+    return !PC.cancel && S.h === h;
+  };
+  PC.busy = true;
+  PC.following = true;
+  PC.cancel = false;
+  pcUI();
+  showBusy(true);
   try {
     const fwd = await trkFollow(getImg, box, t0, h.nt - 1, opt, prog);
     const back = fromFix || t0 === 0 ? null : await trkFollow(getImg, box, t0, 0, opt, prog);
-    if (S.h !== h || PC.cancel) { if (S.h === h) toast('Following was cancelled.'); return; }
+    if (S.h !== h || PC.cancel) {
+      if (S.h === h) toast('Following was cancelled.');
+      return;
+    }
     const pos = new Array(h.nt), score = new Float32Array(h.nt).fill(1);
-    if (fromFix) for (let t = 0; t < t0; t++) { pos[t] = PC.track.pos[t]; score[t] = PC.track.score[t]; }
-    for (const r of [fwd, back]) if (r) for (const [t, p] of r.poses) { pos[t] = p; score[t] = r.scores.get(t); }
-    for (let t = 0; t < h.nt; t++) if (!pos[t]) { toast('Following stopped early; try again.'); return; }
+    if (fromFix) for (let t = 0; t < t0; t++) {
+      pos[t] = PC.track.pos[t];
+      score[t] = PC.track.score[t];
+    }
+    for (const r of [fwd, back]) if (r) for (const [t, p] of r.poses) {
+      pos[t] = p;
+      score[t] = r.scores.get(t);
+    }
+    for (let t = 0; t < h.nt; t++) if (!pos[t]) {
+      toast('Following stopped early; try again.');
+      return;
+    }
     // the path is used exactly as found: cells move in jerks, and smoothing the path makes the box lag behind them
     pos[t0] = { cx: box.cx, cy: box.cy, ang: box.ang }; // exactly where the user put it
-    PC.track = { pos, score, by: chanDesc(S.ch[w], w) + ', ' + (proj ? (proj === 'avg' ? 'average' : 'maximum') + `-intensity projection of Z sections ${z0 + 1}-${z1 + 1}` : `Z section ${z + 1}`) + (opt.rotate ? '' : '; translation only') + (fromFix ? `; box repositioned by hand at time point ${t0 + 1} and followed again from there` : '') }; PC.fix = false; pcTrackStore();
+    PC.track = {
+      pos,
+      score,
+      by: chanDesc(S.ch[w], w) + ', ' + (proj ? (proj === 'avg' ? 'average' : 'maximum') + `-intensity projection of Z sections ${z0 + 1}-${z1 + 1}` : `Z section ${z + 1}`) + (opt.rotate ? '' : '; translation only') + (fromFix ? `; box repositioned by hand at time point ${t0 + 1} and followed again from there` : '')
+    };
+    PC.fix = false;
+    pcTrackStore();
     toastOk(fromFix ? 'Followed the cell from here to the end.' : `Followed the cell through ${h.nt} time points.`);
-  } catch (e) { console.error(e); toast('Could not follow the cell: ' + e.message, 8000); }
-  finally { PC.busy = false; PC.following = false; PC.cancel = false; showBusy(false); pcUI(); draw(); }
+  } catch (e) {
+    console.error(e);
+    toast('Could not follow the cell: ' + e.message, 8000);
+  } finally {
+    PC.busy = false;
+    PC.following = false;
+    PC.cancel = false;
+    showBusy(false);
+    pcUI();
+    draw();
+  }
 }
 function pcFollowStop() {
   if (PC.busy && PC.following) { PC.cancel = true; return; }

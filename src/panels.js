@@ -13,12 +13,19 @@ function pnReset() { // called when an image opens: keep the panels if the chann
 }
 const pcViewLocked = () => (PC.lock && !!PC.crop) || (PN.on && !!S.h);
 function pnList() { return PN.on ? PN.panels : [null]; } // null = every channel that is switched on
-function pnChans(panel) { return S.ch.filter(c => c.on && (!panel || panel.includes(c.i))); }
+function pnChans(panel) {
+  return S.ch.filter(c => c.on && (!panel || panel.includes(c.i)));
+}
 function pnLabel(panel) { const cs = pnChans(panel); return !cs.length ? '' : cs.length === 1 ? String(cs[0].label) : panel && cs.length === S.ch.filter(c => c.on).length ? 'Merge' : cs.map(c => c.label).join(' + '); }
 function pnColor(c, cs) { return PN.on && PN.gray && cs.length === 1 ? 'Gray' : c.color; }
-function pnCompose(h, r, panel, getPlane, data) { // fill RGBA `data` (r.w × r.h) with one panel
-  data.fill(0); const cs = pnChans(panel);
-  for (const c of cs) { const a = getPlane(c.i); if (a) pcAddColor(data, 4, cropPlane(h, a, r), c, pnColor(c, cs)); }
+function pnCompose(h, r, panel, getPlane, data) {
+  // fill RGBA `data` (r.w × r.h) with one panel
+  data.fill(0);
+  const cs = pnChans(panel);
+  for (const c of cs) {
+    const a = getPlane(c.i);
+    if (a) pcAddColor(data, 4, cropPlane(h, a, r), c, pnColor(c, cs));
+  }
   for (let j = 3; j < data.length; j += 4) data[j] = 255;
 }
 function pnGrid(n, w, h, W, H, gap) { // rows and columns that show the panels largest in a W × H window

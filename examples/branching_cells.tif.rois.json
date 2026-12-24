@@ -1,0 +1,83 @@
+{
+ "app": "ZN_Viewer",
+ "version": "2.8.3-preview.4",
+ "format": 1,
+ "image": "branching_cells.tif",
+ "width": 300,
+ "height": 300,
+ "timepoints": 1,
+ "pixel_size_um": [
+  0.25,
+  0.25
+ ],
+ "saved_by": "ZN Viewer sample",
+ "saved": "2026-12-24T09:44:43.123Z",
+ "coordinates": "x and y are the center of the ROI in pixels from the top-left corner of the image as displayed (same as ImageJ); angle is its clockwise turn in degrees; freehand points are relative to the center, before turning. For a followed ROI \"positions\" lists [x, y, angle] for every time point.",
+ "settings": {
+  "channel": 1,
+  "channel_label": "Gray",
+  "denominator": 1,
+  "metric": "dff",
+  "z": 1,
+  "projection": "off",
+  "sections": [
+   1,
+   1
+  ],
+  "stimulus": null,
+  "rest": null,
+  "baseline_auto": true,
+  "baseline": "1-1",
+  "f0_mode": "first",
+  "window": "each",
+  "pre": 5,
+  "post": 3,
+  "response_delay": 0,
+  "mark_responses": "off",
+  "reference_channel": null,
+  "detection": {
+   "method": "both",
+   "radius": 6.5,
+   "threshold": 0.15
+  },
+  "last_detection": null,
+  "subtract_background": true,
+  "background_method": "roi",
+  "remove_bleaching_trend": false,
+  "bleach": "off",
+  "latency": {
+   "sigma": 3,
+   "floor": 0,
+   "frames": 2,
+   "seconds": 0,
+   "legacy": false
+  },
+  "matrix_trend": false,
+  "map_variance": "sample",
+  "preview_bin": 1
+ },
+ "rois": [
+  {
+   "name": "cell 1",
+   "shape": "oval",
+   "x": 120.5,
+   "y": 110.5,
+   "angle": 0,
+   "background": false,
+   "color_slot": 0,
+   "half_width": 8.5,
+   "half_height": 8.5
+  },
+  {
+   "name": "cell 2",
+   "shape": "oval",
+   "x": 229.5,
+   "y": 219.5,
+   "angle": 0,
+   "background": false,
+   "color_slot": 1,
+   "half_width": 6.5,
+   "half_height": 6.5
+  }
+ ]
+}

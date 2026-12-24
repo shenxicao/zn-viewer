@@ -4,7 +4,7 @@
   {
    "id": "colocalization",
    "name": "Two-channel colocalization",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "api": 1,
    "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
    "author": "ZN Viewer contributors",
@@ -27,6 +27,11 @@
     "Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x",
     "Dunn KW, Kamocka MM, McDonald JH (2011) Am J Physiol Cell Physiol 300:C723-C742. doi:10.1152/ajpcell.00462.2010",
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"
+   ],
+   "method": [
+    "Pearson r: correlation of the two channels over all pixels, without a threshold.",
+    "Manders M1: share of the light of channel A (above its threshold) that lies where channel B is above its threshold. M2: the same for B.",
+    "Thresholds: Otsu, or typed."
    ],
    "tested": "Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images",
    "checked": "independent",
@@ -87,12 +92,12 @@
      "default": 0
     }
    ],
-   "sha256": "8fe3c5a3c67c47708538945c259eef25ba596599048f12a664a47d42afd02019"
+   "sha256": "ae3bc9383cb2c5426322f35571cfd698c3b79f9e307c4f4d2f449dffe92c740d"
   },
   {
    "id": "region-statistics",
    "name": "Region statistics",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "api": 1,
    "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
    "author": "ZN Viewer contributors",
@@ -115,6 +120,10 @@
    "references": [
     "NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"
    ],
+   "method": [
+    "Mean, median, sample SD (n - 1), minimum, maximum and sum of the raw pixel values in each region.",
+    "Corrected total = sum - background mean x number of pixels."
+   ],
    "tested": "Every column against NumPy on computed images",
    "checked": "independent",
    "selfCheck": true,
@@ -126,12 +135,12 @@
     "lines": 0
    },
    "inputs": [],
-   "sha256": "728e6c23e3ea373c622e64c81276667ad9208b7b5a94231c89431dd5d3d79999"
+   "sha256": "d194f056aa7801c46247e754cff95fb88834ac2c108cff0b94d735c6ff21056b"
   },
   {
    "id": "count-spots",
    "name": "Count spots",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "api": 1,
    "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
    "author": "ZN Viewer contributors",
@@ -154,6 +163,10 @@
    "references": [
     "Lindeberg T (1998) Int J Comput Vis 30:79-116. doi:10.1023/A:1008045108935",
     "Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"
+   ],
+   "method": [
+    "Laplacian of Gaussian filter with sigma = diameter / (2 x square root of 2), which answers most strongly to round spots of that diameter.",
+    "A spot is a local maximum above median + k x noise SD of the filtered image."
    ],
    "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
    "checked": "independent",
@@ -194,12 +207,12 @@
      "step": 0.5
     }
    ],
-   "sha256": "80b433cbeda20ae122a86c0f7a4ad23ebf15844230579a3534a7d8e8919f1e10"
+   "sha256": "f218f4c5ffc0d8fe5d4b9728ad37bd2166e1bcb370a3a5dd169dc2be8449ef22"
   },
   {
    "id": "line-profile",
    "name": "Line profile",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "api": 1,
    "purpose": "Intensity along each line you drew with the Measure tool, for every channel, as a plot and a table. The line can be widened to average out noise.",
    "author": "ZN Viewer contributors",
@@ -221,6 +234,10 @@
    ],
    "references": [
     "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Plot Profile). doi:10.1038/nmeth.2089"
+   ],
+   "method": [
+    "Values along the line with bilinear interpolation, one per pixel length.",
+    "A wider line is the mean of parallel lines one pixel apart."
    ],
    "tested": "Every value against SciPy map_coordinates (bilinear) on a computed image, with tilted and widened lines",
    "checked": "independent",
@@ -251,12 +268,12 @@
      "default": false
     }
    ],
-   "sha256": "fea9512f24507cc139434015f32899a41a820c72ac80b3979a5e3de5611c068b"
+   "sha256": "c1a27fe17b71425e06f8525602e24ddcbbaf2028d086abc7f40049e66c80096c"
   },
   {
    "id": "nuclear-cytoplasmic-ratio",
    "name": "Nuclear to cytoplasmic ratio",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "api": 1,
    "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio.",
    "author": "ZN Viewer contributors",
@@ -281,6 +298,11 @@
    "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
     "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039"
+   ],
+   "method": [
+    "Nuclei: smoothed nuclear stain above a threshold (Otsu or typed), holes filled.",
+    "Cytoplasm: a ring around each nucleus; every ring pixel belongs to the nearest nucleus.",
+    "Ratio = (mean in the nucleus - background) / (mean in the ring - background)."
    ],
    "tested": "Nuclei, rings, means and ratios against SciPy and scikit-image on a computed image",
    "checked": "independent",
@@ -399,12 +421,12 @@
      "default": true
     }
    ],
-   "sha256": "b1ed50f12a9eb4cb38c10148e233120b1c86bd3f50e9ec207a39f45c60027fc0"
+   "sha256": "b346cd5753284f07cedffd013f0cfdaed107baea8992ae773f9a697f3cff0495"
   },
   {
    "id": "calcium-events",
    "name": "Spontaneous calcium events",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "api": 1,
    "purpose": "Finds calcium events in the curve of each region without needing a stimulus, and gives their number, rate, amplitude, duration and area.",
    "author": "ZN Viewer contributors",
@@ -429,6 +451,11 @@
    "references": [
     "Dong C, Madar AD, Sheffield MEJ (2021) Nat Commun 12:2977 (sliding 8th percentile, start at 2 SD and end at 0.5 SD, comparison with negative events). doi:10.1038/s41467-021-23260-3",
     "Dombeck DA, Harvey CD, Tian L, Looger LL, Tank DW (2010) Nat Neurosci 13:1433-1440. doi:10.1038/nn.2648"
+   ],
+   "method": [
+    "F0 is the 8th percentile of the curve in a moving window; dF/F0 = 100 (F - F0) / F0, with its median as zero.",
+    "The noise SD comes from the values below zero, which events do not reach (1.4826 x their median distance).",
+    "An event starts above the start level x SD and lasts until the curve falls below the end level x SD. The same rule on the inverted curve counts false events."
    ],
    "tested": "Every event and summary value against a separate NumPy version, and events of known time and size on computed curves",
    "checked": "independent",
@@ -531,7 +558,745 @@
      "default": true
     }
    ],
-   "sha256": "4fe381f45ea937d97156dd8baf7c06926779b854fc8d90b43a0ddb92fffc686d"
+   "sha256": "f57da3c7435e9ce8f77d35e1d957e49da7b1a6446b20b2a9508265860831155a"
+  },
+  {
+   "id": "object-shapes",
+   "name": "Count and measure objects",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "object",
+    "objects",
+    "count",
+    "area",
+    "size",
+    "shape",
+    "particle",
+    "particles",
+    "analyze",
+    "measure",
+    "morphology",
+    "circularity",
+    "roundness",
+    "perimeter",
+    "feret",
+    "diameter",
+    "length",
+    "width",
+    "aspect",
+    "solidity",
+    "colony",
+    "colonies",
+    "seed",
+    "droplet",
+    "stained",
+    "covered",
+    "coverage",
+    "percent",
+    "confluence",
+    "fibrosis",
+    "nuclei",
+    "cells",
+    "grain",
+    "leaf"
+   ],
+   "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Benkrid K, Crookes D (2000) Design and FPGA implementation of a perimeter estimator. Queen's University of Belfast (perimeter, as in scikit-image)",
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089"
+   ],
+   "method": [
+    "Objects are groups of touching pixels above (or below) a threshold, or your regions.",
+    "Length and width: axes of the ellipse with the same second moments. Circularity = 4 pi area / perimeter squared. Solidity = area / area of the convex hull.",
+    "Feret diameter: the largest distance between two points of the outline."
+   ],
+   "tested": "Objects, area, perimeter, ellipse axes, angle, Feret diameter, solidity and brightness against scikit-image and SciPy on a computed image",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "what",
+     "label": "Objects are",
+     "type": "choice",
+     "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ.",
+     "options": [
+      "Brighter than a threshold",
+      "Darker than a threshold",
+      "The regions drawn or imported"
+     ],
+     "default": "Brighter than a threshold"
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels.",
+     "default": 1,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "method",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "Otsu finds a value for each image. Type a value to use the same one for all images you compare.",
+     "options": [
+      "Otsu",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "level",
+     "label": "Threshold value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed value"
+     },
+     "default": 500
+    },
+    {
+     "key": "small",
+     "label": "Smallest object (pixels)",
+     "type": "number",
+     "help": "",
+     "default": 20,
+     "min": 1,
+     "step": 1
+    },
+    {
+     "key": "large",
+     "label": "Largest object (pixels, 0 = no limit)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "holes",
+     "label": "Fill holes",
+     "type": "check",
+     "help": "",
+     "default": true
+    },
+    {
+     "key": "edge",
+     "label": "Leave out objects cut by the image edge",
+     "type": "check",
+     "help": "Their size and shape are not known. Switch off to measure the area covered.",
+     "default": true
+    }
+   ],
+   "sha256": "0ef7aebcafee270045adbc4ce5ed20c20c20428e2aeddd90a898ffafec0bb9bd"
+  },
+  {
+   "id": "positive-cells",
+   "name": "Percentage of positive cells",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "positive",
+    "cells",
+    "percentage",
+    "percent",
+    "fraction",
+    "labeled",
+    "labelled",
+    "marker",
+    "classify",
+    "double",
+    "colabeled",
+    "co-labeled",
+    "proliferation",
+    "ki67",
+    "edu",
+    "c-fos",
+    "cfos",
+    "antibody",
+    "staining",
+    "immunofluorescence",
+    "transfection",
+    "efficiency",
+    "count",
+    "nuclei"
+   ],
+   "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076"
+   ],
+   "method": [
+    "Value of a cell = mean brightness inside it - background.",
+    "A cell is positive when this value is above the cutoff, typed or found by Otsu's method over all cells.",
+    "Percentage = positive cells / all cells."
+   ],
+   "tested": "Cells, means, cutoffs and percentages against SciPy and scikit-image on a computed image",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "cells",
+     "label": "Cells are",
+     "type": "choice",
+     "help": "",
+     "options": [
+      "The regions drawn or imported",
+      "Nuclei found in a stain"
+     ],
+     "default": "The regions drawn or imported"
+    },
+    {
+     "key": "nuc",
+     "label": "Nuclear stain",
+     "type": "channel",
+     "help": "",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": 0
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Used only to find the nuclei",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": 1.5,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "small",
+     "label": "Smallest nucleus (pixels)",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": 50,
+     "min": 1,
+     "step": 1
+    },
+    {
+     "key": "a",
+     "label": "Marker",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "cut",
+     "label": "Cutoff",
+     "type": "choice",
+     "help": "A cell is positive when its mean minus the background is above the cutoff. Best: take the value from a control without the antibody or the marker and type it for all images. Otsu always makes two groups, even when all cells are alike.",
+     "options": [
+      "Typed value",
+      "Otsu between cells"
+     ],
+     "default": "Typed value"
+    },
+    {
+     "key": "level",
+     "label": "Cutoff for the marker",
+     "type": "number",
+     "help": "Mean of the cell minus the background, in raw pixel values",
+     "when": {
+      "key": "cut",
+      "is": "Typed value"
+     },
+     "default": 200
+    },
+    {
+     "key": "two",
+     "label": "Compare with a second marker",
+     "type": "check",
+     "help": "",
+     "default": false
+    },
+    {
+     "key": "b",
+     "label": "Second marker",
+     "type": "channel",
+     "help": "",
+     "when": {
+      "key": "two",
+      "is": true
+     },
+     "default": 1
+    },
+    {
+     "key": "level2",
+     "label": "Cutoff for the second marker",
+     "type": "number",
+     "help": "Used when the cutoff is typed",
+     "when": {
+      "key": "two",
+      "is": true
+     },
+     "default": 200
+    },
+    {
+     "key": "bg",
+     "label": "Background",
+     "type": "choice",
+     "help": "",
+     "options": [
+      "Darkest 2% of the image",
+      "Regions ticked bkg",
+      "None"
+     ],
+     "default": "Darkest 2% of the image"
+    }
+   ],
+   "sha256": "819766ace1f009e5e02a5f7f03b927874d4c8946b62bbee42ae64fd1cd3f1f61"
+  },
+  {
+   "id": "kymograph",
+   "name": "Kymograph",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Intensity along a line you drew, at every time point, as one picture: position from left to right, time from top to bottom. Moving things become slanted lines.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "kymograph",
+    "kymogram",
+    "line",
+    "time",
+    "space-time",
+    "axonal",
+    "transport",
+    "vesicle",
+    "moving",
+    "velocity",
+    "speed",
+    "trafficking",
+    "cilia",
+    "flagellum",
+    "wave",
+    "propagation",
+    "scan"
+   ],
+   "references": [
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Reslice). doi:10.1038/nmeth.2089"
+   ],
+   "method": [
+    "For every time point, the values along the line are read with bilinear interpolation, one per pixel length, and stacked from top to bottom.",
+    "The speed is the slope of a straight line through the brightest position at each time point."
+   ],
+   "tested": "Every value against SciPy map_coordinates (bilinear) on a computed movie, and the speed of a spot moving at a known speed",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "movie",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 1
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "width",
+     "label": "Line width (pixels)",
+     "type": "number",
+     "help": "Uses this many parallel lines, one pixel apart, centred on the line you drew",
+     "default": 3,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "key": "join",
+     "label": "Across the width take the",
+     "type": "choice",
+     "help": "Maximum shows small bright particles better; the mean is the choice for measuring brightness",
+     "options": [
+      "Mean",
+      "Maximum"
+     ],
+     "default": "Mean"
+    },
+    {
+     "key": "level",
+     "label": "Remove the still background from the picture",
+     "type": "check",
+     "help": "Subtracts the median over time at each position, so that moving things stand out. The table keeps the measured values.",
+     "default": false
+    },
+    {
+     "key": "speed",
+     "label": "Speed of the brightest spot",
+     "type": "check",
+     "help": "Follows the brightest position in each time point and fits a straight line. Only for one bright thing moving at a steady speed.",
+     "default": false
+    }
+   ],
+   "sha256": "dd598e884d7592c6f100c8be64b22b1d8c7c49711cb080058c1732b0aadb28d1"
+  },
+  {
+   "id": "frap-recovery",
+   "name": "FRAP recovery",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Fits the recovery of fluorescence after photobleaching in each bleached region: half-time, mobile fraction and rate, corrected for background and for bleaching during imaging.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "frap",
+    "fluorescence",
+    "recovery",
+    "after",
+    "photobleaching",
+    "bleach",
+    "half-time",
+    "halftime",
+    "mobile",
+    "immobile",
+    "fraction",
+    "diffusion",
+    "turnover",
+    "dynamics",
+    "exponential",
+    "fit",
+    "curve",
+    "rate"
+   ],
+   "references": [
+    "Axelrod D, Koppel DE, Schlessinger J, Elson E, Webb WW (1976) Biophys J 16:1055-1069. doi:10.1016/S0006-3495(76)85755-4",
+    "Phair RD, Gorski SA, Misteli T (2004) Methods Enzymol 375:393-414 (double normalization). doi:10.1016/S0076-6879(03)75025-3"
+   ],
+   "method": [
+    "Double normalization: (spot / spot before bleaching) x (reference before / reference), after background subtraction.",
+    "Least-squares fit of F(t) = a + b (1 - exp(-k t)) from the first image after bleaching.",
+    "Half-time = ln 2 / k. Mobile fraction = b / (1 - a)."
+   ],
+   "tested": "Normalized curves, fitted values and R2 against NumPy and SciPy curve_fit, and known values on computed curves with noise",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "when",
+     "label": "First image after bleaching",
+     "type": "choice",
+     "help": "",
+     "options": [
+      "Found by the largest drop",
+      "Typed frame"
+     ],
+     "default": "Found by the largest drop"
+    },
+    {
+     "key": "frame",
+     "label": "Frame number",
+     "type": "number",
+     "help": "Counted from 1",
+     "when": {
+      "key": "when",
+      "is": "Typed frame"
+     },
+     "default": 10,
+     "min": 2,
+     "step": 1
+    },
+    {
+     "key": "pre",
+     "label": "Images before bleaching to average (0 = all)",
+     "type": "number",
+     "help": "Leave out the first images if the brightness was not yet stable",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "last",
+     "label": "Last image to fit (0 = all)",
+     "type": "number",
+     "help": "Counted from 1",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "ref",
+     "label": "Correct bleaching during imaging",
+     "type": "choice",
+     "help": "Draw a region over the whole cell, or over an unbleached cell, and give it a name that begins with ref.",
+     "options": [
+      "With regions named ref...",
+      "No"
+     ],
+     "default": "With regions named ref..."
+    }
+   ],
+   "sha256": "59d7cc0a8b14634a05fe83c85da2fbb9db482db9b193089d48a7ef36ebccf7f6"
+  },
+  {
+   "id": "sholl-analysis",
+   "name": "Sholl analysis",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "How often the branches of a neuron, glial cell or other branching shape cross circles of growing size around the cell body. Draw a region on each cell body; its center is the center of the circles.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "sholl",
+    "branching",
+    "branch",
+    "dendrite",
+    "dendrites",
+    "neurite",
+    "neurites",
+    "arbor",
+    "arborization",
+    "neuron",
+    "microglia",
+    "astrocyte",
+    "morphology",
+    "complexity",
+    "intersections",
+    "circles",
+    "radius",
+    "process",
+    "processes",
+    "trachea",
+    "vessel"
+   ],
+   "references": [
+    "Sholl DA (1953) J Anat 87:387-406",
+    "Ferreira TA, Blackman AV, Oyrer J, et al. (2014) Nat Methods 11:982-984 (Sholl analysis of images). doi:10.1038/nmeth.3125",
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076"
+   ],
+   "method": [
+    "The branches are the pixels above a threshold that are connected to the cell body.",
+    "Around the center of the cell body, circles of growing radius are walked in steps of about half a pixel. Every unbroken run on a branch is one crossing."
+   ],
+   "tested": "Every crossing against a separate NumPy and scikit-image version on a computed branching cell, and a star with a known number of arms",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma, before the threshold",
+     "default": 1,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "method",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "Otsu often misses thin, dim branches. Look at the picture and type a lower value if needed; use the same one for all cells you compare.",
+     "options": [
+      "Otsu",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "level",
+     "label": "Threshold value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed value"
+     },
+     "default": 500
+    },
+    {
+     "key": "step",
+     "label": "Step between circles (um; pixels if no scale)",
+     "type": "number",
+     "help": "",
+     "default": 5,
+     "min": 0.1,
+     "max": 10000,
+     "step": 0.1
+    },
+    {
+     "key": "start",
+     "label": "First circle (0 = just outside the cell body)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "end",
+     "label": "Last circle (0 = up to the image edge)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "joined",
+     "label": "Only what is connected to the cell body",
+     "type": "check",
+     "help": "Leaves out other cells and dirt, but also branches with a gap",
+     "default": true
+    }
+   ],
+   "sha256": "b4712a235fe44f229e157c921e1258bfd6e25488bd51ec6869d22c42dee12ff3"
+  },
+  {
+   "id": "fiber-orientation",
+   "name": "Fiber direction and alignment",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Main direction of fibers or stripes and how well they are aligned, for the whole image or each region. For actin, microtubules, collagen, muscle, plant walls, textiles or any striped texture.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "fiber",
+    "fibre",
+    "fibers",
+    "orientation",
+    "direction",
+    "alignment",
+    "aligned",
+    "anisotropy",
+    "coherency",
+    "actin",
+    "stress",
+    "collagen",
+    "microtubule",
+    "muscle",
+    "sarcomere",
+    "cytoskeleton",
+    "stripes",
+    "texture",
+    "angle",
+    "structure",
+    "tensor",
+    "material",
+    "polarity"
+   ],
+   "references": [
+    "Rezakhaniha R, Agianniotis A, Schrauwen JTC, et al. (2012) Biomech Model Mechanobiol 11:461-473 (structure tensor, coherency). doi:10.1007/s10237-011-0325-z",
+    "Puspoki Z, Storath M, Sage D, Unser M (2016) Adv Anat Embryol Cell Biol 219:69-93 (OrientationJ). doi:10.1007/978-3-319-28549-8_3"
+   ],
+   "method": [
+    "Structure tensor: the products of the brightness slopes along x and y, averaged over the region.",
+    "Its main axis gives the steepest direction; fibers run at a right angle to it.",
+    "Coherency = (l1 - l2) / (l1 + l2) of its two eigenvalues: 1 aligned, 0 no direction."
+   ],
+   "tested": "Directions, coherency and histogram against a separate NumPy and SciPy version, and stripes of known direction",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "sigma",
+     "label": "Fine scale (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma of the smoothing before slopes are measured. About half the thickness of a fiber.",
+     "default": 1.5,
+     "min": 0.5,
+     "max": 50,
+     "step": 0.5
+    },
+    {
+     "key": "window",
+     "label": "Neighborhood (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma over which the local direction is averaged, for the histogram and the picture. Does not change the summary.",
+     "default": 5,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    }
+   ],
+   "sha256": "6bc8dafabfafb146e8d27fca00a2a0635e4e48b52073820437222828f7d4745a"
   }
  ]
 }

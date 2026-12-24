@@ -1,8 +1,13 @@
 /* ================= the gel tab: GelFigure inside this window (2.8.1); see gelpage.js ================= */
 var GF = { frame: null, ready: false, image: '', path: null, wait: null, job: 0 };
 function gelOn() { return NATIVE && !!GF && WS.now === 'gel'; }
-function gelFile() { const p = S.openNode?.src?.path, h = S.h; return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null; }
-function gelSay(m, move) { GF.frame?.contentWindow?.postMessage(m, '*', move || []); }
+function gelFile() {
+  const p = S.openNode?.src?.path, h = S.h;
+  return h && p && /\.(tiff?|png|jpe?g|bmp)$/i.test(p) && h.nt === 1 && h.nz === 1 ? p : null;
+}
+function gelSay(m, move) {
+  GF.frame?.contentWindow?.postMessage(m, '*', move || []);
+}
 function gelOpen() { // from Find a function
   if (!wsShown('gel')) wsShow('gel', true); wsPick('gel'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
 }
@@ -14,11 +19,42 @@ function gelPlace() { // over the image and the settings panel; the row of tabs 
   look['--zStage'] = LOOK.theme === 'light' ? '#2a2f37' : v('--bg');
   const key = JSON.stringify([look, LOOK.theme, noR]); if (key !== GF.look) { GF.look = key; gelSay({ look, dark: LOOK.theme !== 'light', noR }); }
 }
-async function gelSync() { // shows or hides the page, and hands over the open picture
-  const on = gelOn(); document.body.classList.toggle('gelOn', on); document.body.classList.toggle('gelHas', on && !!GF.image); if (!on) return;
-  if (!GF.frame) { const f = GF.frame = znNew('iframe'); f.id = 'gelFrame'; f.title = 'Gel figure'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-forms'); f.allow = 'clipboard-write'; f.src = 'zn-gel://figure/?lang=en'; $('#main').append(f); new ResizeObserver(gelPlace).observe($('#center')); new ResizeObserver(gelPlace).observe($('#right .znTop')); new MutationObserver(gelPlace).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] }); new MutationObserver(gelPlace).observe($('#main'), { attributes: true, attributeFilter: ['class'] }); }
-  gelPlace(); const p = gelFile(); if (!GF.ready || !p || p === GF.path) return; GF.path = p; const job = ++GF.job;
-  try { const { name, data } = await dvn.gel(p); if (job === GF.job) gelSay({ open: { name, data } }, [data]); } catch (e) { if (job === GF.job) { GF.path = null; toast(adErr(e)); } }
+async function gelSync() {
+  // shows or hides the page, and hands over the open picture
+  const on = gelOn();
+  document.body.classList.toggle('gelOn', on);
+  document.body.classList.toggle('gelHas', on && !!GF.image);
+  if (!on) return;
+  if (!GF.frame) {
+    const f = GF.frame = znNew('iframe');
+    f.id = 'gelFrame';
+    f.title = 'Gel figure';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-forms');
+    f.allow = 'clipboard-write';
+    f.src = 'zn-gel://figure/?lang=en';
+    $('#main').append(f);
+    new ResizeObserver(gelPlace).observe($('#center'));
+    new ResizeObserver(gelPlace).observe($('#right .znTop'));
+    new MutationObserver(gelPlace).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style', 'data-theme']
+    });
+    new MutationObserver(gelPlace).observe($('#main'), { attributes: true, attributeFilter: ['class'] });
+  }
+  gelPlace();
+  const p = gelFile();
+  if (!GF.ready || !p || p === GF.path) return;
+  GF.path = p;
+  const job = ++GF.job;
+  try {
+    const { name, data } = await dvn.gel(p);
+    if (job === GF.job) gelSay({ open: { name, data } }, [data]);
+  } catch (e) {
+    if (job === GF.job) {
+      GF.path = null;
+      toast(adErr(e));
+    }
+  }
 }
 function gelTool(sec, p, btns, go) { // shown in the panel until a gel is open
   const one = gelFile(); go.textContent = 'Open a gel picture…'; go.onclick = () => nativePickFile();
