@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('dvn',{
   proof:(...a)=>ipcRenderer.invoke('zn:proof',...a),onProof:cb=>ipcRenderer.on('zn:proof-state',(_,m)=>cb(m)),
   addonFiles:(...a)=>ipcRenderer.invoke('zn:addonFiles',...a),
   samples:()=>ipcRenderer.invoke('zn:samples').then(r=>({...r,dir:one(r.dir),pub:one(r.pub)})),sample:(f,fresh)=>ipcRenderer.invoke('zn:sample',f,fresh).then(one),published:f=>ipcRenderer.invoke('zn:published',f??null),onPublished:cb=>ipcRenderer.on('zn:publishedAt',(_,x)=>cb(x)),
+  langNow:ipcRenderer.sendSync('zn:langNow')||null,lang:(op,id)=>ipcRenderer.invoke('zn:lang',op,id??null),
   source:()=>ipcRenderer.invoke('zn:source'),
   addon:id=>ipcRenderer.invoke('zn:addon',id??null),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),

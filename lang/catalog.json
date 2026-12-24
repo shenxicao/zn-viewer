@@ -1,0 +1,14 @@
+{
+ "api": 1,
+ "languages": [
+  {
+   "id": "zh-CN",
+   "name": "简体中文",
+   "english": "Simplified Chinese",
+   "rev": "2026.12.25",
+   "app": "2.8.5",
+   "size": 317380,
+   "sha256": "6dfc91f9f065bebba0aa2244a9fe3780b52a42cdabda281df6bc5894864fc2e0"
+  }
+ ]
+}

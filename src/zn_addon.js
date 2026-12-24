@@ -241,7 +241,7 @@ function adFind(start = '') {
   };
   const render = () => {
     const w = inp.value.trim(), all = items(); let show;
-    if (w) { const s = [...all, ...AD_GAPS].map(i => { const f = znFindScore(w, i); i.full = f.full; return [f.score * (fits(i) ? 1 : 0.6), i]; }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]), top = s[0]?.[0] || 0; show = s.filter(x => x[0] >= top * 0.25).slice(0, 7).map(x => x[1]);
+    if (w) { const s = [...all, ...AD_GAPS].map(i => { const e = znFindScore(w, i), l = langScore(w, i), f = l && l.score > e.score ? l : e; i.full = f.full; return [f.score * (fits(i) ? 1 : 0.6), i]; }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]), top = s[0]?.[0] || 0; show = s.filter(x => x[0] >= top * 0.25).slice(0, 7).map(x => x[1]);
       const gap = show.find(i => i.kind === 'gap'), said = gap && !show.some(i => i.kind !== 'gap' && i.full) && (gap.full || gap === show[0]); if (!said) show = show.filter(i => i.kind !== 'gap'); else show = [gap, ...show.filter(i => i.kind !== 'gap')];
       const best = said ? [] : show.filter(i => i.full), rel = show.filter(i => i !== gap && !best.includes(i)), part = (t, l) => l.length ? [znNew('h4', '', t), ...l.map(row)] : [];
       list.replaceChildren(...(show.length ? [...(said ? part('Not available yet', [gap]) : []), ...part('Matches', best), ...part('Related: check that it means what you need', rel)] : [znNew('p', 'znHint', 'Nothing here matches. Try other words, or let your own AI write it.')])); list.scrollTop = 0; return; }

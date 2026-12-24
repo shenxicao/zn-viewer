@@ -55,7 +55,7 @@ function createWindow(openPath, tile, ref) {
   if(openPath)try{scope.grant(openPath);}catch{}
   win.on('close',e=>{ // reading a very large raw file can take minutes
     if(!proofs?.left||proofs.leave||viewers().length>1)return;
-    const n=dialog.showMessageBoxSync(win,{type:'question',buttons:['Keep open','Close anyway'],defaultId:0,cancelId:0,noLink:true,message:'ZN Viewer is still reading a raw file for its fingerprint.',detail:'If you close now, the record beside your results will have no fingerprint of the raw file. The results themselves are saved.'});
+    const n=dialog.showMessageBoxSync(win,{type:'question',buttons:[T('Keep open'),T('Close anyway')],defaultId:0,cancelId:0,noLink:true,message:T('ZN Viewer is still reading a raw file for its fingerprint.'),detail:T('If you close now, the record beside your results will have no fingerprint of the raw file. The results themselves are saved.')});
     if(n===0)e.preventDefault();else proofs.leave=true;
   });
   win.once('closed',()=>{scope.dispose();scopes.delete(wc);});
@@ -76,18 +76,18 @@ function createWindow(openPath, tile, ref) {
 app.on('render-process-gone', (e, wc, d) => { console.error('ZN: window process gone:', d.reason, d.exitCode); });
 ipcMain.handle('zn:openDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  const o = { title: opts.title || 'Open', properties: opts.folder ? ['openDirectory'] : ['openFile'] };
+  const o = { title: T(opts.title || 'Open'), properties: opts.folder ? ['openDirectory'] : ['openFile'] };
   if (opts.defaultPath) o.defaultPath = path.normalize(opts.defaultPath); // Windows dialogs want '\\'
   if (!opts.folder) o.filters = [
-    { name: 'Images (Zeiss CZI, Nikon ND2, Leica LIF, DV, TIFF, PNG, JPEG)', extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp'] },
-    { name: 'All files', extensions: ['*'] }];
+    { name: T('Images (Zeiss CZI, Nikon ND2, Leica LIF, DV, TIFF, PNG, JPEG)'), extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp'] },
+    { name: T('All files'), extensions: ['*'] }];
   const r = await dialog.showOpenDialog(win, o);
   if(r.canceled||!r.filePaths.length)return null;
   access(e).grant(r.filePaths[0]);return r.filePaths[0];
 });
 ipcMain.handle('zn:saveDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  const r = await dialog.showSaveDialog(win, { title: opts.title || 'Save', defaultPath: opts.defaultPath ? path.normalize(opts.defaultPath) : undefined, filters: opts.filters || [] });
+  const r = await dialog.showSaveDialog(win, { title: T(opts.title || 'Save'), defaultPath: opts.defaultPath ? path.normalize(opts.defaultPath) : undefined, filters: (opts.filters || []).map(x => ({ ...x, name: T(x.name) })) });
   if(r.canceled)return null;access(e).save(r.filePath);return r.filePath;
 });
 ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).resolve(p); createWindow(p || null, tile !== false, BrowserWindow.fromWebContents(e.sender)); });
@@ -107,6 +107,40 @@ ipcMain.handle('zn:addon',async(e,id)=>{
     return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex')};
   }catch(err){throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}
   finally{clearTimeout(timer);}
+});
+// Languages: lists of translated texts, no code (src/zn_lang.js). Fetched only when the user asks; the page names a language, never an address.
+const LANGS=!app.isPackaged&&process.env.ZN_LANG_BASE||'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/lang/';
+const langDir=()=>path.join(app.getPath('userData'),'languages'),langId=id=>{if(typeof id!=='string'||!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(id))throw Error('Unknown language');return id;};
+const langCheck=(text,id)=>{const p=JSON.parse(text);if(p.id!==id||typeof p.name!=='string'||!p.text||typeof p.text!=='object'||Object.values(p.text).some(v=>typeof v!=='string'))throw Error('This is not a language pack');return p;};
+let langPack; // undefined: not read yet
+function langNow(){
+  if(langPack!==undefined)return langPack;langPack=null;
+  try{const id=langId(JSON.parse(fs.readFileSync(path.join(langDir(),'use.json'),'utf8')).id);langPack=langCheck(fs.readFileSync(path.join(langDir(),id+'.json'),'utf8'),id);}catch{}
+  return langPack;
+}
+const T=s=>{if(typeof s!=='string')return s;const p=langNow();let t=p?.text[MAC?s.replace(/\bTrash\b/g,'Recycle Bin'):s];if(!t)return s;if(MAC)for(const [a,b] of Object.entries(p.mac||{}))t=t.replaceAll(a,b);return t;};
+ipcMain.on('zn:langNow',e=>{try{access(e);const p=langNow();e.returnValue=p?JSON.stringify(p):'';}catch{e.returnValue='';}});
+ipcMain.handle('zn:lang',async(e,op,id)=>{
+  access(e);const f=fs.promises,dir=langDir();await f.mkdir(dir,{recursive:true});
+  const own=op==='get'?path.join(__dirname,'lang',langId(id)+'.json'):'',wait=own&&fs.existsSync(own)&&!fs.existsSync(path.join(dir,id+'.json'))?8000:20000; // wait: shorter when a copy came with the program
+  const get=async name=>{
+    if(app.isPackaged&&app.getVersion().includes('-'))try{return await f.readFile(path.join(__dirname,'lang',name));}catch{/* a preview brings its own packs */}
+    const {net}=require('electron'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),wait);
+    try{const r=await net.fetch(LANGS+name,{cache:'no-store',credentials:'omit',redirect:'error',signal:stop.signal});if(!r.ok)throw Error('HTTP '+r.status);const b=Buffer.from(await r.arrayBuffer());if(b.length>3e6)throw Error('The file is too large');return b;}
+    catch(err){throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}finally{clearTimeout(timer);}
+  };
+  const online=async()=>JSON.parse((await get('catalog.json')).toString('utf8')).languages.filter(l=>{try{langId(l.id);return typeof l.name==='string';}catch{return false;}});
+  if(op==='online')return online();
+  if(op==='list'){const out=[];for(const n of await f.readdir(dir))if(/\.json$/.test(n)&&n!=='use.json')try{const p=langCheck(await f.readFile(path.join(dir,n),'utf8'),n.slice(0,-5));out.push({id:p.id,name:p.name,rev:p.rev,app:p.app});}catch{}return out;}
+  if(op==='get'){
+    let l,b;try{l=(await online()).find(l=>l.id===id);if(!l)throw Error('This language is not on the list');b=await get(id+'.json');}
+    catch(err){if(wait!==8000)throw err;b=await f.readFile(own);l=null;} // GitHub cannot be reached: the copy that came with the program
+    if(l&&require('crypto').createHash('sha256').update(b).digest('hex')!==l.sha256)throw Error('The file does not match its checksum. Try again in a few minutes');
+    langCheck(b.toString('utf8'),id);await atomic(path.join(dir,id+'.json'),b);return true;
+  }
+  if(op==='use'){await atomic(path.join(dir,'use.json'),JSON.stringify({id}));langPack=undefined;const p=langNow();if(MAC)Menu.setApplicationMenu(macMenu());return p;}
+  if(op==='remove'){await f.rm(path.join(dir,langId(id)+'.json'),{force:true});return true;}
+  throw Error('Unknown request');
 });
 // The user's own add-ons: plain .js files in one folder. The page names a file; it never supplies a path into this folder.
 ipcMain.handle('zn:addonFiles',async(e,op,name,text,was)=>{
@@ -183,11 +217,11 @@ ipcMain.handle('zn:proof',async(e,op,...a)=>{
   }
   if(op==='stop')return P.stop();if(op==='halt')return P.halt();if(op==='close')return P.close(a[0]);
   if(op==='open'){
-    const r=await dialog.showOpenDialog(win,{title:'Choose a fingerprint record or one of the results',properties:['openFile'],filters:[{name:'Records and results',extensions:['json','csv','txt','png','svg','tif','tiff','avi','mp4']},{name:'All files',extensions:['*']}]});
+    const r=await dialog.showOpenDialog(win,{title:T('Choose a fingerprint record or one of the results'),properties:['openFile'],filters:[{name:T('Records and results'),extensions:['json','csv','txt','png','svg','tif','tiff','avi','mp4']},{name:T('All files'),extensions:['*']}]});
     return r.canceled||!r.filePaths.length?null:P.open(r.filePaths[0],[...scope.roots]);
   }
   if(op==='check')return P.check(a[0],a[1],null,tell);
-  if(op==='find'){const r=await dialog.showOpenDialog(win,{title:'Find the file',properties:['openFile']});return r.canceled||!r.filePaths.length?null:P.check(a[0],a[1],r.filePaths[0],tell);}
+  if(op==='find'){const r=await dialog.showOpenDialog(win,{title:T('Find the file'),properties:['openFile']});return r.canceled||!r.filePaths.length?null:P.check(a[0],a[1],r.filePaths[0],tell);}
   throw Error('Unknown operation');
 });
 ipcMain.handle('zn:web',(e,url)=>{
@@ -206,8 +240,8 @@ ipcMain.handle('zn:trash', async (e, p) => {
     // records of the image itself and of further positions of a multi-position file (name.pos2.scoring.json, name.rois.json …)
     const base = path.basename(p), rois = fs.readdirSync(path.dirname(p)).filter(f => f.startsWith(base + '.') && /^(\.pos\d+)?\.(rois|scoring|3d)\.json$/.test(f.slice(base.length)) && f !== base + '.scoring.json').map(f => path.join(path.dirname(p), f));
     const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender), {
-      type: 'warning', buttons: [MAC ? 'Move to Trash' : 'Move to Recycle Bin', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true, title: 'Delete file',
-      message: MAC ? 'Move this file to the Trash?' : 'Move this file to the Recycle Bin?', detail: path.basename(p) + (hasSide || rois.length ? '\n\nIts scoring, ROI and 3D records will go with it.' : '') + '\n\nFolder: ' + path.dirname(p),
+      type: 'warning', buttons: [T(MAC ? 'Move to Trash' : 'Move to Recycle Bin'), T('Cancel')], defaultId: 1, cancelId: 1, noLink: true, title: T('Delete file'),
+      message: T(MAC ? 'Move this file to the Trash?' : 'Move this file to the Recycle Bin?'), detail: path.basename(p) + (hasSide || rois.length ? '\n\n' + T('Its scoring, ROI and 3D records will go with it.') : '') + '\n\n' + T('Folder:') + ' ' + path.dirname(p),
     });
     if (r.response !== 0) return { ok: false, canceled: true };
     await shell.trashItem(p);
@@ -257,11 +291,11 @@ function macMenu() {
   const send = cmd => () => { const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
   return Menu.buildFromTemplate([
     { label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
-    { label: 'File', submenu: [{ label: 'Open Image…', accelerator: 'Cmd+O', click: send('open') }, { label: 'Open Folder…', accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: 'Verify Results…', click: send('verify') }, { type: 'separator' }, { label: 'New Window', accelerator: 'Cmd+N', click: send('newwin') }, { label: 'Tile Windows Side by Side', click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
-    { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'Cmd+Z', click: send('undo') }, { label: 'Redo', accelerator: 'Shift+Cmd+Z', click: send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { label: 'Duplicate ROI', accelerator: 'Cmd+D', click: send('duplicate') }, { role: 'selectAll' }] },
-    { label: 'View', submenu: [{ label: 'Layout…', click: send('layout') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
-    { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] },
-    { label: 'Help', submenu: [{ label: 'ZN Viewer Help', accelerator: 'Cmd+/', click: send('help') }] },
+    { label: T('File'), submenu: [{ label: T('Open Image…'), accelerator: 'Cmd+O', click: send('open') }, { label: T('Open Folder…'), accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: T('Verify Results…'), click: send('verify') }, { type: 'separator' }, { label: T('New Window'), accelerator: 'Cmd+N', click: send('newwin') }, { label: T('Tile Windows Side by Side'), click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
+    { label: T('Edit'), submenu: [{ label: T('Undo'), accelerator: 'Cmd+Z', click: send('undo') }, { label: T('Redo'), accelerator: 'Shift+Cmd+Z', click: send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { label: T('Duplicate ROI'), accelerator: 'Cmd+D', click: send('duplicate') }, { role: 'selectAll' }] },
+    { label: T('View'), submenu: [{ label: T('Layout…'), click: send('layout') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
+    { label: T('Window'), submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] },
+    { label: T('Help'), submenu: [{ label: T('ZN Viewer Help'), accelerator: 'Cmd+/', click: send('help') }] },
   ]);
 }
 

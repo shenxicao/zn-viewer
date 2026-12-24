@@ -1,6 +1,7 @@
 ; Replaces electron-builder's templates/nsis/include/FileAssociation.nsh (same macro names and arguments).
 ; ZN Viewer is offered under "Open with" and becomes the default only for a file type that no program has claimed yet
 ; (.czi, .nd2, .lif, ... on most computers). An existing default, such as the one for .tif, is never changed.
+; The command is written here with quotation marks around the program: electron-builder's own COMMAND has none.
 ; SHELL_CONTEXT is the machine for "all users" and the user's own part of the registry otherwise.
 
 !macro APP_ASSOCIATE EXT FILECLASS DESCRIPTION ICON COMMANDTEXT COMMAND
@@ -9,7 +10,7 @@
   WriteRegStr SHELL_CONTEXT "Software\Classes\${FILECLASS}\shell" "" "open"
   WriteRegStr SHELL_CONTEXT "Software\Classes\${FILECLASS}\shell\open" "" `${COMMANDTEXT}`
   WriteRegStr SHELL_CONTEXT "Software\Classes\${FILECLASS}\shell\open" "FriendlyAppName" "${PRODUCT_NAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\${FILECLASS}\shell\open\command" "" `${COMMAND}`
+  WriteRegStr SHELL_CONTEXT "Software\Classes\${FILECLASS}\shell\open\command" "" `"$appExe" "%1"`
   WriteRegStr SHELL_CONTEXT "Software\Classes\.${EXT}\OpenWithProgids" "${FILECLASS}" ""
 
   ; Uninstalling 2.8.3 or older can leave an empty default, which hides the one of the computer: remove it

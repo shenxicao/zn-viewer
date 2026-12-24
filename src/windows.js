@@ -99,7 +99,7 @@ function chMenuOpen(i, x, y) {
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
     csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), rgin: () => rgPick(), rgout: () => RI.rois.length ? rgSaveOpen() : toast('There are no regions on this image yet.'), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
-    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, exit: () => window.close(),
+    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), exit: () => window.close(),
   };
   menu.querySelectorAll('button').forEach(b => b.onclick = () => { close(); act[b.dataset.m](); });
 })();

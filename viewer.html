@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-ZyYVakjuDBIDSkBEKrtW84f74Exy1QUUiuwJ4YvggOU=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-src zn-gel:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NK5l4Ehu+SOEaBoWEWCnzsUcYootTXobSRQs/gG3dec=' 'sha256-BevQfUH3nTx2s26kQt9F/Feoer9oxc5JRkzh4IT55x8=' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-src zn-gel:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZN Viewer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMmY0ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTEyMjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImZvdiIgY3g9IjAuNDUiIGN5PSIwLjQiIHI9IjAuNjUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZDFhMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDAwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjQ4IiBoZWlnaHQ9IjI0OCIgcng9IjUyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDwhLS0gZmllbGQgb2YgdmlldyAtLT4KICA8Y2lyY2xlIGN4PSIxMDYiIGN5PSIxMDYiIHI9Ijg2IiBmaWxsPSJ1cmwoI2ZvdikiIHN0cm9rZT0iIzRlYTFmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPCEtLSBHaWFyZGlhIHRyb3Bob3pvaXRlIChhZnRlciBQYXJlZGV6IGxhYiBzY2hlbWF0aWMpIC0tPgogIDxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSI+CiAgICA8IS0tIHZlbnRyYWwgZGlzYyAtLT4KICAgIDxlbGxpcHNlIGN4PSIxMDYiIGN5PSI3MCIgcng9IjQxIiByeT0iMzUiIHN0cm9rZT0iIzNlZTg2YiIgc3Ryb2tlLXdpZHRoPSIyLjUiIG9wYWNpdHk9IjAuNTUiLz4KICAgIDwhLS0gYm9keSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDYgMjggQzEzOCAyOCAxNTggNDYgMTU4IDc2IEMxNTggMTA0IDE0OCAxMjQgMTM0IDE0MiBDMTI0IDE1NiAxMTUgMTY2IDExMSAxNzYgTDEwMSAxNzYgQzk3IDE2NiA4OCAxNTYgNzggMTQyIEM2NCAxMjQgNTQgMTA0IDU0IDc2IEM1NCA0NiA3NCAyOCAxMDYgMjggWiIKICAgICAgICAgIGZpbGw9IiMxZjhhNDMiIGZpbGwtb3BhY2l0eT0iMC4zIiBzdHJva2U9Im5vbmUiLz4KICAgICAgPCEtLSBmbGFnZWxsYSAtLT4KICAgIDxnIHN0cm9rZT0iIzlhZjdiMCIgc3Ryb2tlLXdpZHRoPSIzLjYiPgogICAgICA8IS0tIGFudGVyaW9yIHBhaXI6IGNyb3NzIGFudGVyaW9ybHksIGV4aXQgYXQgdGhlIGFudGVyb2xhdGVyYWwgbWFyZ2lucyAtLT4KICAgICAgPHBhdGggZD0iTTEwNCA2MCBDMTEwIDQ2IDEyNCAzNiAxNDAgNDAgQzE1MiA0NCAxNTYgNTIgMTU3IDY0IEMxNjggNzIgMTc2IDg2IDE4MCAxMDQiLz4KICAgICAgPHBhdGggZD0iTTEwOCA2MCBDMTAyIDQ2IDg4IDM2IDcyIDQwIEM2MCA0NCA1NiA1MiA1NSA2NCBDNDQgNzIgMzYgODYgMzIgMTA0Ii8+CiAgICAgIDwhLS0gcG9zdGVyb2xhdGVyYWwgcGFpcjogY3Jvc3MsIGV4aXQgYXQgdGhlIHBvc3Rlcm9sYXRlcmFsIG1hcmdpbnMgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDQgNjQgQzEwOCA5MiAxMjIgMTIwIDEzNSAxNDAgQzE0MyAxNTQgMTQ3IDE2OCAxNDkgMTg2Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDggNjQgQzEwNCA5MiA5MCAxMjAgNzcgMTQwIEM2OSAxNTQgNjUgMTY4IDYzIDE4NiIvPgogICAgICA8IS0tIHZlbnRyYWwgcGFpcjogZXhpdCBhdCB0aGUgdmVudHJhbCBncm9vdmUgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDMgNjYgQzEwMSAxMDQgMTAwIDEzMCAxMDAgMTQ2IEM5OCAxNjIgOTIgMTc2IDkwIDE5NiIvPgogICAgICA8cGF0aCBkPSJNMTA5IDY2IEMxMTEgMTA0IDExMiAxMzAgMTEyIDE0NiBDMTE0IDE2MiAxMjAgMTc2IDEyMiAxOTYiLz4KICAgICAgPCEtLSBjYXVkYWwgcGFpcjogcnVuIGRvd24gdGhlIHRhaWwgLS0+CiAgICAgIDxwYXRoIGQ9Ik0xMDUgNjYgTDEwNSAxNzAgQzEwNCAxODIgMTAyIDE5MiAxMDEgMjA0Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDcgNjYgTDEwNyAxNzAgQzEwOCAxODIgMTEwIDE5MiAxMTEgMjA0Ii8+CiAgICA8L2c+CiAgICA8IS0tIGJvZHkgLS0+CiAgICA8cGF0aCBkPSJNMTA2IDI4IEMxMzggMjggMTU4IDQ2IDE1OCA3NiBDMTU4IDEwNCAxNDggMTI0IDEzNCAxNDIgQzEyNCAxNTYgMTE1IDE2NiAxMTEgMTc2IEwxMDEgMTc2IEM5NyAxNjYgODggMTU2IDc4IDE0MiBDNjQgMTI0IDU0IDEwNCA1NCA3NiBDNTQgNDYgNzQgMjggMTA2IDI4IFoiCiAgICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9IiMzZWU4NmIiIHN0cm9rZS13aWR0aD0iNiIvPgogIDwvZz4KICA8IS0tIG51Y2xlaSAtLT4KICA8ZWxsaXBzZSBjeD0iODUiIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKDEwIDg1IDcyKSIvPgogIDxlbGxpcHNlIGN4PSIxMjciIGN5PSI3MiIgcng9IjEyIiByeT0iMTciIGZpbGw9IiMzZDdiZmYiIHRyYW5zZm9ybT0icm90YXRlKC0xMCAxMjcgNzIpIi8+CiAgPCEtLSBiYXNhbCBib2RpZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTAyIiBjeT0iNjIiIHI9IjMiIGZpbGw9IiNlOWZmZjAiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSI2MiIgcj0iMyIgZmlsbD0iI2U5ZmZmMCIvPgogIDwhLS0gbWVkaWFuIGJvZGllcyAtLT4KICA8cmVjdCB4PSI5MyIgeT0iMTA2IiB3aWR0aD0iMjYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNjOGZmZDYiIHRyYW5zZm9ybT0icm90YXRlKDE4IDEwNiAxMDkpIi8+CgogIDwhLS0gbWljcm9zY29wZSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDQgMjQ0KSBzY2FsZSgwLjg0KSB0cmFuc2xhdGUoLTI0NCAtMjQ0KSIgc3Ryb2tlPSIjMGExMjIwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiIGZpbGw9IiNlOGVjZjIiPgogICAgPCEtLSBhcm0gLS0+CiAgICA8cGF0aCBkPSJNMjE0IDIyNCBMMjE0IDE3NiBRMjE0IDE0MCAxODYgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwYTEyMjAiIHN0cm9rZS13aWR0aD0iMzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTIxNCAyMjQgTDIxNCAxNzYgUTIxNCAxNDAgMTg2IDEyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gdHViZSArIGV5ZXBpZWNlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE4MCAxNDApIj4KICAgICAgPHJlY3QgeD0iMTY2IiB5PSIxMDQiIHdpZHRoPSIyOCIgaGVpZ2h0PSI2MiIgcng9IjQiLz4KICAgICAgPHJlY3QgeD0iMTcxIiB5PSI4NiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIyIiByeD0iMyIvPgogICAgICA8cmVjdCB4PSIxNzIiIHk9IjE2NCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPgogICAgPC9nPgogICAgPCEtLSBzdGFnZSAtLT4KICAgIDxyZWN0IHg9IjE2OCIgeT0iMTg0IiB3aWR0aD0iNTYiIGhlaWdodD0iMTEiIHJ4PSIzIi8+CiAgICA8IS0tIGJhc2UgLS0+CiAgICA8cmVjdCB4PSIxNDgiIHk9IjIyMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjIwIiByeD0iOCIvPgogIDwvZz4KPC9zdmc+Cg==">
@@ -24,7 +24,7 @@ button.on{background:var(--sel);border-color:var(--accent)}
 #top{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
 #fileWrap{position:relative;flex:none}
 #bFile,#bHelp{padding:4px 10px;font-weight:600;flex:none}
-.menu{position:absolute;left:0;top:calc(100% + 4px);z-index:90;min-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.menu{max-height:calc(100vh - 56px);overflow-y:auto;position:absolute;left:0;top:calc(100% + 4px);z-index:90;min-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .menu button{display:flex;width:100%;justify-content:space-between;gap:24px;align-items:center;text-align:left;background:none;border:0;border-radius:3px;padding:6px 10px}
 .menu button:hover:not(:disabled){background:var(--sel)}
 .menu button:disabled{opacity:.4}
@@ -463,6 +463,11 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 #demoSec{background:var(--accent-soft)}#demoSec h3{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--text)}#demoSec h3 .adBadge{margin-left:auto;font-weight:400;font-size:10.5px}#demoSec .toolText{margin:4px 0}#demoSec .toolText b{color:var(--text);font-weight:600}#demoSec .btns{margin-top:8px}#znTip .tipLink{display:inline;border:0;background:none;padding:0;color:var(--accent);font-size:12px}#znTip .tipLink:hover{text-decoration:underline}#demoHelp{margin:8px 0 0 6px}
 #znDialog.demoDlg{width:min(820px,94vw)}.demoAll{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 20px 20px;max-height:62vh;overflow:auto}.demoOne{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;padding:10px 12px;border-radius:8px;white-space:normal;align-content:start}.demoOne b{font-weight:600}.demoOne small{color:var(--muted);font-size:11px}.demoOne span{grid-column:1/3;color:var(--muted);font-size:12px;line-height:1.4}@media(max-width:700px){.demoAll{grid-template-columns:1fr}}
 .demoTabs{display:flex;gap:6px;padding:0 20px 4px}.demoAll.one{display:block}.demoAll.one h3{margin:0 0 6px;font-size:14px}.demoAll.one .toolText{margin:6px 0;font-size:12px;line-height:1.5}.demoAll.one .toolText b,#demoSec .toolText b{color:var(--text);font-weight:600}.demoAll.one progress{width:100%;margin:8px 0;accent-color:var(--accent)}.demoAll.one .btns{margin-top:12px}.demoAll .tipLink,#demoSec .tipLink{display:inline;border:0;background:none;padding:0;color:var(--accent);font-size:inherit;text-align:left;white-space:normal}.demoAll .tipLink:hover,#demoSec .tipLink:hover{text-decoration:underline}
+/* language */
+.lgStart{margin-top:14px}.lgStart button{background:none;border:none;color:var(--dim,inherit);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lgDlg{width:min(460px,92vw)}.lgList{display:flex;flex-direction:column;gap:6px;padding:12px 16px 4px}.lgRow{display:flex;align-items:center;gap:10px}.lgRow [data-lang]{flex:1;text-align:left;padding:8px 12px}.lgRow small{opacity:.7}.lgDlg .znHint,.lgDlg .stErr{margin:8px 16px}
+html[lang^=zh] #bFind span,html[lang^=ja] #bFind span{margin-left:-.28em}
+#mvStampRow .chk{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -495,6 +500,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
         <button data-m="show" class="need nat"><span>Show this image in File Explorer</span></button>
         <button data-m="refresh" class="nat"><span>Re-read folder</span><kbd>F5</kbd></button>
         <hr>
+        <button data-m="lang" class="nat" translate="no"><span>Language / 语言…</span></button>
         <button data-m="help"><span>Help</span><kbd>F1</kbd></button>
         <button data-m="exit"><span>Exit</span></button>
       </div>
@@ -769,7 +775,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 </div></div>
 <div id="chMenu" class="menu" style="display:none;position:fixed"></div>
 <div id="helpDlg" class="modal" style="display:none"><div class="dlg help"><button id="helpClose" title="Close (Esc)">Close</button>
-<h3>ZN Viewer 2.8.4 help</h3>
+<h3>ZN Viewer 2.8.5 help</h3>
 <p class="kbd">Press <b>F1</b> (on a Mac: <b>⌘/</b>, or the Help menu) any time to open this page. Hover over any button to see what it does.</p>
 <input id="helpFind" type="text" placeholder="Search this page…" spellcheck="false">
 <p id="helpNone" class="kbd" hidden>Nothing found. Try one word, such as background or movie.</p>
@@ -957,11 +963,13 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>What they are</dt><dd>Small extra functions that you add only if you need them. Click <b>Find a function</b>, then <b>Get</b>. They come from the ZN Viewer page on GitHub and are checked against a published checksum. An add-on you use has a button under <b>Add-ons</b> in the settings panel; remove it with × in the Find window.</dd>
 <dt>What they can do</dt><dd>An add-on receives the image, regions and curves it asks for and returns tables, plots and pictures. It cannot open files, go online or change your data. It can still calculate wrongly: check a few results. Each saved result comes with a record of the add-on, its version and every setting.</dd>
 <dt>Made by your own AI</dt><dd><b>1. Copy request</b> puts text on the clipboard: your wish, the kind of image that is open and the add-on format. No file name and no pixels are included. Paste it into any AI, then use <b>2. Paste add-on…</b>. <b>Copy my analysis for a check</b> copies settings, data checks and the response table, with region and stimulus names.</dd>
-<dt>Internet use</dt><dd>ZN Viewer goes online only when you click Get, Update or Check for new add-ons, or Download for a published example image. Links open in your browser.</dd>
+<dt>Language</dt><dd>Click <b>Language</b> on the start page or in the File menu and choose. A text that has no translation yet is shown in English. <b>Look for languages online</b> shows new languages and updates.</dd>
+<dt>Internet use</dt><dd>ZN Viewer goes online only when you click Get, Update or Check for new add-ons, Download for a published example image, or a language. Links open in your browser.</dd>
 </dl>
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Added in 2.8.5</dt><dd><b>Languages</b>: ZN Viewer can be used in Chinese. Click <b>Language</b> on the start page or in the File menu; the translation is a small separate file that you add with one click. Only the screen changes: tables, processing records and plots stay in English, so results can be compared. The File menu now scrolls in a small window.</dd>
 <dt>Added in 2.8.4</dt><dd><b>Windows</b>: sample images open with their card, their known answer and the right tab, and without a pause. The installer no longer changes which program opens your TIFF files; ZN Viewer is offered under <b>Open with</b>. <b>Movies</b>: an MP4 can be saved in any folder together with its processing record. The spelling checker of the built-in browser is switched off, so nothing is fetched for it.</dd>
 <dt>Added in 2.8.3</dt><dd><b>Try a sample image</b> on the start page, in the tips and here in Help: computed images with known answers, one for each kind of task and each add-on, so that you can learn or check a function without your own data. <b>Published data</b> in the same list: 8 real images from published studies, downloaded from their public archives only when you press Download, with credit, licence and an honest note on whether the source gives a number to compare with. <b>Gel</b>: a ladder that was only guessed from the picture is now called a guess until you confirm or choose it. A damaged ND2 file is reported when it is opened. Six add-ons, under <b>Find a function</b>: <b>Count and measure objects</b>, <b>Percentage of positive cells</b>, <b>Kymograph</b>, <b>FRAP recovery</b>, <b>Sholl analysis</b> and <b>Fiber direction and alignment</b>. An add-on can now ask for every time point of the image. Long tables come after the plots and pictures. Every function, built in or added, now has a <b>Source code</b> button (in <b>Find a function</b>, in the window of an add-on, and as <b>&lt;/&gt;</b> on the sections of the panel). It shows how the method works, how it was checked, and the code that really runs, with comments that tie each formula to its lines. <b>Copy for my AI</b> copies all of this with questions, so that your own AI can check it. The start page of the <b>Gel</b> tab follows the look of the rest and no longer opens with a tour. <b>Calcium</b>, <b>3D</b>, <b>Tracking</b> and add-ons show a few <b>short tips</b> at the top of the settings panel the first time you use them. They cover nothing; skip them, or switch them off with <b>No more tips</b>. <b>Show the tips again</b> is at the top of this page.</dd>
 <dt>Added in 2.8.2</dt><dd><b>Import regions…</b> and <b>Save regions…</b>: ImageJ and Fiji regions (.roi, RoiSet.zip), masks and label images from Cellpose, StarDist and others, in both directions. Help has a table for those who come from ImageJ.</dd>
@@ -981,7 +989,7 @@ body[data-ws=tracking] .znNav button[data-section=pcSec]{order:-1}
 <dt>While a file is being saved</dt><dd>Large saves (long time-lapses, especially when following a cell) can take a while. "Saving… %" is shown at the top right of the image and ZN Viewer will not open another image until it finishes. The file appears under its final name only when it is complete; while it is being written it is called <i>name</i>.tif.partial. If you ever find a .partial file left behind (for example after the program was closed during a save), it is incomplete and can be deleted.</dd>
 <dt>Quick display scaling on the toolbar</dt><dd>Each channel has a small scaling icon on the toolbar. Drag the lower end of its line to set the minimum, the upper end to set the maximum, or the middle of the slope to shift both; double-click it for Auto. This works with the side panels hidden, for quick adjustments on a large image. For finer control, open the settings panel (the button just to the right of the icons, or Tab) and use the histogram, sliders or typed values there.</dd>
 <dt>If a save fails</dt><dd>A red "NOT SAVED" message stays on screen until you click it, and says why. ZN Viewer also keeps a short log of every TIFF save (when it started, how long it took, and any error) in a text file called <b>ZN_Viewer_save_log.txt</b> in your Documents folder (or, if there is no Documents folder under your user name, in your user folder itself); send that file along when reporting a problem. While a file is being written, Windows Explorer lists it as <i>name</i>.tif.partial, often with a size of 0 KB and the type "Partial Download"; that is normal, and it turns into the finished .tif when "Saving… %" reaches the end.</dd>
-<dt>Version</dt><dd>This is ZN Viewer 2.8.4. Quote the version in Methods.</dd>
+<dt>Version</dt><dd>This is ZN Viewer 2.8.5. Quote the version in Methods.</dd>
 </dl>
 
 <h4 class="keys">Keyboard shortcuts</h4>
@@ -3744,7 +3752,7 @@ async function annFolderCsv() {
 })();
 
 
-const ZN_VERSION = '2.8.4'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
+const ZN_VERSION = '2.8.5'; // ZN Viewer version; built on DV Viewer 3.9 // keep in step with ZN_Viewer_2.8_Methods_and_References.txt and the Help title
 
 /* ================= projection (max / average over chosen sections) and crop-to-new-file ================= */
 const PC = {
@@ -9897,7 +9905,7 @@ function znSteps() {
     { g: 'znCorr', name: 'Background', on: bgOn, v: !RI.bgSub ? 'off' : RI.bgMode === 'p2' ? '2nd percentile' : bgOn ? 'region' : 'no region', warn: RI.bgSub && !bgOn && RI.rois.length > 0 },
   ];
   if (h.nw > 1) out.push({ g: 'znCorr', name: 'Reference', on: riRefOn(RI.ch), v: RI.ref >= 0 ? S.ch[RI.ref]?.label || 'Ch ' + (RI.ref + 1) : 'off' });
-  out.push({ g: 'znCorr', name: 'Trend', on: RI.detrend, v: RI.detrend ? $('#znBleach').selectedOptions[0]?.text || riMode() : 'off' });
+  out.push({ g: 'znCorr', name: 'Trend', on: RI.detrend, v: RI.detrend ? langEn($('#znBleach').selectedOptions[0]) || riMode() : 'off' });
   out.push({ g: 'znStim', name: 'F₀', on: true, v: riLocalEvents() ? 'each · ' + RI.pre + u : riBaseText() });
   if (ev.length) out.push({ g: 'znResp', name: 'Responses', on: RI.mark !== 'off' || RI.delay > 0, v: [RI.delay > 0 ? '+' + RI.delay + u : '', RI.mark === 'off' ? '' : ({ up: '▲', down: '▼', both: '▲▼' })[RI.mark] + ' ≥ ' + (RI.latency.floor > 0 ? RI.latency.floor + ' % & ' : '') + RI.latency.sigma + ' SD'].filter(Boolean).join(' · ') || 'not marked' });
   const qc = RI.qc?.res === RI.res && RI.qc?.notes?.length; if (qc) out.push({ g: 'znQC', name: 'Data check', on: false, warn: true, v: qc + (qc === 1 ? ' note' : ' notes') });
@@ -10369,7 +10377,7 @@ function v3Open() {
   stopPlay(); V3.on = true; document.body.classList.add('v3on'); V3.key = ''; V3.drag = false; v3Swap(); if (!(h.dz > 0)) toast('This file does not record the Z step, so it is taken to be equal to the pixel size. Depth may look wrong.', 7000);
   $('#v3Layer').hidden = false; v3UI(); draw();
 }
-function v3Close() { if (!V3.on) return; V3.on = false; document.body.classList.remove('v3on'); if (/Z step/.test($('#toast')?.textContent)) $('#toast').style.display = 'none'; V3.loading++; V3.drag = false; v3Swap(); $('#v3Layer').hidden = true; v3Msg(''); v3UI(); if (S.h) { recomposite(); draw(); } }
+function v3Close() { if (!V3.on) return; V3.on = false; document.body.classList.remove('v3on'); if (/Z step/.test(langEn($('#toast')))) $('#toast').style.display = 'none'; V3.loading++; V3.drag = false; v3Swap(); $('#v3Layer').hidden = true; v3Msg(''); v3UI(); if (S.h) { recomposite(); draw(); } }
 function v3Forget() { v3Close(); v3Free(); g3Reset(); V3.for = null; V3.front = null; } // another image is about to open
 
 /* ---------- saving ---------- */
@@ -11896,7 +11904,7 @@ function adFind(start = '') {
   };
   const render = () => {
     const w = inp.value.trim(), all = items(); let show;
-    if (w) { const s = [...all, ...AD_GAPS].map(i => { const f = znFindScore(w, i); i.full = f.full; return [f.score * (fits(i) ? 1 : 0.6), i]; }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]), top = s[0]?.[0] || 0; show = s.filter(x => x[0] >= top * 0.25).slice(0, 7).map(x => x[1]);
+    if (w) { const s = [...all, ...AD_GAPS].map(i => { const e = znFindScore(w, i), l = langScore(w, i), f = l && l.score > e.score ? l : e; i.full = f.full; return [f.score * (fits(i) ? 1 : 0.6), i]; }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]), top = s[0]?.[0] || 0; show = s.filter(x => x[0] >= top * 0.25).slice(0, 7).map(x => x[1]);
       const gap = show.find(i => i.kind === 'gap'), said = gap && !show.some(i => i.kind !== 'gap' && i.full) && (gap.full || gap === show[0]); if (!said) show = show.filter(i => i.kind !== 'gap'); else show = [gap, ...show.filter(i => i.kind !== 'gap')];
       const best = said ? [] : show.filter(i => i.full), rel = show.filter(i => i !== gap && !best.includes(i)), part = (t, l) => l.length ? [znNew('h4', '', t), ...l.map(row)] : [];
       list.replaceChildren(...(show.length ? [...(said ? part('Not available yet', [gap]) : []), ...part('Matches', best), ...part('Related: check that it means what you need', rel)] : [znNew('p', 'znHint', 'Nothing here matches. Try other words, or let your own AI write it.')])); list.scrollTop = 0; return; }
@@ -12251,7 +12259,7 @@ function adEdit(a) { // a: an add-on to change, or nothing for a new one. Add-on
   };
   q('#aeTest').onclick = () => run(false); q('#aeOwn').onclick = () => run(true); q('#aeSave').onclick = save; q('#aeOpen').onclick = async () => { const x = await save(); if (x) { dlg.close(); adOpen(x); } };
   q('#aeHelp').onclick = () => { const p = znNew('pre', 'aeFormat', AD_FORMAT); out.replaceChildren(p); }; q('#aeFolder').onclick = () => dvn.addonFiles('show').catch(e => err(adErr(e)));
-  q('#aeAi').onclick = () => adCopy('This is an add-on for ZN Viewer, a free microscope image viewer. Please help me with it.\n\nWhat I want to change or what goes wrong:\n[describe it here]' + (q('.stErr').hidden ? '' : '\n\nThe message I get:\n' + q('.stErr').textContent) + '\n\nThe data I have open:\n' + adImageText() + '\n\nAsk me first if something that changes the numbers is unclear. Answer with the complete file.\n\nMy code:\n```js\n' + t.value + '```\n\nThe format:\n\n' + AD_FORMAT, 'Copied. Paste it into your AI and say what you want.');
+  q('#aeAi').onclick = () => adCopy('This is an add-on for ZN Viewer, a free microscope image viewer. Please help me with it.\n\nWhat I want to change or what goes wrong:\n[describe it here]' + (q('.stErr').hidden ? '' : '\n\nThe message I get:\n' + langEn(q('.stErr'))) + '\n\nThe data I have open:\n' + adImageText() + '\n\nAsk me first if something that changes the numbers is unclear. Answer with the complete file.\n\nMy code:\n```js\n' + t.value + '```\n\nThe format:\n\n' + AD_FORMAT, 'Copied. Paste it into your AI and say what you want.');
   q('#aeShare').onclick = () => {
     const m = meta(); if (!m) return; const miss = [!m.references.length && 'a reference for the method', !m.tested && 'how the numbers were checked ("tested")', !m.selfCheck && 'a check() function', !m.author && 'an author'].filter(Boolean), box = znNew('div', 'aeShare'), b1 = znNew('button', '', 'Save a copy to send…'), b2 = znNew('button', '', 'Offer it to everyone…'), bar = znNew('div', 'btns');
     b1.title = 'A .js file for a colleague, who opens it with Open add-on file'; b2.title = 'Copies the code and opens a form on GitHub in your browser. Nothing is sent until you submit it there.';
@@ -12312,7 +12320,7 @@ async function pvVerify() {
   const all = async () => { busy = true; halt = false; res.fill(null); sum(); for (let i = 0; i < res.length && !halt && dlg.isConnected; i++) await one(i); for (let i = 0; i < res.length; i++) if (!res[i]) put(i, { result: 'stopped' }); busy = false; sum(); };
   q('#pvGo').onclick = () => { if (busy) { halt = true; dvn.proof('halt'); } else all(); }; q('#pvX').onclick = () => dlg.close();
   q('#pvN').oninput = e => { const v = e.target.value.replace(/\s/g, '').toLowerCase(), m = q('#pvM'); m.className = !v ? 'znHint' : v === r.code ? 'pv_same' : 'pv_changed'; m.textContent = !v ? '' : v === r.code ? 'The codes are the same: this is the record you noted.' : 'The codes differ: this is not the record you noted.'; };
-  q('#pvCopy').onclick = () => adCopy(['ZN Viewer ' + ZN_VERSION + ': check of ' + r.file, 'Record made: ' + r.made + (r.program ? ' with ' + r.program : ''), 'Checked: ' + new Date().toISOString(), 'Record code: ' + r.code, q('#pvSum').textContent, '', ...r.items.map((it, i) => (PV_SAY[res[i]?.result] || 'Not checked') + '\t' + it.name)].join('\n') + '\n', 'Report copied');
+  q('#pvCopy').onclick = () => adCopy(['ZN Viewer ' + ZN_VERSION + ': check of ' + r.file, 'Record made: ' + r.made + (r.program ? ' with ' + r.program : ''), 'Checked: ' + new Date().toISOString(), 'Record code: ' + r.code, langEn(q('#pvSum')), '', ...r.items.map((it, i) => (PV_SAY[res[i]?.result] || 'Not checked') + '\t' + it.name)].join('\n') + '\n', 'Report copied');
   dlg.onclose = () => { halt = true; dvn.proof('halt'); dvn.proof('close', r.id); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); document.body.append(dlg); dlg.showModal(); all();
 }
 const pvErr = e => String(e.message).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
@@ -12872,7 +12880,7 @@ function chMenuOpen(i, x, y) {
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
     csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), rgin: () => rgPick(), rgout: () => RI.rois.length ? rgSaveOpen() : toast('There are no regions on this image yet.'), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
-    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, exit: () => window.close(),
+    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), exit: () => window.close(),
   };
   menu.querySelectorAll('button').forEach(b => b.onclick = () => { close(); act[b.dataset.m](); });
 })();
@@ -12924,6 +12932,132 @@ document.addEventListener('keydown', e => {
   sp.addEventListener('pointerup', e => { sp.classList.remove('drag'); store.set('treeW', $('#left').getBoundingClientRect().width); });
 })();
 draw();
+
+/* ================= languages: packs that translate the screen, never the results ================= */
+// A pack is a list "English text -> translation" (lang/ID.json). It holds no code. The program itself stays English: when a text
+// appears on the screen it is looked up here, and a text without a translation stays as it is. Tables, processing records,
+// fingerprints, plots (SVG) and everything drawn on a picture are written elsewhere and stay English in every language.
+// In a pack, # stands for a number and {} for any other changing part, such as a file name: "Saved {} and # tables".
+// {~} in a translation: that part is itself translated.
+const LANG_LIST = [{"id":"zh-CN","name":"简体中文","size":317380}]; // names only; the packs are fetched when asked for
+const LANG = { pack: null, map: new Map(), rules: [], seen: new WeakMap(), cache: new Map(), miss: null, watch: null };
+const LANG_INLINE = /^(B|I|EM|STRONG|KBD|CODE|BR|SUB|SUP|SMALL)$/, LANG_BLOCK = /^(P|DD|DT|LI|H[1-6]|TD|TH|LABEL|SPAN|DIV|SUMMARY)$/;
+const LANG_SKIP = 'script,style,textarea,pre,svg,canvas,[translate=no],#tree .row,.adTable', LANG_NUM = /\d+(?:[.,]\d+)*/g, LANG_ATTR = ['title', 'placeholder', 'aria-label'];
+const langPlain = s => { // one key for all systems: undoes the Mac wording of native.js
+  s = s.replace(/\s+/g, ' ').trim().replace(/\u2318/g, 'Ctrl+');
+  return MAC ? s.replace(/\bFinder\b/g, 'File Explorer').replace(/\bTrash\b/g, 'Recycle Bin').replace(/\bclick File\b/g, 'Alt+F').replace('Option-drag (or right-drag) always pans', 'right-drag always pans').replace('Option-drag or right-drag', 'Right-drag') : s;
+};
+function langOut(t) { if (MAC) { t = t.replace(/Ctrl\+/g, '\u2318'); for (const [a, b] of Object.entries(LANG.pack.mac || {})) t = t.replaceAll(a, b); } return t; }
+function langFill(t, nums, parts) { // #2 and {2} pick a certain number or part where the word order differs
+  let n = 0, k = 0; return t.replace(/#(\d)?|\{(~)?(\d)?\}/g, (m, a, w, b) => { if (m[0] === '#') return nums[a ? a - 1 : n++] ?? m; const p = parts[b ? b - 1 : k++] ?? m; return w && langFind(p) || p; });
+}
+function langFind(s) { // without the Mac wording
+  if (!LANG.pack && !LANG.miss || !/[A-Za-z]{2}/.test(s)) return null;
+  const key = langPlain(s), kept = LANG.cache.get(key); if (kept !== undefined) return kept;
+  const nums = key.match(LANG_NUM) || [], shape = key.replace(LANG_NUM, '#'); let out = LANG.map.get(key) ?? null;
+  if (out == null && nums.length && LANG.map.has(shape)) out = langFill(LANG.map.get(shape), nums, []);
+  if (out == null && LANG.cache.get('\0' + shape) === undefined) {
+    for (const r of LANG.rules) { const m = key.startsWith(r.head) && r.re.exec(key); if (m) { const part = [], num = []; m.slice(1).forEach((v, i) => (r.kind[i] ? num : part).push(v)); if (r.loose && part.some(p => (p.split(' ').length > 3 || /(^| )[a-z]{4,}/.test(p) && !/[.\d_]/.test(p)) && langFind(p) == null)) continue; out = langFill(r.to, num, part); break; } }
+    if (out == null) out = langJoin(key);
+    if (out == null) { LANG.cache.set('\0' + shape, null); LANG.miss?.add(shape); }
+  }
+  if (LANG.cache.size > 4000) LANG.cache.clear(); LANG.cache.set(key, out); return out;
+}
+const tr = s => { const t = langFind(s); return t == null ? null : langOut(t); }; // the translation, or null
+function langJoin(key) { // a line made of several known texts: 'a · b', or whole sentences one after the other
+  const bits = key.split(' · '); if (bits.length > 1) { const t = bits.map(langFind); if (t.some(x => x != null)) return t.map((x, i) => x ?? bits[i]).join(' · '); }
+  const said = key.split(/(?<=[.?!]) (?=[A-Z"“])/); if (said.length < 2 || /<\w/.test(key)) return null; const t = [];
+  for (let i = 0, j; i < said.length; i = j) { let x = null; for (j = said.length; j > i; j--) if ((i || j < said.length) && (x = langFind(said.slice(i, j).join(' '))) != null) break; if (x == null) return null; t.push(x); } // the longest known run each time
+  return t.join('');
+}
+function langScore(query, item) { // Find a function in another language: how much of the query stands in the translated name and description
+  if (!LANG.pack || !/[^\x00-\x7f]/.test(query)) return null; const low = s => (tr(s || '') || '').toLowerCase(), name = low(item.name), text = name + ' ' + low(item.purpose);
+  const bits = query.toLowerCase().split(/[\s，。、？！,.?!]+/).filter(Boolean).flatMap(w => w.length > 2 && /[\u3040-\u9fff]/.test(w) ? [...w].slice(1).map((c, i) => w[i] + c) : [w]); if (!bits.length) return null;
+  const inName = bits.filter(b => name.includes(b)).length, inText = bits.filter(b => text.includes(b)).length; return { score: (inName * 3 + inText) / bits.length, full: inText === bits.length };
+}
+function langUse(pack) {
+  LANG.pack = pack; LANG.map = new Map(Object.entries(pack?.text || {})); LANG.cache.clear(); LANG.rules = [];
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [k, to] of LANG.map) if (k.includes('{}')) { const kind = [], bits = k.split(/(\{\}|#)/); LANG.rules.push({ head: bits[0], to, kind, loose: k.replace(/\{\}|#/g, '').length < 14 && !to.includes('{~'), re: new RegExp('^' + bits.map(b => b === '{}' ? (kind.push(false), '(.+?)') : b === '#' ? (kind.push(true), '(' + LANG_NUM.source + ')') : esc(b)).join('') + '$') }); }
+  LANG.rules.sort((a, b) => b.head.length - a.head.length); document.documentElement.lang = pack?.id || 'en';
+}
+/* ---- the page ---- */
+const langHtml = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.nodeValue.replace(/</g, '‹') : n.nodeType === 1 ? n.tagName === 'BR' ? '<br>' : '<' + n.tagName.toLowerCase() + '>' + langHtml(n) + '</' + n.tagName.toLowerCase() + '>' : '').join('');
+const langRich = el => LANG_BLOCK.test(el.tagName) && el.childElementCount > 0 && [...el.querySelectorAll('*')].every(x => LANG_INLINE.test(x.tagName) && !x.attributes.length) && [...el.childNodes].some(n => n.nodeType === 3 && /[A-Za-z]{2}/.test(n.nodeValue));
+function langBuild(text) { // only the plain tags above are made; anything else stays text
+  const root = document.createDocumentFragment(), at = [root];
+  for (const p of text.split(/(<\/?(?:b|i|em|strong|kbd|code|br|sub|sup|small)>)/)) {
+    if (!p) continue; const m = /^<(\/?)(\w+)>$/.exec(p); if (!m) at.at(-1).append(p.replace(/‹/g, '<')); else if (m[1]) { if (at.length > 1) at.pop(); } else { const n = document.createElement(m[2]); at.at(-1).append(n); if (m[2] !== 'br') at.push(n); }
+  }
+  return root;
+}
+function langText(n) {
+  const v = n.nodeValue, was = LANG.seen.get(n); if (was && was.out === v || !/[A-Za-z]{2}/.test(v)) return;
+  const p = n.parentElement; if (!p) return; const t = tr(v); if (t == null) { if (was) LANG.seen.delete(n); return; }
+  if (p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.value); // its text was also its value
+  const out = /^\s*/.exec(v)[0] + t + /\s*$/.exec(v)[0]; LANG.seen.set(n, { en: v, out }); n.nodeValue = out;
+}
+function langEl(el) { // attributes of one element, and a paragraph with bold words as a whole. True if its text is done
+  const was = LANG.seen.get(el) || {};
+  for (const a of LANG_ATTR) { const v = el.getAttribute(a); if (!v || was[a]?.out === v) continue; const t = tr(v); if (t != null) { was[a] = { en: v, out: t }; LANG.seen.set(el, was); el.setAttribute(a, t); } }
+  if (!langRich(el)) return false; const v = langHtml(el); if (was.html?.out === v) return true;
+  const t = tr(v); if (t == null) return false; const nodes = [...el.childNodes]; el.replaceChildren(langBuild(t)); was.html = { nodes, out: langHtml(el) }; LANG.seen.set(el, was); return true;
+}
+const langEn = el => { const n = el?.firstChild, w = n && LANG.seen.get(n), h = el && LANG.seen.get(el)?.html; return h && langHtml(el) === h.out ? h.nodes.map(x => x.textContent).join('') : w && el.childNodes.length === 1 && n.nodeValue === w.out ? w.en : el?.textContent ?? ''; }; // the English text of an element, for code and records
+const langTip = el => /^(CANVAS|TEXTAREA)$/.test(el.tagName) && !el.closest('[translate=no]'); // what is drawn or typed in it stays; its tooltip does not
+function langWalk(root) {
+  if (root.nodeType === 3) { if (!root.parentElement?.closest(LANG_SKIP)) langText(root); return; }
+  if (root.nodeType !== 1 || root.closest(LANG_SKIP) && !langTip(root)) return;
+  const go = el => { if (el.matches(LANG_SKIP)) { if (langTip(el)) langEl(el); return; } if (langEl(el)) return; for (const n of [...el.childNodes]) if (n.nodeType === 3) langText(n); else if (n.nodeType === 1) go(n); }; go(root);
+}
+function langBack(root) { // English again
+  const go = el => {
+    const was = LANG.seen.get(el); if (was) { for (const a of LANG_ATTR) if (was[a] && el.getAttribute(a) === was[a].out) el.setAttribute(a, was[a].en); if (was.html && langHtml(el) === was.html.out) el.replaceChildren(...was.html.nodes); }
+    for (const n of [...el.childNodes]) if (n.nodeType === 1) go(n); else if (n.nodeType === 3) { const w = LANG.seen.get(n); if (w && n.nodeValue === w.out) n.nodeValue = w.en; }
+  }; go(root); LANG.seen = new WeakMap();
+}
+function langSet(pack) {
+  LANG.watch?.disconnect(); LANG.watch = null; if (LANG.pack) langBack(document.body); langUse(pack); if (!pack && !LANG.miss) return;
+  langWalk(document.body); const opts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: LANG_ATTR };
+  LANG.watch = new MutationObserver(list => {
+    try {
+      const todo = new Set(); for (const m of list) if (m.type === 'childList') { if (m.addedNodes.length) { if (LANG_BLOCK.test(m.target.tagName)) todo.add(m.target); else for (const n of m.addedNodes) todo.add(n); } } else if (m.type === 'attributes') { if (!m.target.closest(LANG_SKIP) || langTip(m.target)) langEl(m.target); } else todo.add(langRich(m.target.parentElement || m.target) ? m.target.parentElement : m.target);
+      for (const n of todo) if (n.isConnected) langWalk(n);
+    } catch (e) { console.warn('Language:', e); LANG.watch?.disconnect(); LANG.watch = null; } // a fault leaves English texts and nothing else
+  }); LANG.watch.observe(document.body, opts);
+}
+{ const ask = window.confirm.bind(window); window.confirm = s => ask(String(s).split('\n').map(l => tr(l) ?? l).join('\n')); }
+/* ---- choosing a language ---- */
+const langNew = v => { const a = VERSION_NUM(ZN_VERSION), b = VERSION_NUM(v || '0'); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+function VERSION_NUM(v) { return String(v).split('-')[0].split('.').map(Number).concat(0, 0).slice(0, 3); }
+async function langOpen() {
+  const dlg = znNew('dialog', 'lgDlg'); if ($('#znDialog')) $('#znDialog').close(); dlg.id = 'znDialog'; dlg.setAttribute('translate', 'no');
+  dlg.innerHTML = '<header><h2>Language</h2><button id="lgX" title="Close (Esc)">×</button></header><div class="lgList"></div><p id="lgErr" class="stErr" role="alert" hidden></p><p class="znHint" id="lgHint"></p><footer class="btns"><button id="lgNet"></button></footer>';
+  const q = s => dlg.querySelector(s), say = (en, el) => { el.textContent = tr(en) ?? en; }, err = m => { q('#lgErr').hidden = !m; if (m) q('#lgErr').textContent = m; }; let have = await dvn.lang('list'), net = null, busy = false;
+  const render = () => {
+    say('Language', q('h2')); say('Only the screen changes. Tables, processing records and plots stay in English, so results can be compared. A new text can appear in English until its translation is updated.', q('#lgHint')); say('Look for languages online', q('#lgNet'));
+    const all = new Map([['en', { id: 'en', name: 'English' }]]); for (const l of LANG_LIST) all.set(l.id, { ...l }); for (const l of net || []) all.set(l.id, { ...all.get(l.id), ...l, online: true }); for (const l of have) all.set(l.id, { ...all.get(l.id), ...l, rev: l.rev, newer: (net || []).find(n => n.id === l.id && n.rev > l.rev), here: true });
+    q('.lgList').replaceChildren(...[...all.values()].map(l => {
+      const on = (LANG.pack?.id || 'en') === l.id, row = znNew('div', 'lgRow'), b = znNew('button', on ? 'on' : '', l.name); b.dataset.lang = l.id; b.lang = l.id; if (on) b.setAttribute('aria-current', 'true'); row.append(b);
+      const act = async f => { if (busy) return; busy = true; err(''); try { await f(); } catch (e) { err(String(e.message || e).replace(/^.*?Error: /, '')); } busy = false; render(); };
+      const load = () => act(async () => { b.textContent = '…'; await dvn.lang('get', l.id); have = await dvn.lang('list'); langSet(await dvn.lang('use', l.id)); });
+      b.onclick = () => l.id === 'en' ? act(async () => langSet(await dvn.lang('use', null))) : l.here ? act(async () => langSet(await dvn.lang('use', l.id))) : load();
+      if (l.id !== 'en') row.append(znNew('small', '', l.here ? 'on this computer' : 'download' + (l.size ? ', ' + Math.round(l.size / 1024) + ' kB' : '')));
+      if (l.newer || l.here && !net && langNew(l.app)) { const u = znNew('button', '', 'Update'); u.className = 'lgUp'; u.onclick = load; row.append(u); }
+      if (l.here) { const x = znNew('button', '', 'Remove'); x.onclick = () => act(async () => { if (on) langSet(await dvn.lang('use', null)); await dvn.lang('remove', l.id); have = await dvn.lang('list'); }); row.append(x); }
+      for (const n of row.querySelectorAll('small,button:not([data-lang])')) n.textContent = tr(n.textContent) ?? n.textContent; return row;
+    }));
+  };
+  q('#lgNet').onclick = async e => { e.target.disabled = true; err(''); try { net = await dvn.lang('online'); } catch (x) { err(String(x.message || x).replace(/^.*?Error: /, '')); } e.target.disabled = false; render(); };
+  q('#lgX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); document.body.append(dlg); dlg.showModal();
+}
+if (NATIVE && dvn.lang) {
+  const mine = LANG_LIST.find(l => l.id === navigator.language || l.id.split('-')[0] === navigator.language.split('-')[0]);
+  const b = znNew('button', '', 'Language / 语言'); b.id = 'bLang'; b.type = 'button'; b.setAttribute('translate', 'no'); b.title = 'Choose the language of the program'; b.onclick = langOpen;
+  const at = znNew('div', 'lgStart'); at.append(b); $('#welcome')?.append(at); if (mine) b.textContent = 'Language: ' + mine.name;
+  const h = $('#tipHelp'); if (h) { const c = b.cloneNode(true); c.id = 'bLangHelp'; c.onclick = () => { $('#helpClose').click(); langOpen(); }; h.after(c); }
+  try { const now = dvn.langNow; if (now) langSet(JSON.parse(now)); } catch (e) { console.warn('Language:', e); }
+}
 </script>
 </body>
 </html>

@@ -172,10 +172,15 @@ The first time you use a task, a few **short tips** appear at the top of the set
 
 Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Add or remove them, and choose which functions each one shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
 
+### Use it in Chinese (中文界面)
+
+Click **Language / 语言** on the start page or in the File menu and choose 简体中文. *Only the screen changes. Tables, processing records and plots stay in English, so people who work in different languages get the same files.* The separate plot window and the steps inside the Gel tab are still in English. A language is [one text file](lang), so corrections and other languages are welcome: see [CONTRIBUTING](CONTRIBUTING.md#translations).
+
 ## Recently added
 
 | Version | New | What it is good for |
 |---|---|---|
+| 2.8.5 | **Chinese interface** (中文界面), as a small language file | Work in Chinese while tables and records stay in English, so results can be shared and compared |
 | 2.8.4 | Windows corrections, found on a real Windows 11 computer: sample images, installer, file types | The samples and their answers work as on a Mac, and your TIFF files keep opening in the program you chose |
 | 2.8.4 | MP4 movies keep their processing record in any folder | You can always look up how a movie was made |
 | 2.8.3 | **Try a sample image**, short tips, published example data | See each function work, and check its answer, without data of your own |

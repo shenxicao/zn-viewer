@@ -148,7 +148,7 @@ Each add-on shows **Checked against independent code**, **Tested on computed ima
 
 Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. Without internet, copy the `.js` file from the [`addons`](https://github.com/shenxicao/zn-viewer/tree/main/addons) folder on another computer and use **Open add-on file…**. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
 
-ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Download** for a published example image, or a link that opens your browser.
+ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Download** for a published example image, choose a language that is not on your computer yet, or open a link that opens your browser.
 
 ## 2. Open data
 
@@ -283,6 +283,14 @@ Segmentation (lasso, autofluorescence, objects and selection) saves itself besid
 - Hiding labels that would overlap.
 
 **Reset appearance** restores the defaults. None of these settings change any measurement.
+
+### Language (new in 2.8.5)
+
+Click **Language / 语言** on the start page or in the File menu and choose 简体中文 (Simplified Chinese). ZN Viewer gets the translation from GitHub, or uses the copy that came with the program if GitHub cannot be reached. You can go back to English, or remove the translation, in the same window. **Look for languages online** shows new languages and updates.
+
+- Only the screen changes. Tables, processing records, plots, region names and file names stay as they are, so results can be compared.
+- **Find a function** and the search in Help understand Chinese words.
+- The separate plot window and the steps inside the Gel tab are in English. A new text can appear in English until its translation is updated.
 
 ## 5. Useful shortcuts
 

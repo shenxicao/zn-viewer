@@ -25,3 +25,12 @@ An add-on is the easiest way to contribute a method: one JavaScript file, descri
 Files outside `list.txt` are not offered in the program.
 
 What we aim for: general use rather than one kind of experiment, simple and well-known methods with a reference, new steps optional and visible, and never a change to the user's original files.
+
+## Translations
+
+A language is one text file in [`lang`](lang), such as `lang/zh-CN.json`: the English text on the left, the translation on the right. No code is in it. To correct a wording, change the right side, or simply tell us in [Discussions](https://github.com/shenxicao/zn-viewer/discussions).
+
+- `#` stands for a number and `{}` for a part that changes. Keep as many as the English text has. Where the order differs, number them all (`#2`, `{2}`).
+- Keep tags such as `<b>`.
+- A new language needs its own file, named after its [language code](https://en.wikipedia.org/wiki/IETF_language_tag). Texts you leave out stay English.
+- Raise `rev` (a date), then run `node dev/sync.js`. It checks the file and updates `lang/catalog.json`.

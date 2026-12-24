@@ -31,6 +31,9 @@ files = ['io.js', 'proof.js','published.js', 'gelpage.js', methods, 'viewer.html
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
 work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True); (stage / 'gel').mkdir()
 (stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
+if '-' not in v: (stage / 'lang').mkdir(); files.append('lang/zh-CN.json')  # used when GitHub cannot be reached
+if '-' in v:  # a preview brings its own add-ons and languages, as in package_mac.py
+    for d in ['addons', 'lang']: (stage / d).mkdir(); files += [f'{d}/{f.name}' for f in sorted((root / d).iterdir()) if f.suffix in ('.js', '.json')]
 for f in files: shutil.copyfile(root / f, stage / f)
 shutil.copyfile(root / 'icon/ZN_Viewer.ico', stage / 'res/icon.ico'); shutil.copyfile(root / 'icon/ZN_Viewer.icns', stage / 'res/icon.icns'); shutil.copyfile(root / 'ZN_Viewer.png', stage / 'res/icon.png')
 types = ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff']

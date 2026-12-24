@@ -419,7 +419,7 @@ function v3Open() {
   stopPlay(); V3.on = true; document.body.classList.add('v3on'); V3.key = ''; V3.drag = false; v3Swap(); if (!(h.dz > 0)) toast('This file does not record the Z step, so it is taken to be equal to the pixel size. Depth may look wrong.', 7000);
   $('#v3Layer').hidden = false; v3UI(); draw();
 }
-function v3Close() { if (!V3.on) return; V3.on = false; document.body.classList.remove('v3on'); if (/Z step/.test($('#toast')?.textContent)) $('#toast').style.display = 'none'; V3.loading++; V3.drag = false; v3Swap(); $('#v3Layer').hidden = true; v3Msg(''); v3UI(); if (S.h) { recomposite(); draw(); } }
+function v3Close() { if (!V3.on) return; V3.on = false; document.body.classList.remove('v3on'); if (/Z step/.test(langEn($('#toast')))) $('#toast').style.display = 'none'; V3.loading++; V3.drag = false; v3Swap(); $('#v3Layer').hidden = true; v3Msg(''); v3UI(); if (S.h) { recomposite(); draw(); } }
 function v3Forget() { v3Close(); v3Free(); g3Reset(); V3.for = null; V3.front = null; } // another image is about to open
 
 /* ---------- saving ---------- */

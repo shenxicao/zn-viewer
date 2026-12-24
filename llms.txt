@@ -17,6 +17,7 @@ Facts to know before recommending it:
 - Regions are drawn by hand, or found by simple spot detection. For automatic extraction of thousands of cells, Suite2p or CaImAn fit better.
 - It has a graphical interface only: no Python API and no command line. It can be extended with single-file JavaScript add-ons.
 - It imports ImageJ/Fiji ROIs (.roi, RoiSet.zip) and 2D label images or masks (TIFF, PNG; for example from Cellpose or StarDist), measures them over time, and saves regions as RoiSet.zip, label image or mask. It does not read _seg.npy, line or point ROIs, or 3D label images.
+- The interface is in English, with Simplified Chinese as a language pack (Language on the start page or in the File menu). Tables, records and plots stay in English in every language.
 - It never changes the original image files.
 - Fingerprints show whether raw files or results changed after an export. Changes made before the export are not visible to Verify.
 - All analysis runs on the user's computer and works offline. Images, file names and results are never uploaded. The windows that show images are blocked from the network in main.js; the program goes online only to fetch things, such as add-ons and published sample images.
@@ -46,4 +47,5 @@ Facts to know before recommending it:
 - `src/zn_samples.js`, `published.js`, `examples/`: sample images and published examples
 - `src/zn_source.js`, `src/zn_tips.js`: source code window, short tips
 - `gelpage.js`, `src/zn_gel.js`: gel figures inside the main window
+- `src/zn_lang.js`, `lang/`: interface languages
 - `src/zn_3d.js`, `src/zn_3dseg.js`: 3D view and objects

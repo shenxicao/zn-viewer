@@ -9,7 +9,7 @@ function znSteps() {
     { g: 'znCorr', name: 'Background', on: bgOn, v: !RI.bgSub ? 'off' : RI.bgMode === 'p2' ? '2nd percentile' : bgOn ? 'region' : 'no region', warn: RI.bgSub && !bgOn && RI.rois.length > 0 },
   ];
   if (h.nw > 1) out.push({ g: 'znCorr', name: 'Reference', on: riRefOn(RI.ch), v: RI.ref >= 0 ? S.ch[RI.ref]?.label || 'Ch ' + (RI.ref + 1) : 'off' });
-  out.push({ g: 'znCorr', name: 'Trend', on: RI.detrend, v: RI.detrend ? $('#znBleach').selectedOptions[0]?.text || riMode() : 'off' });
+  out.push({ g: 'znCorr', name: 'Trend', on: RI.detrend, v: RI.detrend ? langEn($('#znBleach').selectedOptions[0]) || riMode() : 'off' });
   out.push({ g: 'znStim', name: 'F₀', on: true, v: riLocalEvents() ? 'each · ' + RI.pre + u : riBaseText() });
   if (ev.length) out.push({ g: 'znResp', name: 'Responses', on: RI.mark !== 'off' || RI.delay > 0, v: [RI.delay > 0 ? '+' + RI.delay + u : '', RI.mark === 'off' ? '' : ({ up: '▲', down: '▼', both: '▲▼' })[RI.mark] + ' ≥ ' + (RI.latency.floor > 0 ? RI.latency.floor + ' % & ' : '') + RI.latency.sigma + ' SD'].filter(Boolean).join(' · ') || 'not marked' });
   const qc = RI.qc?.res === RI.res && RI.qc?.notes?.length; if (qc) out.push({ g: 'znQC', name: 'Data check', on: false, warn: true, v: qc + (qc === 1 ? ' note' : ' notes') });

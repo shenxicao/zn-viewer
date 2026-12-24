@@ -28,7 +28,8 @@ with tempfile.TemporaryDirectory(dir=dest.parent) as staging:
         (app/f).parent.mkdir(exist_ok=True)
         shutil.copyfile(root/f,app/f)
     shutil.copytree(root/'examples',app/'examples',ignore=shutil.ignore_patterns('*.py','.*'))
-    if '-' in v: shutil.copytree(root/'addons',app/'addons') # a preview brings its own add-ons
+    if '-' in v: shutil.copytree(root/'addons',app/'addons'); shutil.copytree(root/'lang',app/'lang') # a preview brings its own add-ons
+    else: (app/'lang').mkdir(); shutil.copyfile(root/'lang/zh-CN.json',app/'lang/zh-CN.json') # used when GitHub cannot be reached
     subprocess.run(['codesign','--force','--deep','--sign','-',str(bundle)],check=True)
     subprocess.run(['codesign','--verify','--deep','--strict',str(bundle)],check=True)
     bundle.rename(dest)
