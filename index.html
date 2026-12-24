@@ -13,17 +13,17 @@
 <meta property="og:url" content="https://shenxicao.github.io/zn-viewer/">
 <meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=33392850">
+<link rel="stylesheet" href="style.css?v=36e9c1aa">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZN Viewer","applicationCategory":"ScientificApplication","operatingSystem":"macOS, Windows, Linux","url":"https://shenxicao.github.io/zn-viewer/","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Opens Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision and TIFF microscope files, measures fluorescence over time, shows confocal stacks in 3D, counts cells and labels gel pictures."}</script>
 </head>
 <body>
 <a class="skip" href="#download">Skip to download</a>
 
+<header id="bartop"><div class="in">
+<a class="name" href="#top"><img src="img/icon.png" width="34" height="34" alt="">ZN Viewer</a>
+<nav aria-label="Page"><a class="wide" href="#demo">Demos</a><a class="wide" href="#does">What it does</a><a class="wide" href="#build">Build your own</a><a class="wide" href="#samples">Real data</a><a href="#questions">Questions</a><a class="navget" href="#download">Download</a></nav>
+</div></header>
 <section class="band night" id="top"><div class="in">
-<header>
-<a class="name" href="#top"><img src="img/icon.png" width="38" height="38" alt="">ZN Viewer</a>
-<nav aria-label="Page"><a class="wide" href="#does">What it does</a><a class="wide" href="#build">Build your own</a><a href="#samples">Samples</a><a href="#download">Download</a><a class="wide" href="#questions">Questions</a></nav>
-</header>
 <div class="lead">
 <div><h1>Open microscope images. Measure, count and compare.</h1>
 <p class="sub">Your everyday image analysis in one graphical program, free and without a subscription or coding. It opens Nikon ND2, Zeiss CZI, Leica LIF and TIFF files on your own computer and never changes them.</p></div>
@@ -32,7 +32,7 @@
 </div>
 
 <div id="demo">
-<div class="bar" id="bar" role="group" aria-label="Choose a demo" hidden><span class="nr" id="nr"></span><div class="segs" id="segs"></div><button type="button" id="prev" aria-label="Previous demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next"><span id="nextname"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="bar" id="bar" role="group" aria-label="Choose a demo" hidden><span class="nr" id="nr"></span><div class="segs" id="segs"></div><button type="button" id="prev" aria-label="Previous demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <p id="nodemo" style="margin:0;padding:0 0 14px" hidden>The demos did not start in this browser. Please reload the page once. If that does not help, try Chrome, Edge, Firefox or Safari 16.4 or newer. The downloads below work without them.</p>
 <div class="deck" id="deck">
 <article class="demo" id="calcium" aria-labelledby="h-calcium">
@@ -108,46 +108,44 @@
 <div style="padding-inline:max(5vw,18px)"><div class="in formats"><b>Opens the original file</b><span>Nikon .nd2</span><span>Zeiss .czi</span><span>Leica .lif</span><span>DeltaVision .dv, .r3d</span><span>TIFF and OME-TIFF</span><span>Bruker series</span></div></div>
 
 <section class="band" id="does"><div class="in">
-<div class="two"><div><h2>What it saves you</h2><p><b>A subscription to specialized software,</b> for everyday analysis. Curves, counts, 3D views, cell tracking and gel figures share one graphical interface.</p><p>You also export less and copy less between the microscope and the figure.</p></div>
-<table class="saves"><thead><tr><th>You have</th><th>Often</th><th>With ZN Viewer</th></tr></thead><tbody>
-<tr><td>A microscope file, but no microscope software on your laptop</td><td data-l="Often">Wait for the analysis computer</td><td data-l="With ZN Viewer">Open the original, look, measure, save a picture</td></tr>
-<tr><td>A recording with several stimuli</td><td data-l="Often">Match frames and stimulus times in a spreadsheet</td><td data-l="With ZN Viewer">Peak, latency and area for every cell and stimulus</td></tr>
-<tr><td>Regions drawn in Fiji, or masks as TIFF or PNG</td><td data-l="Often">Draw them again</td><td data-l="With ZN Viewer">Import them, and take them back later</td></tr>
-<tr><td>A folder of stained images</td><td data-l="Often">Repeat the same clicks for each one</td><td data-l="With ZN Viewer">The same settings for all, in one table</td></tr>
-</tbody></table></div>
+<div class="head"><h2>What it saves you</h2><p><b>A subscription to specialized software,</b> and a lot of repeated work.</p></div>
+<article class="pain"><div class="says"><h3>The microscope software is on another computer</h3><p>You wait for that computer, or work from exported pictures.</p><p class="fix"><b>Open the original file on your laptop,</b> with channels, sections and scale.</p></div>
+<div class="film"><video src="clips/open.mp4?v=c94f8dd2" poster="clips/open.webp?v=6406e371" width="1200" height="750" muted loop playsinline preload="none" aria-label="ZN Viewer opens a computed ND2 stack, steps through its sections and measures 11.96 micrometers across a cell"></video><button type="button" class="hold" aria-label="Play" hidden>Play</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">Open the folder with your recordings</button></li><li><button type="button" data-t="1.55">Click the original ND2 file</button></li><li><button type="button" data-t="3.45">Look through the sections</button></li><li><button type="button" data-t="6.9">Measure a distance in µm</button></li></ol></article>
+<article class="pain"><div class="says"><h3>Every stimulus means more spreadsheet work</h3><p>Frame numbers, baselines, peaks, one cell at a time.</p><p class="fix"><b>Mark the stimuli once.</b> Get peak, latency and area for every cell in one table.</p></div>
+<div class="film"><video src="clips/stimuli.mp4?v=6cf92262" poster="clips/stimuli.webp?v=9b775c65" width="1200" height="750" muted loop playsinline preload="none" aria-label="The Response matrix lists peak, latency and area for nine computed cells and two stimuli"></video><button type="button" class="hold" aria-label="Play" hidden>Play</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">Two stimuli, A and B, are marked</button></li><li><button type="button" data-t="2.1">One click: every cell and stimulus</button></li><li><button type="button" data-t="4.9">Latency in the same table</button></li><li><button type="button" data-t="6.75">Area in the same table</button></li><li><button type="button" data-t="8.6">Save it as one table</button></li></ol></article>
+<article class="pain"><div class="says"><h3>You already drew the regions in Fiji</h3><p>Drawing them again takes time and never gives quite the same outlines.</p><p class="fix"><b>Import them,</b> as RoiSet.zip, mask or label image. Take them back the same way.</p></div>
+<div class="film"><video src="clips/fiji.mp4?v=83e406ab" poster="clips/fiji.webp?v=bb967913" width="1200" height="750" muted loop playsinline preload="none" aria-label="Ten regions from a RoiSet.zip appear on a computed movie together with their curves"></video><button type="button" class="hold" aria-label="Play" hidden>Play</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">Your regions are in a RoiSet.zip</button></li><li><button type="button" data-t="3.0">Import: outlines, names and curves</button></li><li><button type="button" data-t="6.1">Take them back to Fiji, Cellpose or napari</button></li></ol></article>
+<article class="pain"><div class="says"><h3>The same clicks for every image</h3><p>And one different setting is easy to miss.</p><p class="fix"><b>Set it once and run the folder.</b> The settings are saved with the results.</p></div>
+<div class="film"><video src="clips/folder.mp4?v=916eade3" poster="clips/folder.webp?v=420009b8" width="1200" height="750" muted loop playsinline preload="none" aria-label="One analysis with the same settings runs on six computed images and gives one table"></video><button type="button" class="hold" aria-label="Play" hidden>Play</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">A folder of stained images</button></li><li><button type="button" data-t="1.0">Set it once on one image</button></li><li><button type="button" data-t="3.4">Then run the whole folder</button></li><li><button type="button" data-t="8.26">One table for all six images</button></li></ol></article>
+<article class="pain"><div class="says"><h3>You know the question, not the function</h3><p>Menus help only if you know what a method is called.</p><p class="fix"><b>Type it in your own words.</b> The method and source code of each function are open to read.</p></div>
+<div class="film"><video src="clips/find.mp4?v=e15cdc00" poster="clips/find.webp?v=4dd1ea2d" width="1200" height="750" muted loop playsinline preload="none" aria-label="Typing do two colors overlap finds the colocalization function, which then runs on a computed image"></video><button type="button" class="hold" aria-label="Play" hidden>Play</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">You have two colors and a question</button></li><li><button type="button" data-t="2.15">Ask it in your own words</button></li><li><button type="button" data-t="4.77">Get the function that fits</button></li><li><button type="button" data-t="6.82">Run it: here is the answer</button></li></ol></article>
 
-<div class="fold two" id="local"><h3>Your private data are never uploaded</h3><div><p>ZN Viewer opens, measures and saves everything on your own computer. It never uploads your images, file names or results, so no AI or cloud company can get them through it.</p><p>It needs no account and works offline. The <a href="https://github.com/shenxicao/zn-viewer">source code</a> is public, so anyone can check this.</p></div></div>
-
-<div class="job"><div><h3>Turn a gel picture into a figure</h3><p>Straighten and crop it, name the lanes, label the marker. Save a picture or a PowerPoint slide. An unpublished gel is not uploaded anywhere.</p><p>Made with <a href="https://github.com/BiosickQiuence/GelFigure">GelFigure</a>, which is built in.</p><p><a href="#gel">Make one yourself</a></p></div>
-<img src="img/gel.webp" width="1500" height="1188" loading="lazy" alt="A computed gel with named lanes and marker sizes from 75 bp to 10 kb"></div>
-
-<div class="job flip"><div><h3>See a confocal stack in 3D</h3><p>Turn it, cut into it, hide autofluorescence, and separate touching objects. Save a table of volumes, positions and intensities, or a turning movie.</p><p><a href="#3d">Turn one yourself</a></p></div>
-<img src="img/3d.webp" width="1700" height="972" loading="lazy" alt="Seven round objects in a computed stack, each in its own color, beside the 3D settings"></div>
-
-<div class="job"><div><h3>Type what you want to do</h3><p>Say it in your own words and ZN Viewer shows you the control, or offers a small add-on: positive cells, colocalization, FRAP, kymograph, Sholl analysis and others.</p><p>Every function shows its method and its source code, so you or your own AI can check how a number is made.</p></div>
-<img src="img/find.webp" width="1300" height="992" loading="lazy" alt="Typing count spots lists three matching functions"></div>
-
-<div class="job flip"><div><h3>Keep every result tied to its raw data</h3><p>Exported curves, measurements and microscope pictures come with a record of the settings and a fingerprint of the raw file and of each result. Next month or years later, Verify reads the files again and names each one that has changed.</p><p>This supports research integrity. One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.</p><p><a href="#verify">Change a number yourself</a></p></div>
-<img src="img/verify.webp" width="1200" height="702" loading="lazy" alt="Verify marks one table as changed and two files as unchanged"></div>
+<div class="safe" id="local"><div><h3>Your private data are never uploaded</h3><p>ZN Viewer opens, measures and saves everything on your own computer. It never uploads your images, file names or results, so no AI or cloud company can get them through it.</p></div>
+<ul><li>No account</li><li>Works offline</li><li><a href="https://github.com/shenxicao/zn-viewer">Public source code</a>, so anyone can check this</li></ul></div>
 
 <div class="fold"><h3>It also does this</h3><ul class="more">
+<li><b>Notice changed results.</b> Each export keeps a fingerprint of the raw file and the results. <a href="#verify" style="white-space:nowrap">Try Verify</a></li>
+<li><b>Average repeated trials</b> of the same stimulus</li>
+<li><b>Correct</b> background, bleaching and drift, each step optional</li>
 <li><b>Count cells by clicking,</b> in categories you name</li>
-<li><b>Follow a moving cell</b> through a time-lapse. <a href="#track">Try it</a></li>
-<li><b>Correct</b> background, bleaching and drift, each step optional and visible</li>
-<li><b>Measure distances</b> in µm</li>
 <li><b>Save pictures and movies</b> with scale bar and time stamp</li>
-<li><b>Exchange regions</b> with ImageJ and Fiji, as .roi or RoiSet.zip</li>
+<li><b>Add functions</b> such as FRAP, kymograph and Sholl analysis</li>
 </ul></div>
 </div></section>
 
 <section class="band grey" id="build"><div class="in">
 <div class="two"><div><h2>Build your own workflows and panels</h2></div><div><p>Your question may need a step that nobody has built yet. Arrange the panels you use into your own tab, and add the missing calculation yourself or with your own AI.</p></div></div>
-<div class="job"><div>
-<h3>Your own tab</h3><p>Click <b>+</b>, choose the functions you need, put them in your order and save the tab under your name. ZN Viewer opens similar files in it next time.</p>
-<h3>Your own function</h3><p>An add-on is one short file. It says what to ask and what to calculate. ZN Viewer builds the form and shows and saves the tables, plots and pictures. An add-on that does not need curves can also run on a whole folder.</p>
-<h3>Written by your own AI</h3><p>Copy the request, add what you want to measure, and give it to the AI you use. Then choose <b>Paste add-on…</b> in ZN Viewer. Test it on an image whose answer you know.</p>
-<div class="btns"><button type="button" class="btn2 light" id="ask">Copy a request for your AI</button><a href="https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md">Read the add-on format</a></div>
+<div class="ways">
+<div><h3>Your own tab</h3><p>Click <b>+</b>, choose the functions you need, put them in your order and save the tab under your name. ZN Viewer opens similar files in it next time.</p><p class="try"><a href="#own">Put one together</a></p></div>
+<div><h3>Your own function</h3><p>An add-on is one short file. It says what to ask and what to calculate. ZN Viewer builds the form and shows and saves the tables, plots and pictures. An add-on that does not need curves can also run on a whole folder.</p></div>
+<div><h3>Written by your own AI</h3><p>Copy the request, add what you want to measure, and give it to the AI you use. Then choose <b>Paste add-on…</b> in ZN Viewer. Test it on an image whose answer you know.</p><p class="try"><button type="button" class="btn2 light" id="ask">Copy a request for your AI</button></p></div>
 </div>
+<details class="codebox"><summary>See a complete add-on: 18 lines</summary>
 <figure class="code"><figcaption>A complete add-on. ZN Viewer makes the two input fields and the table.</figcaption><pre tabindex="0"><code>/* ZN-ADDON
 { "id": "bright-share", "name": "Bright share of each region",
   "version": "1.0.0", "api": 1, "license": "MIT",
@@ -166,19 +164,27 @@ function run(input) {
   return { tables: [{ name: 'Bright share',
     columns: ['region', 'bright pixels (%)'], rows }] };
 }</code></pre>
-<p>An add-on runs by itself, without access to your files or the internet, so your images and regions stay as they are. Start from any of the <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">12 included ones</a>, whose code is open.</p></figure></div>
+<p>An add-on runs by itself, without access to your files or the internet, so your images and regions stay as they are. Start from any of the <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">12 included ones</a>, whose code is open. <a href="https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md">Read the add-on format</a>.</p></figure></details>
 </div></section>
 
-<section class="band night" id="samples"><div class="in two">
-<div><h2>Try it before you have data</h2><p style="color:var(--nsoft)">On the start page, click <b style="color:#fff">Try a sample image</b>. There are 16 computed samples, one for each kind of task, and you can check each result against its known answer.</p><p style="color:var(--nsoft)">There are also 8 published images, with credit to their authors. ZN Viewer downloads one when you ask for it, up to 36 MB.</p></div>
-<table style="--line:var(--nline)"><thead><tr><th>Sample</th><th>The known answer</th></tr></thead><tbody>
-<tr><td>Calcium imaging</td><td>8 of the 9 cells respond, at 20 s and at 45 s. Cell 5 does not.</td></tr>
-<tr><td>3D objects</td><td>7 cell bodies. Without splitting there are 5, because two pairs touch.</td></tr>
-<tr><td>Positive cells</td><td>15 of 48 cells carry the first marker, 21 of 48 the second.</td></tr>
-<tr><td>FRAP recovery</td><td>Half-time 9.9 s, mobile fraction 0.70.</td></tr>
-<tr><td>Gel figure</td><td>8 lanes. The marker is lane 1, and lane 5 is empty.</td></tr>
-</tbody></table>
+<section class="band night" id="samples"><div class="in">
+<div class="head"><h2>Learn it on real, published data</h2><p>The program offers 8 images from published studies. A card tells you what to try, and the settings are filled in.</p></div>
+<article class="pain real"><div class="says"><h3>Your first result, step by step</h3><p>Open ZN Viewer, click <b>Try a sample image</b> and choose <b>Published data</b>.</p></div>
+<div class="film"><video src="clips/published.mp4?v=d2e792d2" poster="clips/published.webp?v=ec1d7ae6" width="1200" height="750" muted loop playsinline preload="none" aria-label="ZN Viewer downloads a published image of eleven cells, opens the matching function and finds six positive cells"></video><button type="button" class="hold" aria-label="Play" hidden>Play</button></div>
+<ol class="stepsv"><li><button type="button" data-t="0">On the start page: Try a sample image</button></li><li><button type="button" data-t="1.14">Choose one of 8 published images</button></li><li><button type="button" data-t="4.36">See whose data it is, then download</button></li><li><button type="button" data-t="7.35">A card tells you what to try</button></li><li><button type="button" data-t="11.04">The settings are filled in: press Run</button></li><li><button type="button" data-t="12.28">6 of 11 cells, as in the authors’ own masks</button></li></ol>
+<p class="credit">Image: U937 cells, EdU, γH2AX and DAPI, by Silvia Scalisi and Luca Lanzanò, University of Catania, <a href="https://doi.org/10.5281/zenodo.20797339">Zenodo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. One of 25 images, shown in color and cropped. Download time shortened.</p></article>
+<div class="learn"><div><h3>What you can practice</h3></div>
+<table><thead><tr><th>Function</th><th>Published image</th><th>Result in ZN Viewer</th><th>In the source</th></tr></thead><tbody>
+<tr><td>Positive cells</td><td>Human U937 cells with EdU</td><td data-l="ZN Viewer">6 of 11 nuclei</td><td data-l="Source">The same 6 nuclei</td></tr>
+<tr><td>Nuclei in 3D</td><td>Mouse embryo, 51 sections</td><td data-l="ZN Viewer">8 nuclei</td><td data-l="Source">8 nuclei</td></tr>
+<tr><td>Counting</td><td>Human HT29 cell nuclei</td><td data-l="ZN Viewer">334 nuclei</td><td data-l="Source">Two people counted 320 and 341</td></tr>
+<tr><td>Nucleus to cytoplasm</td><td>U2OS cells, without and with a drug</td><td data-l="ZN Viewer">Ratio 0.76 and 8.20</td><td data-l="Source">No number given</td></tr>
+<tr><td>FRAP recovery</td><td>A lipid bilayer</td><td data-l="ZN Viewer">Half-time 5.85 s</td><td data-l="Source">No number given</td></tr>
+<tr><td>Ratio sensor, kymograph</td><td>HeLa cells with histamine, moving microtubule tips</td><td data-l="ZN Viewer">Curves and a kymograph</td><td data-l="Source">No number given</td></tr>
+</tbody></table></div>
+<p class="note">Each image is downloaded when you ask for it, up to 36 MB. The settings were chosen on these images, so check them on your own data. There are also 16 computed samples with known answers.</p>
 </div></section>
+
 
 <section class="band grey" id="download"><div class="in">
 <div class="head"><h2>Download and open it</h2><p>These buttons always give you the newest version, about 100 to 130 MB. The first time, your computer will warn you. The steps below take about a minute.</p></div>
@@ -190,6 +196,7 @@ function run(input) {
 </div>
 <p class="started" id="started" role="status" hidden>Your download should start now. When it is done, follow these steps.</p>
 <div id="install">
+<h3>The first start</h3>
 <div class="tabs" role="tablist" aria-label="Steps for your system" hidden><button type="button" role="tab" id="tab-mac" aria-controls="os-mac">Mac</button><button type="button" role="tab" id="tab-win" aria-controls="os-win">Windows</button><button type="button" role="tab" id="tab-linux" aria-controls="os-linux">Linux</button></div>
 <div class="steps" id="os-mac" role="tabpanel" aria-labelledby="tab-mac"><ol>
 <li>Open the downloaded file and drag <b>ZN Viewer</b> onto <b>Applications</b>.</li>
@@ -206,27 +213,29 @@ function run(input) {
 <li>Download the AppImage.</li><li>Open its file properties and allow it to run as a program.</li><li>Double-click it.</li></ol>
 <p>Also available: <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb">.deb for Debian and Ubuntu</a> and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz">.tar.gz</a>.</p></div>
 </div>
+<p class="next"><b>It is open. What now?</b> Click <b>Try a sample image</b> on the start page and get <a href="#samples">your first result on real data</a>.</p>
 <p class="why"><b>Why the warning?</b> Apple and Microsoft check programs whose makers pay for a certificate. ZN Viewer is free and has no such certificate. Its source code is public, and <a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt">checksums</a> let you confirm that your download is complete. On a computer managed by your institute, ask its IT staff first.</p>
 </div></section>
 
 <section class="band" id="questions"><div class="in two">
 <div><h2>Questions</h2><p>The <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">User Guide</a> explains every function step by step.</p><p>Something wrong, confusing or missing in the program? <a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">Send feedback</a>. It is a short Google form, without sign-in, and every question is optional.</p></div>
 <div>
-<details open><summary>Has it been tested on my computer?</summary><p>So far only on Macs with Apple silicon. The versions for Windows, Linux and Intel Macs are made the same way, but nobody has tried them on a real machine yet. If you do, please <a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">tell us how it went</a>.</p></details>
-<details><summary>Can I trust the numbers?</summary><p>The main measurements were compared with independent calculations, and the <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">methods are written out with references</a>. Please still check a few of your own results before you publish them.</p></details>
+<details open><summary>Can I trust the numbers?</summary><p>The main measurements were compared with independent calculations, and the <a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">methods are written out with references</a>. Please still check a few of your own results before you publish them.</p></details>
 <details><summary>Are my images uploaded?</summary><p>No. ZN Viewer never uploads your images, file names or results, so no AI or cloud company can get them through it. The internet is used only to fetch things, such as add-ons and published sample images.</p></details>
 <details><summary>Does it replace Fiji?</summary><p>No. Fiji is the better choice for macros, plugins and general image processing, and regions can go back and forth. To find thousands of cells automatically in two-photon movies, use <a href="https://github.com/MouseLand/suite2p">Suite2p</a> or <a href="https://github.com/flatironinstitute/CaImAn">CaImAn</a>.</p></details>
 <details><summary>What if my file does not open?</summary><p>Please tell us in the <a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">feedback form</a>. You need no account for it. If you use GitHub, you can also <a href="https://github.com/shenxicao/zn-viewer/issues/new/choose">report it there</a>. Leica time-lapses and DeltaVision files in particular have had little testing.</p></details>
+<details><summary>Has it been tested on my computer?</summary><p>Yes on Macs with Apple silicon, and on one Windows 11 computer. The versions for Linux and Intel Macs are made the same way, but nobody has tried them on a real machine yet. If you do, please <a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">tell us how it went</a>.</p></details>
 <details><summary>How do I cite it?</summary><p>Name the program and its version number. There is a <a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_Methods_Citation.md">text for your Methods section</a>.</p></details>
 </div></div></section>
 </main>
 
 <footer class="band night"><div class="in foot">
 <div><p>ZN Viewer is developed by <a href="https://github.com/shenxicao">Shenxi Cao</a> as a free project under the MIT license. It includes GelFigure by BiosickQiuence and poplarity. <a href="https://github.com/shenxicao/zn-viewer#acknowledgements">Credits</a></p>
-<p>The microscope and gel images on this page are computed, not experimental data. This page sets no cookies and does not track you.</p></div>
+<p>The microscope and gel images on this page are computed, not experimental data. The one exception is the published image of U937 cells, which is credited beside it. This page sets no cookies and does not track you.</p></div>
 <ul><li><a href="https://github.com/shenxicao/zn-viewer">Source code on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/releases">All versions</a></li><li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">Send feedback</a></li><li><a href="https://github.com/shenxicao/zn-viewer/discussions">Discussions on GitHub</a></li><li><a href="https://github.com/shenxicao/zn-viewer/blob/main/THIRD_PARTY_LICENSES.md">Licenses of included software</a></li></ul>
 </div></footer>
 <script src="measure.js?v=c9e7e38d"></script>
-<script src="demo.js?v=845190ea"></script>
+<script src="demo.js?v=d46401fd"></script>
+<script src="clips.js?v=19ddd7b8" defer></script>
 <script>if(!window.demoReady)document.getElementById("nodemo").hidden=false</script>
 </body></html>

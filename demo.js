@@ -570,11 +570,12 @@ tab();
 const SITE = 'https://shenxicao.github.io/zn-viewer/', deck = $('deck'), cards = [...deck.children], demos = cards.map(c => c.id), title = i => cards[i].querySelector('.tag b').textContent;
 const run = { calcium: plot, cells: load, '3d': load3, frap: loadF, track: loadT, gel: loadG, verify: loadV, own() {} };
 let cur = -1, aim = null, wake = 0, moved = false;
-const segs = demos.map((d, i) => { const b = document.createElement('button'); b.type = 'button'; b.title = title(i); b.setAttribute('aria-label', `Demo ${i + 1} of ${demos.length}: ${title(i)}`); b.style.setProperty('--a', getComputedStyle(cards[i]).getPropertyValue('--a')); b.onclick = () => go(i); $('segs').append(b); return b; });
+const segs = demos.map((d, i) => { const b = document.createElement('button'); b.type = 'button'; b.title = title(i); b.setAttribute('aria-label', `Demo ${i + 1} of ${demos.length}: ${title(i)}`); b.textContent = title(i); b.style.setProperty('--a', getComputedStyle(cards[i]).getPropertyValue('--a')); b.onclick = () => go(i); $('segs').append(b); return b; });
 function mark(i) {
   if (i === cur) return; cur = i; shown = demos[i];
   cards.forEach((c, k) => { c.inert = k !== i; }); segs.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  $('nr').innerHTML = `<b>${i + 1}</b> / ${demos.length}`; $('prev').disabled = !i; const n = i + 1 < demos.length; $('next').disabled = !n; $('nextname').textContent = n ? title(i + 1) : 'Last card'; $('next').setAttribute('aria-label', n ? 'Next demo: ' + title(i + 1) : 'This is the last demo');
+  $('nr').innerHTML = `<b>${i + 1}</b> / ${demos.length}`; $('prev').disabled = !i; const n = i + 1 < demos.length; $('next').disabled = !n; $('next').setAttribute('aria-label', n ? 'Next demo: ' + title(i + 1) : 'This is the last demo');
+  const g = $('segs'), b = segs[i]; g.scrollTo({ left: b.offsetLeft - (g.clientWidth - b.offsetWidth) / 2, behavior: still3 || !moved ? 'instant' : 'smooth' });
   clearTimeout(wake); wake = setTimeout(() => { run[shown](); if (moved) history.replaceState(null, '', '#' + shown); }, 140); // not the cards that only pass by
 }
 const leftOf = i => cards[i].offsetLeft - (deck.clientWidth - cards[i].offsetWidth) / 2;
@@ -586,15 +587,20 @@ const arrows = e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) 
 $('bar').onkeydown = arrows; deck.addEventListener('keydown', e => { if (e.target === deck) arrows(e); });
 $('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('bar').hidden = false;
 let wide = 0; new ResizeObserver(() => { if (deck.clientWidth !== wide) { wide = deck.clientWidth; if (aim === null) deck.scrollTo({ left: leftOf(cur), behavior: 'instant' }); } }).observe(deck);
-const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - 8, behavior: 'instant' }); };
+const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(), h = getComputedStyle($('bartop')).position === 'sticky' ? $('bartop').offsetHeight : 0; if (b.top < h || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - h - 4, behavior: 'instant' }); };
 mark(0); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
 if (location.search.startsWith('?v=')) history.replaceState(null, '', location.pathname + location.hash); addEventListener('hashchange', fromLink);
+/* the bar at the top marks the part of the page that is on screen */
+const areas = [...document.querySelectorAll('#bartop nav a')].map(a => [a, $(a.hash.slice(1))]);
+let lit = null;
+function light() { const y = innerHeight * .4; let a = null; for (const [k, e] of areas) { const r = e.getBoundingClientRect(); if (r.top < y && r.bottom > 80) a = k; } if (scrollY < 80) a = null; if (a !== lit) { lit?.removeAttribute('aria-current'); a?.setAttribute('aria-current', 'location'); lit = a; } $('bartop').classList.toggle('past', $('get').getBoundingClientRect().bottom < 60); }
+let dueL = false; addEventListener('scroll', () => { if (!dueL) { dueL = true; requestAnimationFrame(() => { dueL = false; light(); }); } }, { passive: true }); light();
 async function copy(button, url) {
   const old = button.dataset.t || (button.dataset.t = button.textContent);
   try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; setTimeout(() => { button.textContent = old; }, 2500); }
   catch { prompt('Copy this link:', url); }
 }
-$('ask').onclick = $('ask2').onclick = e => copy(e.currentTarget, `Please write an add-on for ZN Viewer 2.8.3, a free program for microscope images.
+$('ask').onclick = $('ask2').onclick = e => copy(e.currentTarget, `Please write an add-on for ZN Viewer 2.8.4, a free program for microscope images.
 First read its add-on format: https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/FORMAT.md
 
 What I want to measure: [write it here]
