@@ -8,7 +8,7 @@ def put(page,names,quote):
         s,k=re.subn(quote+re.escape(n)+r'(\?v=\w+)?'+quote,lambda m:m[0][0]+n+'?v='+code(n)+m[0][0],s); assert k,(page,n)
     open(d+page,'w').write(s)
 put('demo.js',['cells.js','cells.bin','frap.js','frap.bin','view3d.js','stack.bin','track.js','track.bin','gel.js','gel.tif'],"'")
-put('index.html',['style.css','measure.js','demo.js','clips.js']+[f'clips/{n}.{k}' for n in ('open','stimuli','fiji','folder','find','published') for k in ('mp4','webp')],'"')
+put('index.html',['style.css','measure.js','demo.js','clips.js']+[f'clips/{n}.{k}' for n in ('open','stimuli','electro','fiji','folder','find','published','kras') for k in ('mp4','webp')]+[f'ba/{n}-{k}.webp' for n in ('deep','sharp','noise') for k in 'ab'],'"')
 for p,h in [('3d','3d'),('track','track'),('gel','gel'),('cells','cells'),('frap','frap'),('verify','verify')]:
     f=p+'/index.html'; s=open(d+f).read(); s,k=re.subn(r'\.\./(\?v=\w+)?#'+h,'../?v='+code('index.html')+'#'+h,s); assert k==2,p; open(d+f,'w').write(s)
 import subprocess

@@ -6,10 +6,11 @@ exports.start=async(args=[],o={})=>{const dir=fs.realpathSync(fs.mkdtempSync(pat
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().forEach(w=>{w.setOpacity(0);w.setIgnoreMouseEvents(true)})).catch(()=>{});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));p.on('dialog',d=>d.accept());
  await p.setViewportSize({width:o.w||1280,height:o.h||800});await p.waitForFunction(()=>typeof DEMO!=='undefined'&&DEMO.list.length);
+ if(process.env.ZN_LANG){await p.evaluate(async id=>{await dvn.lang('get',id);langSet(await dvn.lang('use',id))},process.env.ZN_LANG);await p.waitForTimeout(400)}
  const say=x=>app.evaluate(({dialog},x)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[x]});dialog.showSaveDialog=async()=>({canceled:false,filePath:x})},x);
  return {app,p,dir,say,close:async()=>{await app.close().catch(()=>{});fs.rmSync(dir,{recursive:true,force:true,maxRetries:4,retryDelay:200})}}};
 
-exports.rec=(p,name)=>{const d=__dirname+'/out/'+name;fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});let n=0,img=null,cur=[640,560],cam=[0,0,1280],segs=[],cap='';
+exports.rec=(p,name)=>{const d=__dirname+'/'+(process.env.ZN_OUT||'out')+'/'+name;fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});let n=0,img=null,cur=[640,560],cam=[0,0,1280],segs=[],cap='';
  const box=async s=>{if(Array.isArray(s))return s;const l=typeof s==='string'?p.locator(s).locator('visible=true').first():s;await l.scrollIntoViewIfNeeded().catch(()=>{});const b=await l.boundingBox();return [b.x+b.width/2,b.y+b.height/2]};
  const r={segs,snap:async()=>{img='f'+String(n++).padStart(3,'0')+'.png';await p.screenshot({path:d+'/'+img,scale:'device'});return img},
   seg(dur,o={}){const c1=o.cur||cur,m1=o.cam||cam;segs.push({img,dur,c0:cur,c1,m0:cam,m1,press:!!o.press,cap});cur=c1;cam=m1},

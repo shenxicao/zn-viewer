@@ -12,7 +12,7 @@ This branch holds the page at https://shenxicao.github.io/zn-viewer/. The progra
 - The 3D demo (`view3d.js`, `stack.bin`, loaded only when opened) runs the program's own functions, copied without changes, on a computed stack: `python3 tools/build_view3d.py MAIN_FOLDER THIS_FOLDER`. Rebuild it when the 3D view of the program changes. `3d/` is its link with a preview picture, made from `tools/share-3d.html`.
 - The tracking demo (`track.js`, `track.bin`, loaded only when opened) runs the functions of `src/tracking.js`, copied without changes, on a computed movie: `python3 tools/build_track.py MAIN_FOLDER THIS_FOLDER`. `track/` is its link, with a preview picture made from `tools/share-track.html`.
 - The gel demo (`gel.js`, `gel.tif`, loaded only when opened) runs ten modules of [GelFigure](https://github.com/BiosickQiuence/GelFigure) as contained in `gel/GelFigure.html` of the main branch, copied without changes, with its MIT license at the top of the file: `python3 tools/build_gel.py MAIN_FOLDER THIS_FOLDER`. `gel/` is its link, with a preview picture made from `tools/share-gel.html`.
-- The section "Build your own workflows and panels" describes version 2.8.4 and shows a complete small add-on. Check both when the add-on format changes.
+- The section "Build your own workflows and panels" describes version 2.8.5 and shows a complete small add-on. Check both when the add-on format changes.
 - The demos are cards in `#deck`, scrolled or swiped sideways. Only the card in view runs and loads its files. Every card has a link: `#calcium`, `#cells`, `#3d`, `#frap`, `#track`, `#gel`, `#verify`, `#own`. `img/poster-*.webp` are the pictures shown until a demo has loaded; `img/share-frap.png` and `img/share-verify.png` are photographs of the cards at 1200 x 630.
 - The FRAP demo (`frap.js`, `frap.bin`) runs the code of the add-on "FRAP recovery" without changes on a computed movie with known half-times: `python3 tools/build_frap.py MAIN_FOLDER THIS_FOLDER`.
 - The research integrity demo makes SHA-256 fingerprints of two tables in the browser, the same kind that Verify uses in the program.
@@ -23,3 +23,5 @@ This branch holds the page at https://shenxicao.github.io/zn-viewer/. The progra
 ## Languages
 
 `index.html` is the only page that is written by hand. `lang/zh.json` holds the Chinese text, sentence by sentence. `python3 tools/stamp.py .` makes `zh.html`, `demo.zh.js` and `clips.zh.js` from them; do not edit those three. It stops and names every sentence that has changed or has no translation yet. For another language, add `lang/CODE.json`; pictures, recordings and data are shared. `python3 tools/lang.py . --list` prints all sentences.
+
+A language can have its own recordings in `clips/CODE/`, with the start times of the steps under `clips` in its file. Without them the English ones are used. To record them, set `ZN_LANG` (such as `zh-CN`) and `ZN_OUT` for `tools/clips/scenes.cjs` and `post.py`.

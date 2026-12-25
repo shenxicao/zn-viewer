@@ -1,7 +1,7 @@
-import json,sys,subprocess,numpy as np
+import json,os,sys,subprocess,numpy as np
 from PIL import Image,ImageDraw,ImageFont
 W,H,F=1200,750,25
-name=sys.argv[1]; prev=len(sys.argv)>2; d='out/'+name+'/'; segs=json.load(open(d+'segs.json')); cache={}
+name=sys.argv[1]; prev=len(sys.argv)>2; O=os.environ.get('ZN_OUT','out')+'/'; d=O+name+'/'; segs=json.load(open(d+'segs.json')); cache={}
 z=[i for i,s in enumerate(segs) if s['dur']==80]; keep=set(z[::max(1,len(z)//12)]); segs=[s for i,s in enumerate(segs) if s['dur']!=80 or i in keep]
 if name=='published':
     for s in segs: s['dur']*=.88
@@ -42,13 +42,13 @@ if prev:
     n=len(out);cols=3;T=Image.new('RGB',(cols*650,((n+2)//3)*410),'#444')
     for j,s in enumerate(out):
         src=pic(s['img']);r=src.width/1280;m=s['m1'];w=m[2]*r;im=src.resize((640,400),Image.LANCZOS,box=(m[0]*r,m[1]*r,min(src.width,m[0]*r+w),min(src.height,m[1]*r+w*.625)));T.paste(im,((j%3)*650,(j//3)*410))
-    T.save('prev-'+name+'.png');sys.exit()
-P=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(F),'-i','-','-an','-c:v','libx264','-preset','veryslow','-tune','animation','-crf','25','-pix_fmt','yuv420p','-movflags','+faststart',f'out/{name}.mp4'],stdin=subprocess.PIPE)
+    T.save('prev-'+O[:-1]+'-'+name+'.png');sys.exit()
+P=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(F),'-i','-','-an','-c:v','libx264','-preset','veryslow','-tune','animation','-crf','25','-pix_fmt','yuv420p','-movflags','+faststart',f'{O}{name}.mp4'],stdin=subprocess.PIPE)
 n=0
 for f in frames(): P.stdin.write(f.tobytes());n+=1;last=f
-P.stdin.close();P.wait();last.save(f'out/{name}.png')
+P.stdin.close();P.wait();last.save(f'{O}{name}.png')
 t=0;st=[]
 for s in segs:
     if s['cap'] and (not st or st[-1][1]!=s['cap']): st.append([round(t,2),s['cap']])
     t+=s['dur']/1000
-json.dump(st,open(f'out/{name}.json','w'),ensure_ascii=False);print(name,n/F,'s')
+json.dump(st,open(f'{O}{name}.json','w'),ensure_ascii=False);print(name,n/F,'s')

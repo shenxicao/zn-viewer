@@ -590,6 +590,9 @@ let wide = 0; new ResizeObserver(() => { if (deck.clientWidth !== wide) { wide =
 const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(), h = getComputedStyle($('bartop')).position === 'sticky' ? $('bartop').offsetHeight : 0; if (b.top < h || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - h - 4, behavior: 'instant' }); };
 mark(0); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
 if (location.search.startsWith('?v=')) history.replaceState(null, '', location.pathname + location.hash); addEventListener('hashchange', fromLink);
+const lang = document.querySelector('#langs details');
+document.addEventListener('click', e => { if (!lang.contains(e.target)) lang.open = false; });
+lang.addEventListener('keydown', e => { if (e.key === 'Escape' && lang.open) { lang.open = false; lang.firstChild.focus(); } });
 document.querySelectorAll('#langs a').forEach(a => { a.addEventListener('click', () => { a.hash = location.hash; }); });
 /* the bar at the top marks the part of the page that is on screen */
 const areas = [...document.querySelectorAll('#bartop nav > a')].map(a => [a, $(a.hash.slice(1))]);
@@ -601,7 +604,7 @@ async function copy(button, url) {
   try { await navigator.clipboard.writeText(url); button.textContent = '已复制'; setTimeout(() => { button.textContent = old; }, 2500); }
   catch { prompt('请复制这个链接：', url); }
 }
-$('ask').onclick = $('ask2').onclick = e => copy(e.currentTarget, `请为免费的显微图像分析软件 ZN Viewer 2.8.4 写一个附加功能（add-on）。
+$('ask').onclick = $('ask2').onclick = e => copy(e.currentTarget, `请为免费的显微图像分析软件 ZN Viewer 写一个附加功能（add-on）。
 先阅读它的格式说明： https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/FORMAT.md
 
 我想测量：[写在这里]

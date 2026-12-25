@@ -3,6 +3,7 @@
 # python3 lang.py THIS_FOLDER --list   prints every sentence of the English page
 import sys,re,json,glob,os,hashlib
 D=sys.argv[1].rstrip('/')+'/'; SITE='https://shenxicao.github.io/zn-viewer/'
+GLOBE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5 5.4 5 13 0 18.4M12 2.8c-5 5.4-5 13 0 18.4"/></svg>'
 INLINE={'a','b','i','small','output'}; ATTR=r'\b(aria-label|alt|data-l)="([^"]*)"'; LETTER=re.compile(r'[A-Za-z]{2}')
 read=lambda f:open(D+f,encoding='utf-8').read()
 def write(f,s): open(D+f,'w',encoding='utf-8').write(s)
@@ -49,7 +50,7 @@ def page(html,tr):
             if not LETTER.search(re.sub('<[^>]*>','',key)): out.append(''.join(p)); continue
             s=tr(key)
             for k,(full,name) in kept.items():
-                if s.count('<'+k+'>')!=key.count('<'+k+'>') and not s==key: problems.append('tag <'+k+'> missing in: '+s)
+                if ' ' in full and s.count('<'+k+'>')!=1: problems.append('tag <'+k+'> missing in: '+s)
                 s=s.replace('<'+k+'>',full).replace('</'+k+'>','</'+name+'>')
             out.append(s)
         run.clear()
@@ -71,13 +72,13 @@ def page(html,tr):
     flush(); return ''.join(out)
 problems=[]
 codes=sorted(os.path.basename(f)[:-5] for f in glob.glob(D+'lang/*.json')); L={c:json.loads(read('lang/'+c+'.json')) for c in codes}
-def links(here): # the switch in the header
-    all_=[('en','English','en','./')]+[(c,L[c]['name'],L[c]['html'],c+'.html') for c in codes]
-    return '<span id="langs">'+''.join(f'<a data-keep href="{u}" lang="{h}" hreflang="{h}">{n}</a>' for c,n,h,u in all_ if c!=here)+'</span>'
+def links(here): # the menu behind the globe in the header; it works without scripts
+    all_=[('en','English','en','./')]+[(c,L[c]['name'],L[c]['html'],c+'.html') for c in codes]; now=next(x for x in all_ if x[0]==here)
+    return f'<div id="langs"><details><summary title="Language / 语言">{GLOBE}<span lang="{now[2]}">{now[1]}</span></summary><ul>'+''.join(f'<li><a href="{u}" lang="{h}" hreflang="{h}"'+(' aria-current="true"' if c==here else '')+f'>{n}</a></li>' for c,n,h,u in all_)+'</ul></details></div>'
 en=read('index.html')
 if '--list' in sys.argv:
-    seen=[]; page(en,lambda k:(k in seen or seen.append(k)) and k or k); print('\n'.join(seen)); sys.exit()
-SPAN=r'<span id="langs">.*?</span>'
+    seen=[]; page(re.sub(r'<div id="langs">.*?</div>','<langs>',en),lambda k:(k in seen or seen.append(k)) and k or k); print('\n'.join(seen)); sys.exit()
+SPAN=r'<div id="langs">.*?</div>'
 en=re.sub(SPAN,lambda m:links('en'),en); write('index.html',en)
 code=lambda s:hashlib.sha256(s.encode()).hexdigest()[:8]
 for c in codes:
@@ -99,6 +100,11 @@ for c in codes:
         for m in re.finditer(r"'((?:[^'\\\n]|\\.)*)'",v):
             if re.search(r"[A-Za-z]{2,} [a-z]|^ ?[A-Z][a-z]{2,}",m[1]) and not re.search('[^\x00-\u2fff]',m[1]) and m[1] not in P['script_same']: left.append(m[1])
         write(f'{f}.{c}.js',v); s,k=re.subn(f'"{f}\\.js(\\?v=\\w+)?"',f'"{f}.{c}.js?v={code(v)}"',s); assert k==1,f
+    for n,times in P.get('clips',{}).items(): # recordings made in this language, with the start time of every step
+        i=s.index('clips/'+n+'.mp4'); j=s.index('</ol>',i); part=s[i:j]
+        for k in ('mp4','webp'): part=re.sub(rf'clips/{n}\.{k}(\?v=\w+)?',f'clips/{c}/{n}.{k}?v='+hashlib.sha256(open(D+f'clips/{c}/{n}.{k}','rb').read()).hexdigest()[:8],part)
+        if len(re.findall('data-t=',part))!=len(times): problems.append(f'{c}: steps of the recording {n}'); continue
+        t=iter(times); s=s[:i]+re.sub(r'data-t="[^"]*"',lambda m:f'data-t="{next(t)}"',part)+s[j:]
     write(c+'.html',s)
     for name,x in (('no translation',missing),('no longer on the page',old),('English left in the scripts',left)): problems+=[f'{c}: {name}: {y}' for y in x]
 if problems: print('\n'.join(problems)); sys.exit(1)

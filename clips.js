@@ -2,7 +2,7 @@
 (() => {
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const names = { true: 'Play', false: 'Pause' };
-  for (const box of document.querySelectorAll('.pain')) {
+  for (const box of document.querySelectorAll('.pain,.tile:not(.big)')) {
     const v = box.querySelector('video'), hold = box.querySelector('.hold'), steps = [...box.querySelectorAll('.stepsv button')], at = steps.map(b => +b.dataset.t);
     let want = !still, seen = false, now = -1, started = false;
     const mark = () => {
@@ -22,3 +22,10 @@
     new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; run(); }, { threshold: .45 }).observe(v);
   }
 })();
+
+/* The pictures before and after: the line follows the finger, the mouse or the arrow keys. */
+for (const c of document.querySelectorAll('.cmp')) {
+  const b = [...c.querySelectorAll('.pick button')];
+  b.forEach(x => { x.onclick = () => { b.forEach(y => y.setAttribute('aria-pressed', y === x)); c.querySelectorAll('figure').forEach(f => { f.hidden = f.dataset.k !== x.dataset.k; }); }; });
+  c.querySelectorAll('.ba').forEach(a => { const r = a.querySelector('input'), set = () => a.style.setProperty('--x', r.value + '%'); r.oninput = set; set(); });
+}
