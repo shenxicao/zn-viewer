@@ -13,7 +13,7 @@ def run(id, pixels, params, regions=(), um=.25, **more):
     pixels = np.asarray(pixels); h, w = pixels.shape[-2:]
     inp = {'params': params, 'image': {'width': w, 'height': h, 'pixelSizeUm': [um, um] if um else None, 'channels': [{'name': str(k)} for k in range(len(pixels))]}, 'pixels': [(p.reshape(len(p), -1) if p.ndim == 3 else p.ravel()).tolist() for p in pixels],
            'regions': [{'name': n, 'background': bool(b), 'pixels': np.flatnonzero(m).tolist()} for n, m, b in regions], 'lines': [], **more}
-    (out / 'x.json').write_text(json.dumps({'id': id, 'input': inp})); p = subprocess.run(['node', '-e', JS, str(out / 'x.json'), str(root / 'addons')], capture_output=True, text=True)
+    (out / 'x.json').write_text(json.dumps({'id': id, 'input': inp})); p = subprocess.run(['node', '-e', JS, str(out / 'x.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8')
     if p.returncode: print(p.stderr[-800:]); sys.exit(1)
     return json.loads(p.stdout)
 def same(name, a, b, tol=1e-9, atol=1e-9):

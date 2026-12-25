@@ -8,16 +8,17 @@ function wsToolDef(name, tip, tool, ...show) { return { name, tip, tool, ...wsDe
 function wsTabs() { // the row of tabs: tasks, gel figure, add-ons, the user's own, All, and + to choose among them
   const box = $('#znWs'); if (!box) return; for (const k of Object.keys(WS_DEF)) if (WS_DEF[k].own || WS_DEF[k].tool) delete WS_DEF[k];
   if (NATIVE) WS_DEF.gel = wsToolDef('Gel', 'Pictures of DNA and protein gels', 'gel');
-  for (const a of AD.list) WS_DEF['a_' + a.meta.id] = wsToolDef(a.meta.name, a.meta.purpose, a, ...(a.meta.needs.regions || a.meta.needs.traces ? ['riSec'] : []));
+  WS_DEF.rec = wsToolDef('Recordings', 'Electrode recordings: spikes and currents', 'rec');
+  for (const a of AD.list) if (!a.meta.needs.recording) WS_DEF['a_' + a.meta.id] = wsToolDef(a.meta.name, a.meta.purpose, a, ...(a.meta.needs.regions || a.meta.needs.traces ? ['riSec'] : []));
   for (const w of wsOwn()) WS_DEF[w.id] = wsOwnDef(w);
-  const add = znNew('button', '', '+'); add.id = 'wsPlus'; add.title = 'Add or remove tabs: tasks, gel figure, add-ons and your own'; add.setAttribute('aria-label', 'Add or remove tabs'); add.onclick = () => { add.blur(); wsManage(); };
+  const add = znNew('button', '', '+'); add.id = 'wsPlus'; add.title = 'Add or remove tabs: tasks, gel figure, recordings, add-ons and your own'; add.setAttribute('aria-label', 'Add or remove tabs'); add.onclick = () => { add.blur(); wsManage(); };
   box.replaceChildren(...wsOrder().filter(wsShown).map(k => { const d = WS_DEF[k], b = znNew('button', '', d.name); b.dataset.ws = k; if (d.own) b.dataset.own = ''; b.title = (d.tool || d.own ? d.name + '. ' : '') + d.tip + (/\.$/.test(d.tip) ? '' : '.') + ' The choice is remembered for this file and similar files.'; b.onclick = () => { wsPick(k); b.blur(); }; return b; }), add);
   if (!WS_DEF[WS.now]) wsApply('all'); else wsUI();
 }
 function wsOrder() { return [...Object.keys(WS_DEF).filter(k => k !== 'all'), 'all']; }
 function wsShow(id, on) { store.set('wsHide', [...wsHidden().filter(x => x !== id), ...(on ? [] : [id])]); if (!on && WS.now === id) wsPick('all'); wsTabs(); }
 function wsTool() { // the tab of a gel figure or an add-on starts with the tool itself
-  const sec = $('#toolSec'), t = WS_DEF[WS.now].tool; if (!sec) return; sec.hidden = !t; if (!t) { sec.replaceChildren(); return; }
+  const sec = $('#toolSec'), t = WS_DEF[WS.now].tool; if (!sec) return; sec.hidden = !t; if (t === 'rec') { recTool(sec); return; } if (!t) { sec.replaceChildren(); return; }
   const btns = znNew('div', 'btns'), go = znNew('button', 'primary'), p = x => znNew('p', 'toolText', x); go.id = 'toolGo'; btns.append(go);
   if (t === 'gel') {
     gelTool(sec, p, btns, go); return;

@@ -110,7 +110,7 @@ function stimTable() {
 }
 async function znSaveText(name, csv, record, title, addon) { // a CSV table, with its processing record beside it when there is one
   if (!NATIVE) { const a = znNew('a'); a.download = name; a.href = URL.createObjectURL(new Blob([csv])); a.click(); return true; }
-  const src = S.openNode?.src.path, p = await dvn.saveDialog({ title, defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (!p) return false;
+  const src = recOn() ? recPaths()?.[0] : S.openNode?.src.path, p = await dvn.saveDialog({ title, defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (!p) return false;
   const path = /\.csv$/i.test(p) ? p : p + '.csv';
   try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); if (record) pvMake([path, pvBeside(path)], { addon }); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
 }
@@ -163,7 +163,7 @@ function znSvgPlot(panels, { cols = 3, w = 250, h = 190, xLabel = '', yLabel = '
 const znSvgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 async function znSavePlot(name, svg, record, addon) {
   if (!NATIVE) { const a = znNew('a'); a.download = name + '.svg'; a.href = znSvgUrl(svg); a.click(); return; }
-  const src = S.openNode?.src.path, p = await dvn.saveDialog({ title: 'Save plot', defaultPath: src ? dvn.join(dvn.dirname(src), name + '.svg') : name + '.svg', filters: [{ name: 'SVG drawing (editable)', extensions: ['svg'] }, { name: 'PNG picture', extensions: ['png'] }] }); if (!p) return;
+  const src = recOn() ? recPaths()?.[0] : S.openNode?.src.path, p = await dvn.saveDialog({ title: 'Save plot', defaultPath: src ? dvn.join(dvn.dirname(src), name + '.svg') : name + '.svg', filters: [{ name: 'SVG drawing (editable)', extensions: ['svg'] }, { name: 'PNG picture', extensions: ['png'] }] }); if (!p) return;
   try {
     let path = p;
     if (/\.png$/i.test(p)) { const im = new Image(); im.src = znSvgUrl(svg); await im.decode(); const c = document.createElement('canvas'); c.width = im.width * 3; c.height = im.height * 3; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); await dvn.writeBytes(p, new Uint8Array(await (await new Promise(r => c.toBlob(r))).arrayBuffer())); }
@@ -250,6 +250,7 @@ function qcNotes() { // what a reader should know about these numbers; nothing i
   const sat = RI.qc.sat || []; if (sat.length) out.push('Saturated pixels: ' + some(sat.map(s => s.name + ' ch' + (s.w + 1) + ' (' + (s.f >= 0.995 ? 100 : (s.f * 100).toFixed(s.f < 0.1 ? 1 : 0)) + ' %)')) + '. Values that hit the camera limit make responses look smaller than they are.');
   const short = events.map((e, i) => e.base.length < ZN_QC.base ? i + 1 : 0).filter(Boolean); if (short.length) out.push('Fewer than ' + ZN_QC.base + ' baseline frames before stimulus ' + some(short) + '. F₀ there is uncertain or missing.');
   if (none.length) out.push('F₀ is not above the background: ' + some(none) + '. ΔF/F₀ cannot be calculated. Check the background region.');
+  if (RI.res.rois.some(x => !x.r.bg && RI.rois.includes(x.r)) && !(RI.bgSub && (RI.bgMode === 'p2' || RI.rois.some(r => r.bg)))) out.push('No background is subtracted. Camera offset and stray light then count as F₀, so ΔF/F₀ is usually too small. Draw a region without cells and tick bkg.');
   if (low.length) out.push('F₀ is a small part of the raw signal: ' + some(low) + '. Small background errors then change ΔF/F₀ a lot.');
   if (drift.length) out.push('The resting signal changes during the recording: ' + some(drift) + '. Look at the curves, and consider F₀ before each stimulus or a trend correction.');
   Object.assign(RI.qc, { key, satUsed: RI.qc.sat, notes: out }); return out;

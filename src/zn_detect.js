@@ -238,6 +238,14 @@ function sdFrames(h) {
   }
   return { bIdx, rIdx };
 }
+// Pixel size in µm: from the file, or typed by the user when the file holds none. It is never guessed.
+const sdPx = h => h.dx > 0 ? h.dx : SD.px || 0;
+function sdPxKnown() {
+  if (sdPx(S.h) > 0) return true;
+  adGo('calcium', 'sdPxRow');
+  toast('This file holds no pixel size, and spots are searched by their size in µm. Type the pixel size first.', 8000);
+  return false;
+}
 async function sdMaps(label) {
   // cached per image, channel, Z source and radius
   if (riBig(S.h) && !riFS()) await riFillStack(label); // big movie: work on the part kept in memory (b x b averaged)
@@ -247,9 +255,9 @@ async function sdMaps(label) {
     OX = FS ? FS.ox : 0,
     OY = FS ? FS.oy : 0,
     w = clamp(RI.ch, 0, h.nw - 1),
-    px = (h.dx > 0 ? h.dx : 0.6557) * B,
+    px = sdPx(h) * B,
     rUm = SD.rUm,
-    key = [w, riStackKey(), B, OX, OY, rUm, RI.sig, RI.window, RI.pre, RI.post, RI.base?.join('-'), SD.revision].join('|');
+    key = [w, riStackKey(), B, OX, OY, rUm, px, RI.sig, RI.window, RI.pre, RI.post, RI.base?.join('-'), SD.revision].join('|');
   if (SD.maps && SD.maps.h === h && SD.maps.key === key) return SD.maps;
   const nx = FS ? FS.nx : h.nx,
     ny = FS ? FS.ny : h.ny,
@@ -326,9 +334,9 @@ async function sdActMaps(label) {
     OX = FS ? FS.ox : 0,
     OY = FS ? FS.oy : 0,
     w = clamp(RI.ch, 0, h.nw - 1),
-    px = (h.dx > 0 ? h.dx : 0.6557) * B,
+    px = sdPx(h) * B,
     b = RI.base || riDefaultBase(h),
-    key = [w, riStackKey(), B, OX, OY, SD.rUm, b.join('-'), SD.revision].join('|');
+    key = [w, riStackKey(), B, OX, OY, SD.rUm, px, b.join('-'), SD.revision].join('|');
   if (SD.act && SD.act.h === h && SD.act.key === key) return SD.act;
   const nx = FS ? FS.nx : h.nx,
     ny = FS ? FS.ny : h.ny,
@@ -435,10 +443,10 @@ async function sdDetect() {
   const revision = SD.revision,
     rUm = SD.rUm,
     thr = SD.thr,
-    pxF = h.dx > 0 ? h.dx : 0.6557,
+    pxF = sdPx(h),
     w = clamp(RI.ch, 0, h.nw - 1),
     my = RI.token;
-  if (!(h.dx > 0)) toast('This file has no pixel size; assuming 0.6557 µm per pixel (40x objective, 2x2 binning).', 7000);
+  if (!sdPxKnown()) return;
   if (RI.rois.length && !confirm(`Replace the ${RI.rois.length} ROI${RI.rois.length > 1 ? 's' : ''} on this image with the detected spots?`)) return;
   SD.busy = true;
   sdUI();
@@ -571,6 +579,7 @@ async function sdDetect() {
       map_sd: SD.population ? 'population' : 'sample',
       method: SD.from,
       radius_um: rUm,
+      pixel_um: h.dx > 0 ? undefined : pxF,
       threshold: thr,
       channel: w + 1,
       source: riSrcText(),
@@ -657,12 +666,14 @@ function sdMapCanvas() {
 async function sdShowMap(on) {
   SD.show = on; store.set('sdShow', on); $('#sdMap').checked = on; if (!on || !S.h) { sdUI(); draw(); return; }
   if (S.h.nt < 2) return; const whole = SD.kind[0] === 'a'; if (!whole && (!riSignal() || !sdFrames(S.h).rIdx.length)) { SD.show=false; sdUI(); draw(); toast('No stimulus signal is chosen, so there is no response to map. Choose one under Stimulus, or pick a whole-movie map.', 8000); return; }
+  if (!sdPxKnown()) { SD.show = false; sdUI(); draw(); return; }
   try { SD.busy = true; sdUI(); if (whole) await sdActMaps('Whole-movie activity map'); else await sdMaps('Response map'); } catch (e) { if (!/image changed/.test(e.message)) toast('Could not make the response map: ' + e.message, 8000); } finally { SD.busy = false; sdUI(); riUI(); draw(); }
 }
 function sdUI() {
   const b = $('#sdDetect'); if (!b) return; const h = S.h, multi = !!h && h.nt > 1;
   b.disabled = !h || h.nt < 2 || SD.busy || RI.busy || PC.busy; b.textContent = SD.busy ? 'Working…' : 'Detect spots'; $('#sdFrom').value = SD.from; $('#sdThr').disabled = SD.from !== 'both';
   $('#sdRow').style.display = $('#sdRow4').style.display = $('#sdRow2').style.display = $('#sdRow3').style.display = multi ? '' : 'none';
+  $('#sdPxRow').hidden = !multi || h.dx > 0; if (document.activeElement !== $('#sdPx')) $('#sdPx').value = SD.px || '';
   $('#sdArea').textContent = SD.areaMode ? 'Drag on the image…' : SD.area ? 'Redraw area' : 'Draw area'; $('#sdArea').classList.toggle('on', SD.areaMode); $('#sdAreaClr').style.display = SD.area ? '' : 'none';
   $('#sdMap').checked = SD.show; $('#sdKind').value = SD.kind; $('#sdAlpha').value = Math.round(SD.alpha * 100);
   const rg = SD.show && h ? sdMapRange() : null; $('#sdLegend').style.display = rg ? '' : 'none'; if (rg) $('#sdLegend').innerHTML = `<span>${+rg[0].toFixed(1)}</span><i></i><span>${+rg[1].toFixed(rg[2] === 'z' ? 0 : 1)} ${rg[2]}</span>`;
@@ -674,7 +685,8 @@ function sdUI() {
   $('#sdR').value = SD.rUm; $('#sdThr').value = SD.thr;
   $('#sdR').onchange = e => { const v = +e.target.value; if (v >= 2 && v <= 30) { SD.rUm = v; store.set('sdR', v); riAnalysisChanged(); } e.target.value = SD.rUm; };
   $('#sdThr').onchange = e => { const v = +e.target.value; if (v > 0 && v < 1) { SD.thr = v; store.set('sdThr', v); riSave(); } e.target.value = SD.thr; };
-  for (const id of ['#sdR', '#sdThr']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
+  $('#sdPx').onchange = e => { const v = +e.target.value; SD.px = v > 0 && v < 1000 ? v : 0; e.target.value = SD.px || ''; riAnalysisChanged(); };
+  for (const id of ['#sdR', '#sdThr', '#sdPx']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
   $('#sdArea').onclick = () => { SD.areaMode = !SD.areaMode; if (SD.areaMode) annSetTool('roi'); sdUI(); };
   $('#sdAreaClr').onclick = () => { SD.area = null; riAreaChanged(); };
   $('#sdMap').onchange = e => sdShowMap(e.target.checked);

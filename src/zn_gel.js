@@ -64,11 +64,19 @@ if (NATIVE) {
   addEventListener('message', async e => {
     if (!GF.frame || e.source !== GF.frame.contentWindow) return; const m = e.data?.gel; if (!m || typeof m !== 'object') return;
     if (m.ready) { GF.ready = true; GF.look = ''; gelPlace(); if (!store.get('gelMoved')) try { const old = await dvn.gelOld(); if (old.length) gelSay({ old }); else store.set('gelMoved', true); } catch (x) { console.warn(x); } gelSync(); }
+    if (typeof m.which === 'string') GF.asked?.get(m.which)?.(m.file || null);
     if (m.moved) store.set('gelMoved', true);
     if ('image' in m) { GF.image = String(m.image); document.body.classList.toggle('gelHas', gelOn() && !!GF.image); }
     if (m.restored) toastOk('Your earlier work on this gel is open again.'); if (m.error) { GF.path = null; toast(String(m.error).slice(0, 300)); }
     if (m.down) { $('#lyDlg')?.remove(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }
     if (typeof m.key === 'string') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, ctrlKey: !!m.ctrl, metaKey: !!m.meta, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
+  });
+  GF.asked = new Map(); GF.from = new Map();
+  dvn.onGelSaved(async m => { // a figure is being saved: which picture is it from? Then its fingerprints go beside it, as with every export
+    if (!m.done) { GF.from.set(m.id, m.batch ? null : new Promise(yes => { GF.asked.set(m.id, yes); gelSay({ which: m.id }); setTimeout(yes, 5000, null); })); return; } // the ZIP of a batch lists its own pictures
+    const f = await GF.from.get(m.id); GF.from.delete(m.id); GF.asked.delete(m.id); if (!pvOn()) return;
+    try { await dvn.proof('gel', m.id, f && { ...f, path: GF.path && dvn.basename(GF.path) === f.name ? GF.path : null }, { program: 'ZN Viewer ' + ZN_VERSION }); }
+    catch (e) { toast('Saved, but without fingerprints: ' + pvErr(e), 8000); }
   });
   window.addEventListener('keydown', e => { // the image behind the gel must not react to keys
     if (!gelOn() || e.target.closest?.('input,textarea,select,dialog,#lyDlg,#tree')) return; const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();

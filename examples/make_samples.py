@@ -7,9 +7,9 @@ import numpy as np, tifffile
 here = Path(__file__).resolve().parent; tests = here.parent / 'tests'
 
 with tempfile.TemporaryDirectory() as t:
-    for s in ('addon_check.py', 'addon_check2.py'): subprocess.run([sys.executable, str(tests / s), t], check=True, stdout=subprocess.DEVNULL)
+    for s in ('addon_check.py', 'addon_check2.py', 'addon_check3.py'): subprocess.run([sys.executable, str(tests / s), t], check=True, stdout=subprocess.DEVNULL)
     for a, b, axes, extra in [('two', 'spots', 'CYX', {}), ('nuclei', 'nuclei', 'CYX', {}), ('objects', 'objects', 'YX', {}), ('marker', 'positive_cells', 'CYX', {}), ('moving', 'moving_spot', 'TYX', {'finterval': .2}),
-                              ('frap', 'frap', 'TYX', None), ('neuron', 'branching_cells', 'YX', {}), ('fibers', 'fibers', 'YX', {})]:
+                              ('frap', 'frap', 'TYX', None), ('neuron', 'branching_cells', 'YX', {}), ('fibers', 'fibers', 'YX', {}), ('traces', 'four_cells', 'TYX', {'finterval': .25})]:
         with tifffile.TiffFile(Path(t) / (a + '.tif')) as f: im = f.asarray(); old = f.imagej_metadata or {}
         if extra is None: extra = {'finterval': old['finterval']}
         tifffile.imwrite(here / (b + '.tif'), im, imagej=True, resolution=(4, 4), metadata={'axes': axes, 'unit': 'um', **extra}, compression='zlib')

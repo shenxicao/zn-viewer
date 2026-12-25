@@ -21,7 +21,7 @@ ipcMain.handle('zn:log',async(e,line)=>{
   if((await fs.promises.stat(file).catch(()=>null))?.size>300000)await fs.promises.rename(file,file+'.old');
   await fs.promises.appendFile(file,new Date().toISOString()+' '+String(line).slice(0,2000)+'\n');
 });
-const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp)$/i;
+const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp|abf|atf|wcp|edr|smr|dat|ibw|pxp|axgd|axgx|rhd|nwb)$/i;
 const MAC = process.platform === 'darwin' || process.env.ZN_TEST_MAC === '1'; // the second form lets the Mac menu and wording be exercised in tests on other systems
 function fileFromArgv(argv) {
   for (const a of argv.slice(1)) {
@@ -76,14 +76,15 @@ function createWindow(openPath, tile, ref) {
 app.on('render-process-gone', (e, wc, d) => { console.error('ZN: window process gone:', d.reason, d.exitCode); });
 ipcMain.handle('zn:openDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  const o = { title: T(opts.title || 'Open'), properties: opts.folder ? ['openDirectory'] : ['openFile'] };
+  const o = { title: T(opts.title || 'Open'), properties: opts.folder ? ['openDirectory'] : opts.many ? ['openFile', 'multiSelections'] : ['openFile'] };
   if (opts.defaultPath) o.defaultPath = path.normalize(opts.defaultPath); // Windows dialogs want '\\'
-  if (!opts.folder) o.filters = [
+  if (Array.isArray(opts.recordings)) o.filters = [{ name: T('Electrode recordings'), extensions: opts.recordings.map(String) }, { name: T('All files'), extensions: ['*'] }];
+  else if (!opts.folder) o.filters = [
     { name: T('Images (Zeiss CZI, Nikon ND2, Leica LIF, DV, TIFF, PNG, JPEG)'), extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp'] },
     { name: T('All files'), extensions: ['*'] }];
   const r = await dialog.showOpenDialog(win, o);
   if(r.canceled||!r.filePaths.length)return null;
-  access(e).grant(r.filePaths[0]);return r.filePaths[0];
+  for(const p of r.filePaths)access(e).grant(p);return opts.many?r.filePaths:r.filePaths[0];
 });
 ipcMain.handle('zn:saveDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
@@ -94,10 +95,12 @@ ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).reso
 // Add-ons: ZN Viewer goes online only when the user asks for the list, installs one, or downloads a published example (below).
 // The page never supplies an address: it names an add-on, and this fixed folder is read.
 const ADDONS=!app.isPackaged&&process.env.ZN_ADDON_BASE||'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/';
-ipcMain.handle('zn:addon',async(e,id)=>{
+ipcMain.handle('zn:addon',async(e,id,mine)=>{
   access(e);
   if(id!=null&&!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id))throw Error('Unknown add-on');
-  if(app.isPackaged&&app.getVersion().includes('-'))try{const b=await fs.promises.readFile(path.join(__dirname,'addons',id==null?'catalog.json':id+'.js'));return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex')};}catch(_){/* a preview brings add-ons that are not on the list yet; anything else is read below */}
+  const own=async()=>{const b=await fs.promises.readFile(path.join(__dirname,'addons',id==null?'catalog.json':id+'.js'));return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex'),bundled:true};}; // the copy that came with this version
+  if(mine===true)return own();
+  if(app.isPackaged&&app.getVersion().includes('-'))try{return await own();}catch(_){/* a preview brings add-ons that are not on the list yet; anything else is read below */}
   const {net}=require('electron'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);
   try{
     const r=await net.fetch(ADDONS+(id==null?'catalog.json':id+'.js'),{cache:'no-store',credentials:'omit',redirect:'error',signal:stop.signal});
@@ -105,7 +108,7 @@ ipcMain.handle('zn:addon',async(e,id)=>{
     const b=Buffer.from(await r.arrayBuffer());
     if(b.length>400000)throw Error('The file is too large');
     return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex')};
-  }catch(err){throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}
+  }catch(err){try{return await own();}catch(_){}throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}
   finally{clearTimeout(timer);}
 });
 // Languages: lists of translated texts, no code (src/zn_lang.js). Fetched only when the user asks; the page names a language, never an address.
@@ -215,9 +218,14 @@ ipcMain.handle('zn:proof',async(e,op,...a)=>{
     if(out.some(p=>path.dirname(p)!==path.dirname(out[0])))throw Error('Results must be in one folder');
     const {program,addon,view}=info;return P.make(out,src,{program,addon,view},name);
   }
+  if(op==='gel'){ // a figure that was just saved from the gel page; it tells which picture it was made from
+    const [id,from,info]=a,file=gelSaved.get(id);gelSaved.delete(id);if(!file||file.wc!==e.sender||from&&(typeof from.name!=='string'||!/^[0-9a-f]{64}$/.test(from.sha256)||!Number.isSafeInteger(from.size)))throw Error('Invalid record');
+    let raw=from&&path.basename(from.name);if(from?.path)raw=await scope.resolve(from.path);
+    return P.make([file.path],[],{program:String(info.program).slice(0,80)},path.basename(file.path),from?[{file:raw,size:from.size,sha256:from.sha256}]:[]);
+  }
   if(op==='stop')return P.stop();if(op==='halt')return P.halt();if(op==='close')return P.close(a[0]);
   if(op==='open'){
-    const r=await dialog.showOpenDialog(win,{title:T('Choose a fingerprint record or one of the results'),properties:['openFile'],filters:[{name:T('Records and results'),extensions:['json','csv','txt','png','svg','tif','tiff','avi','mp4']},{name:T('All files'),extensions:['*']}]});
+    const r=await dialog.showOpenDialog(win,{title:T('Choose a fingerprint record or one of the results'),properties:['openFile'],filters:[{name:T('Records and results'),extensions:['json','csv','txt','png','svg','tif','tiff','avi','mp4','pptx','zip','pdf']},{name:T('All files'),extensions:['*']}]});
     return r.canceled||!r.filePaths.length?null:P.open(r.filePaths[0],[...scope.roots]);
   }
   if(op==='check')return P.check(a[0],a[1],null,tell);
@@ -254,7 +262,7 @@ ipcMain.handle('zn:trash', async (e, p) => {
 // starting ZN Viewer again (or "Open with") adds a window to the running program, so windows can be tiled and share scaling
 // Only migrate local preferences, never Chromium cookies or permission state.
 if(app.isPackaged&&!app.commandLine.hasSwitch('user-data-dir')){
-  const dest=path.join(app.getPath('appData'),'ZN Viewer');
+  const dest=path.join(app.getPath('appData'),app.getVersion().includes('-')?'ZN Viewer preview':'ZN Viewer'); // a preview keeps its own settings and runs beside the installed program
   app.setPath('userData',dest);
   const target=path.join(dest,'Local Storage');
   for(const old of ['ZN Viewer 1.15','ZN_Viewer']){
@@ -265,6 +273,11 @@ if(app.isPackaged&&!app.commandLine.hasSwitch('user-data-dir')){
     }
   }
 }
+// Windows gives the whole program one graphics card and ignores what a calculation asks for. With an add-on that calculates on the card, this
+// asks for the dedicated one from the next start on; everybody else keeps the battery-saving one. --force_low_power_gpu switches it off.
+const gpuMark=path.join(app.getPath('userData'),'use-dedicated-graphics');
+ipcMain.handle('zn:gpu',async(e,on)=>{access(e);if(on)await fs.promises.writeFile(gpuMark,'');else await fs.promises.rm(gpuMark,{force:true});});
+if(process.platform==='win32'&&!app.commandLine.hasSwitch('force_low_power_gpu')&&fs.existsSync(gpuMark))app.commandLine.appendSwitch('force_high_performance_gpu');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (e, argv) => { if (app.isReady()) createWindow(fileFromArgv(argv), true, viewers()[0]); });
@@ -301,8 +314,14 @@ function macMenu() {
 
 // Gel figures: GelFigure (gel/, MIT, not changed) inside the main window; see gelpage.js.
 const GEL_TYPES=/\.(?:tiff?|png|jpe?g|bmp)$/i,GEL_WEB=/^https:\/\/github\.com\/BiosickQiuence\/GelFigure(?:[/?#][\w./?=&%+-]*)?$/;
+const gelSaved=new Map(); // figures just saved from the gel page, until their fingerprint record is made
 function gelReady(){
   protocol.handle(gel.SCHEME,gel.serve);
+  session.defaultSession.on('will-download',(e,item,wc)=>{
+    if(!item.getURL().startsWith('blob:'+gel.SCHEME+':')||!/\.(?:png|tiff?|svg|pptx|pdf|zip)$/i.test(item.getFilename())||/_original_sha256-/.test(item.getFilename()))return; // projects, styles and the picture itself are no results
+    const id=require('crypto').randomUUID(),tell=m=>{if(!wc.isDestroyed())wc.send('zn:gelSaved',{id,...m});};tell({batch:/^GelFigure_batch_/.test(item.getFilename())});
+    item.once('done',(x,state)=>{if(state==='completed'){gelSaved.set(id,{wc,path:item.getSavePath()});tell({done:true});}});
+  });
   // No page of ZN Viewer uses the network. Only this process does, for the add-on list and published examples.
   session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(d,done)=>done({cancel:!!d.webContents||!!d.webContentsId}));
 }

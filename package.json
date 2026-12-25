@@ -1,7 +1,7 @@
 {
   "name": "zn-viewer",
   "productName": "ZN Viewer",
-  "version": "2.8.5",
+  "version": "2.8.6",
   "description": "Free desktop viewer and fluorescence analysis for ND2, CZI, LIF and TIFF microscopy files: ROI intensity, dF/F0, calcium imaging, 3D confocal stacks, colocalization, add-ons",
   "main": "main.js",
   "author": "Paredez Lab and Laursen Lab, University of Washington",
@@ -12,7 +12,8 @@
   "scripts": {
     "sync": "node dev/sync.js",
     "start": "node dev/sync.js && electron .",
-    "test": "node dev/sync.js && node --test tests/core.test.js",
+    "test": "node dev/sync.js && node --test tests/core.test.js tests/rec_files.test.js",
+    "quick": "node tests/quick.js",
     "build": "python3 dev/package_mac.py release"
   },
   "private": true,

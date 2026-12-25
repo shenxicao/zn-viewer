@@ -87,7 +87,7 @@ function visibleRows() {
   (function walk(node) {
     for (const k of node.children || []) {
       if (k.kind === 'file') {
-        if (!all && (!isImage(k.name) || k.inSet && k !== S.openNode)) continue;
+        if (!all && (!isImage(k.name) && !recIs(k.name) || k.inSet && k !== S.openNode)) continue;
         const d3d = /_d3d\.dv$/i.test(k.name);
         if ((hideD && d3d) || (hideR && k.type === 'dv' && !d3d)) continue;
         if (f && !k.name.toLowerCase().includes(f)) continue;
@@ -103,6 +103,7 @@ const ICON_DIR_O = '<svg class="ic" viewBox="0 0 16 16"><path d="M1.5 4h5l1.5 1.
 const ICON_TIF = '<svg class="ic" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="#2d2440" stroke="#b58cff"/><path d="M4 11l3-4 2 2.5L11 7l1.5 4z" fill="#d7c2ff"/></svg>';
 const ICON_IMG = '<svg class="ic" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="#33291c" stroke="#d9a25b"/><circle cx="6" cy="6" r="1.6" fill="#f1c27d"/><path d="M3.5 12l3.5-4 2 2.3 1.5-1.6 2 3.3z" fill="#f1c27d"/></svg>';
 const ICON_FILE = '<svg class="ic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L13 5v9.5H4z" fill="none" stroke="#7d8590"/><path d="M9.5 1.5V5H13" fill="none" stroke="#7d8590"/></svg>';
+const ICON_REC = '<svg class="ic" viewBox="0 0 16 16"><path d="M1.5 9h3l1.5-6 2.5 11 1.8-7 1 2h3.2" fill="none" stroke="#2f9e86" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const ICON_DV = '<svg class="ic" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="#1d2c44" stroke="#4ea1ff"/><circle cx="6" cy="7" r="2" fill="#4a7dff"/><circle cx="10" cy="9" r="2" fill="#3ccf5a"/></svg>';
 const rowName = s => { const e = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), n = s.length > 16 ? 9 : 0; return n ? `<span class="nm"><i>${e(s.slice(0, -n))}</i><i>${e(s.slice(-n))}</i></span>` : `<span class="nm">${e(s)}</span>`; }; // a long name is shortened in the middle: recordings of one day differ at the end
 function renderTree() {
@@ -115,9 +116,9 @@ function renderTree() {
   if (!S.rows.length) { tree.innerHTML = '<div id="treeempty">No image files or folders here. Tick “Show all files” to see everything.</div>'; return; }
   const html = S.rows.map((n, i) => {
     const pad = 8 + n.depth * 14;
-    const cls = ['row']; if (i === S.selRow) cls.push('sel'); if (n === S.openNode) cls.push('open-file'); if (/_d3d\.dv$/i.test(n.name)) cls.push('d3d'); if (n.kind === 'file' && !isImage(n.name)) cls.push('other');
+    const cls = ['row']; if (i === S.selRow) cls.push('sel'); if (n === S.openNode) cls.push('open-file'); if (/_d3d\.dv$/i.test(n.name)) cls.push('d3d'); if (n.kind === 'file' && !isImage(n.name) && !recIs(n.name)) cls.push('other');
     const car = n.kind === 'dir' ? (n.open ? '▾' : '▸') : '';
-    const ic = n.kind === 'dir' ? (n.open ? ICON_DIR_O : ICON_DIR) : n.type === 'dv' ? ICON_DV : n.type === 'tiff' ? ICON_TIF : n.type === 'raster' ? ICON_IMG : ICON_FILE;
+    const ic = n.kind === 'dir' ? (n.open ? ICON_DIR_O : ICON_DIR) : n.type === 'dv' ? ICON_DV : n.type === 'tiff' ? ICON_TIF : n.type === 'raster' ? ICON_IMG : recIs(n.name) ? ICON_REC : ICON_FILE;
     const nm = n.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     return `<div class="${cls.join(' ')}" data-i="${i}" style="padding-left:${pad}px" title="${nm}${n.set ? '&#10;' + n.set.n + ' files, one per image' : ''}${n.kind === 'file' && n.mtime ? '&#10;Modified ' + new Date(n.mtime).toLocaleString() : ''}"><span class="car">${car}</span>${ic}${rowName(n.set && !$('#showAll').checked ? n.set.name : n.name)}${n.scored ? '<span class="scb" title="This image has a scoring record">&#9998;</span>' : ''}<span class="dt">${n.kind === 'file' ? fmtDate(n.mtime) : ''}</span><span class="sz">${n.set && !$('#showAll').checked ? n.set.n + ' files' : n.kind === 'file' ? fmtSize(n.size) : ''}</span></div>`;
   }).join('');
@@ -148,6 +149,7 @@ $('#tree').addEventListener('click', e => {
   const r = e.target.closest('.row'); if (!r) return;
   const i = +r.dataset.i; selectRow(i);
   const n = S.rows[i];
+  if ((e.ctrlKey || e.metaKey || e.shiftKey) && n.kind === 'file' && recIs(n.name)) { activateFile(n, true); return; }
   if ((e.ctrlKey || e.metaKey) && NATIVE && dvn.newWindow && n.kind === 'file' && isImage(n.name) && n.src.path) { dvn.newWindow(n.src.path, true); return; }
   if (n.kind === 'dir') toggleDir(n); else activateFile(n);
 });
@@ -177,12 +179,13 @@ async function treeDelete(n) { // asks first (the question is put by the main pr
 }
 function closeImage() { // nothing left to show (the open image was deleted)
   v3Forget(); openToken++; stopPlay(); cacheClear(); S.h = null; S.openNode = null; S.ch = []; S.planes = null; imgData = null; riLoad(null);
-  document.title = 'ZN Viewer'; $('#fname').textContent = ''; $('#welcome').style.display = '';
+  document.title = 'ZN Viewer'; $('#fname').textContent = ''; $('#welcome').style.display = ''; document.body.classList.add('noImg');
   try { buildChannelUI(); updateNavUI(); pcUI(); drawHist(); } catch (e) { console.warn(e); }
   renderTree(); draw();
 }
 let arrowOpenT = 0;
-function activateFile(n) {
+function activateFile(n, add) { // add: next to the recordings already shown
+  if (recIs(n.name)) { n.getFile().then(f => recOpen([f], add)).catch(e => toast('Could not open ' + n.name + ': ' + e.message)); return; }
   if (isImage(n.name)) { if (n !== S.openNode && n !== S.openingNode) openNode(n); }
   else if (n.type === 'text') showText(n);
 }
@@ -234,7 +237,7 @@ async function pickFolder() {
 $('#dirInput').addEventListener('change', async e => { if (e.target.files.length) await setRoot(buildFromFileList(e.target.files)); e.target.value = ''; });
 $('#fileInput').addEventListener('change', async e => { const f = e.target.files[0]; if (f) openNode(new Node(f.name, 'file', null, { file: f })); e.target.value = ''; });
 $('#bOpenDir').onclick = pickFolder; $('#wOpen').onclick = pickFolder;
-$('#bOpenFile').onclick = () => NATIVE ? nativePickFile() : $('#fileInput').click();
+$('#bOpenFile').onclick = () => recOn() ? recPick(false) : NATIVE ? nativePickFile() : $('#fileInput').click();
 let lastHandle = null;
 function showReopen(h) {
   lastHandle = h;
@@ -256,6 +259,7 @@ idb.get('lastDir').then(h => { if (h && h.kind === 'directory') showReopen(h); }
 window.addEventListener('dragover', e => { e.preventDefault(); });
 window.addEventListener('drop', async e => {
   e.preventDefault();
+  { const all = [...e.dataTransfer.files], rec = all.filter(f => recIs(f.name) || all.length > 1 && REC_TYPES[recExt(f.name)]); if (rec.length) { recOpen(NATIVE ? await Promise.all(rec.map(f => nativeFile(dvn.pathForFile(f)))) : rec, recOn() && REC.files.length && e.shiftKey); return; } }
   if (NATIVE) { const f = e.dataTransfer.files[0]; if (f) nativeOpenPath(dvn.pathForFile(f) || f.path || ''); return; }
   const items = [...e.dataTransfer.items];
   for (const it of items) {
@@ -308,7 +312,7 @@ async function openNode(node, pos) { // pos: the series to show, in formats wher
     const sameDims = prev && prev.nx === h.nx && prev.ny === h.ny;
     annLoad(node); pcReset(h); bcReset();
     buildChannelUI(); pnReset(); updateNavUI(); fillInfo(); loadLog(node); znPosUI(); riLoad(node); wsOpen(node, h);
-    $('#welcome').style.display = 'none';
+    $('#welcome').style.display = 'none'; document.body.classList.remove('noImg');
     document.title = node.name + ' — ZN Viewer ' + ZN_VERSION;
     $('#fname').innerHTML = '<b></b>'; $('#fname b').textContent = node.name; $('#fname').title = node.path || node.name;
     if (!sameDims) needFit = true;

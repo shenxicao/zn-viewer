@@ -11,3 +11,11 @@ kymograph
 frap-recovery
 sholl-analysis
 fiber-orientation
+response-speed
+region-correlation
+tell-stimuli-apart
+spike-analysis
+receptor-currents
+sharpen-stack
+remove-noise
+subtract-background

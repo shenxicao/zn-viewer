@@ -18,8 +18,9 @@ function viewCanvas(whole, kk) {
 }
 let pngWhole = false;
 function exportName() { const base = S.openNode.name.replace(/\.[^.]+$/, ''); return `${base}${PC.crop && !pngWhole ? '_crop' : ''}_${S.proj ? pcTag() : 'z' + (S.z + 1)}${S.h.nt > 1 ? '_t' + (S.t + 1) : ''}${annVisibleCount() ? '_scored' : ''}${pngK(pngWhole) > 1 ? '_' + pngK(pngWhole) + 'x' : ''}.png`; }
+const pngWord = crop => annVisibleCount() ? crop ? 'Save picture of the crop box, with scoring marks (PNG)…' : 'Save picture with scoring marks (PNG)…' : crop ? 'Save picture of the crop box (PNG)…' : 'Save picture (PNG)…';
 function pngDialog(whole) { // choose the size, then save or copy
-  if (!S.h) return; if (V3.on) { v3Save(''); return; } pngWhole = whole === true;
+  if (!S.h) return; if (V3.on) { v3Save(''); return; } pngWhole = whole === true; $('#pngDlg h3').textContent = annVisibleCount() ? 'Save picture with scoring marks (PNG)' : 'Save picture (PNG)';
   const upd = () => { const g = pngRegion(pngWhole), k = pngK(pngWhole); $('#pngReg').textContent = (g.r ? 'Crop box' : 'Whole image') + `, ${g.w} × ${g.h} image pixels`; $('#pngDim').textContent = `picture: ${g.w * k} × ${g.h * k} pixels` + (k < PNGO.k ? ' (largest possible here)' : ''); $('#pngSm').disabled = PNGO.k === 1; };
   $('#pngK').value = String(PNGO.k); $('#pngSm').value = PNGO.smooth ? '1' : '0'; upd();
   $('#pngK').onchange = e => { PNGO.k = +e.target.value || 1; store.set('pngScale', PNGO.k); upd(); };
@@ -33,7 +34,7 @@ function savePng(whole) { if (!S.h) return; pngWhole = whole === true; viewCanva
 $('#bSave').onclick = e => { // one button for every way of saving
   if (!S.h) return; if (V3.on) { const r = e.currentTarget.getBoundingClientRect(); ctxMenuOpen(v3Items(), r.left, r.bottom + 2); e.stopPropagation(); return; } const items = [], nat = NATIVE && S.openNode && S.openNode.src.path && !PC.busy;
   if (nat) items.push(['Save composite Z stack (TIFF)…', () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) })], ['Save as TIFF (more options)…', () => pcExportDialog()], ['Save movie…', () => mvDialog()]);
-  items.push([(PC.crop ? 'Save picture of the crop box, with scoring marks (PNG)…' : 'Save picture with scoring marks (PNG)…'), () => pngDialog()]);
+  items.push([pngWord(PC.crop), () => pngDialog()]);
   if (PC.crop) items.push(['Save picture of the whole image (PNG)…', () => pngDialog(true)]);
   const r = e.currentTarget.getBoundingClientRect(); ctxMenuOpen(items, r.left, r.bottom + 2); e.stopPropagation();
 };
@@ -76,6 +77,7 @@ async function nativeOpenPath(p) {
     if (!S.root || S.root.src.path !== dir) await nativeSetRoot(dir);
     let n = (S.root.children || []).find(k => k.kind === 'file' && k.name === name); if (n && n.inSet) n = n.inSet; // any file of a set opens the set
     if (!n) { openNode(new Node(name, 'file', null, { path: p })); return; }
+    if (recIs(name)) { const ri = S.rows.indexOf(n); if (ri >= 0) selectRow(ri); recOpen([await nativeFile(p)]); return; }
     if (!isImage(name)) { toast(name + ' is not an image ZN Viewer can open.'); return; }
     const ri = S.rows.indexOf(n); if (ri >= 0) selectRow(ri);
     openNode(n);

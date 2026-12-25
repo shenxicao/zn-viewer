@@ -26,7 +26,7 @@ inp['lines'] = [{'name': 'Line 1', 'x1': 10.3, 'y1': 20.7, 'x2': 200.4, 'y2': 15
 js = """const fs=require('fs'),vm=require('vm');const i=JSON.parse(fs.readFileSync(process.argv[1]));i.pixels=i.pixels.map(p=>Uint16Array.from(p));
 const r=(id,p)=>{const c={input:{...i,params:p},Error};return vm.runInNewContext(fs.readFileSync(process.argv[2]+'/'+id+'.js','utf8')+';run(input)',c).tables};
 console.log(JSON.stringify({c:r('colocalization',{a:0,b:1,method:'Otsu',ta:0,tb:0}),s:r('region-statistics',{}),l:r('line-profile',{width:3,scale:false}),k:r('count-spots',{ch:0,size:6,k:8})}))"""
-got = json.loads(subprocess.run(['node', '-e', js, str(out / 'in.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout)
+got = json.loads(subprocess.run(['node', '-e', js, str(out / 'in.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
 def same(name, a, b, tol=1e-9):
     ok = np.allclose(np.array(a, float), np.array(b, float), rtol=tol, atol=1e-9); print('ok' if ok else 'FAIL', name)
     if not ok: print(a, b); sys.exit(1)
@@ -60,7 +60,7 @@ tifffile.imwrite(out / 'nuclei.tif', nc, imagej=True, metadata={'axes': 'CYX', '
 P = dict(nuc=0, sig=1, sigma=1.5, method='Otsu', level=0, small=10, large=0, gap=2, ring=5, bg='Darkest 2% of the image', edge=True)
 (out / 'in2.json').write_text(json.dumps({'image': {'width': W, 'height': H, 'pixelSizeUm': [.25, .25], 'channels': [{'name': 'n'}, {'name': 's'}]}, 'pixels': nc.reshape(2, -1).tolist(), 'regions': [], 'lines': []}))
 js2 = js[:js.index('console.log')] + "console.log(JSON.stringify(r('nuclear-cytoplasmic-ratio'," + json.dumps(P) + ")))"
-r = json.loads(subprocess.run(['node', '-e', js2, str(out / 'in2.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout)
+r = json.loads(subprocess.run(['node', '-e', js2, str(out / 'in2.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
 F = ndi.gaussian_filter(nc[0].astype(float), 1.5, truncate=4.0); on = ndi.binary_fill_holes(F > threshold_otsu(F)); lab, n = ndi.label(on, np.ones((3, 3)))
 keep = [i for i in range(1, n + 1) if (lab == i).sum() >= np.pi * 25]; dist = np.array([ndi.distance_transform_edt(lab != i) for i in keep]); own = dist.argmin(0); d = dist.min(0); s2 = nc[1].astype(float); bg = np.percentile(s2, 2); rows = []
 for j, i in enumerate(keep):
@@ -72,7 +72,7 @@ v = np.array(rows)[:, -1]; same('its summary', r[0]['rows'][0][1:], [len(v), len
 
 # two regions with one name must not be pooled
 half = [{'name': 'cell', 'background': False, 'pixels': np.flatnonzero(z).tolist()} for z in (xx < 150, xx >= 150)]; doc = json.loads((out / 'in2.json').read_text()); doc['regions'] = half; (out / 'in2b.json').write_text(json.dumps(doc))
-r = json.loads(subprocess.run(['node', '-e', js2, str(out / 'in2b.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout); x = np.array(rows)[:, 0] - .5
+r = json.loads(subprocess.run(['node', '-e', js2, str(out / 'in2b.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8', check=True).stdout); x = np.array(rows)[:, 0] - .5
 same('two regions with one name', [q[1] for q in r[0]['rows']], [(np.round(x) < 150).sum(), (np.round(x) >= 150).sum()])
 
 # spontaneous calcium events: curves with drift, noise and events of known time and size, uneven frame times, missing values,
@@ -107,7 +107,7 @@ def spans(d, sd, parts, hi, least):
 for level, (hi, least) in LV.items():
     P = dict(ch=0, window=20, level=level, gap=3, rest=True); every, summary = [], []; tot = np.zeros(4, int)
     js3 = js[:js.index('console.log')].replace("i.pixels=", "i.traces.curves.forEach(c=>c.corrected=Float64Array.from(c.corrected,v=>v===null?NaN:v));i.pixels=") + "console.log(JSON.stringify(r('calcium-events'," + json.dumps(P) + ")))"
-    r = json.loads(subprocess.run(['node', '-e', js3, str(out / 'in3.json'), str(root / 'addons')], capture_output=True, text=True, check=True).stdout)
+    r = json.loads(subprocess.run(['node', '-e', js3, str(out / 'in3.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
     for k, F in enumerate(curves):
         ok = ~np.isnan(F); T, G, bl = t[ok], F[ok], blocked[ok]; B = np.array([np.percentile(G[np.abs(T - x) <= 10], 8) for x in T]); d = 100 * (G - B) / B; d = d - np.median(d); sd = 1.4826 * np.median(-d[d < 0]); parts, br = pieces(T, bl)
         up, down = spans(d, sd, parts, hi, least), spans(-d, sd, parts, hi, least); amp = [d[a:b + 1].max() for a, b, _ in up]

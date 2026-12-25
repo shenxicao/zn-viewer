@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'), f=fs.promises, path=require('node:path'), crypto=require('node:crypto');
 const records=/\.(?:rois|scoring|3d)\.json$/i;
-const readable=/\.(?:czi|nd2|lif|dv|r3d|tiff?|btf|tf8|png|jpe?g|bmp|gif|webp|log|txt|xml|ome|csv)$/i;
+const readable=/\.(?:czi|nd2|lif|dv|r3d|tiff?|btf|tf8|png|jpe?g|bmp|gif|webp|log|txt|xml|ome|csv|tsv|asc|abf|atf|wcp|edr|smr|dat|ibw|pxp|axgd|axgx|rhd|nwb|wav)$/i;
 const outputs=/(?:\.csv|(?:_processing|_source)\.txt|\.avi|\.mp4|\.png|\.svg|\.tiff?|\.zip)$/i;
 const within=(dir,p)=>p===dir||p.startsWith(dir+path.sep);
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
@@ -58,7 +58,7 @@ class Scope {
           (dest.startsWith(s)&&/^\.(csv|avi|mp4|png|svg|tiff?)$/i.test(dest.slice(s.length)))))return dest;
       }
     }
-    if(!permitted || (kind==='save' && (dest!==real||!records.test(dest)&&!/(?:\.csv|(?:_processing|_source)\.txt)$/i.test(dest)&&!(/\.png$/i.test(dest)&&this.results.has(path.dirname(dest))))))throw Error('Choose the file or folder in ZN Viewer first');
+    if(!permitted || (kind==='save' && (dest!==real||!records.test(dest)&&!/(?:\.csv|(?:_processing|_source)\.txt)$/i.test(dest)&&!(/\.(?:png|tif)$/i.test(dest)&&this.results.has(path.dirname(dest))))))throw Error('Choose the file or folder in ZN Viewer first');
     return real;
   }
   async run(op,p,a,b) {

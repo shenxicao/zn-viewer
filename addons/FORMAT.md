@@ -39,31 +39,40 @@ function run(input) {
 
 - Required: `id` (small letters, digits, hyphens), `name`, `version` (like 1.0.0), `purpose`.
 - `method` (shown from ZN Viewer 2.8.3): how it works, one short sentence or formula per step. Everyone can open the source code of an add-on, so put the formula in a comment next to the lines that calculate it, such as `// dF/F0 = (F - F0) / F0`, and one statement per line.
-- `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown), `"movie"` (from ZN Viewer 2.8.3: every time point of the section shown) or `"none"`. Older versions give a single section for `"movie"`: check with `Array.isArray(input.pixels[0])`.
+- `needs.pixels`: `"frame"` (the section or projection shown, every channel), `"stack"` (every Z section at the time point shown), `"movie"` (from ZN Viewer 2.8.3: every time point of the section shown), `"series"` (from ZN Viewer 2.8.6: the time-lapse as in `"movie"` when there is more than one time point, otherwise the stack as in `"stack"`) or `"none"`. Older versions give a single section for what they do not know: check with `Array.isArray(input.pixels[0])`.
 - `needs.traces`: true to get the curves of the regions over time and the stimuli.
 - `needs.channels`, `needs.regions`: the smallest number that makes sense.
 - `needs.lines` (from ZN Viewer 2.5): the smallest number of lines drawn with the Measure tool.
-- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`), `choice` (`options`, `default`) or `check` (`default` true or false). `"when": { "key": "method", "is": "Typed values" }` shows an input only for that value of an earlier input.
+- `needs.recording` (needs the Recordings tab): true for an add-on that works on electrode recordings instead of images. Use it with `"pixels": "none"`. It is then chosen in the Recordings tab, runs again whenever the user changes something, and does not run on folders. Versions without that tab do not know it, so also check `input.recording` and stop with a message.
+- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`; from 2.8.6 `"default": null` starts empty and gives `null` until something is typed, 0 in older versions), `choice` (`options`, `default`) or `check` (`default` true or false). `"when": { "key": "method", "is": "Typed values" }` shows an input only for that value of an earlier input. From ZN Viewer 2.8.6, `"from": "objectiveNA"`, `"immersionIndex"` or `"emissionNm"` shows beside the input what the file says about it. `"from": "graphicsCard"` on the choice of `Automatic`, `Graphics card` or `Processor` shows which hardware will be used and hands over `input.graphicsCard`.
 
 ## `input`
 
 - `params`: the values chosen in the form, by key.
-- `image`: `{ width, height, sections, timePoints, section, timePoint, projection, pixelSizeUm: [x, y] or null, zStepUm or null, channels: [{ name }] }`. `section` and `timePoint` count from 1.
+- `image`: `{ width, height, sections, timePoints, section, timePoint, projection, pixelSizeUm: [x, y] or null, zStepUm or null, channels: [{ name }] }`. `section` and `timePoint` count from 1. From ZN Viewer 2.8.6 also `objectiveNA` and `immersionIndex`, and `emissionNm` and `excitationNm` for each channel: numbers, or null when the file does not say.
+- `graphicsCard` (from ZN Viewer 2.8.6, when asked for): `{ name, kind }` of the card that `navigator.gpu` gives, with `kind` `"dedicated"`, `"integrated"`, `"apple"`, `"none"` or `""` (not known). Name it in the result.
 - `pixels[channel]`: a typed array of `width * height` raw values, row by row from the top left; the pixel at (x, y) is `[y * width + x]`. With `"stack"` it is `pixels[channel][section]` and with `"movie"` `pixels[channel][time]`, all counted from 0.
 - `time` (with `"movie"`): `{ values, unit }`, the time of every image in seconds (`"s"`) or, when the file holds none, its number (`"frames"`).
 - `regions`: `[{ name, background, pixels }]`, where `pixels` holds the indices of the pixels inside the region at this time point.
 - `lines` (from ZN Viewer 2.5): `[{ name, x1, y1, x2, y2 }]`, the lines drawn with the Measure tool on this section, in pixels from the top left corner of the image. The centre of the first pixel is (0.5, 0.5).
 - `traces` (when asked for): `{ time, timeUnit, curves: [{ region, background, channel, raw, corrected, dff }], stimuli: [{ name, concentration, trial, first, last, baseline, response }] }`. Times are seconds or frames. `first`, `last`, `baseline` and `response` are zero-based frame indices.
+- `recording` (when asked for): `{ traces: [{ file, part, sweep, channel, unit, rate, t0, y, cell, group, stimuli: [{ name, concentration, start, end }] }] }`. One trace is one channel in one sweep of one recording; only those the user shows are handed over. `y`: a `Float32Array` in `unit`. `rate`: samples per second. `t0`: time of the first sample; `t0`, `start` and `end` are seconds from the start of the sweep. `concentration` is a number or null. Traces with the same `cell` are repeats, not independent samples.
 
 ## What to return
 
-At least one of `notes`, `tables`, `plots` and `images`. `run` may be async.
+At least one of `notes`, `tables`, `plots`, `images` and `stacks`. `run` may be async. From ZN Viewer 2.8.6, `progress(part, text)` shows how far a long calculation is, with `part` from 0 to 1. Older versions do not have it: call it only when `typeof progress === 'function'`.
 
 - `used`: `[{ name, value }]`: every value your code worked out and then used, such as an automatic threshold. ZN Viewer writes them, and the notes, into the processing record.
 - `notes`: short strings: what was calculated, with which definition, and what to watch for.
 - `tables`: `[{ name, columns, rows }]`; cells are numbers or text. Put units into the column names.
 - `plots`: `[{ title, xLabel, yLabel, kind: 'line' or 'points', series: [{ name, x, y }] }]`.
 - `images`: `[{ name, width, height, data }]`; `data` is a `Uint8Array` with red, green, blue per pixel.
+- `stacks` (from ZN Viewer 2.8.6): `[{ name, width, height, channel, planes }]`, a new Z stack; `planes` holds one `Float32Array` per section, or per time point with `time: true`. The user can save it as a 32-bit TIFF and open it.
+
+For recordings also, drawn on the traces in the main area; `trace` is the index in `input.recording.traces`:
+
+- `marks`: `{ kind: 'points', trace, x, y, color }` (arrays, such as peaks), `{ kind: 'level', trace, y, from, to }` (a line, such as a baseline or threshold) or `{ kind: 'band', trace, from, to }` (a time that was used). `used: true` puts a point or level on the trace the add-on worked on (after its filter) instead of on the recorded one.
+- `traces`: `[{ trace, y }]`, the trace the add-on really worked on, for example after a filter, with as many values as the original.
 
 Throw `Error('message for the user')` when the input does not fit.
 
@@ -79,7 +88,7 @@ An add-on that does not need `traces` can be run on a folder without any extra c
 
 ## Limits
 
-The code runs by itself in a worker. It has no page, files, network or other libraries, and it cannot change the image or the regions. Everything it needs must be inside the one file.
+The code runs by itself in a worker. It has no page, files, network or other libraries (the graphics card can be used through `navigator.gpu`, where there is one), and it cannot change the image or the regions. Everything it needs must be inside the one file.
 
 ## Good practice
 

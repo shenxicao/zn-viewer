@@ -2,9 +2,9 @@
 {
   "id": "object-shapes",
   "name": "Count and measure objects",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
-  "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area.",
+  "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Objects that touch count as one.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": [

@@ -14,14 +14,16 @@ function znAddonMeta(code) {
   if(o.api!==1)throw Error('This add-on needs a newer version of ZN Viewer.');
   if(!/\bfunction\s+run\s*\(|\brun\s*=/.test(code))throw Error('The add-on has no run(input) function.');
   const n=m.needs||{};
-  o.needs={pixels:['frame','stack','movie','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
+  o.needs={pixels:['frame','stack','movie','series','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,...(n.recording?{recording:true}:{}),channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
   const seen=new Set();
   o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
     const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};
     if(i.when&&typeof i.when==='object'&&seen.has(i.when.key))r.when={key:i.when.key,is:i.when.is};
     if(!/^[a-zA-Z]\w*$/.test(r.key)||seen.has(r.key))throw Error('Each input needs its own "key".');seen.add(r.key);
     if(!r.label)r.label=r.key;
-    if(r.type==='number'){r.default=Number.isFinite(+i.default)?+i.default:0;for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
+    if(['objectiveNA','immersionIndex','emissionNm','graphicsCard'].includes(i.from))r.from=i.from;
+    if(r.type==='number'){r.default=i.default===null?null:Number.isFinite(+i.default)?+i.default:0; // null: starts empty
+      for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
     else if(r.type==='choice'){r.options=list(i.options,80);if(!r.options.length)throw Error('Input "'+r.key+'" has no options.');r.default=r.options.includes(i.default)?i.default:r.options[0];}
     else if(r.type==='check')r.default=!!i.default;
     else if(r.type==='channel')r.default=Math.max(0,Math.round(+i.default)||0);
@@ -36,13 +38,17 @@ function znAddonResult(r) {
   const str=(v,n)=>String(v??'').slice(0,n), arr=v=>Array.isArray(v)||ArrayBuffer.isView(v)?v:[];
   const cell=v=>typeof v==='number'||typeof v==='boolean'?v:v==null?'':str(v,500);
   const nums=v=>Array.from(arr(v),x=>typeof x==='number'?x:NaN);
-  const out={notes:Array.from(arr(r.notes)).slice(0,50).map(n=>str(n,1000)),used:Array.from(arr(r.used)).slice(0,50).map(u=>({name:str(u?.name,120),value:cell(u?.value)})).filter(u=>u.name),tables:[],plots:[],images:[]};
+  const out={notes:Array.from(arr(r.notes)).slice(0,50).map(n=>str(n,1000)),used:Array.from(arr(r.used)).slice(0,50).map(u=>({name:str(u?.name,120),value:cell(u?.value)})).filter(u=>u.name),tables:[],plots:[],images:[],stacks:[]};
   for(const t of Array.from(arr(r.tables)).slice(0,20)){
     const columns=Array.from(arr(t?.columns)).slice(0,200).map(c=>str(c,120)),rows=arr(t?.rows);
     if(!columns.length)throw Error('A result table has no columns.');
     if(rows.length>300000)throw Error('A result table has more than 300,000 rows.');
     out.tables.push({name:str(t.name||'Results',80),columns,rows:Array.from(rows,q=>columns.map((_,i)=>cell(q?.[i])))});
   }
+  // for recordings: marks drawn on the traces, and the traces as they were used (after a filter)
+  const at=v=>Number.isInteger(v)&&v>=0?v:-1,num=v=>Number.isFinite(v)?v:0;
+  out.marks=Array.from(arr(r.marks)).slice(0,20000).filter(m=>['points','level','band'].includes(m?.kind)&&at(m.trace)>=0).map(m=>m.kind==='points'?{kind:m.kind,trace:m.trace,x:nums(m.x),y:nums(m.y),color:Math.min(6,Math.max(0,at(m.color))),used:!!m.used}:{kind:m.kind,trace:m.trace,from:num(m.from),to:num(m.to),y:num(m.y),used:!!m.used});
+  out.traces=Array.from(arr(r.traces)).slice(0,5000).filter(t=>at(t?.trace)>=0&&t.y instanceof Float32Array).map(t=>({trace:t.trace,y:t.y}));
   for(const p of Array.from(arr(r.plots)).slice(0,20))out.plots.push({title:str(p?.title,120),xLabel:str(p?.xLabel,120),yLabel:str(p?.yLabel,120),kind:p?.kind==='points'?'points':'line',
     series:Array.from(arr(p?.series)).slice(0,60).map(s=>{const x=nums(s?.x).slice(0,20000),y=nums(s?.y).slice(0,20000);if(x.length!==y.length)throw Error('A plot has x and y of different length.');return {name:str(s?.name,80),x,y};})});
   for(const m of Array.from(arr(r.images)).slice(0,8)){
@@ -50,7 +56,12 @@ function znAddonResult(r) {
     if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1e8||!(m.data instanceof Uint8Array||m.data instanceof Uint8ClampedArray)||m.data.length!==w*h*3)throw Error('A result picture needs width, height and a Uint8Array with 3 bytes per pixel.');
     out.images.push({name:str(m.name||'Picture',80),width:w,height:h,data:m.data});
   }
-  if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length)throw Error('The add-on returned no notes, tables, plots or images.');
+  for(const m of Array.from(arr(r.stacks)).slice(0,2)){
+    const w=m?.width,h=m?.height,p=Array.from(arr(m?.planes)),n=Math.round(+m?.channel)||0;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||!p.length||p.length>20000||n<0||!p.every(a=>a instanceof Float32Array&&a.length===w*h))throw Error('A result stack needs width, height and planes: one Float32Array with width * height values per section.');
+    out.stacks.push({name:str(m.name||'New stack',80),width:w,height:h,channel:n,time:m.time===true,planes:p});
+  }
+  if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length&&!out.stacks.length)throw Error('The add-on returned no notes, tables, plots, images or stacks.');
   return out;
 }
 // Results of an add-on's own check(): what it got on data with a known answer, and how far off that may be.
@@ -110,4 +121,13 @@ function znFindScore(query,item) {
   for(const w of q){let best=0;for(const [set,k] of sets)for(const v of set)if(v===w)best=Math.max(best,k);else if(w.length>2&&v.startsWith(w)||v.length>3&&w.startsWith(v))best=Math.max(best,k*0.7);score+=best;if(best)hit++;if(best>=1.4)strong++;}
   return hit?{score:score*hit/q.length,full:strong===q.length}:{score:0,full:false};
 }
-if(typeof module!=='undefined')module.exports={znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};
+// 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)' -> the name of the card and its kind.
+// kind: 'dedicated', 'integrated' (shares the memory of the computer, slower), 'apple', 'software' or '' (not known)
+function znGpuName(renderer){
+  const name=String(renderer||'').replace(/^ANGLE \((.*)\)$/,'$1').replace(/^[^,]*, (?=.)/,'').replace(/^Vulkan [\d.]+ \(/,'').replace(/^ANGLE Metal Renderer: /,'').replace(/\s*(\(0x|Direct3D|\/PCIe|, ).*$/,'').replace(/\((R|TM)\)/gi,'').replace(/^Mesa /,'').replace(/^(\w+) \1 /,'$1 ').replace(/\s+/g,' ').trim(),has=r=>r.test(name);
+  const kind=has(/swiftshader|basic render|llvmpipe|softpipe/i)?'software':has(/^Apple/i)?'apple':has(/nvidia|geforce|quadro|tesla/i)?'dedicated'
+    :has(/intel/i)?has(/\bArc (Pro )?[AB]\d\d|Iris Xe MAX/i)?'dedicated':'integrated':has(/adreno|qualcomm/i)?'integrated'
+    :has(/radeon|amd/i)?has(/Vega ?([1-9]|1[01])\b|Radeon( R\d)? Graphics\b|Radeon \d{3}M\b/i)?'integrated':has(/\bRX\b|Radeon Pro\b|Radeon VII/i)?'dedicated':'':'';
+  return {name,kind};
+}
+if(typeof module!=='undefined')module.exports={znGpuName,znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};

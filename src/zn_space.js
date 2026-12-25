@@ -16,18 +16,19 @@ const wsKind = (node, h) => (node.name.split('.').pop() || '').toLowerCase() + (
 function wsGuess(node, h) { const id = wsBest(node, h); return wsShown(id) ? id : 'all'; }
 function wsBest(node, h) {
   const mine = (store.get('wsFiles', []) || []).find(f => f[0] === wsFile(node)); if (mine && wsShown(mine[1])) return mine[1];
-  if (WS.now === 'gel' && gelFile()) return 'gel'; // working through a folder of gels
+  const demo = NATIVE && demoHere(); if (demo?.ws && wsShown(demo.ws)) return demo.ws;
+  if (WS.now === 'gel' && gelFile() && !demo && !(h.kind === 'tiff' && h.nw > 1 && !h.rgb)) return 'gel'; // working through a folder of gels; separate channels are not a gel
   if (PC.track) return 'tracking';
   if (RI.rois.length) return 'calcium';
-  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && k !== 'gel' && !(k === '3d' && h.nz < 2)) return k;
+  const k = (store.get('wsKinds', {}) || {})[wsKind(node, h)]; if (wsShown(k) && k !== 'gel' && k !== 'rec' && !(k === '3d' && h.nz < 2)) return k;
   const dv = h.kind === 'dv'; return h.nt > 1 ? dv && !h.signals?.length ? 'tracking' : 'calcium' : h.nz > 1 && !dv ? '3d' : 'all';
 }
 function wsApply(id) {
   WS.now = id; document.body.dataset.ws = WS_DEF[id].own || WS_DEF[id].tool ? 'all' : id; store.set('wsLast', id); lyApply(store.get(wsKey()) || { ...WS_DEF[id], status: true }); pcUI();
-  if (id !== '3d') v3Close(); $('#right').scrollTop = 0; wsUI(); if (S.h) requestAnimationFrame(() => { fit(); riPlot(); }); $('#right').dispatchEvent(new Event('scroll'));
+  if (id !== '3d') v3Close(); $('#right').scrollTop = 0; wsUI(); if (S.h && id !== 'rec') requestAnimationFrame(() => { fit(); riPlot(); }); $('#right').dispatchEvent(new Event('scroll'));
 }
 function wsPick(id) { // chosen by hand
-  const n = S.openNode, h = S.h; if (n && h) {
+  const n = S.openNode, h = S.h; if (n && h && id !== 'rec') { // recordings are files of their own
     const f = (store.get('wsFiles', []) || []).filter(x => x[0] !== wsFile(n)); f.push([wsFile(n), id]); store.set('wsFiles', f.slice(-500));
     if (id !== 'gel') { const k = store.get('wsKinds', {}) || {}; k[wsKind(n, h)] = id; store.set('wsKinds', k); } // most single pictures are not gels
   }
@@ -46,7 +47,7 @@ function wsAxis() { // what the file does not say: whether its pages are time po
   sec.hidden = !ask && !int; if (sec.hidden) return; $('#axBtn').parentElement.hidden = !ask; $('#axInt').hidden = !int; $('#axMsg').textContent = ask ? `The ${h.nz} pages of this TIFF are read as Z sections.` : 'This file has no recorded frame times.'; $('#axBtn').textContent = 'Read them as time points'; if (document.activeElement !== $('#axS')) $('#axS').value = ft ? ft.step : '';
 }
 function wsUI() {
-  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool(); if (NATIVE) gelSync(); if (TIP) tipSync(); if (DEMO) demoCard();
+  const box = $('#znWs'); if (!box) return; wsHome(); wsAxis(); wsTool(); if (NATIVE) gelSync(); recSync(); if (TIP) tipSync(); if (DEMO) demoCard();
   for (const b of box.querySelectorAll('[data-ws]')) { b.classList.toggle('on', b.dataset.ws === WS.now); b.setAttribute('aria-pressed', String(b.dataset.ws === WS.now)); b.disabled = b.dataset.ws === '3d' && !!S.h && S.h.nz < 2; }
   for (const b of document.querySelectorAll('.znNav button')) { const a = document.getElementById(b.dataset.section)?.closest('.sec'); b.hidden = WS.now !== 'all' && (!a || a.hidden || a.style.display === 'none'); if (b.dataset.section === 'pcSec') b.textContent = WS.now === 'tracking' ? 'Track' : WS.now === '3d' ? 'Project' : 'Tools'; }
 }
@@ -54,7 +55,7 @@ function wsUI() {
   const ax = znNew('div', 'sec'); ax.id = 'axSec'; ax.hidden = true; ax.innerHTML = '<div id="axMsg"></div><div class="btns"><button id="axBtn"></button></div><div class="pcrow" id="axInt"><span>Seconds per frame</span><input id="axS" type="number" min="0" step="any" title="Used for time stamps, the windows before and after a stimulus, and exported tables. Remembered for this file on this computer."></div>';
   const right = $('#right'), nav = right.querySelector('.znNav'), head = znNew('div', 'znTop'), box = znNew('div'); box.id = 'znWs'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Task');
   right.prepend(head); head.append(box, nav);
-  const sec = znNew('div', 'sec'); sec.id = 'v3Sec'; sec.innerHTML = '<h3>3D view</h3><div class="btns" id="v3Sw"><button id="v3Slices" title="Look at single optical sections or a projection">Slices</button><button id="v3Show" title="Show the whole stack in 3D">3D</button></div><div id="v3Off" class="kbd">Choose 3D to turn the stack, segment it and save pictures or a rotation movie.</div>'; head.after(sec); head.after(ax); $('#axBtn').onclick = tiffSetAxis; $('#axS').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); $('#axS').onchange = e => { const h = S.h; if (!h) return; pcManualIntSet(Math.max(0, +e.target.value || 0)); delete h._times; if (RI.baseAuto) RI.base = riDefaultBase(h); fillInfo(); updateNavUI(); riSourceChanged(); wsUI(); };
+  const sec = znNew('div', 'sec'); sec.id = 'v3Sec'; sec.innerHTML = '<h3>3D view</h3><div class="btns" id="v3Sw"><button id="v3Slices" title="Look at single optical sections or a projection">Slices</button><button id="v3Show" title="Show the whole stack in 3D">3D</button></div><div id="v3Off" class="kbd">Choose 3D to turn the stack, segment it and save pictures or a rotation movie.</div>'; head.after(sec); head.after(ax); $('#axBtn').onclick = tiffSetAxis; const no = znNew('button', '', 'Not a gel? Show as image'); no.id = 'gelNo'; no.type = 'button'; no.onclick = () => wsPick('all'); box.after(no); $('#axS').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); $('#axS').onchange = e => { const h = S.h; if (!h) return; pcManualIntSet(Math.max(0, +e.target.value || 0)); delete h._times; if (RI.baseAuto) RI.base = riDefaultBase(h); fillInfo(); updateNavUI(); riSourceChanged(); wsUI(); };
   const nb = znNew('button', '', '3D'); nb.title = '3D view controls'; nb.dataset.section = 'v3Sec'; nb.onclick = () => { right.scrollTop = 0; }; nav.prepend(nb);
   const sw = on => { if (WS.now === '3d') store.set('ws3D', on); WS.no3D = false; on ? v3Open() : v3Close(); };
   $('#v3Slices').onclick = () => sw(false); $('#v3Show').onclick = () => sw(true); $('#b3D').onclick = () => sw(!V3.on); $('#v3X').onclick = () => sw(false);

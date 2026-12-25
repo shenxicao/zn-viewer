@@ -343,7 +343,7 @@ function riLoad(node) {
   znDefaults(); RI.bgSub = true; RI.bgMode = 'roi'; RI.window = 'each';
   RI.ch = 0; RI.den = 1; RI.pre = 5; RI.post = 3; RI.rest = null; RI.ref = -1; RI.delay = 0; RI.mark = 'off';
   RI.provenance = null; RI.emptySaved=false; RI.names = {}; RI.stims = []; RI.marking = false; RI.qc = null;
-  RI.xr = null; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
+  RI.xr = null; SD.px = 0; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
   const h = S.h;
   if (node && h) {
     if(h.setRest) h.setRest();
@@ -1351,10 +1351,11 @@ function riReadoutLines() { // what the corner of the image says at the time poi
   const tm = d?.res.times?.[t] ?? pcFileTimes(h)?.t[t]; L.push({ s: (tm != null ? 't = ' + tm.toFixed(2) + ' s · ' : '') + 'frame ' + (t + 1) + ' of ' + h.nt + (sg && riStimOn(t) ? '  ● STIMULUS ON' : ''), c: sg && riStimOn(t) ? '#f0b429' : '#fff' });
   if (sg) L.push({ s: riSigName(sg) + ': ' + riSigFmt(sg, +h.signalAt(sg, t)), c: '#f0b429' });
   if (!d || !d.series.length) { if (RI.rois.length) L.push({ s: RI.busy || h.nt * h.nw * h.planeBytes * (S.proj ? PC.z1 - PC.z0 + 1 : 1) <= 400e6 ? 'measuring…' : 'ROIs changed: click Measure', c: '#aab1ba' }); return L; }
+  if (RI.open && $('#riLegend')?.offsetWidth && !d.series.some(q => q.r === RI.sel)) return L; // the values stand beside the plot; here they would lie over the cells
   let list = RI.sel && d.series.some(q => q.r === RI.sel) ? d.series.filter(q => q.r === RI.sel) : d.series, more = 0;
   if (list.length > 6) { more = list.length - 5; list = list.slice().sort((p, q) => (isFinite(q.v[t]) ? q.v[t] : -Infinity) - (isFinite(p.v[t]) ? p.v[t] : -Infinity)).slice(0, 5); } // many ROIs: the 5 highest now
   for (const q of list) { const v = q.v[t]; L.push({ s: q.r.name + '  ' + (d.metric === 'ratio' ? 'ratio ' : RI_METRIC[d.metric].replace(' (%)', '') + ' ') + (isFinite(v) ? (d.metric === 'dff' ? v.toFixed(1) + ' %' : d.metric === 'ratio' ? v.toFixed(3) : fmtVal(v, true)) : '–'), c: riColor(q.r) }); }
-  if (more) L.push({ s: `+ ${more} more ROIs (highest shown; click one to follow it)`, c: '#aab1ba' });
+  if (more) L.push({ s: `+ ${more} more`, c: '#aab1ba' });
   return L;
 }
 function riPaintReadout(g, f) { // screen only: a small box in the top-left corner of the image area
@@ -1369,9 +1370,9 @@ function riLegend(d) { // names with the value at the time point under the point
   const sgl = riSignal(); head.textContent = (d.res.times ? 't = ' + (+d.res.times[t].toFixed(2)) + ' s · ' : '') + 'time point ' + (t + 1) + (sgl ? ' · ' + riSigName(sgl) + ' ' + riSigFmt(sgl, +S.h.signalAt(sgl, t)) : '') + (riStimOn(t) ? ' · stimulus on' : ''); el.appendChild(head);
   for (const s of d.series) {
     const row = document.createElement('div'); row.className = 'lr' + (s.r === RI.sel ? ' on' : ''); const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = riColor(s.r); if (s.r.bg) sw.style.background = `repeating-linear-gradient(90deg, ${riColor(s.r)} 0 4px, transparent 4px 7px)`;
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s.r.name; const val = document.createElement('span'); val.className = 'vl'; const v = s.v[t]; val.textContent = isFinite(v) ? (d.metric === 'dff' ? v.toFixed(1) + '%' : d.metric === 'ratio' ? v.toFixed(3) : fmtVal(v, true)) : '–';
+    const nm = document.createElement('span'); nm.className = 'nm'; { const n = s.r.name, k = n.length - n.match(/[^\s_-]*$/)[0].slice(-6).length; for (const t of [n.slice(0, k), n.slice(k)]) { const e = document.createElement('span'); e.textContent = t; nm.append(e); } } /* a long name is cut in the middle: its number stays readable */ const val = document.createElement('span'); val.className = 'vl'; const v = s.v[t]; val.textContent = isFinite(v) ? (d.metric === 'dff' ? v.toFixed(1) + '%' : d.metric === 'ratio' ? v.toFixed(3) : fmtVal(v, true)) : '–';
     row.append(sw, nm, val); row.onclick = () => { RI.sel = RI.only && RI.sel === s.r ? RI.sel : s.r; riUI(); draw(); riPlot(); };
-    row.title = !isFinite(v) && d.metric === 'dff' ? 'No ΔF/F0 for this ROI: after subtracting the background its baseline F0 is not above zero. Move the background ROI to a darker place, or set Background to off in the bar above the plot.' : 'Click to select this ROI'; el.appendChild(row);
+    row.title = s.r.name + '\n' + (!isFinite(v) && d.metric === 'dff' ? 'No ΔF/F0 for this ROI: after subtracting the background its baseline F0 is not above zero. Move the background ROI to a darker place, or set Background to off in the bar above the plot.' : 'Click to select this ROI'); el.appendChild(row);
   }
 }
 (function () {

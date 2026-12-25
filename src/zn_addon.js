@@ -9,8 +9,9 @@ const adSource = { list: 'from the ZN Viewer list', file: 'from a file, not revi
 async function adHash(t) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join(''); }
 function adStore() {
   const v = AD.list.filter(a => a.source !== 'folder').map(({ code, source, sha256, added }) => ({ code, source, sha256, added }));
-  try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adUI();
+  try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adCard(); adUI();
 }
+const adCard = () => { if (NATIVE) dvn.dedicatedCard?.(AD.list.some(a => znUsesGpu(a.meta))).catch(() => {}); }; // see main.js: for the next start on Windows
 async function adAdd(code, source) {
   const meta = znAddonMeta(code), old = AD.list.find(a => a.meta.id === meta.id);
   if (old?.source === 'folder') throw Error('Your own add-on "' + old.meta.name + '" (' + old.file + ') has the same id. Change the id of one of them.');
@@ -19,9 +20,9 @@ async function adAdd(code, source) {
   try { adStore(); } catch (e) { AD.list = was; throw e; } return a;
 }
 async function adFetch(id) { // the list on GitHub is read first, so an add-on updated since this version still matches its checksum
-  let cat, file; try { cat = JSON.parse((await dvn.addon()).text); file = await dvn.addon(id); } catch (e) { throw Error('Could not download it: ' + e.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '. Without internet, download the file elsewhere and use Open file.'); }
+  let cat, file, list; try { list = await dvn.addon(); cat = JSON.parse(list.text); if (!cat.addons?.some(a => a.id === id)) { list = await dvn.addon(null, true); cat = JSON.parse(list.text); } /* newer than the list on GitHub: the copy in the program */ file = await dvn.addon(id, !!list.bundled); } catch (e) { throw Error('Could not download it: ' + e.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '. Without internet, download the file elsewhere and use Open file.'); }
   const want = cat.addons?.find(a => a.id === id); if (!want || want.sha256 !== file.sha256) throw Error('The download does not match the published checksum, so it was not used. Try again in a few minutes.');
-  AD.online = cat.addons; return { code: file.text, source: 'list', sha256: file.sha256, meta: znAddonMeta(file.text) };
+  if (!list.bundled) AD.online = cat.addons; return { code: file.text, source: 'list', sha256: file.sha256, meta: znAddonMeta(file.text) };
 }
 async function adInstall(id) {
   const a = await adAdd((await adFetch(id)).code, 'list'); if (a) toastOk('Added ' + a.meta.name + ' ' + a.meta.version); return a;
@@ -31,8 +32,8 @@ async function adInstall(id) {
 const AD_PRE = `(()=>{const no=['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','Worker','SharedWorker','BroadcastChannel','indexedDB','caches','FileReaderSync','Notification','RTCPeerConnection','webkitRequestFileSystem','webkitRequestFileSystemSync','webkitResolveLocalFileSystemURL','webkitResolveLocalFileSystemSyncURL'];
 for(let o=self;o;o=Object.getPrototypeOf(o))for(const k of no)if(Object.prototype.hasOwnProperty.call(o,k))try{delete o[k]}catch(e){}
 for(const k of no)try{Object.defineProperty(self,k,{value:undefined,configurable:false,writable:false})}catch(e){}
-const post=self.postMessage.bind(self);self.addEventListener('message',async e=>{e.stopImmediatePropagation();try{if(e.data&&e.data.selfCheck){post({ok:await check()});return}if(typeof run!=='function')throw Error('The add-on has no run(input) function.');post({ok:await run(e.data)})}catch(x){post({err:String(x&&x.message||x)})}},{once:true})})();\n`;
-function adRun(a, input, read = znAddonResult) {
+const post=self.postMessage.bind(self);self.progress=(part,text)=>post({part:+part,text:String(text??'')});self.addEventListener('message',async e=>{e.stopImmediatePropagation();try{if(e.data&&e.data.selfCheck){post({ok:await check()});return}if(typeof run!=='function')throw Error('The add-on has no run(input) function.');post({ok:await run(e.data)})}catch(x){post({err:String(x&&x.message||x)})}},{once:true})})();\n`;
+function adRun(a, input, read = znAddonResult, tell = null) { // tell(part 0 to 1, text): what the add-on says while it works
   // resolves with checked results; .stop() ends it
   let w, fail;
   const job = new Promise((res, rej) => {
@@ -41,6 +42,7 @@ function adRun(a, input, read = znAddonResult) {
     w = new Worker(url);
     URL.revokeObjectURL(url);
     w.onmessage = e => {
+      if (e.data && typeof e.data === 'object' && 'part' in e.data) { tell?.(clamp(+e.data.part || 0, 0, 1), String(e.data.text ?? '').slice(0, 200)); return; }
       try {
         if (e.data?.err != null) throw Error(String(e.data.err).slice(0, 500));
         res(read(e.data?.ok));
@@ -57,6 +59,7 @@ function adRun(a, input, read = znAddonResult) {
   return job;
 }
 function adProblem(m) { // why it cannot run on what is open now
+  if (m.needs.recording) return 'This works on electrode recordings: save it, then choose it in the Recordings tab.';
   const h = S.h; if (!h) return 'Open an image first.';
   if (h.nw < m.needs.channels) return 'This needs an image with at least ' + m.needs.channels + ' channels.';
   if (RI.rois.filter(r => !r.bg).length < m.needs.regions) return m.needs.regions === 1 ? 'Draw a region first (Regions, on the right).' : 'Draw at least ' + m.needs.regions + ' regions first.';
@@ -67,21 +70,23 @@ function adProblem(m) { // why it cannot run on what is open now
   return '';
 }
 // Lines drawn with the Measure tool on this section (-1: on the projection) and time point, as they are saved (0.1 px).
-const adTooBig = (m, h) => { const n = { stack: h.nz, movie: h.nt }[m.needs.pixels] * h.nw * h.nx * h.ny * (h.planeBytes ? h.planeBytes / (h.nx * h.ny) : 4); return n > 1.5e9 ? 'This ' + (m.needs.pixels === 'movie' ? 'recording' : 'stack') + ' is too large for an add-on (' + (n / 1e9).toFixed(1) + ' GB; up to 1.5 GB). Save a smaller part of it as TIFF first.' : ''; };
+const adPixels = (m, h) => m.needs.pixels === 'series' ? h.nt > 1 ? 'movie' : 'stack' : m.needs.pixels; // series: the time-lapse of this section, or the Z stack when there is one time point
+const adTooBig = (m, h) => { const n = { stack: h.nz, movie: h.nt }[adPixels(m, h)] * h.nw * h.nx * h.ny * (h.planeBytes ? h.planeBytes / (h.nx * h.ny) : 4); return n > 1.5e9 ? 'This ' + (adPixels(m, h) === 'movie' ? 'recording' : 'stack') + ' is too large for an add-on (' + (n / 1e9).toFixed(1) + ' GB; up to 1.5 GB). Save a smaller part of it as TIFF first.' : ''; };
 const adTime = h => { const f = pcFileTimes(h); return { values: f ? f.t.slice() : Array.from({ length: h.nt }, (_, i) => i), unit: f ? 's' : 'frames' }; };
 async function adMovie(h, w, z) { const a = []; for (let t = 0; t < h.nt; t += 32) for (const p of await readSections(h, Array.from({ length: Math.min(32, h.nt - t) }, (_, i) => h.sec(w, z, t + i)))) a.push(adUpright(p, h)); return a; }
 const adLines = (marks, z, t) => marks.filter(k => k.type === 'line' && k.z === z && k.t === t).map((k, i) => ({ name: 'Line ' + (i + 1), x1: r1(k.x1), y1: r1(k.y1), x2: r1(k.x2), y2: r1(k.y2) }));
 const adUpright = (p, h) => { if (!h.flipY) return p.slice(); const o = new p.constructor(p.length); for (let y = 0; y < h.ny; y++) o.set(p.subarray((h.ny - 1 - y) * h.nx, (h.ny - y) * h.nx), y * h.nx); return o; };
 const adChecked = a => a.source === 'list' ? { independent: 'Checked against independent code', computed: 'Tested on computed images' }[a.meta.checked] || 'Unverified' : 'Unverified';
 async function adInput(m, params) {
-  const h = S.h, t = S.t, z = S.z, proj = S.proj, need = m.needs, up = { nx: h.nx, ny: h.ny, flipY: false }, ws = S.ch.map((_, i) => i);
+  const h = S.h, t = S.t, z = S.z, proj = S.proj, need = m.needs, kind = adPixels(m, h), up = { nx: h.nx, ny: h.ny, flipY: false }, ws = S.ch.map((_, i) => i);
   if (need.traces && !await xpReady()) throw Error('The regions could not be measured.');
   const label = znUnique(RI.rois.map(r => r.name)), called = new Map(RI.rois.map((r, i) => [r, label[i]])); // regions of the same name stay apart
   const input = { params, image: { width: h.nx, height: h.ny, sections: h.nz, timePoints: h.nt, section: z + 1, timePoint: t + 1, projection: proj ? { mode: PC.mode, first: PC.z0 + 1, last: PC.z1 + 1 } : null, pixelSizeUm: h.dx > 0 ? [h.dx, h.dy || h.dx] : null, zStepUm: h.dz > 0 ? h.dz : null, channels: S.ch.map((c, i) => ({ name: chanDesc(c, i) })) }, pixels: [], regions: RI.rois.map(r => ({ name: called.get(r), background: !!r.bg, pixels: Int32Array.from(riPixels(r, riPose(r, t), up)) })), lines: adLines(A.marks, proj ? -1 : z, t) };
-  if (need.pixels === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, PC.mode, PC.z0, PC.z1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
-  else if (need.pixels === 'stack') for (const w of ws) { const a = []; for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h)); input.pixels.push(a); }
-  else if (need.pixels === 'movie') for (const w of ws) { input.pixels.push(await adMovie(h, w, z)); if (S.h !== h) break; }
-  if (need.pixels === 'movie') { input.time = adTime(h); input.image.projection = null; }
+  if (kind === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, PC.mode, PC.z0, PC.z1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
+  else if (kind === 'stack') for (const w of ws) { const a = []; for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h)); input.pixels.push(a); }
+  else if (kind === 'movie') for (const w of ws) { input.pixels.push(await adMovie(h, w, z)); if (S.h !== h) break; }
+  if (kind === 'movie') { input.time = adTime(h); input.image.projection = null; }
+  znAddOptics(input.image, h); if (znUsesGpu(m)) input.graphicsCard = await znGpu();
   if (S.h !== h) throw Error('The image changed.');
   if (need.traces) { const res = RI.res, live = res.rois.filter(x => RI.rois.includes(x.r)); input.traces = { time: Array.from(res.times || Array.from({ length: res.nt }, (_, i) => i)), timeUnit: res.times ? 's' : 'frames', curves: live.flatMap(x => ws.map(w => ({ region: called.get(x.r), background: !!x.r.bg, channel: w, raw: Float64Array.from(x.F[w]), corrected: Float64Array.from(x.r.bg ? x.F[w] : riCorrected(x, w)), dff: x.r.bg ? null : Float64Array.from(riSeries(x, 'dff', w)) }))), stimuli: riEvents().map(e => ({ name: e.stimulus, concentration: e.conc, trial: e.trial, first: e.a, last: e.b, baseline: e.base, response: e.response })) }; }
   return input;
@@ -90,7 +95,7 @@ const adShown = (q, params) => !q.when || params[q.when.key] === q.when.is;
 function adRecord(a, input, r) {
   const m = a.meta, i = input.image, L = ['ZN Viewer ' + ZN_VERSION + ' - record of an add-on calculation', '', 'Add-on: ' + m.name + ' ' + m.version + ' (' + m.id + '), by ' + (m.author || 'unknown'), 'Obtained: ' + adSource[a.source] + ', ' + a.added, 'SHA-256 of its code: ' + a.sha256, 'Purpose: ' + m.purpose, 'Verification: ' + adChecked(a) + '. Stated by its author: ' + (m.tested || 'nothing')];
   L.push('Saved: ' + new Date().toString().replace(/ \(.*$/, ''), '', 'Source: ' + S.openNode.name + (S.h.np > 1 ? ' (position ' + (S.h.pos + 1) + ' of ' + S.h.np + ')' : ''), 'Image: ' + i.width + ' x ' + i.height + ' px, ' + (i.projection ? i.projection.mode + ' projection of sections ' + i.projection.first + '-' + i.projection.last : 'section ' + i.section + ' of ' + i.sections) + ', time point ' + i.timePoint + ' of ' + i.timePoints, 'Pixel size (um): ' + (i.pixelSizeUm ? i.pixelSizeUm.map(v => +v.toPrecision(6)).join(' x ') : 'not in the file'), 'Channels: ' + i.channels.map((c, k) => k + 1 + ' = ' + c.name).join('; '), 'Pixel values: raw values from the file, full resolution, no display adjustments.');
-  for (const q of m.inputs) if (adShown(q, input.params)) L.push('Setting: ' + q.label + ' = ' + (q.type === 'channel' ? 'channel ' + (input.params[q.key] + 1) + ' (' + i.channels[input.params[q.key]]?.name + ')' : input.params[q.key]));
+  for (const q of m.inputs) if (adShown(q, input.params)) L.push('Setting: ' + q.label + ' = ' + (q.type === 'channel' ? 'channel ' + (input.params[q.key] + 1) + ' (' + i.channels[input.params[q.key]]?.name + ')' : input.params[q.key] ?? 'left empty'));
   for (const u of r?.used || []) L.push('Calculated and used: ' + u.name + ' = ' + u.value);
   if (r?.notes.length) L.push('', 'Notes from the add-on:', ...r.notes.map(n => '  ' + n.replace(/\s+/g, ' ')), '');
   if (m.needs.traces) L.push('Curves were measured with: ' + JSON.stringify(riSettings()));
@@ -101,14 +106,15 @@ function adRecord(a, input, r) {
 }
 const adName = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
 function adOpen(a, go1) { // go1: run at once
+  if (a.meta.needs.recording) { $('#znDialog')?.close(); recUse(a.meta.id); return; }
   if ($('#znDialog')) $('#znDialog').close(); const m = a.meta, dlg = znNew('dialog', 'adDlg'), saved = AD.last[m.id] || {}, get = {}, vis = []; dlg.id = 'znDialog';
   dlg.innerHTML = '<header><h2></h2><span class="adTag"></span><button id="adX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="adBody"><form></form><div class="adOut"></div></div>';
   const q = s => dlg.querySelector(s), form = q('form'), out = q('.adOut'); q('h2').textContent = m.name; q('.adTag').textContent = m.version + ' · ' + adSource[a.source]; { const b = znNew('span', 'adBadge' + (adChecked(a) === 'Unverified' ? ' no' : ''), adChecked(a)); b.title = m.tested || 'Nobody has stated how this was checked. Compare its numbers with another program or an image whose answer you know.'; q('.adTag').after(b); } q('.meta').textContent = m.purpose; document.body.append(dlg);
   for (const i of m.inputs) {
     const row = znNew('label', 'adRow'); row.title = i.help; row.append(znNew('span', '', i.label)); let n, v = saved[i.key] ?? i.default;
     if (i.type === 'channel' || i.type === 'choice') { n = znNew('select'); const o = i.type === 'choice' ? i.options.map(x => [x, x]) : (S.ch || []).map((c, k) => [k, chanDesc(c, k)]); n.append(...o.map(([k, t]) => new Option(t, k))); n.value = String(v); if (n.selectedIndex < 0) n.selectedIndex = 0; get[i.key] = () => i.type === 'choice' ? n.value : +n.value; }
-    else { n = znNew('input'); n.type = i.type === 'check' ? 'checkbox' : 'number'; if (i.type === 'check') { n.checked = !!v; get[i.key] = () => n.checked; } else { for (const k of ['min', 'max']) if (i[k] != null) n[k] = i[k]; n.step = i.step ?? 'any'; n.value = v; get[i.key] = () => { const x = n.valueAsNumber; if (!Number.isFinite(x)) throw Error(i.label + ' needs a number.'); return clamp(x, i.min ?? -Infinity, i.max ?? Infinity); }; } }
-    n.dataset.key = i.key; row.append(n); form.append(row); if (i.when) vis.push(() => { row.hidden = get[i.when.key]() !== i.when.is; });
+    else { n = znNew('input'); n.type = i.type === 'check' ? 'checkbox' : 'number'; if (i.type === 'check') { n.checked = !!v; get[i.key] = () => n.checked; } else { for (const k of ['min', 'max']) if (i[k] != null) n[k] = i[k]; n.step = i.step ?? 'any'; n.value = v ?? ''; get[i.key] = () => { const x = n.valueAsNumber; if (i.default === null && n.value === '' && !n.validity.badInput) return null; if (!Number.isFinite(x)) throw Error(i.label + ' needs a number.'); return clamp(x, i.min ?? -Infinity, i.max ?? Infinity); }; } }
+    n.dataset.key = i.key; row.append(n); if (i.from) { const s = znNew('small', 'znHint'); row.append(s); if (i.from === 'graphicsCard') { let g = null; s.textContent = 'Looking for the graphics card…'; const tell = () => { if (g) { const [t, slow] = znGpuText(g, get[i.key]()); s.textContent = t; s.classList.toggle('warn', slow); } }; vis.push(tell); znGpu().then(x => { g = x; tell(); }); } else vis.push(() => { s.textContent = znFromFile(i.from, m.inputs.filter(q => q.type === 'channel').map(q => get[q.key]())[0] || 0); }); } form.append(row); if (i.when) vis.push(() => { row.hidden = get[i.when.key]() !== i.when.is; });
   }
   const seen = () => vis.forEach(f => f()); form.addEventListener('change', seen); seen();
   const go = znNew('button', 'primary', 'Run'); go.id = 'adGo'; go.type = 'submit'; form.append(go);
@@ -123,7 +129,7 @@ function adOpen(a, go1) { // go1: run at once
     try {
       const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; go.textContent = 'Preparing…'; go.disabled = true; say('Reading the image…');
       const now = await adFresh(a); if (now.sha256 !== a.sha256) { toastOk('Read again from ' + a.file); dlg.close(); adOpen(now, true); return; }
-      const input = await adInput(m, params); if (!dlg.isConnected) return; go.textContent = 'Stop'; go.disabled = false; say('Working…'); adRecord(a, input); const src = S.openNode; job = adRun(a, input); const r = await job; if (dlg.isConnected && S.openNode === src) adShow(out, a, r, adRecord(a, input, r));
+      const input = await adInput(m, params); if (!dlg.isConnected) return; go.textContent = 'Stop'; go.disabled = false; say('Working…'); adRecord(a, input); const src = S.openNode; const bar = znNew('progress'), text = znNew('p', 'znHint', 'Working…'); bar.max = 1; const left = znTimeLeft(); job = adRun(a, input, znAddonResult, (f, t) => { if (!bar.isConnected) out.replaceChildren(text, bar); bar.value = f; text.textContent = (t || 'Working…') + left(f); }); const r = await job; adSatNote(input, r); if (dlg.isConnected && S.openNode === src) adShow(out, a, r, adRecord(a, input, r));
     } catch (x) { if (dlg.isConnected) say(x.message, x.message !== 'Stopped'); } finally { job = null; go.textContent = 'Run'; go.disabled = false; }
   };
   q('#adX').onclick = () => dlg.close(); dlg.onclose = () => { job?.stop(); dlg.remove(); }; dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal(); if (!problem && (go1 || !m.inputs.length)) go.click();
@@ -131,23 +137,32 @@ function adOpen(a, go1) { // go1: run at once
 const adFmt = v => typeof v === 'number' ? Number.isFinite(v) ? Number.isInteger(v) ? String(v) : String(+v.toPrecision(5)) : '–' : String(v);
 function adTable(t, max) { const box = znNew('div', 'adTable'), tb = znNew('table'), th = tb.createTHead().insertRow(), body = tb.createTBody(); for (const c of t.columns) th.append(znNew('th', '', c.replace(/_/g, ' '))); for (const q of t.rows.slice(0, max)) { const tr = body.insertRow(); for (const c of q) { const d = tr.insertCell(); d.textContent = adFmt(c); if (typeof c === 'number') d.className = 'n'; } } box.append(tb); return box; }
 function adCanvas(m) { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const d = new ImageData(m.width, m.height); for (let i = 0, k = 0; k < d.data.length; k += 4) { d.data[k] = m.data[i++]; d.data[k + 1] = m.data[i++]; d.data[k + 2] = m.data[i++]; d.data[k + 3] = 255; } c.getContext('2d').putImageData(d, 0, 0); return c; }
+function adSatNote(input, r) { // the same check as in a folder run (abSaturated)
+  if (!input.pixels.length) return; const over = abSaturated(input).map((v, i) => v > 1 ? input.image.channels[i].name + ' (' + v.toFixed(v < 10 ? 1 : 0) + ' %)' : '').filter(Boolean);
+  if (over.length) r.notes.unshift('Pixels at the detector limit: ' + over.join(', ') + '. Their true brightness is unknown, so intensities are too low there. Use a shorter exposure if you can.');
+}
 function adShow(out, a, r, rec) {
-  const base = xpBase(S.openNode) + '_' + a.meta.id + '_', bar = (title, ...b) => { const d = znNew('div', 'adBar'); d.append(znNew('b', '', title), ...b); return d; }, btn = (t, f) => { const b = znNew('button', '', t); b.onclick = f; return b; }; out.replaceChildren();
+  const base = (recOn() ? recBase() : xpBase(S.openNode)) + '_' + a.meta.id + '_', bar = (title, ...b) => { const d = znNew('div', 'adBar'); d.append(znNew('b', '', title), ...b); return d; }, btn = (t, f) => { const b = znNew('button', '', t); b.onclick = f; return b; }; out.replaceChildren();
+  if (!recOn()) for (const m of r.stacks) znStackRow(out, a, m, rec, base + adName(m.name));
+  const shots = () => {
+    for (const m of r.images) {
+      const c = adCanvas(m);
+      out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = recOn() ? recPaths()?.[0] : S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); pvMake([path, pvBeside(path)], { addon: a }); } catch (e) { toast('Could not save: ' + e.message); } })), c);
+    }
+  };
   const table = t => {
     const csv = () => '\uFEFF' + [t.columns, ...t.rows].map(q => q.map(xpCell).join(',')).join('\r\n') + '\r\n', box = adTable(t, 200);
     out.append(bar(t.name + (t.rows.length > 200 ? ' (first 200 of ' + t.rows.length + ')' : ''), btn('Copy', async () => { try { await navigator.clipboard.writeText([t.columns, ...t.rows].map(q => q.map(c => typeof c === 'number' && !Number.isFinite(c) ? '' : c).join('\t')).join('\n')); toastOk('Table copied'); } catch (e) { toast('Copy failed: ' + e.message); } }), btn('Save CSV…', () => znSaveText(base + adName(t.name) + '.csv', csv(), rec, 'Save table', a))), box);
   }, long = t => t.rows.length > 12; // long tables come after the plots and pictures
+  if (r.notes.length) { const ul = znNew('ul', 'qcList'); for (const n of r.notes) ul.append(znNew('li', '', n)); out.append(ul); } // before the numbers: what they leave out
+  if (r.stacks.length) shots(); // before and after come first
   r.tables.filter(t => !long(t)).forEach(table);
   for (const p of r.plots) {
     const svg = dark => znSvgPlot([{ title: p.title, series: p.series.map((s, i) => ({ ...s, color: PLOT_COL[i % PLOT_COL.length], points: p.kind === 'points', width: 1.6, alpha: p.kind === 'points' ? 0.35 : 1 })) }], { w: 460, h: 280, xLabel: p.xLabel, yLabel: p.yLabel, dark }), im = znNew('img'); im.src = znSvgUrl(svg(LOOK.theme !== 'light')); im.alt = p.title;
     const key = znNew('div', 'adKey'); if (p.series.length > 1) p.series.forEach((s, i) => { const k = znNew('span', '', s.name); k.style.borderColor = PLOT_COL[i % PLOT_COL.length]; key.append(k); }); out.append(bar(p.title || 'Plot', btn('Save plot…', () => znSavePlot(base + adName(p.title || 'plot'), svg(false), rec, a))), im, key);
   }
-  for (const m of r.images) {
-    const c = adCanvas(m);
-    out.append(bar(m.name, btn('Save PNG…', async () => { const name = base + adName(m.name) + '.png', src = S.openNode.src.path, p = NATIVE ? await dvn.saveDialog({ title: 'Save picture', defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'PNG picture', extensions: ['png'] }] }) : null; if (!p) return; const path = /\.png$/i.test(p) ? p : p + '.png'; try { await dvn.writeBytes(path, new Uint8Array(await (await new Promise(f => c.toBlob(f))).arrayBuffer())); await dvn.writeText(path.slice(0, -4) + '_processing.txt', rec); toastOk('Saved ' + dvn.basename(path)); pvMake([path, pvBeside(path)], { addon: a }); } catch (e) { toast('Could not save: ' + e.message); } })), c);
-  }
+  if (!r.stacks.length) shots();
   r.tables.filter(long).forEach(table);
-  if (r.notes.length) { const ul = znNew('ul', 'qcList'); for (const n of r.notes) ul.append(znNew('li', '', n)); out.append(ul); }
 }
 function adLink(text, url) { const b = znNew('button', 'adLink', text); b.type = 'button'; b.title = url; b.onclick = () => NATIVE ? dvn.web(url).catch(e => toast(e.message)) : window.open(url); return b; }
 
@@ -189,7 +204,8 @@ const AD_BUILTIN = [
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut b&c window level', () => adGo('', 'dispSec'), h => true],
-  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : [])
+  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : []),
+  ['Electrode recordings', 'Open recordings of pCLAMP, HEKA, WinWCP, Spike2, Igor, AxoGraph, Intan and others, see channels and repeats together, count spikes or measure currents.', 'electrode electrophysiology recording ephys patch clamp voltage current spike spikes tip sensillum oocyte tevc abf axon pclamp heka wcp spike2 igor axograph intan nwb trace sweep', () => { if (!wsShown('rec')) wsShow('rec', true); wsPick('rec'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click(); }, () => false]
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
 // Questions ZN Viewer cannot answer yet. Saying so is better than offering something with another meaning.
@@ -227,7 +243,7 @@ function adFind(start = '') {
     const mine = new Set(AD.list.map(a => a.meta.id)), shop = (AD.online || AD_CATALOG.addons).map(m => ({ ...m, kind: 'online' }));
     return [...AD.list.map(a => ({ ...a.meta, kind: 'mine', a, update: shop.find(m => m.id === a.meta.id && a.source === 'list' && m.sha256 !== a.sha256 && AD.online) })), ...AD_BUILTIN, ...shop.filter(m => !mine.has(m.id))];
   };
-  const fits = i => !S.h || i.kind === 'gap' || (i.kind === 'builtin' ? i.fits(S.h) : !(S.h.nw < i.needs.channels || i.needs.traces && S.h.nt < 2));
+  const fits = i => !S.h || i.kind === 'gap' || (i.kind === 'builtin' ? i.fits(S.h) : !(i.needs.recording || S.h.nw < i.needs.channels || i.needs.traces && S.h.nt < 2));
   const row = i => {
     const d = znNew('div', 'fdRow'), t = znNew('div', 'fdText'), b = znNew('button', i.kind === 'online' || i.kind === 'gap' ? '' : 'primary', i.kind === 'builtin' || i.kind === 'mine' ? 'Open' : i.kind === 'gap' ? 'Ask your AI' : 'Get'); d.setAttribute('role', 'listitem'); const n = znNew('b', '', i.name); const how = i.kind === 'gap' ? '' : i.kind === 'builtin' ? srcTag(SRC_BUILTIN[i.name].checked) : adChecked(i.a || { source: 'list', meta: i }); if (how) n.title = 'Verification: ' + how; n.append(znNew('small', '', i.kind === 'gap' ? 'not available yet' : (i.kind === 'builtin' ? 'built in' : i.kind === 'mine' ? 'add-on ' + i.version : 'add-on, not installed') + ' · ' + how.toLowerCase())); t.append(n, znNew('span', '', i.purpose)); d.append(t); if (!fits(i)) { d.classList.add('dim'); d.title = 'Not for the image that is open now'; }
     if (i.kind === 'online') b.title = 'Downloads this add-on from the ZN Viewer page on GitHub'; b.onclick = async () => {
@@ -256,7 +272,7 @@ function adFind(start = '') {
   q('#fdAdd').onclick = () => added(q('#fdCode').value, 'ai');
   q('#fdFile').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.js'; f.hidden = true; f.id = 'fdPick'; f.onchange = async () => { const t = await f.files[0].text(); f.remove(); added(t, 'file'); }; dlg.append(f); f.click(); };
   if (NATIVE) { q('#fdWrite').onclick = () => { dlg.close(); adEdit(); }; adFolder().then(() => { if (!dlg.isConnected) return; render(); if (AD.bad.length) err('Left out from your add-on folder: ' + AD.bad.join(' ')); }).catch(e => err(e.message)); }
-  q('#fdNew').onclick = async e => { const b = e.target; b.disabled = true; err(''); try { const c = JSON.parse((await dvn.addon()).text); AD.online = c.addons.filter(a => a.api === 1 && /^[a-z0-9-]+$/.test(a.id) && a.needs); toastOk('The list is up to date: ' + AD.online.length + ' add-ons.'); } catch (x) { err('Could not read the list: ' + x.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '.'); } b.disabled = false; render(); };
+  q('#fdNew').onclick = async e => { const b = e.target; b.disabled = true; err(''); try { const f = await dvn.addon(); if (f.bundled) throw Error('GitHub cannot be reached; the add-ons that came with this version can still be added'); const c = JSON.parse(f.text); AD.online = c.addons.filter(a => a.api === 1 && /^[a-z0-9-]+$/.test(a.id) && a.needs); toastOk('The list is up to date: ' + AD.online.length + ' add-ons.'); } catch (x) { err('Could not read the list: ' + x.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '.'); } b.disabled = false; render(); };
   q('#fdIdea').onclick = () => NATIVE ? dvn.web(AD_WEB + '/issues/new/choose').catch(x => err(x.message)) : window.open(AD_WEB);
   q('#fdX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal(); inp.focus();
 }

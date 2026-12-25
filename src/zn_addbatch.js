@@ -23,10 +23,10 @@ async function abLines(path, h, z) { // lines saved with the Measure tool on the
   return adLines((j.marks || []).map(annFromFile).filter(Boolean), z, 0);
 }
 async function abInput(m, params, h, rois, zMode, path) {
-  const need = m.needs,
+  const need = m.needs, kind = adPixels(m, h),
     t = 0,
     z = zMode === 'middle' ? Math.floor(h.nz / 2) : 0,
-    proj = zMode === 'max' && h.nz > 1 && need.pixels === 'frame',
+    proj = zMode === 'max' && h.nz > 1 && kind === 'frame',
     up = { nx: h.nx, ny: h.ny, flipY: false },
     ws = Array.from({ length: h.nw }, (_, i) => i);
   const chan = i => {
@@ -56,13 +56,14 @@ async function abInput(m, params, h, rois, zMode, path) {
       })),
       lines: m.needs.lines ? await abLines(path, h, proj ? -1 : z) : []
     };
+  znAddOptics(input.image, h); if (znUsesGpu(m)) input.graphicsCard = await znGpu();
   if (input.lines.length < (m.needs.lines || 0)) throw Error('no line saved on the ' + (proj ? 'projection' : h.nz > 1 ? 'middle section' : 'image') + (h.nt > 1 ? ' at time point 1' : ''));
-  if (need.pixels === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, 'max', 0, h.nz - 1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
-  else if (need.pixels === 'stack') for (const w of ws) {
+  if (kind === 'frame') for (const w of ws) input.pixels.push(adUpright(proj ? await projectSections(h, w, t, 'max', 0, h.nz - 1) : (await readSections(h, [h.sec(w, z, t)]))[0], h));
+  else if (kind === 'stack') for (const w of ws) {
     const a = [];
     for (let k = 0; k < h.nz; k++) a.push(adUpright((await readSections(h, [h.sec(w, k, t)]))[0], h));
     input.pixels.push(a);
-  } else if (need.pixels === 'movie') {
+  } else if (kind === 'movie') {
     for (const w of ws) input.pixels.push(await adMovie(h, w, z));
     input.time = adTime(h);
   }
@@ -96,9 +97,9 @@ async function abRun(a, params, files, o) {
     }
     o.step(f.rel, k);
     let h;
-    const add = async it => {
+    const add = async (it, of) => {
       items.push(it);
-      await o.each?.(it);
+      await o.each?.(it, of);
     };
     try {
       h = await openImage(await new Node(dvn.basename(f.path), 'file', null, { path: f.path }).getFile());
@@ -133,7 +134,7 @@ async function abRun(a, params, files, o) {
         it.why = e.message;
         if (o.stop()) it.status = 'not run';
       } finally { o.job(null); }
-      await add(it);
+      await add(it, h);
     }
   }
   const first = items.find(i => i.status === 'done');
@@ -189,7 +190,7 @@ function abOpen(a, params) {
     try {
       const to = await dvn.openDialog({ folder: true, title: 'Where to put the results (a new folder is made there)', defaultPath: store.get('xpDir', AB.src) }); if (!to) return; store.set('xpDir', to);
       const d = new Date(), two = v => String(v).padStart(2, '0'), dir = await dvn.results(to, m.id + '_results_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds())), pics = AB.pics, names = new Set(), shots = [];
-      const items = await run(set, async i => { if (!pics || !i.result) return; for (const g of i.result.images) { const stem = i.file.replace(/\//g, '__') + (i.pos > 1 ? '_pos' + i.pos : '') + '_' + adName(g.name); let n = stem; for (let k = 2; names.has(n.toLowerCase()); k++) n = stem + '_' + k; names.add(n.toLowerCase()); shots.push(n + '.png'); await dvn.writeBytes(dvn.join(dir, n + '.png'), new Uint8Array(await (await new Promise(f => adCanvas(g).toBlob(f))).arrayBuffer())); } i.result.images = []; i.result.plots = []; });
+      const items = await run(set, async (i, h) => { if (!i.result) return; for (const m of i.result.stacks) { const n = i.file.replace(/\//g, '__') + (i.pos > 1 ? '_pos' + i.pos : '') + '_' + adName(m.name) + '.tif'; await znWriteStack(dvn.join(dir, n), m, h, znStackAbout(a, i.file)); shots.push(n); } i.result.stacks = []; if (!pics) return; for (const g of i.result.images) { const stem = i.file.replace(/\//g, '__') + (i.pos > 1 ? '_pos' + i.pos : '') + '_' + adName(g.name); let n = stem; for (let k = 2; names.has(n.toLowerCase()); k++) n = stem + '_' + k; names.add(n.toLowerCase()); shots.push(n + '.png'); await dvn.writeBytes(dvn.join(dir, n + '.png'), new Uint8Array(await (await new Promise(f => adCanvas(g).toBlob(f))).arrayBuffer())); } i.result.images = []; i.result.plots = []; });
       const wrote = []; for (const t of abTables(items, match)) { wrote.push(t.file + '.csv'); const id = await dvn.wOpen(dvn.join(dir, t.file + '.csv')); try { await dvn.tWrite(id, '\uFEFF' + t.columns.map(xpCell).join(',') + '\r\n'); let c = ''; for (const r of t.rows) { c += r.map(xpCell).join(',') + '\r\n'; if (c.length > 1e5) { await dvn.tWrite(id, c); c = ''; } } if (c) await dvn.tWrite(id, c); await dvn.wClose(id); } catch (e) { await dvn.tAbort(id).catch(() => {}); throw e; } }
       await dvn.writeText(dvn.join(dir, m.id + '_processing.txt'), abRecord(a, params, items, { ...AB, gaps: abGaps(items, match) })); const noPrint = await pvMake([m.id + '_processing.txt', ...wrote, ...shots].map(n => dvn.join(dir, n)), { sources: [...new Set(items.filter(i => i.status === 'done').flatMap(i => [dvn.join(AB.src, i.file), ...(i.setFiles || [])]))], addon: a, name: m.id, quiet: true });
       if (!dlg.isConnected) return; const n = s => items.filter(i => i.status === s).length, warn = items.filter(i => i.warn).length, box = q('.abOut'), b = znNew('button', '', 'Show folder'); b.onclick = () => dvn.showItem(dvn.join(dir, 'images.csv')); box.append(znNew('b', '', n('done') + ' done, ' + n('skipped') + ' skipped' + (n('not run') ? ', ' + n('not run') + ' not run' : '') + (warn ? ', ' + warn + ' with a warning' : '') + '. '), b); const ul = znNew('ul', 'qcList'); for (const i of items.filter(i => i.status === 'skipped' || i.warn).slice(0, 50)) ul.append(znNew('li', '', i.file + (i.pos > 1 ? ' (position ' + i.pos + ')' : '') + ': ' + (i.why || i.warn))); for (const t of [...abGaps(items, match), ...(noPrint ? [noPrint] : [])]) box.append(znNew('p', 'stErr', t)); box.append(ul, znNew('p', 'znHint', (items.some(i => i.result?.used.length) ? 'The add-on worked out some values, such as thresholds, for each image separately: see calculated_values.csv before you compare images. ' : '') + 'Several images of one animal are not independent animals. Average them per animal before you compare groups.'));

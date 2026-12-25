@@ -193,7 +193,7 @@ button.primary{background:var(--accent);color:#06121f;border-color:var(--accent)
 #riLegend .lr{display:flex;align-items:center;gap:7px;padding:2px 5px;border-radius:3px;cursor:pointer;color:var(--text)}
 #riLegend .lr:hover{background:var(--hover)} #riLegend .lr.on{background:var(--sel)}
 #riLegend .sw{width:14px;height:3px;border-radius:2px;flex:none}
-#riLegend .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#riLegend .nm{flex:1;min-width:0;display:flex;white-space:pre} #riLegend .nm span:first-child{overflow:hidden;text-overflow:ellipsis} #riLegend .nm span:last-child{flex:none}
 #riLegend .vl{color:var(--text)}
 #riList{display:flex;flex-direction:column;gap:3px;margin:8px 0 4px}
 .riRow{display:flex;align-items:center;gap:6px;padding:2px 5px;border:1px solid var(--line);border-radius:3px;background:var(--panel2)}
@@ -216,7 +216,7 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
 </style>
 <style id="znStyles">ZN_CSS</style>
 </head>
-<body>
+<body class="noImg">
 <div id="app">
   <div id="top">
     <div id="fileWrap">
@@ -231,18 +231,21 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
         <button data-m="comp" class="need"><span>Save composite Z stack…</span><kbd>one file, channels that are on + sections</kbd></button>
         <button data-m="tiff" class="need"><span>Save as TIFF (more options)…</span><kbd>crop, 8-bit, projections</kbd></button>
         <button data-m="movie" class="need"><span>Save movie…</span><kbd>time-lapse or Z</kbd></button>
-        <button data-m="png" class="need"><span>Save picture with scoring marks (PNG)…</span><kbd>Ctrl+S</kbd></button>
+        <button data-m="png" class="need"><span>Save picture (PNG)…</span><kbd>Ctrl+S</kbd></button>
         <button data-m="copy" class="need"><span>Copy picture</span><kbd>Ctrl+C</kbd></button>
         <hr>
-        <button data-m="csv" class="nat"><span>Save scoring tables for this folder (CSV)…</span></button>
-        <button data-m="counts" class="need"><span>Copy scoring counts</span></button>
+        <button data-m="ricsv" class="need"><span>Save ROI intensity table (CSV)…</span></button>
         <button data-m="rgin" class="need"><span>Import regions…</span><kbd>ImageJ, Cellpose, masks</kbd></button>
         <button data-m="rgout" class="need nat"><span>Save regions…</span><kbd>ImageJ, label image, mask</kbd></button>
-        <button data-m="ricsv" class="need"><span>Save ROI intensity table (CSV)…</span></button>
+        <button data-m="more" id="fmMore" aria-expanded="false"><span>More</span><kbd>▸</kbd></button>
+        <div id="fmMoreList" hidden>
+        <button data-m="csv" class="nat"><span>Save scoring tables for this folder (CSV)…</span></button>
+        <button data-m="counts" class="need"><span>Copy scoring counts</span></button>
         <button data-m="xpone" class="need"><span>Save raw ROI curves (CSV)…</span></button>
         <button data-m="xpall"><span>Save raw ROI curves for a whole folder…</span></button>
-        <hr>
         <button data-m="verify" class="nat"><span>Verify results…</span><kbd>unchanged since export?</kbd></button>
+        </div>
+        <hr>
         <button data-m="show" class="need nat"><span>Show this image in File Explorer</span></button>
         <button data-m="refresh" class="nat"><span>Re-read folder</span><kbd>F5</kbd></button>
         <hr>
@@ -264,7 +267,7 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
     <button class="ib" id="bPrev" title="Previous image in folder (PgUp)" disabled><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="ib" id="bNext" title="Next image in folder (PgDn)" disabled><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="sep"></div>
-    <button class="ib" id="bSave" title="Save… (TIFF, movie, or a picture with the scoring marks)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h9v7"/></svg></button>
+    <button class="ib" id="bSave" title="Save… (TIFF, movie or picture)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h9v7"/></svg></button>
     <div class="sep"></div>
     <button class="ib" id="bProj" title="Projection on/off (P). Max or Average and which sections are set under Projection &amp; crop on the right." disabled><svg viewBox="0 0 24 24"><rect x="4" y="9" width="11" height="11"/><path d="M7 6h11v11M10 3h11v11"/></svg></button>
     <button class="ib" id="bPlay" title="Play (Space). Use the small arrow beside this button to set the speed and to play through time, through Z, or both." disabled><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="M3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4"/></svg></button>
@@ -294,8 +297,8 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
       <div id="rootbar">
         <div style="display:flex;gap:4px;align-items:center;min-width:0"><button class="ib nat" id="bUp" title="Go up to the parent folder" style="display:none;width:26px;height:24px;flex:none">&#8593;</button><div id="rootname" style="flex:1;min-width:0">No folder open</div><button class="ib nat" id="bRefresh" title="Re-read this folder (F5)" style="display:none;width:26px;height:24px;flex:none">&#10227;</button></div>
         <input id="filter" placeholder="Filter file names…" spellcheck="false">
-        <label class="chk dvonly" style="margin:0"><input type="checkbox" id="hideD3D"> Hide _D3D files</label>
-        <label class="chk dvonly" style="margin:0"><input type="checkbox" id="hideRaw"> Hide raw (non-D3D) DV files</label>
+        <label class="chk dvonly" style="margin:0" hidden><input type="checkbox" id="hideD3D"> Hide _D3D files</label>
+        <label class="chk dvonly" style="margin:0" hidden><input type="checkbox" id="hideRaw"> Hide raw (non-D3D) DV files</label>
         <label class="chk" style="margin:0"><input type="checkbox" id="showAll"> Show other file types too</label>
       </div>
       <div id="colhead"><span class="hn" data-k="name" title="Sort by name">Name</span><span class="hd" data-k="date" title="Sort by date modified">Date</span><span class="hs" data-k="size" title="Sort by size">Size</span></div>
@@ -377,6 +380,7 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
           <button id="riPlotBtn" title="Show or hide the plot under the image" style="margin-left:auto">Show plot</button>
         </div>
         <div class="pcrow" id="sdRow" style="display:none"><button id="sdDetect" class="primary" title="Find regions automatically: blobs in the baseline image plus spots that respond to the stimulus. Replaces the ROIs on this image. Uses the channel plotted and the Z section (or projection) shown.">Detect spots</button><span title="Radius of an ROI placed on a responding spot that is not a blob, and the scale of the background filter (pipeline default 6.5 um)">r</span><input style="flex:none;width:44px" type="number" id="sdR" min="2" max="30" step="0.5"><span>µm</span><span title="Blob threshold (pipeline default 0.15). Lower finds dimmer sensilla, higher finds fewer.">thr</span><input style="flex:none;width:44px" type="number" id="sdThr" min="0.01" max="0.99" step="0.01"></div>
+        <div class="pcrow" id="sdPxRow" hidden><span title="This file holds no pixel size. Spots are searched by their size in µm, so it is needed. Saved with the regions of this image.">Pixel size</span><input style="flex:none;width:70px" type="number" id="sdPx" min="0" step="any"><span>µm (not in the file)</span></div>
         <div class="pcrow" id="sdRow4" style="display:none"><span title="Where Detect spots looks">Find from</span><select id="sdFrom" title="Baseline + response: every spot, whether it responds or not (use this for responder rates). Response map only: just the spots whose rise reaches z = 4; quick for spotting responders, but circular, so not for counting."><option value="both">baseline + response (pipeline)</option><option value="map">response map only (exploration)</option><option value="act">whole-movie activity map (exploration)</option></select></div>
         <div class="pcrow" id="sdRow2" style="display:none"><span title="Detect spots only inside an area you draw, so other tissue is not given ROIs">Detection area</span><button id="sdArea" title="Then drag around the part of the image to search (Esc cancels). Saved with the ROIs.">Draw area</button><button id="sdAreaClr" style="display:none" title="Search the whole image again">Clear</button></div>
         <div class="pcrow" id="sdRow3" style="display:none"><label class="chk" style="margin:0;white-space:nowrap" title="Color the pixels whose fluorescence rose with the stimulus (mean from stimulus onset to 3 s after it ends, against the 5 s baseline). Responding cells light up; autofluorescent tissue does not."><input type="checkbox" id="sdMap"> Response map</label><select id="sdKind" title="Stimulus maps compare the 5 s before the stimulus with onset to 3 s after it ends. Whole-movie maps show each pixel's highest point anywhere in the recording (3-frame mean) above its baseline, so spontaneous, late and OFF activity appear too. z: the rise divided by the pixel's noise; ΔF/F: the rise in percent of the baseline."><option value="z">z · stimulus</option><option value="dff">ΔF/F · stimulus</option><option value="az">z · whole movie</option><option value="adff">ΔF/F · whole movie</option></select><input type="range" id="sdAlpha" min="10" max="100" title="Opacity of the map" style="flex:1;min-width:40px"></div>
@@ -683,7 +687,7 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
 <dt>Colors</dt><dd>Choose the color of each channel in the saved file. "Save Red as Magenta" gives green/magenta figures for color-blind readers without changing how you view the image.</dd>
 <dt>Save movie</dt><dd>Saves the time points (all, or a range you type) or the Z sections as an MP4 or AVI movie, exactly as shown: channels that are on, their colors and brightness, the crop box if there is one, and the section or projection on screen. Choose the speed, an enlargement for small crops, a scale bar, and a time stamp. The time stamp uses the times recorded in the file (.dv files record the time of every frame; ImageJ TIFFs store the frame interval), so no log file is needed; only if the file has neither do you type the seconds between frames. Enlarged movies are smoothed if "Smooth pixels when enlarged" is ticked. <b>MP4</b> plays in QuickTime, PowerPoint, Keynote and web browsers; <b>AVI</b> opens in Fiji. Uncompressed files are large but exact.</dd>
 <dt>Save button (disk icon beside the previous/next file arrows)</dt><dd>Opens a short list of every way to save: composite Z stack, TIFF with more options, movie, or a picture with the scoring marks. The same choices are in the File menu.</dd>
-<dt>Save picture with scoring marks (PNG) (Ctrl+S) / Copy picture (Ctrl+C)</dt><dd>Saves or copies a picture of the image, including scale bar and scoring marks. When there is a crop box, the picture is just the crop box (turned the way the box is turned, and following the cell if it is being followed), the same region the TIFF and movie saves use; the Save button's list then also offers the whole image. A small box lets you choose the <b>size</b>: 1× gives one picture pixel per image pixel (all the detail the camera recorded, and what ImageJ's own PNG save gives); 2× to 8× make a larger picture in which the scoring marks, text and scale bar are drawn finely and the image pixels are either kept as sharp squares or smoothed. Copy picture (Ctrl+C) uses the size chosen last. This is the only kind of save that draws the scoring marks into the picture. PNG is lossless (nothing is lost to compression), but it is an 8-bit picture of what is displayed, not the raw data; use the TIFF saves for data.</dd>
+<dt>Save picture (PNG) (Ctrl+S) / Copy picture (Ctrl+C)</dt><dd>Saves or copies a picture of the image, including scale bar and scoring marks. When there is a crop box, the picture is just the crop box (turned the way the box is turned, and following the cell if it is being followed), the same region the TIFF and movie saves use; the Save button's list then also offers the whole image. A small box lets you choose the <b>size</b>: 1× gives one picture pixel per image pixel (all the detail the camera recorded, and what ImageJ's own PNG save gives); 2× to 8× make a larger picture in which the scoring marks, text and scale bar are drawn finely and the image pixels are either kept as sharp squares or smoothed. Copy picture (Ctrl+C) uses the size chosen last. This is the only kind of save that draws the scoring marks into the picture. PNG is lossless (nothing is lost to compression), but it is an 8-bit picture of what is displayed, not the raw data; use the TIFF saves for data.</dd>
 </dl>
 
 <h4>Scoring and measuring</h4>
@@ -710,17 +714,19 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
 <dt>What they can do</dt><dd>An add-on receives the image, regions and curves it asks for and returns tables, plots and pictures. It cannot open files, go online or change your data. It can still calculate wrongly: check a few results. Each saved result comes with a record of the add-on, its version and every setting.</dd>
 <dt>Made by your own AI</dt><dd><b>1. Copy request</b> puts text on the clipboard: your wish, the kind of image that is open and the add-on format. No file name and no pixels are included. Paste it into any AI, then use <b>2. Paste add-on…</b>. <b>Copy my analysis for a check</b> copies settings, data checks and the response table, with region and stimulus names.</dd>
 <dt>Language</dt><dd>Click <b>Language</b> on the start page or in the File menu and choose. A text that has no translation yet is shown in English. <b>Look for languages online</b> shows new languages and updates.</dd>
-<dt>Internet use</dt><dd>ZN Viewer goes online only when you click Get, Update or Check for new add-ons, Download for a published example image, or a language. Links open in your browser.</dd>
+<dt>Internet use</dt><dd>ZN Viewer goes online only when you click Get, Update or Check for new add-ons, Download for a published example image, or a language. Links open in your browser. Without internet, add-ons come from the copy in the program.</dd>
 </dl>
 
 <h4>Publishing: citing ZN Viewer and disclosing processing</h4>
 <dl>
+<dt>Electrode recordings</dt><dd>The <b>Recordings</b> tab opens pCLAMP, HEKA, WinWCP, Spike2, AxoGraph, Igor, Intan, NWB, WAV and table files directly and shows channels, sweeps and repeats together. Mark the stimuli by dragging, then choose <b>Spike analysis</b> or <b>Receptor currents and dose-response</b>. Two simulated recordings with a known answer are in the tab.</dd>
+<dt>Added in 2.8.6</dt><dd><b>Recordings</b>: a tab for electrode recordings, with spike analysis and receptor currents. Three add-ons for the curves of regions. Three new add-ons that use the graphics card: sharpen a Z stack, remove noise, subtract background. <b>Detect spots</b> asks for the pixel size when the file holds none. Gel figures and scoring tables get fingerprints too. <b>Verify…</b>, raw curves and other less common exports are under <b>More</b>, in the Export part and in the File menu.</dd>
 <dt>Added in 2.8.5</dt><dd><b>Languages</b>: ZN Viewer can be used in Chinese. Click <b>Language</b> on the start page or in the File menu; the translation is a small separate file that you add with one click. Only the screen changes: tables, processing records and plots stay in English, so results can be compared. The File menu now scrolls in a small window.</dd>
 <dt>Added in 2.8.4</dt><dd><b>Windows</b>: sample images open with their card, their known answer and the right tab, and without a pause. The installer no longer changes which program opens your TIFF files; ZN Viewer is offered under <b>Open with</b>. <b>Movies</b>: an MP4 can be saved in any folder together with its processing record. The spelling checker of the built-in browser is switched off, so nothing is fetched for it.</dd>
 <dt>Added in 2.8.3</dt><dd><b>Try a sample image</b> on the start page, in the tips and here in Help: computed images with known answers, one for each kind of task and each add-on, so that you can learn or check a function without your own data. <b>Published data</b> in the same list: 8 real images from published studies, downloaded from their public archives only when you press Download, with credit, licence and an honest note on whether the source gives a number to compare with. <b>Gel</b>: a ladder that was only guessed from the picture is now called a guess until you confirm or choose it. A damaged ND2 file is reported when it is opened. Six add-ons, under <b>Find a function</b>: <b>Count and measure objects</b>, <b>Percentage of positive cells</b>, <b>Kymograph</b>, <b>FRAP recovery</b>, <b>Sholl analysis</b> and <b>Fiber direction and alignment</b>. An add-on can now ask for every time point of the image. Long tables come after the plots and pictures. Every function, built in or added, now has a <b>Source code</b> button (in <b>Find a function</b>, in the window of an add-on, and as <b>&lt;/&gt;</b> on the sections of the panel). It shows how the method works, how it was checked, and the code that really runs, with comments that tie each formula to its lines. <b>Copy for my AI</b> copies all of this with questions, so that your own AI can check it. The start page of the <b>Gel</b> tab follows the look of the rest and no longer opens with a tour. <b>Calcium</b>, <b>3D</b>, <b>Tracking</b> and add-ons show a few <b>short tips</b> at the top of the settings panel the first time you use them. They cover nothing; skip them, or switch them off with <b>No more tips</b>. <b>Show the tips again</b> is at the top of this page.</dd>
 <dt>Added in 2.8.2</dt><dd><b>Import regions…</b> and <b>Save regions…</b>: ImageJ and Fiji regions (.roi, RoiSet.zip), masks and label images from Cellpose, StarDist and others, in both directions. Help has a table for those who come from ImageJ.</dd>
 <dt>Changed in 2.8.1</dt><dd><b>Gel</b> works inside the main window: the figure takes the place of the image and its steps are in the settings panel, in the theme you chose. Click a picture in the file list to go on to the next gel; earlier work on a gel opens again. Work from the separate window of 2.7 and 2.8 is taken over.</dd>
-<dt>Added in 2.8</dt><dd><b>Fingerprints with every export</b>: a small file ending in <b>_fingerprint.json</b> holds the SHA-256 of the raw file and of the results, with the versions of ZN Viewer and of the add-on. <b>Verify…</b> (Export, or the File menu) tells later which files have changed. Note the record code in your lab notebook on the day of the export: a record that was replaced later has another code, so that shows up too.</dd>
+<dt>Added in 2.8</dt><dd><b>Fingerprints with every export</b>: a small file ending in <b>_fingerprint.json</b> holds the SHA-256 of the raw file and of the results, with the versions of ZN Viewer and of the add-on. <b>Verify…</b> (More, in the Export part or the File menu) tells later which files have changed. Note the record code in your lab notebook on the day of the export: a record that was replaced later has another code, so that shows up too.</dd>
 <dt>Corrected in 2.7.1</dt><dd><b>Sample tables</b>: lines that fit no image or position are now named after a run and after <b>Batch CSV</b>. <b>Regions with the same name</b> are kept apart in add-ons. Add-ons <b>Spontaneous calcium events</b> 1.1.0 (gaps, changing frame rate, events that run into a stimulus) and <b>Nuclear to cytoplasmic ratio</b> 1.0.1.</dd>
 <dt>Added in 2.7</dt><dd><b>Tabs for what you use</b>: every task, every add-on and tabs of your own sit at the top of the settings panel; <b>+</b> adds and removes them, <b>Customize</b> chooses what each one shows. <b>Gel</b>: turn a picture of a DNA or protein gel into a labelled figure with GelFigure 2.0.3 by BiosickQiuence and poplarity (MIT License), offline.</dd>
 <dt>Added in 2.6</dt><dd><b>Your own add-ons</b>: write or change one in ZN Viewer (<b>Find a function</b>, <b>Write my own…</b>), test it on the open image, keep it in a folder on this computer and share it as a file or on GitHub. New add-on: <b>Spontaneous calcium events</b>.</dd>
@@ -742,7 +748,7 @@ html.mac .dvonly, html.zeissnikon .dvonly{}
 <p class="keys"><b>Ctrl+O</b> open · <b>PgUp/PgDn</b> previous/next file · <b>F5</b> re-read folder · <b>Wheel, ↑ ↓</b> Z · <b>← →</b> time · <b>Space</b> play · <b>Ctrl+wheel, + −</b> zoom · <b>F</b> fit · <b>1–5</b> channels · <b>A</b> auto all · <b>P</b> projection · <b>R</b> ROI (intensity over time) · <b>X</b> crop box · <b>[ ]</b> turn crop box or ROI · <b>C</b> count · <b>E</b> circle · <b>T</b> text · <b>M</b> measure · <b>V / Esc</b> select · <b>H</b> hide marks · <b>Delete</b> remove mark · <b>Ctrl+Z</b> undo · <b>Ctrl+S</b> save picture · <b>Ctrl+C</b> copy picture · <b>Alt+F</b> File menu · <b>F1</b> help · <b>F11</b> full screen</p>
 </div></div>
 <div id="pngDlg" class="modal" style="display:none"><div class="dlg" style="width:min(460px,94vw)">
-  <h3>Save picture with scoring marks (PNG)</h3>
+  <h3>Save picture (PNG)</h3>
   <div class="drow"><label>Region</label><span id="pngReg"></span></div>
   <div class="drow"><label>Size</label><select id="pngK"><option value="1">1× (one pixel per image pixel)</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="6">6×</option><option value="8">8×</option></select><span id="pngDim" style="margin-left:10px;color:var(--muted)"></span></div>
   <div class="drow"><label>Enlarged pixels</label><select id="pngSm"><option value="0">Sharp squares (as recorded)</option><option value="1">Smoothed</option></select></div>

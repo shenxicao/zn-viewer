@@ -13,6 +13,7 @@ function demoHere() { // the sample that is open, or null
 }
 const demoFor = id => DEMO.list.find(x => x.addon === id);
 async function demoOpen(x, fresh) {
+  if (x.rec) { if (!recOn()) { if (!wsShown('rec')) wsShow('rec', true); wsPick('rec'); } await recSample(x.rec); return true; }
   if (DEMO.busy) return false; DEMO.busy = true;
   try {
     if (fresh) { if (S.openNode?.src?.path === demoPath(x) && PC.crop) pcClearCrop(); await dvn.release(); } // what is still being written must be on the disk first
@@ -80,5 +81,5 @@ function demoButton(id, text, x) { const b = znNew('button', '', text); b.type =
   if (!NATIVE) return;
   const w = demoButton('demoStart', 'Try a sample image'); w.className = 'big primary'; $('#welcome .btns').append(w); $('#tipHelp')?.after(demoButton('demoHelp', 'Try a sample image…'));
   dvn.onPublished(q => DEMO.at?.(q));
-  dvn.samples().then(r => { DEMO.list = r.list; DEMO.dir = r.dir; DEMO.pub = r.pub; if (S.h) demoCard(); }).catch(e => console.warn('Samples:', e));
+  dvn.samples().then(r => { DEMO.list = [...r.list, ...Object.entries(REC_SAMPLES).map(([rec, s]) => ({ rec, ws: 'rec', addon: s.an, name: s.name, what: s.what, file: 'recording_' + rec }))]; DEMO.dir = r.dir; DEMO.pub = r.pub; if (S.h) demoCard(); }).catch(e => console.warn('Samples:', e));
 })();

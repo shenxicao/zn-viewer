@@ -29,7 +29,7 @@ function riSettings() {
     stimulus:sig ? {id:sig.id,name:sig.name}:null, rest:h.rest || null,
     baseline_auto:RI.baseAuto, baseline:riBaseText(), f0_mode:RI.f0Mode, window:RI.window, pre:RI.pre, post:RI.post, response_delay:RI.delay, mark_responses:RI.mark,
     reference_channel:RI.ref>=0?RI.ref+1:null, reference_label:RI.ref>=0?S.ch[RI.ref]?.label:undefined,
-    detection:{method:SD.from,radius:SD.rUm,threshold:SD.thr}, last_detection:RI.provenance,
+    detection:{method:SD.from,radius:SD.rUm,threshold:SD.thr,typed_pixel_um:h.dx>0?undefined:SD.px||undefined}, last_detection:RI.provenance,
     subtract_background:RI.bgSub, background_method:RI.bgMode==='p2'?'percentile2':'roi',
     remove_bleaching_trend:RI.detrend, bleach:riMode(), latency:RI.latency, matrix_trend:RI.matrixTrend,
     map_variance:SD.population?'population':'sample', detection_area:SD.area || undefined,
@@ -82,6 +82,7 @@ function riRestoreSettings(st,h) {
   if(d) {
     SD.rUm=clamp(+d.radius||6.5,2,30); SD.thr=clamp(+d.threshold||0.15,0.01,0.99);
     if(['both','map','act'].includes(d.method)) SD.from=d.method;
+    SD.px=clamp(+d.typed_pixel_um||0,0,1000);
   }
   $('#sdR').value=SD.rUm; $('#sdThr').value=SD.thr;
 }

@@ -78,7 +78,8 @@ function chMenuOpen(i, x, y) {
       if (m === 'csv' || m === 'refresh') ok = NATIVE && !!S.root && !!S.root.src.path;
       b.disabled = !ok;
     });
-    menu.style.display = ''; btn.classList.add('on');
+    menu.querySelector('[data-m=png] span').textContent = pngWord();
+    more(false); menu.style.display = ''; btn.classList.add('on');
   };
   const helpOpen = () => { help.style.display = 'flex'; help.querySelector('.dlg').scrollTop = 0; }, helpClose = () => { help.style.display = 'none'; stage.focus(); };
   btn.onclick = e => { e.stopPropagation(); if (menu.style.display === 'none') open(); else close(); };
@@ -102,6 +103,8 @@ function chMenuOpen(i, x, y) {
     verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), exit: () => window.close(),
   };
   menu.querySelectorAll('button').forEach(b => b.onclick = () => { close(); act[b.dataset.m](); });
+  const more = on => { $('#fmMoreList').hidden = !on; $('#fmMore').setAttribute('aria-expanded', String(on)); $('#fmMore kbd').textContent = on ? '▾' : '▸'; };
+  $('#fmMore').onclick = () => more($('#fmMoreList').hidden);
 })();
 
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => {

@@ -2,7 +2,7 @@
 {
   "id": "positive-cells",
   "name": "Percentage of positive cells",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain.",
   "author": "ZN Viewer contributors",
@@ -55,10 +55,10 @@
     {"key": "small", "label": "Smallest nucleus (pixels)", "type": "number", "default": 50, "min": 1, "step": 1, "when": {"key": "cells", "is": "Nuclei found in a stain"}},
     {"key": "a", "label": "Marker", "type": "channel", "default": 0},
     {"key": "cut", "label": "Cutoff", "type": "choice", "options": ["Typed value", "Otsu between cells"], "default": "Typed value", "help": "A cell is positive when its mean minus the background is above the cutoff. Best: take the value from a control without the antibody or the marker and type it for all images. Otsu always makes two groups, even when all cells are alike."},
-    {"key": "level", "label": "Cutoff for the marker", "type": "number", "default": 200, "help": "Mean of the cell minus the background, in raw pixel values", "when": {"key": "cut", "is": "Typed value"}},
+    {"key": "level", "label": "Cutoff for the marker", "type": "number", "default": null, "min": 0, "help": "Take it from an image of a control without the antibody or the marker. Mean of the cell minus the background, in raw pixel values", "when": {"key": "cut", "is": "Typed value"}},
     {"key": "two", "label": "Compare with a second marker", "type": "check", "default": false, "help": ""},
     {"key": "b", "label": "Second marker", "type": "channel", "default": 1, "when": {"key": "two", "is": true}},
-    {"key": "level2", "label": "Cutoff for the second marker", "type": "number", "default": 200, "help": "Used when the cutoff is typed", "when": {"key": "two", "is": true}},
+    {"key": "level2", "label": "Cutoff for the second marker", "type": "number", "default": null, "min": 0, "help": "Used when the cutoff is typed. Take it from a control image", "when": {"key": "two", "is": true}},
     {"key": "bg", "label": "Background", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image"}
   ]
 }
@@ -170,6 +170,7 @@ function run(input) {
     regions = input.regions.filter(r => !r.background && r.pixels.length),
     bkg = input.regions.filter(r => r.background && r.pixels.length);
   let cells, cut = 0, tiny = 0;
+  if (q.cut === 'Typed value' && !(q.level > 0 && (!q.two || q.level2 > 0))) throw Error('Type a cutoff for the marker' + (q.two ? ' and for the second marker' : '') + '. Run this add-on on a control image without the antibody or the marker first (any cutoff will do): the table Cells lists the value of every cell. Take a cutoff above most of them.');
   if (q.two && !(q.b < input.pixels.length)) throw Error('This image has no second channel to compare with.');
   if (q.two && q.a === q.b) throw Error('Choose two different markers.');
   if (q.bg === 'Regions ticked bkg' && !bkg.length) throw Error('There is no region ticked bkg. Draw one without cells, or choose another background.');

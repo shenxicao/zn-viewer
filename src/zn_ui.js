@@ -57,7 +57,7 @@ function znWorkbench() {
   sec.append(head,$('#riShapes'),$('#rgRow'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
   const detect=group('Find regions automatically','znDetect');
-  detect.append($('#sdRow4'),$('#sdRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
+  detect.append($('#sdPxRow'),$('#sdRow4'),$('#sdRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
   const measurement=group('Stimulus & F₀','znStim');
   measurement.append(add('<div class="pcrow" id="znChannelRow"><span>Measure</span><select id="znChannel" title="Use this channel for detection, maps and the response matrix"></select></div>'),
     add('<div class="pcrow" id="znRestRow"><span>Rest valve</span><select id="znRest" title="Choose the resting state between stimuli"></select></div>'),
@@ -90,6 +90,8 @@ function znWorkbench() {
   const qc=group('Data check','znQC'); qc.append(znNew('ul','qcList'),znNew('div','znHint','Hints only. Nothing is changed or left out.'));
   const save=group('Export','znExport');
   save.append(add('<div class="pcrow"><span>Resolution</span><select id="xpQuality" title="Full resolution reads original pixels. Fast uses the current preview when available."><option value="fast">Fast · preview</option><option value="full">Full resolution</option></select></div>'),old,raw);
+  const more=add('<details id="xpMore"><summary title="Raw curves, channels in the tables, sample table, fingerprints and Verify">More</summary></details>'); save.append(more); // the less common ones, all still here
+  old.append($('#xpAll')); more.append(raw);
   raw.append(add('<button id="znSummary" title="Save one row for every ROI and stimulus event, with peak, area and latency">Responses…</button>'));
   regions.append($('#riClear')); $('#riClear').classList.add('znClear');
   $('#riCsv').textContent='Intensity CSV…'; $('#riCopy').textContent='Copy table'; $('#xpOne').textContent='Raw CSV…';
@@ -318,7 +320,7 @@ function znSettingsInit(add,measurement,save){
   $('#znDetect').append(add('<details><summary title="Settings for reproducing results from version 1.15">Map noise and 1.15 settings</summary>'+
     '<div class="pcrow"><button id="znLegacy" title="Use frame percentile 2, historical linear trend, population map SD and single-frame latency">1.15 preset</button></div>'+
     '<div class="pcrow"><span>Map SD</span><select id="znSD" title="Sample uses n−1. Population uses the original n convention."><option value="sample">Sample</option><option value="population">Population</option></select></div></details>'));
-  save.append(add('<div class="pcrow"><span>Tables</span><select id="znScope" title="Channels in responses and batch long tables. Raw wide tables always contain all channels."><option value="all">All channels</option><option value="selected">Selected only</option></select></div>'));
+  $('#xpMore').append(add('<div class="pcrow"><span>Tables</span><select id="znScope" title="Channels in responses and batch long tables. Raw wide tables always contain all channels."><option value="all">All channels</option><option value="selected">Selected only</option></select></div>'));
   $('#znLegacy').onclick=znLegacyPreset;
   $('#znBleach').onchange=e=>{if(['linear','legacy'].includes(e.target.value))toast('Linear extrapolation may distort late responses. Inspect the fit with Check.');RI.bleach=e.target.value;RI.detrend=RI.bleach!=='off';riAnalysisChanged();};
   $('#znMatrixTrend').onchange=e=>{RI.matrixTrend=e.target.checked;riAnalysisChanged();};

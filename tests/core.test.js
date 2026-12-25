@@ -66,7 +66,8 @@ test('only permitted directories and explicit output formats',async t=>{
   await assert.rejects(scope.run('textWrite',dir+'/out.csv','x'));
   await assert.rejects(scope.run('bytes',root+'/source.png',new Uint8Array(2)));
   await assert.rejects(scope.run('textWrite',root+'/wrong.json','{}'));
-  fs.symlinkSync(dir,root+'/link');await assert.rejects(scope.run('textWrite',root+'/link/out.csv','x'));
+  let linked=true;try{fs.symlinkSync(dir,root+'/link');}catch(e){if(e.code!=='EPERM')throw e;linked=false;} // Windows needs a right for this
+  if(linked)await assert.rejects(scope.run('textWrite',root+'/link/out.csv','x'));
   scope.save(dir+'/out.csv');await scope.run('textWrite',dir+'/out_processing.txt','methods');
   assert.equal(fs.readFileSync(dir+'/out_processing.txt','utf8'),'methods');
 });

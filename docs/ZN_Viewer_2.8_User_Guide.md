@@ -52,6 +52,27 @@ If the open image is a single TIFF, PNG, JPG or BMP picture, it is used at once;
 - **Nothing is uploaded.** The Gel tab has no internet access. GelFigure's optional AI service would send the gel to a company, so it is switched off here. It is available on the GelFigure website.
 - **Keep the original image** and save a `.gelfig` project if you want to continue later. If you use the figure in a paper, name GelFigure as well as ZN Viewer.
 
+## Electrode recordings
+
+The **Recordings** tab opens electrode recordings and shows them where the image is.
+
+1. Click **Open…**, choose files in the list on the left, or drop them on the window. **Add…** puts further recordings below, such as repeats or other concentrations.
+2. **Stacked** gives every trace its own row; **Overlaid** lays the sweeps of a channel on top of each other. Scroll to zoom in time, drag to move, Alt + scroll changes the height, double-click shows all.
+3. **Mark a stimulus**, then drag over a trace. A mark counts for all recordings unless you tick **New marks only for the trace I drag on**. **From the file** takes the comments stored in the recording.
+4. **Cells, groups, concentrations…** says what each recording is. Repeats of one cell get one name; the statistics count cells.
+5. Choose an **Analysis**. It runs again after every change, and what it found is marked on the traces.
+
+| Format | State |
+| --- | --- |
+| pCLAMP .abf (1 and 2), .atf | Values compared with pyABF on 83 public files |
+| Spike2 .smr, WinWCP .wcp, AxoGraph .axgd/.axgx, Igor .ibw/.pxp, Intan .rhd, NWB .nwb | Values compared with Neo, igor2 or h5py on a few public files each |
+| WAV, tables (.csv, .txt, .tsv) | Compared with files of known content |
+| HEKA .dat | Read, but checked on one public file by its shape only. Compare one value with PatchMaster first |
+| WinEDR .edr | Written from the description of the format, never tried on a real file |
+| Spike2 .smrx, LabChart .adicht, Origin, MATLAB .mat, Intan .rhs | Not read. Export from the program as .smr, text or WAV |
+
+Syntech AutoSpike files have no published description. If your version can export text or WAV, open that. The recordings themselves are never changed.
+
 ## Find a function, or add one
 
 Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has these kinds of answers:
@@ -88,7 +109,7 @@ The first time a file is open in **Calcium**, **3D**, **Tracking** or an add-on,
 
 ### Try it with a sample image (new in 2.8.3)
 
-**Try a sample image** on the start page lists 16 samples: calcium imaging, 3D, tracking, gel, and one for every add-on of the list. The first tip of a workspace, the window of an add-on and Help lead to them too. Regions, stimuli and lines are already drawn where they are needed.
+**Try a sample image** on the start page lists 21 samples: calcium imaging, 3D, tracking, gel, electrode recordings, and one for every add-on of the list except the three that use the graphics card. The first tip of a workspace, the window of an add-on and Help lead to them too. Regions, stimuli and lines are already drawn where they are needed.
 
 The samples are **synthetic**: computed by the scripts in `examples/`, not recorded. Each file name starts with `synthetic_`, so the word is also in the records and exported file names. While a sample is open, a card in the settings panel says what to try and what the correct answer is (for a gel, a message says it). You can therefore also use the samples to check that a function works correctly on your computer.
 
@@ -120,16 +141,39 @@ Built-in functions and add-ons are treated the same. **Find a function** (Ctrl+K
 - **Sholl analysis:** draw a region on the cell body. Circles grow from its center and the crossings with branches are counted. Check in the picture that thin branches are above the threshold.
 - **Fiber direction and alignment:** the main direction (0 is horizontal, counted counterclockwise) and the coherency, from 0 for no preferred direction to 1 for perfectly aligned. Compare only images taken in the same way.
 
+### Speed of responses, regions active together, telling stimuli apart
+
+These three add-ons use the curves of your regions in a time-lapse. Draw the regions, subtract the background and correct movement first.
+
+- **Speed of responses:** needs stimuli. It gives rise time (10 to 90 % of the peak), time from onset to half of the peak, half-decay time and width at half of the peak, for every response and as a mean of trials. No times are given for responses that do not pass the limits, and the column **status** says why a value is missing. A rise shorter than two frames is too fast for the recording. These are times of the indicator and the cell together, not membrane time constants. With noisy curves and repeated trials, choose **Mean curve of each stimulus** under Measure: in a single noisy trial the peak is often a spike of noise, and the decay then looks far too short.
+- **Regions active together:** Pearson correlation of every two regions as a heat map and a table. The chance level comes from shifting one curve in time. Regions that answer the same stimulus correlate even when they are not connected: choose **Without stimuli and responses** to leave these times out, and leave out enough time after each response for slow signals to end.
+- **Tell two stimuli apart (ROC):** needs at least 4 trials of each stimulus in one recording. AUC 0.5 means that a response does not show which stimulus was given, 1 or 0 that it always does. Give the stimuli in turn or in random order, or bleaching can look like a difference. Trials in other files are not included. With more than 12 regions the result is a map of the image with each region in the color of its AUC.
+
+### Sharpen, remove noise, subtract background
+
+These three add-ons calculate a new image. **Calculate with** shows the graphics card or chip that will be used; without a suitable one the processor does the same calculation, which can take minutes instead of seconds. **Save and open…** writes the result as a new 32-bit TIFF. The original is not changed.
+
+- **Sharpen a Z stack (deconvolution):** needs a Z stack with pixel size and section distance. Choose confocal or widefield, and fill in the NA, immersion and emission if the file does not hold them. Use the same number of rounds for all images of a study. Large widefield stacks may be calculated in parts; single points can then differ by up to about 7 % of the peak, and the result says so.
+- **Remove noise (non-local means):** look at **What was removed**. If you recognize cells in it, lower the strength.
+- **Subtract background (rolling ball):** choose a radius larger than the largest thing you want to keep.
+
+Use the results to look at images and find outlines. Measure brightness, ratios and calcium signals in the original.
+
+On a computer with two graphics cards, Windows decides which one a program gets. After you add one of these, ZN Viewer asks for the dedicated card from its next start on.
+
+These add-ons are new. They were developed on one computer with Windows 11 and an NVIDIA RTX 3060 Laptop card and tried briefly on a Mac with an M4 chip.
+
 ### Fingerprints: show that files have not changed (new in 2.8)
 
 With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It holds the SHA-256 checksum of the raw file, of the results and of the processing record, the date, and the versions of ZN Viewer and of the add-on. One changed byte gives another checksum. Nothing leaves your computer.
 
-- **To check later:** **Verify…** under **Export**, or **File > Verify results…**. Choose the `_fingerprint.json` or one of the results. Every file is read again and shown as *Unchanged*, *Changed* or *Not found*.
+- **To check later:** **Verify…** under **Export > More**, or **File > More > Verify results…**. Choose the `_fingerprint.json` or one of the results. Every file is read again and shown as *Unchanged*, *Changed* or *Not found*.
 - **On the day of the export, note the record code** (shown in the Verify window) in your lab notebook, or send it to a colleague. A record made later has another code, so this shows that nobody exchanged the files and the record together.
 - **What it covers:** every change after the export. Changes made to a file before the export are not visible to Verify.
 - **Excel changes a CSV when it saves it,** even if you edit nothing. Work on a copy and keep the exported file.
 - Very large raw files are read in the background; the progress is at the bottom of the window. The next export of the same file needs no second reading. Verify always reads the file again.
-- Figures saved from the Gel tab, scoring tables and pictures that you copy have no fingerprints.
+- Pictures that you copy have no fingerprints, and neither have projects and styles saved from the Gel tab.
+- The record of a gel figure names the gel picture it was made from. The ZIP of a gel batch lists its own pictures inside, so its record holds only the ZIP.
 - To switch it off, untick **Fingerprints with every export**.
 
 Without ZN Viewer: `shasum -a 256 FILE` (macOS, Linux) or `certutil -hashfile FILE SHA256` (Windows) gives the same checksums. The record code is the SHA-256 of the JSON without spaces and without the entry `code`.
@@ -146,9 +190,9 @@ Your add-ons are plain `.js` files in one folder on your computer (**Show folder
 
 Each add-on shows **Checked against independent code**, **Tested on computed images** or **Unverified**. Anything that you paste or open from a file is unverified. **Method and references**, **Run its own check** recalculates examples whose answer is known.
 
-Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. Without internet, copy the `.js` file from the [`addons`](https://github.com/shenxicao/zn-viewer/tree/main/addons) folder on another computer and use **Open add-on file…**. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
+Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. The add-ons on the list come with the program, so you can add them without internet; online, you get the newest version. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
 
-ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Download** for a published example image, choose a language that is not on your computer yet, or open a link that opens your browser.
+ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Download** for a published example image, choose a language that is not on your computer yet, or open a link that opens your browser. One exception on Linux: at each start the built-in browser engine asks Google for an English spelling dictionary. Nothing about your files is in that request.
 
 ## 2. Open data
 

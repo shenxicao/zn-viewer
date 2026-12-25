@@ -9,7 +9,7 @@ async function pvMake(outputs, o = {}) {
   // o: { sources, addon, name, view, quiet }; never makes an export fail. Returns what went wrong
   if (!pvOn()) return '';
   try {
-    const src = o.sources || [S.openNode?.src?.path, ...(S.h?.setFiles || [])].filter(Boolean), a = o.addon;
+    const src = o.sources || recPaths() || [S.openNode?.src?.path, ...(S.h?.setFiles || [])].filter(Boolean), a = o.addon;
     const info = {
       program: 'ZN Viewer ' + ZN_VERSION,
       ...(a ? { addon: { id: a.meta.id, version: a.meta.version, sha256: a.sha256, from: a.source } } : {}),

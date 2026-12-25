@@ -1,0 +1,176 @@
+{
+ "app": "ZN_Viewer",
+ "version": "2.8.5",
+ "format": 1,
+ "image": "four_cells.tif",
+ "width": 90,
+ "height": 30,
+ "timepoints": 1160,
+ "pixel_size_um": [
+  0.25,
+  0.25
+ ],
+ "saved_by": "ZN Viewer sample",
+ "saved": "2026-12-24T22:19:57.200Z",
+ "coordinates": "x and y are the center of the ROI in pixels from the top-left corner of the image as displayed (same as ImageJ); angle is its clockwise turn in degrees; freehand points are relative to the center, before turning. For a followed ROI \"positions\" lists [x, y, angle] for every time point.",
+ "settings": {
+  "channel": 1,
+  "channel_label": "Gray",
+  "denominator": 1,
+  "metric": "dff",
+  "z": 1,
+  "projection": "off",
+  "sections": [
+   1,
+   1
+  ],
+  "stimulus": {
+   "id": "marked",
+   "name": "Marked stimuli"
+  },
+  "rest": null,
+  "baseline_auto": true,
+  "baseline": "21-40",
+  "f0_mode": "first",
+  "window": "each",
+  "pre": 5,
+  "post": 3,
+  "response_delay": 0,
+  "mark_responses": "off",
+  "reference_channel": null,
+  "detection": {
+   "method": "both",
+   "radius": 6.5,
+   "threshold": 0.15
+  },
+  "last_detection": null,
+  "subtract_background": true,
+  "background_method": "roi",
+  "remove_bleaching_trend": false,
+  "bleach": "off",
+  "latency": {
+   "sigma": 3,
+   "floor": 0,
+   "frames": 2,
+   "seconds": 0,
+   "legacy": false
+  },
+  "matrix_trend": false,
+  "map_variance": "sample",
+  "preview_bin": 1,
+  "signal_codes": [
+   "rest",
+   "A",
+   "B"
+  ],
+  "marked_stimuli": [
+   {
+    "first_time_point": 41,
+    "last_time_point": 44,
+    "stimulus": "A"
+   },
+   {
+    "first_time_point": 153,
+    "last_time_point": 156,
+    "stimulus": "B"
+   },
+   {
+    "first_time_point": 265,
+    "last_time_point": 268,
+    "stimulus": "A"
+   },
+   {
+    "first_time_point": 377,
+    "last_time_point": 380,
+    "stimulus": "B"
+   },
+   {
+    "first_time_point": 489,
+    "last_time_point": 492,
+    "stimulus": "A"
+   },
+   {
+    "first_time_point": 601,
+    "last_time_point": 604,
+    "stimulus": "B"
+   },
+   {
+    "first_time_point": 713,
+    "last_time_point": 716,
+    "stimulus": "A"
+   },
+   {
+    "first_time_point": 825,
+    "last_time_point": 828,
+    "stimulus": "B"
+   },
+   {
+    "first_time_point": 937,
+    "last_time_point": 940,
+    "stimulus": "A"
+   },
+   {
+    "first_time_point": 1049,
+    "last_time_point": 1052,
+    "stimulus": "B"
+   }
+  ]
+ },
+ "rois": [
+  {
+   "name": "cell 1",
+   "shape": "oval",
+   "x": 12.5,
+   "y": 12.5,
+   "angle": 0,
+   "background": false,
+   "color_slot": 0,
+   "half_width": 5,
+   "half_height": 5
+  },
+  {
+   "name": "cell 2",
+   "shape": "oval",
+   "x": 34.5,
+   "y": 12.5,
+   "angle": 0,
+   "background": false,
+   "color_slot": 1,
+   "half_width": 5,
+   "half_height": 5
+  },
+  {
+   "name": "cell 3",
+   "shape": "oval",
+   "x": 56.5,
+   "y": 12.5,
+   "angle": 0,
+   "background": false,
+   "color_slot": 2,
+   "half_width": 5,
+   "half_height": 5
+  },
+  {
+   "name": "cell 4",
+   "shape": "oval",
+   "x": 78.5,
+   "y": 12.5,
+   "angle": 0,
+   "background": false,
+   "color_slot": 3,
+   "half_width": 5,
+   "half_height": 5
+  },
+  {
+   "name": "background",
+   "shape": "box",
+   "x": 45,
+   "y": 25,
+   "angle": 0,
+   "background": true,
+   "color_slot": 4,
+   "half_width": 35,
+   "half_height": 3
+  }
+ ]
+}

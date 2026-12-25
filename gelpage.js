@@ -99,6 +99,7 @@ function inside(){ // runs in the gel page
     if(m.look){for(const k in m.look)root.style.setProperty(k,m.look[k]);root.style.colorScheme=m.dark?'dark':'light';document.body.classList.toggle('znNoR',!!m.noR);dispatchEvent(new Event('resize'));}
     if(m.old)turn=turn.then(()=>add(m.old)).then(()=>tell({moved:true}),()=>{});
     if(m.open)turn=turn.then(()=>open(m.open.name,m.open.data)).catch(x=>tell({error:x.message}));
+    if(m.which)tell({which:m.which,file:App.S?{name:App.S.file.name,sha256:App.S.file.sha256,size:App.S.file.size}:null});
     if(m.cmd==='undo'||m.cmd==='redo')App[m.cmd]();
   });
   addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(mod&&!e.altKey&&(k==='k'||k==='o')||e.key==='F1'||(e.key==='PageUp'||e.key==='PageDown')&&!text(e.target)){e.preventDefault();e.stopImmediatePropagation();tell({key:e.key,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey});}},true);

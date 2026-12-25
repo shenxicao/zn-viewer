@@ -338,7 +338,7 @@ async function annFolderCsv() {
     for (const e of ents) {
       const p = dvn.join(dir, e.name);
       if (e.dir) { if (depth < 6 && !/^[.$]/.test(e.name)) await walk(p, depth + 1); }
-      else if (/\.scoring\.json$/i.test(e.name)) { try { const j = JSON.parse(await dvn.readRecord(p)); if (j && Array.isArray(j.marks)) recs.push({ folder: dvn.relative(root, dir) || '.', j }); } catch (err) { } }
+      else if (/\.scoring\.json$/i.test(e.name)) { try { const j = JSON.parse(await dvn.readRecord(p)); if (j && Array.isArray(j.marks)) { const own = e.name.replace(/(\.pos\d+)?\.scoring\.json$/i, ''); recs.push({ folder: dvn.relative(root, dir) || '.', j, from: [p, ...(ents.some(x => x.name === own) ? [dvn.join(dir, own)] : [])] }); } } catch (err) { } }
     }
   }
   showBusy(true); await walk(root, 0); showBusy(false);
@@ -360,7 +360,7 @@ async function annFolderCsv() {
   let p = await dvn.saveDialog({ title: 'Save scoring table', defaultPath: dvn.join(root, (dvn.basename(root) || 'folder') + '_scoring_counts.csv'), filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
   if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
   const p2 = /_counts\.csv$/i.test(p) ? p.replace(/_counts\.csv$/i, '_marks.csv') : p.replace(/\.csv$/i, '_marks.csv');
-  try { await dvn.writeText(p, csvText(counts)); await dvn.writeText(p2, csvText(marks)); toastOk(`Saved ${recs.length} scored image${recs.length === 1 ? '' : 's'}: ${dvn.basename(p)} and ${dvn.basename(p2)}`); dvn.showItem(p); }
+  try { await dvn.writeText(p, csvText(counts)); await dvn.writeText(p2, csvText(marks)); toastOk(`Saved ${recs.length} scored image${recs.length === 1 ? '' : 's'}: ${dvn.basename(p)} and ${dvn.basename(p2)}`); dvn.showItem(p); pvMake([p, p2], { sources: [...new Set(recs.flatMap(r => r.from))] }); }
   catch (e) { toast('Could not save the table (is it open in Excel?): ' + e.message, 8000); }
 }
 /* ---------- wiring ---------- */

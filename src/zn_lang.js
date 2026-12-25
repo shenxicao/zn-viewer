@@ -24,6 +24,7 @@ function langFind(s) { // without the Mac wording
   if (out == null && LANG.cache.get('\0' + shape) === undefined) {
     for (const r of LANG.rules) { const m = key.startsWith(r.head) && r.re.exec(key); if (m) { const part = [], num = []; m.slice(1).forEach((v, i) => (r.kind[i] ? num : part).push(v)); if (r.loose && part.some(p => (p.split(' ').length > 3 || /(^| )[a-z]{4,}/.test(p) && !/[.\d_]/.test(p)) && langFind(p) == null)) continue; out = langFill(r.to, num, part); break; } }
     if (out == null) out = langJoin(key);
+    if (out == null && /[^.]\.$/.test(key) && (out = langFind(key.slice(0, -1))) != null) out += /[\u3040-\u9fff）]$/.test(out) ? '。' : '.'; // a known text used as a sentence
     if (out == null) { LANG.cache.set('\0' + shape, null); LANG.miss?.add(shape); }
   }
   if (LANG.cache.size > 4000) LANG.cache.clear(); LANG.cache.set(key, out); return out;

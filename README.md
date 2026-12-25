@@ -19,7 +19,7 @@ The first time, your computer will warn you, because the program has no paid cer
 
 Start ZN Viewer and click **Try a sample image**. The picture above is the first sample, *Calcium imaging*: it opens with its cells already outlined, so you see curves at once.
 
-- **16 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
+- **21 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
 - **8 published images** with credit to their authors: counting nuclei, a protein moving into the nucleus, FRAP, a calcium sensor and more. ZN Viewer downloads one (up to 36 MB) when you ask for it.
 
 ![The list of published example images](docs/images/samples.png)
@@ -49,11 +49,11 @@ You do not need a GitHub account.
 
 **Windows 10 or 11.** Download the [installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) and run it. If Windows says that it protected your PC, click **More info**, then **Run anyway**. On a computer where you may not install programs, use the [version without installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip): unzip it and start `ZN Viewer.exe`. The program you use for TIFF files stays as it is: right-click an image and choose **Open with** to open it in ZN Viewer.
 
-**Linux.** [AppImage](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage) (make it executable, then run it), [.deb](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) for Debian and Ubuntu, or [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz).
+**Linux.** [AppImage](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage) (make it executable, then run it), [.deb](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) for Debian and Ubuntu, or [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz). For ARM64 computers: [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux-ARM64.tar.gz).
 
 *Why the warning?* Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its whole source code is on this page, and [checksums](https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt) let you confirm that a download is complete. You do these steps once for each version. On a computer managed by your institute, ask its IT staff.
 
-**Tested so far:** on Macs with Apple silicon, on one computer with Windows 11, and, with version 2.8.4, the AppImage on one Ubuntu 24.04 machine in the cloud. A real Linux desktop, the other Linux packages, microscope files such as ND2 on Linux, and Intel Macs have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+**Tested so far:** on Macs with Apple silicon, on one computer with Windows 11, the AppImage on one Ubuntu machine in the cloud, and a preview of the ARM64 package on a Steam Frame. A Linux desktop computer, the other Linux packages, microscope files such as ND2 on Linux, and Intel Macs have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 
 The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) explains the rest. To run from source, see [For developers](#for-developers).
 
@@ -139,6 +139,12 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 
 Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a PowerPoint slide. This happens in the same window as everything else: click the next gel in the file list to go on, and earlier work opens again. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure), which is built in. *It works offline, so an unpublished gel is not uploaded.* The ladder is first guessed from the picture; ZN Viewer says so until you confirm it or choose your own.
 
+### Read electrode recordings
+
+Open recordings from pCLAMP, HEKA, WinWCP, Spike2, AxoGraph, Igor, Intan, NWB, WAV or plain tables, without Python, MATLAB or the program of the amplifier. Channels, sweeps and repeats are stacked or laid on top of each other. Mark the stimuli by dragging, then choose **Spike analysis** (tip and other extracellular recordings: count, rate, raster) or **Receptor currents** (oocytes and cells: baseline, peak, dose-response with EC50). *Every spike and every peak that was counted is marked on the trace, so you can see whether it is right.*
+
+![Four simulated tip recordings with a marked stimulus, in the Recordings tab](docs/images/recordings.png)
+
 ### Do the same for a whole folder
 
 Export the curves of every recording in a folder, or run an [add-on](#ask-for-what-you-need) on many still images with the same settings. A simple CSV adds columns for animal, group or treatment. *You get one table ready for statistics, and a list of what was skipped and why.*
@@ -154,7 +160,7 @@ Questions about edited or invented data are hard to answer when only a spreadshe
 - **Fingerprints:** every export also gets the SHA-256 checksums of the raw file and of the results. **Verify** reads the files again later and names each one that is no longer the same, even if a single digit was edited.
 - **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums. *You can hand over raw data, results and record together, and a colleague, reviewer or journal can check them.*
 
-*One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too. Gel figures and scoring tables have no fingerprints yet.*
+*One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.*
 
 ### Your private data are never uploaded
 
@@ -170,7 +176,7 @@ The first time you use a task, a few **short tips** appear at the top of the set
 
 ### Make it yours
 
-Calcium, 3D, Tracking, Gel, your add-ons and tabs of your own sit in one row. Add or remove them, and choose which functions each one shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
+Calcium, 3D, Tracking, Gel, Recordings, your add-ons and tabs of your own sit in one row. Add or remove them, and choose which functions each one shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
 
 ### Use it in Chinese (中文界面)
 
@@ -180,6 +186,12 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 
 | Version | New | What it is good for |
 |---|---|---|
+| 2.8.6 | **Recordings** tab: electrode recordings, with spike analysis and receptor currents | Look at and measure electrophysiology in the same program as your images |
+| 2.8.6 | Three add-ons for curves: speed of responses, regions active together, telling two stimuli apart | How fast a cell responds, which cells act together, and whether a response shows which stimulus was given |
+| 2.8.6 | Three add-ons that use the graphics card: sharpen a Z stack (deconvolution), remove noise, subtract background. **New, please try them** | Clearer images from blurred, dim or hazy recordings, in seconds instead of minutes |
+| 2.8.6 | Add-ons come with the program | Add them on a computer without internet |
+| 2.8.6 | No guessed numbers: spot search asks for a missing pixel size, the cutoff for positive cells starts empty, and missing background and saturated pixels are pointed out | Typical beginner mistakes are seen before they reach a table |
+| 2.8.6 | Fingerprints for gel figures and scoring tables | Verify checks these results too |
 | 2.8.5 | **Chinese interface** (中文界面), as a small language file | Work in Chinese while tables and records stay in English, so results can be shared and compared |
 | 2.8.4 | Windows corrections, found on a real Windows 11 computer: sample images, installer, file types | The samples and their answers work as on a Mac, and your TIFF files keep opening in the program you chose |
 | 2.8.4 | MP4 movies keep their processing record in any folder | You can always look up how a movie was made |
@@ -204,7 +216,7 @@ All versions and downloads are on the [releases page](https://github.com/shenxic
 Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
 1. **It is built in:** ZN Viewer takes you to the control.
-2. **There is an [add-on](addons):** one click gets it. There are twelve now, in the table below.
+2. **There is an [add-on](addons):** one click gets it. There are twenty now, in the table below.
 3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
 
 | Add-on | What it is good for |
@@ -218,9 +230,19 @@ Few people need every function, so the rest comes on demand. Click **Find a func
 | Kymograph | Speed of something that moves along a line |
 | FRAP recovery | Half-time and mobile fraction after bleaching |
 | Spontaneous calcium events | Activity without a stimulus |
+| Speed of responses | Rise time and half-decay time of every response |
+| Regions active together | Which regions go up and down together, as a heat map |
+| Tell two stimuli apart (ROC) | Whether one response shows which of two stimuli was given |
+| Spike analysis | Spikes in tip and other electrode recordings: counts, rates, raster |
+| Receptor currents and dose-response | Currents of each stimulus and the EC50 |
 | Sholl analysis | How strongly a neuron or glial cell branches |
 | Fiber direction and alignment | Order in collagen, actin or muscle |
+| Sharpen a Z stack (deconvolution) | Less blur in confocal and widefield stacks |
+| Remove noise (non-local means) | Less grain in dim images, with edges kept |
+| Subtract background (rolling ball) | Haze and uneven light |
 | Region statistics | A plain table of values for each region |
+
+**The three that use the graphics card are new.** Sharpen, Remove noise and Subtract background show which hardware they use, and use the processor when there is no suitable card. They were developed on one computer (Windows 11, NVIDIA RTX 3060 Laptop) and tried briefly on a Mac with an M4 chip. AMD and Intel graphics, computers with two graphics cards, and Linux have not been tried. If you know deconvolution or denoising well, please [tell us what you find](https://github.com/shenxicao/zn-viewer/issues). *Use the results to look at images; measure brightness in the original.*
 
 **One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
 
@@ -291,6 +313,7 @@ Edit `src/`, never `viewer.html`: `npm start` rebuilds it. Tests:
 
 ```bash
 npm test                                   # numerical routines
+node tests/quick.js                        # the short set: half a minute, the same on Mac, Windows and Linux
 node tests/view3d_test.js                  # 3D view
 node tests/seg3d_test.js                   # 3D objects
 python3 tests/make_samples.py dev/fixtures --nd2-only   # computed ND2 files for the next two

@@ -6,7 +6,7 @@ var TIP = { on: null, i: 0, step: [], timer: 0, broken: false };
 function tipSets() { // workspace: [control, title, text]; a control that is not on the screen is left out
   return {
     calcium: [
-      ['#riShapes', 'Draw a region', 'Choose a shape, then drag around a cell in the image. Import regions… takes regions from ImageJ or masks.'],
+      ...(RI.rois.length ? [] : [['#riShapes', 'Draw a region', 'Choose a shape, then drag around a cell in the image. Import regions… takes regions from ImageJ or masks.']]),
       ['#znPipe', 'Check the steps', 'Stimulus, background, trend and F₀ are set here. Click one to change it. No stimulus? Skip that one.'],
       ['#riMeasure', 'Measure', 'Draws the curve of every region under the image.'],
       ['#znExport', 'Save your results', 'Tables are saved together with the settings, so that you can repeat the analysis.'],

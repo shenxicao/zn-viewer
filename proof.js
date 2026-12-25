@@ -62,10 +62,11 @@ class Proofs {
   }
   async key(p){const s=await f.stat(p,{bigint:true});return {key:sha([p,s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join('|')),size:Number(s.size),changed:new Date(Number(s.mtimeMs)).toISOString()};}
   // outputs and sources are absolute paths that the caller has checked
-  async make(outputs,sources,info,name){
+  // given: raw files whose fingerprint was taken when they were opened (the gel page): {file (or only a name), size, sha256}
+  async make(outputs,sources,info,name,given=[]){
     const dir=path.dirname(outputs[0]),stem=name||path.basename(outputs[0]).replace(/\.[^.]+$/,'');
     let dest=path.join(dir,stem+TAIL);for(let i=2;fs.existsSync(dest)&&!await isRecord(dest);i++)dest=path.join(dir,stem+'_'+i+TAIL);
-    const doc={content:APP,format:1,made:new Date().toISOString(),...info,state:'unfinished',results:[],raw:[]};
+    const doc={content:APP,format:1,made:new Date().toISOString(),...info,state:'unfinished',results:[],raw:given.map(g=>({name:path.basename(g.file),path:path.isAbsolute(g.file)?where(dir,g.file):undefined,size:g.size,sha256:g.sha256}))};
     for(const p of outputs){const s=await f.stat(p);doc.results.push({name:path.basename(p),size:s.size,sha256:await read(p).result});}
     const all=[...new Set((await Promise.all(sources.map(whole))).flat())],known=await this.cache(),todo=[];
     for(const p of all){

@@ -31,9 +31,8 @@ files = ['io.js', 'proof.js','published.js', 'gelpage.js', methods, 'viewer.html
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
 work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True); (stage / 'gel').mkdir()
 (stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
-if '-' not in v: (stage / 'lang').mkdir(); files.append('lang/zh-CN.json')  # used when GitHub cannot be reached
-if '-' in v:  # a preview brings its own add-ons and languages, as in package_mac.py
-    for d in ['addons', 'lang']: (stage / d).mkdir(); files += [f'{d}/{f.name}' for f in sorted((root / d).iterdir()) if f.suffix in ('.js', '.json')]
+# add-ons and languages: a preview uses these, a release only when GitHub cannot be reached; as in package_mac.py
+for d in ['addons', 'lang']: (stage / d).mkdir(); files += [f'{d}/{f.name}' for f in sorted((root / d).iterdir()) if f.suffix in ('.js', '.json')]
 for f in files: shutil.copyfile(root / f, stage / f)
 shutil.copyfile(root / 'icon/ZN_Viewer.ico', stage / 'res/icon.ico'); shutil.copyfile(root / 'icon/ZN_Viewer.icns', stage / 'res/icon.icns'); shutil.copyfile(root / 'ZN_Viewer.png', stage / 'res/icon.png')
 types = ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff']
@@ -56,6 +55,12 @@ extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
 # (and does not treat newer NSIS's missing-translation warnings as errors). The user's own cache is not changed.
 real_cache = Path.home() / 'Library/Caches/electron-builder'; cache = work / 'ebcache'; cache.mkdir()
 env = dict(os.environ, ELECTRON_BUILDER_CACHE=str(cache))
+if '-' in v:  # a preview: the Mac program and packages without installation for Windows and Linux on ARM64
+    run('npx', '-y', 'electron-builder@25.1.8', '--win', 'zip', '--x64', cwd=stage, env=env); run('npx', '-y', 'electron-builder@25.1.8', '--linux', 'tar.gz', '--arm64', cwd=stage, env=env)
+    for f, g in [('win-x64.zip', 'Windows-no-install.zip'), ('linux-arm64.tar.gz', 'Linux-ARM64.tar.gz')]: shutil.copyfile(stage / f'dist/ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-preview-{g}')
+    run(sys.executable, root / 'dev/package_mac.py', out); shutil.rmtree(work, ignore_errors=True)
+    for f in sorted(out.glob('ZN-Viewer-*')): print(hashlib.sha256(f.read_bytes()).hexdigest(), f.name)
+    raise SystemExit(0)
 run('npx', '-y', 'electron-builder@25.1.8', '--win', 'zip', '--linux', 'tar.gz', '--mac', 'dir', '--x64', cwd=stage, env=env)
 nsis_dirs = sorted(cache.glob('nsis/nsis-*/mac')) or sorted(real_cache.glob('nsis/nsis-*/mac'))
 if not nsis_dirs or not (cache / 'nsis').exists():
@@ -90,7 +95,8 @@ shutil.copyfile(stage / 'res/icon.png', appdir / 'zn-viewer.png'); os.symlink('z
 (appdir / 'AppRun').write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/zn-viewer" --no-sandbox "$@"\n'); (appdir / 'AppRun').chmod(0o755)
 run('mksquashfs', appdir, work / 'app.sqfs', '-root-owned', '-noappend', '-no-xattrs', '-comp', 'zstd', '-quiet', '-no-progress')
 ai = out / 'ZN-Viewer-Linux.AppImage'; ai.write_bytes(runtime.read_bytes() + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755)
-for f, g in [('win-x64.exe', 'Windows.exe'), ('win-x64.zip', 'Windows-no-install.zip'), ('linux-x64.tar.gz', 'Linux.tar.gz')]: shutil.copyfile(dist / f'ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-{g}')
+run('npx', '-y', 'electron-builder@25.1.8', '--linux', 'tar.gz', '--arm64', cwd=stage, env=env)
+for f, g in [('win-x64.exe', 'Windows.exe'), ('win-x64.zip', 'Windows-no-install.zip'), ('linux-x64.tar.gz', 'Linux.tar.gz'), ('linux-arm64.tar.gz', 'Linux-ARM64.tar.gz')]: shutil.copyfile(dist / f'ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-{g}')
 
 # macOS: Apple silicon from the installed Electron (dev/package_mac.py), Intel from electron-builder; both signed ad hoc, as .dmg
 def dmg(app, arch):
