@@ -96,11 +96,11 @@ function chMenuOpen(i, x, y) {
     else if (e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); if (menu.style.display === 'none') open(); else close(); }
   }, true);
   const act = {
-    open: () => NATIVE ? nativePickFile() : $('#fileInput').click(), folder: () => pickFolder(),
+    open: () => NATIVE ? nativePickFile() : $('#fileInput').click(), folder: () => pickFolder(), seq: () => seqPick(), merge: () => cmPick(),
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
     csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), rgin: () => rgPick(), rgout: () => RI.rois.length ? rgSaveOpen() : toast('There are no regions on this image yet.'), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
-    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), exit: () => window.close(),
+    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), update: () => upOpen(), exit: () => window.close(),
   };
   menu.querySelectorAll('button').forEach(b => b.onclick = () => { close(); act[b.dataset.m](); });
   const more = on => { $('#fmMoreList').hidden = !on; $('#fmMore').setAttribute('aria-expanded', String(on)); $('#fmMore kbd').textContent = on ? '▾' : '▸'; };
@@ -110,6 +110,7 @@ function chMenuOpen(i, x, y) {
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => {
   if (cmd === 'open') nativePickFile(); else if (cmd === 'folder') nativePickFolder(); else if (cmd === 'help') $('#bHelp').click(); else if (cmd === 'newwin') mwNew(); else if (cmd === 'tile') dvn.tileWindows();
   else if (cmd === 'verify') pvVerify();
+  else if (cmd === 'update') upOpen();
   else if (typeof cmd === 'string' && cmd.startsWith('openPath:')) nativeOpenPath(cmd.slice(9));
 });
 /* ================= keyboard ================= */

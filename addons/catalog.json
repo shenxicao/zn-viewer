@@ -273,9 +273,9 @@
   {
    "id": "nuclear-cytoplasmic-ratio",
    "name": "Nuclear to cytoplasmic ratio",
-   "version": "1.0.2",
+   "version": "1.1.0",
    "api": 1,
-   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio.",
+   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio. Touching nuclei are divided, and a scale bar in the picture is ignored.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -297,10 +297,13 @@
    ],
    "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
-    "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039"
+    "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
    ],
    "method": [
     "Nuclei: smoothed nuclear stain above a threshold (Otsu or typed), holes filled.",
+    "Touching nuclei: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the nuclei and is left out of the brightness.",
     "Cytoplasm: a ring around each nucleus; every ring pixel belongs to the nearest nucleus.",
     "Ratio = (mean in the nucleus - background) / (mean in the ring - background)."
    ],
@@ -320,6 +323,7 @@
      "label": "Nuclear stain",
      "type": "channel",
      "help": "",
+     "guess": "nuclei",
      "default": 0
     },
     {
@@ -327,6 +331,7 @@
      "label": "Channel to compare",
      "type": "channel",
      "help": "",
+     "guess": "marker",
      "default": 1
     },
     {
@@ -382,6 +387,20 @@
      "step": 1
     },
     {
+     "key": "split",
+     "label": "Divide touching nuclei",
+     "type": "check",
+     "help": "Cuts an object at its waist, where two dents of its outline face each other. Switch off to measure touching nuclei as one",
+     "default": true
+    },
+    {
+     "key": "bar",
+     "label": "Ignore a scale bar in the picture",
+     "type": "check",
+     "help": "A thin white line and its label, burned into the picture, would count as nuclei",
+     "default": true
+    },
+    {
      "key": "gap",
      "label": "Gap around the nucleus (pixels)",
      "type": "number",
@@ -421,7 +440,7 @@
      "default": true
     }
    ],
-   "sha256": "b346cd5753284f07cedffd013f0cfdaed107baea8992ae773f9a697f3cff0495"
+   "sha256": "fdb408c33da8506ac504d40a3bae7458f76ace30c797e70d202d44a5e02d6ae4"
   },
   {
    "id": "calcium-events",
@@ -563,9 +582,9 @@
   {
    "id": "object-shapes",
    "name": "Count and measure objects",
-   "version": "1.0.1",
+   "version": "1.1.0",
    "api": 1,
-   "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Objects that touch count as one.",
+   "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Objects that touch count as one, or are divided when you ask for i",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -607,10 +626,13 @@
    "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
     "Benkrid K, Crookes D (2000) Design and FPGA implementation of a perimeter estimator. Queen's University of Belfast (perimeter, as in scikit-image)",
-    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089"
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
    ],
    "method": [
     "Objects are groups of touching pixels above (or below) a threshold, or your regions.",
+    "Touching objects, when chosen: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the objects and is left out of the brightness.",
     "Length and width: axes of the ellipse with the same second moments. Circularity = 4 pi area / perimeter squared. Solidity = area / area of the convex hull.",
     "Feret diameter: the largest distance between two points of the outline."
    ],
@@ -702,6 +724,24 @@
      "default": true
     },
     {
+     "key": "split",
+     "label": "Divide touching objects",
+     "type": "check",
+     "help": "For round objects such as nuclei, seeds or colonies: cuts an object at its waist, where two dents of its outline face each other. Leave it off for branched or irregular objects",
+     "default": false
+    },
+    {
+     "key": "bar",
+     "label": "Ignore a scale bar in the picture",
+     "type": "check",
+     "help": "A thin white line and its label, burned into the picture, would count as an object",
+     "when": {
+      "key": "what",
+      "is": "Brighter than a threshold"
+     },
+     "default": true
+    },
+    {
      "key": "edge",
      "label": "Leave out objects cut by the image edge",
      "type": "check",
@@ -709,14 +749,14 @@
      "default": true
     }
    ],
-   "sha256": "4337228f3565eaa080626e46d3540df733c8646c5d069bcd602e775f5613e815"
+   "sha256": "8e55f076fde43cd29d91efc5cad0f986a3e509f5e9924846c76b7075851480f0"
   },
   {
    "id": "positive-cells",
    "name": "Percentage of positive cells",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "api": 1,
-   "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain.",
+   "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain. Touching nuclei are divided, and a scale bar in the picture is ignored.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -746,9 +786,14 @@
     "nuclei"
    ],
    "references": [
-    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076"
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
    ],
    "method": [
+    "Nuclei: the smoothed stain above a threshold (Otsu, Li or typed), holes filled. Li's threshold is lower and finds dim nuclei, but joins more of them.",
+    "Touching nuclei: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the nuclei and is left out of the brightness.",
     "Value of a cell = mean brightness inside it - background.",
     "A cell is positive when this value is above the cutoff, typed or found by Otsu's method over all cells.",
     "Percentage = positive cells / all cells."
@@ -769,6 +814,7 @@
      "label": "Cells are",
      "type": "choice",
      "help": "",
+     "withoutRegions": "Nuclei found in a stain",
      "options": [
       "The regions drawn or imported",
       "Nuclei found in a stain"
@@ -784,7 +830,35 @@
       "key": "cells",
       "is": "Nuclei found in a stain"
      },
+     "guess": "nuclei",
      "default": 0
+    },
+    {
+     "key": "find",
+     "label": "Threshold for nuclei",
+     "type": "choice",
+     "help": "How bright a nucleus must be. Take Li when dim nuclei are missed. A message tells you when that may be so",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "options": [
+      "Otsu",
+      "Li (lower, finds dim nuclei)",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "nuclevel",
+     "label": "Threshold value for nuclei",
+     "type": "number",
+     "help": "Only for Typed value above",
+     "when": {
+      "key": "find",
+      "is": "Typed value"
+     },
+     "default": 100
     },
     {
      "key": "sigma",
@@ -814,10 +888,33 @@
      "step": 1
     },
     {
+     "key": "split",
+     "label": "Divide touching nuclei",
+     "type": "check",
+     "help": "Cuts an object at its waist, where two dents of its outline face each other. The cuts are drawn in the picture. Switch off to count touching nuclei as one",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": true
+    },
+    {
+     "key": "bar",
+     "label": "Ignore a scale bar in the picture",
+     "type": "check",
+     "help": "A thin white line and its label, burned into the picture, would count as cells",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": true
+    },
+    {
      "key": "a",
      "label": "Marker",
      "type": "channel",
      "help": "",
+     "guess": "marker",
      "default": 0
     },
     {
@@ -886,7 +983,7 @@
      "default": "Darkest 2% of the image"
     }
    ],
-   "sha256": "565796fa1663c491bb891c51f5400d89e4448521a65be41282536d1c82aa786b"
+   "sha256": "9d8abc88b02c340631daa4c7d2608cfebce556441629186268e23cb3287e6bcb"
   },
   {
    "id": "kymograph",

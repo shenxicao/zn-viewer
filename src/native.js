@@ -76,9 +76,9 @@ async function nativeOpenPath(p) {
     const dir = dvn.dirname(p), name = dvn.basename(p);
     if (!S.root || S.root.src.path !== dir) await nativeSetRoot(dir);
     let n = (S.root.children || []).find(k => k.kind === 'file' && k.name === name); if (n && n.inSet) n = n.inSet; // any file of a set opens the set
+    if (!isImage(name) && !recIs(name)) { toast(cannotOpen(name), 12000); return; }
     if (!n) { openNode(new Node(name, 'file', null, { path: p })); return; }
     if (recIs(name)) { const ri = S.rows.indexOf(n); if (ri >= 0) selectRow(ri); recOpen([await nativeFile(p)]); return; }
-    if (!isImage(name)) { toast(name + ' is not an image ZN Viewer can open.'); return; }
     const ri = S.rows.indexOf(n); if (ri >= 0) selectRow(ri);
     openNode(n);
   } catch (e) { toast('Could not open ' + p + ': ' + e.message); }

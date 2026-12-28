@@ -15,10 +15,11 @@ function znSteps() {
   const qc = RI.qc?.res === RI.res && RI.qc?.notes?.length; if (qc) out.push({ g: 'znQC', name: 'Data check', on: false, warn: true, v: qc + (qc === 1 ? ' note' : ' notes') });
   return out;
 }
-function znGroups() { return ['znRegions', 'znDetect', 'znStim', 'znCorr', 'znResp', 'znQC', 'znExport'].map(id => document.getElementById(id)); }
+function znGroups() { return ['znRegions', 'znMove', 'znDetect', 'znStim', 'znCorr', 'znResp', 'znQC', 'znExport'].map(id => document.getElementById(id)); }
 function znFold(g, v) { g.classList.toggle('fold', v); const f = store.get('folds', {}) || {}; f[g.id] = v; store.set('folds', f); g.querySelector('h4').setAttribute('aria-expanded', String(!v)); }
 function znOpenStep(id, at) {
   const g = document.getElementById(id), pop = $('#znPopover'); if (!g) return;
+  if (pgOn() && g.closest('#riSec') && !$('#main').classList.contains('noR') && $('#riSec').style.display !== 'none' && !g.hidden) { pgFor(g); if (g.classList.contains('fold')) znFold(g, false); if (g.getClientRects().length) { g.scrollIntoView({ block: 'nearest' }); g.classList.remove('znFlash'); void g.offsetWidth; g.classList.add('znFlash'); setTimeout(() => g.classList.remove('znFlash'), 2600); return; } }
   const same = !pop.hidden && at.classList.contains('open'); znPopClose(); if (same) return;
   pop.append(g); pop.hidden = false; at.classList.add('open');
   const r = at.getBoundingClientRect(), up = r.top > innerHeight / 2;
@@ -33,7 +34,7 @@ function znPopClose() {
 }
 function znLayoutUI() {
   const bar = $('#znPipe'); if (!bar) return;
-  if (RI.open) { if (bar.previousElementSibling !== $('#riHead')) $('#riHead').after(bar); } else if (bar.previousElementSibling !== $('#riStatus')) $('#riStatus').after(bar);
+  if (RI.open) { if (bar.previousElementSibling !== $('#riHead')) $('#riHead').after(bar); } else { const at = typeof PG === 'object' && PG && pgOn() ? $('#rgRow') : $('#riStatus'); if (bar.previousElementSibling !== at) at.after(bar); bar.dataset.pg = 'regions'; }
   const st = znSteps(), own = st.length && (RI.marking || RI.stims.length || !S.h.signals?.length), key = JSON.stringify([st, own, RI.marking]);
   if (bar.dataset.key !== key) {
     bar.dataset.key = key;
@@ -42,7 +43,7 @@ function znLayoutUI() {
   }
   for (const g of znGroups()) {
     let sum = g.querySelector('h4 .sum'); if (!sum) continue; const mine = st.filter(s => s.g === g.id);
-    sum.textContent = g.id === 'znRegions' ? RI.rois.length + '' : g.id === 'znDetect' ? 'optional' : g.id === 'znExport' ? '' : mine.filter(s => s.on || s.warn).map(s => s.name === 'Responses' || s.name === 'Stimulus' || s.name === 'Data check' ? s.v : s.name + ' ' + s.v).join(' · ') || 'none';
+    sum.textContent = g.id === 'znRegions' ? RI.rois.length + '' : g.id === 'znDetect' ? 'optional' : g.id === 'znMove' ? (riDrifted() ? 'corrected' : 'optional') : g.id === 'znExport' ? '' : mine.filter(s => s.on || s.warn).map(s => s.name === 'Responses' || s.name === 'Stimulus' || s.name === 'Data check' ? s.v : s.name + ' ' + s.v).join(' · ') || 'none';
   }
 }
 (function () {
@@ -54,7 +55,7 @@ function znLayoutUI() {
   const folds = store.get('folds', {}) || {};
   for (const g of znGroups()) {
     const h = g.querySelector('h4'); h.append(znNew('span', 'sum')); h.tabIndex = 0; h.setAttribute('role', 'button'); h.title = 'Show or hide these settings';
-    znFold(g, folds[g.id] ?? g.id === 'znDetect');
+    znFold(g, folds[g.id] ?? ['znDetect', 'znMove'].includes(g.id));
     h.onclick = () => znFold(g, !g.classList.contains('fold')); h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } };
   }
   riUI();

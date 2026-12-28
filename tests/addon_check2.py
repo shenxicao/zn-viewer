@@ -67,6 +67,24 @@ for cut in ('Typed value', 'Otsu between cells'):
     same('positive cells, %s: %d cells' % (cut, n), [[x[4], x[6]] for x in r['tables'][1]['rows']], np.c_[v[0], v[1]]); same('  groups', [x[3] for x in r['tables'][0]['rows']], [100 * q.mean() for q in (a, ~a, b, a & b, a & ~b, ~a & b, ~a & ~b)])
 assert (sum(a), sum(b)) == (sum(p for p, _ in truth), sum(s for _, s in truth)); print('ok   all cells as made')
 r = run('positive-cells', nm, {**base, 'cells': 'The regions drawn or imported', 'two': False}, [('c%d' % k, lab == k, 0) for k in keep]); same('  the same cells as regions', [x[4] for x in r['tables'][1]['rows']], v[0])
+# nuclei that touch or overlap by a tenth of their diameter, of known number and position; a scale bar with a label over all channels
+from skimage.filters import threshold_li
+H, W = 700, 700; yy, xx = np.mgrid[:H, :W]; N = np.zeros((H, W)); at = []; pairs = 0
+for cy in range(45, H - 80, 62):
+    for cx in range(50, W - 40, 75):
+        k = rng.integers(1, 4); t = rng.uniform(0, np.pi); r0 = rng.uniform(8, 12); pairs += k > 1
+        for i in range(k):
+            x, y = cx + (i - (k - 1) / 2) * 1.8 * r0 * np.cos(t), cy + (i - (k - 1) / 2) * 1.8 * r0 * np.sin(t); u, v = (xx - x) * np.cos(t) + (yy - y) * np.sin(t), -(xx - x) * np.sin(t) + (yy - y) * np.cos(t); N[(u / r0) ** 2 + (v / r0 / rng.uniform(.9, 1.15)) ** 2 <= 1] = rng.uniform(700, 1100); at.append((x, y))
+N = ndi.gaussian_filter(N, 1); M = np.where(N > 100, 300., 0); px = [np.round(np.clip(q + 60 + rng.normal(0, 8, q.shape), 0, 4000)) for q in (N, M, M * 0)]
+for q in px: q[660:664, 40:300] = 4095; q[650:674, 40:42] = q[650:674, 298:300] = 4095; q[672:680, 150:153] = q[672:674, 150:160] = q[672:680, 158:160] = 4095
+one = {**base, 'cut': 'Typed value', 'level': 150, 'two': False, 'a': 1}; r = run('positive-cells', px, one); t = r['tables'][1]['rows']; got = np.array([x[1:3] for x in t]); d = spatial.distance.cdist(at, got)
+miss = [np.round(q, 1) for q, m in zip(at, d.min(1)) if m >= 4]; print(miss) if miss else None
+print('%s %d nuclei, %d groups of two or three: %d found' % ('ok  ' if len(t) == len(at) and (d.min(1) < 4).all() and (d.min(0) < 4).all() and pairs > 20 else 'FAIL', len(at), pairs, len(t))); assert len(t) == len(at) and (d.min(1) < 4).all()
+assert any('scale bar' in n and 'x 40 to 300, y 660' in n for n in r['notes']) and any(n.startswith('Divided: %d objects' % pairs) for n in r['notes']); print('ok   the scale bar and the divided groups are reported')
+F = ndi.gaussian_filter(px[0], 1.5, truncate=4.)
+r = run('positive-cells', px, {**one, 'split': False, 'bar': False}); lab, keep = objects(F > threshold_otsu(F), True, small=50); same('undivided and with the bar: %d objects' % len(keep), [[x[3], x[4]] for x in r['tables'][1]['rows']], [[(lab == k).sum(), px[1][lab == k].mean() - np.percentile(px[1], 2)] for k in keep])
+r = run('positive-cells', nm, {**base, 'find': 'Li (lower, finds dim nuclei)'}); G = ndi.gaussian_filter(nm[0], 1.5, truncate=4.); same("Li's threshold", [r['used'][0]['value']], [threshold_li(G, tolerance=1e-7)], 1e-6)
+r = run('object-shapes', px, dict(ch=0, what='Brighter than a threshold', sigma=1.5, method='Otsu', level=0, small=50, large=0, holes=True, edge=True, split=True)); assert len(r['tables'][1]['rows']) == len(at); r = run('nuclear-cytoplasmic-ratio', px, dict(nuc=0, sig=1, sigma=1.5, method='Otsu', level=0, small=8, large=0, gap=2, ring=5, bg='None', edge=True)); assert len(r['tables'][1]['rows']) == len(at); print('ok   the same number in the two other add-ons')
 
 # ---- FRAP: noisy curves of known k and mobile fraction, uneven times, a missing value
 t = np.r_[np.arange(12) * .5, 6 + np.cumsum(rng.uniform(.4, .6, 160))]; n = len(t); b0 = 12; ref = 900 * np.exp(-.004 * np.arange(n)); curves = [('ref cell', False, 80 + ref + rng.normal(0, 3, n)), ('out', True, 80 + rng.normal(0, 1, n))]; true = [(.08, .7, .15), (.3, .4, .3), (.05, .95, .1)]

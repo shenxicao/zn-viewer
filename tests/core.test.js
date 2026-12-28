@@ -3,6 +3,11 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=r
 const {znCorrect,znRestIndices,znEventStats}=require('../src/stats'),{Scope}=require('../io');
 const e={base:[0,1,2],a:3,response:[3,4,5,6]};
 const onset=(trace,c)=>znEventStats(trace,e,[0,1,2,3,4,6,9],c);
+test('every name used in the program is declared somewhere',()=>{ // code that was moved can leave a variable behind; it fails only when that line runs
+  const root=path.join(__dirname,'..'),src=path.join(root,'src'),run=(also,...f)=>require('node:child_process').spawnSync(process.execPath,['--expose-internals',path.join(__dirname,'tools/names.js'),'--also='+also,...f],{encoding:'utf8',env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},timeout:60000});
+  const all=[[run('dvn,define,node,fzstd,ADDON_CATALOG_TOKEN,ADDON_FORMAT_TOKEN,LANG_LIST_TOKEN',...fs.readdirSync(src).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>path.join(src,f)))],['main','io','updates','proof','published','preload','plot','plot_preload'].map(f=>run('dvn',path.join(root,f+'.js'))),fs.readdirSync(path.join(root,'addons')).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>run('progress',path.join(root,'addons',f)))].flat();
+  for(const r of all)assert.equal(r.stdout.trim()+r.stderr.trim(),'');
+});
 test('zero SD preserves peak but leaves latency unavailable',()=>{
   const r=onset([1,1,1,2,2,2,2]);assert.equal(r.peak,100);assert.ok(Number.isNaN(r.delay));
   assert.equal(onset([1,1,1,2,2,2,2],{legacy:true,frames:1}).delay,0);
@@ -213,4 +218,40 @@ test('on Windows every path reaches the page in one form',async()=>{
   for(const p of [w.openArg,w.pathForFile({}),await w.openDialog(),await w.saveDialog(),await w.sample('a.tif'),await w.recent(),await w.results('x','y')])assert.equal(p,want);
   const s=await w.samples();assert.equal(w.join(s.dir,'a.tif'),s.dir+'/a.tif');assert.equal(s.pub,'C:/p');assert.equal(w.dirname(want),'C:/Users/me/My images');
   assert.equal(await load('darwin').sample('a.tif'),back); // a backslash is an ordinary letter on a Mac
+});
+
+test('response check: windows without a stimulus',()=>{
+  const {znControlWindows,znControlCheck}=require('../src/stats.js');
+  let seed=11;const u=()=>(seed=(Math.imul(1664525,seed)+1013904223)>>>0,(seed+.5)/4294967296),N=()=>Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u());
+  const make=(n,on)=>{const act=new Int8Array(n);for(const a of on)for(let i=a;i<a+5;i++)act[i]=1;return {act,ev:on.map(a=>({a,b:a+4,base:Array.from({length:20},(_,i)=>a-20+i),response:Array.from({length:30},(_,i)=>a+i)}))};};
+  const rule={sigma:3,floor:0,frames:2,mark:'up'},opt={post:25},ar=(n,rho,f=()=>0)=>{let x=N();return Float64Array.from({length:n},(_,i)=>(x=rho*x+Math.sqrt(1-rho*rho)*N(),100+x+f(i)));};
+  // layout: the shape of the real windows, all at rest, no frame twice, away from the stimuli
+  const {act,ev}=make(1000,[60,300]),W=znControlWindows(act,null,ev,opt),seen=new Set();
+  assert.ok(W.windows.length>=12);
+  for(const w of W.windows){assert.equal(w.base.length,20);assert.equal(w.response.length,30);for(const i of [...w.base,...w.response]){assert.ok(!seen.has(i)&&!act[i]);seen.add(i);for(const e of ev)assert.ok(i<e.a||i>e.b+50);}}
+  // unequal times and an unknown state in the middle
+  const T=Array.from({length:1000},(_,i)=>i*.5+(i>500?7:0)),q=act.slice();q[700]=-1;const V=znControlWindows(q,T,ev.map(e=>({...e})),{post:12.5});
+  assert.ok(V.windows.length>5&&V.windows.every(w=>w.b<700&&w.response.at(-1)<700||w.base[0]>700));
+  // independent noise almost never passes, correlated noise often does; a true response is counted only with the stimulus
+  const run=(rho,f)=>znControlCheck(Array.from({length:80},()=>ar(1000,rho,f)),null,ev,act,rule,opt),amp=i=>i>=60&&i<300?12*Math.exp(-(i-60)/8):i>=300?12*Math.exp(-(i-300)/8):0;
+  const white=run(0),red=run(.8),yes=run(0,amp);
+  assert.ok(white.enough&&white.control.share<.01,String(white.control.share));assert.ok(red.control.share>.09&&red.control.share<.2,String(red.control.share));
+  assert.ok(yes.real.share>.98&&yes.control.share<.01);assert.equal(yes.real.tests,160);assert.equal(yes.control.tests,80*yes.windows);
+  // how much the windows can rule out: exact values of Clopper and Pearson, windows as units
+  const {znShareLimit:L}=require('../src/stats.js');for(const [x,n,v] of [[0,5,.4507],[0,9,.2831],[0,30,.0950],[1,10,.3942],[2,50,.1206],[5,1000,.01049]])assert.ok(Math.abs(L(x/n,n)-v)<.0006,x+'/'+n+' '+L(x/n,n));assert.equal(L(1,7),1);assert.ok(Number.isNaN(L(NaN,0)));
+  assert.ok(Math.abs(white.limit-L(white.control.share,white.windows))<1e-12);
+  // a jump of the whole picture at one moment: named, and still counted
+  const w0=white.control.each[3].a,jump=run(0,i=>i>=w0&&i<w0+20?15:0);assert.equal(white.one,null);assert.equal(red.one,null);assert.equal(jump.one.a,w0);assert.equal(jump.one.pass,80);assert.ok(jump.control.share>.03&&jump.windows===white.windows);
+  // steady brightening is left out, not counted; a short recording gives no verdict
+  const up=run(0,i=>i*.1);assert.equal(up.enough,false);assert.ok(up.drifting>10);assert.equal(up.realDrifting,2);
+  const s=make(120,[40]),short=znControlCheck([ar(120,0)],null,s.ev,s.act,rule,opt);assert.equal(short.enough,false);assert.ok(short.windows<5);
+});
+test('drift: one long thin structure is matched, and bad frames in it are still marked',()=>{ // a thin organ such as an antenna: along it the match falls off slowly, also when it is perfect
+  const src=fs.readFileSync(path.join(__dirname,'../src/zn_motion.js'),'utf8'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),X=vm.createContext({clamp,Math,Float32Array,Float64Array,Int8Array});
+  vm.runInContext(src.split('/* ---------- the app')[0]+src.match(/function mcTrust[\s\S]*?\n}\n/)[0],X);
+  const N=200,M=X.mcSetup(N,N,40);let s=5;const rnd=()=>(s=s*16807%2147483647)/2147483647,g=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.2832*rnd());
+  const beads=[-70,-38,-30,5,33,48],pic=(dx,dy,kind)=>X.mcFilter(Float32Array.from({length:N*N},(_,i)=>{const x=i%N-100-dx,y=(i/N|0)-100-dy,u=x*.9+y*.436,v=-x*.436+y*.9;return 100+g()*5+(kind?0:150*Math.exp(-v*v/8)+beads.reduce((a,b)=>a+200*Math.exp(-((u-b)**2/30+v*v/14)),0));}),N,N);
+  const want=Array.from({length:12},(_,i)=>[(i*7)%19-9,(i*5)%13-6]),ref=X.mcSpectrum(M,pic(0,0)),list=want.map(([x,y],i)=>X.mcMatch(M,ref,pic(x,y,i===4||i===9))[0]),q=X.mcMatch(M,ref,pic(0,0))[0],self=q.second/q.score;
+  assert.ok(self>0.7,'the case is a long structure: '+self);assert.equal(X.mcTrust(list.map(o=>({...o})),40)===null||X.mcTrust(list.map(o=>({...o})),40).length>2,true);
+  assert.deepEqual([...X.mcTrust(list,40,self)],[4,9]);want.forEach(([x,y],i)=>{if(i!==4&&i!==9)assert.ok(Math.hypot(list[i].dx-x,list[i].dy-y)<1,`${i}: ${list[i].dx} ${list[i].dy} for ${x} ${y}`);});
 });

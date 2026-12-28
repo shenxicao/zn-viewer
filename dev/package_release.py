@@ -24,10 +24,12 @@ def run(*cmd, **kw):
     print('$', ' '.join(map(str, cmd)), flush=True); subprocess.run(list(map(str, cmd)), check=True, **kw)
 
 run('node', 'dev/sync.js', cwd=root)
+# what people made themselves must work in the new version: no package without these two
+run('node', 'tests/inherit_test.js', cwd=root); run('node', 'tests/update_test.js', cwd=root)
 pkg = json.loads((root / 'package.json').read_text())
 v = pkg['version']; short = '.'.join(v.split('.')[:2]); credit = 'Paredez Lab and Laursen Lab, University of Washington'
 methods = f'ZN_Viewer_{short}_Methods_and_References.txt'
-files = ['io.js', 'proof.js','published.js', 'gelpage.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
+files = ['io.js', 'updates.js', 'proof.js','published.js', 'gelpage.js', 'gelbands.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
 work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True); (stage / 'gel').mkdir()
 (stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
@@ -56,8 +58,8 @@ extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
 real_cache = Path.home() / 'Library/Caches/electron-builder'; cache = work / 'ebcache'; cache.mkdir()
 env = dict(os.environ, ELECTRON_BUILDER_CACHE=str(cache))
 if '-' in v:  # a preview: the Mac program and packages without installation for Windows and Linux on ARM64
-    run('npx', '-y', 'electron-builder@25.1.8', '--win', 'zip', '--x64', cwd=stage, env=env); run('npx', '-y', 'electron-builder@25.1.8', '--linux', 'tar.gz', '--arm64', cwd=stage, env=env)
-    for f, g in [('win-x64.zip', 'Windows-no-install.zip'), ('linux-arm64.tar.gz', 'Linux-ARM64.tar.gz')]: shutil.copyfile(stage / f'dist/ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-preview-{g}')
+    run('npx', '-y', 'electron-builder@25.1.8', '--win', 'zip', '--x64', cwd=stage, env=env); run('npx', '-y', 'electron-builder@25.1.8', '--linux', 'tar.gz', '--x64', '--arm64', cwd=stage, env=env)
+    for f, g in [('win-x64.zip', 'Windows-no-install.zip'), ('linux-x64.tar.gz', 'Linux.tar.gz'), ('linux-arm64.tar.gz', 'Linux-ARM64.tar.gz')]: shutil.copyfile(stage / f'dist/ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-preview-{g}')
     run(sys.executable, root / 'dev/package_mac.py', out); shutil.rmtree(work, ignore_errors=True)
     for f in sorted(out.glob('ZN-Viewer-*')): print(hashlib.sha256(f.read_bytes()).hexdigest(), f.name)
     raise SystemExit(0)
@@ -114,9 +116,11 @@ def dmg(app, arch):
     finally: run('hdiutil', 'detach', '-quiet', f'/Volumes/{vol}')
     run('hdiutil', 'convert', '-quiet', work / f'{arch}.dmg', '-format', 'UDZO', '-o', out / f'ZN-Viewer-Mac-{arch}.dmg')
 arm = work / 'arm'; run(sys.executable, root / 'dev/package_mac.py', arm)
+run('node', root / 'tests/inherit_test.js', next((arm / f'ZN Viewer {short}.app/Contents/MacOS').iterdir()), cwd=root)
 dmg(arm / f'ZN Viewer {short}.app', 'Apple-silicon'); dmg(dist / 'mac' / 'ZN Viewer.app', 'Intel')
 
 with open(out / 'SHA256SUMS.txt', 'w') as fh:
     for f in sorted(out.glob('ZN-Viewer-*')): fh.write(hashlib.sha256(f.read_bytes()).hexdigest() + '  ' + f.name + '\n')
 shutil.rmtree(work, ignore_errors=True)
 print('Release in', out)
+print('update.json and viewer.html must be committed at the tag: installed programs read them there. After the release: node dev/make_profile.js (see that file), and commit tests/inherit/v' + v)

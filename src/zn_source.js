@@ -8,6 +8,9 @@ const SRC_REF = {
   skimage: 'van der Walt S, et al. (2014) PeerJ 2:e453 (scikit-image). doi:10.7717/peerj.453',
   welford: 'Welford BP (1962) Technometrics 4:419-420 (running variance). doi:10.1080/00401706.1962.10490022',
   label: 'Rosenfeld A, Pfaltz JL (1966) J ACM 13:471-494 (connected components). doi:10.1145/321356.321357',
+  suite2p: 'Pachitariu M et al. (2016) Suite2p: beyond 10,000 neurons with standard two-photon microscopy. bioRxiv 061507. doi:10.1101/061507',
+  normcorre: 'Pnevmatikakis EA, Giovannucci A (2017) NoRMCorre: online piecewise rigid motion correction. J Neurosci Methods 291:83-94. doi:10.1016/j.jneumeth.2017.07.031',
+  corrimg: 'Smith SL, Hausser M (2010) Nat Neurosci 13:1144-1149 (correlation of neighboring pixels). doi:10.1038/nn.2620',
   ncc: 'Lewis JP (1995) Fast template matching. Vision Interface 95:120-123 (normalized cross-correlation)',
   regist: 'Zitova B, Flusser J (2003) Image Vis Comput 21:977-1000 (registration). doi:10.1016/S0262-8856(03)00137-9',
   templ: 'Matthews I, Ishikawa T, Baker S (2003) The template update problem. BMVC 2003',
@@ -16,6 +19,8 @@ const SRC_REF = {
   levoy: 'Levoy M (1988) IEEE Comput Graph Appl 8(3):29-37 (volume rendering). doi:10.1109/38.511',
   max: 'Max N (1995) IEEE Trans Vis Comput Graph 1(2):99-108 (volume rendering). doi:10.1109/2945.468400',
   imagej: 'Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ). doi:10.1038/nmeth.2089',
+  ome: 'Goldberg IG, et al. (2005) Genome Biol 6:R47 (OME data model and XML file). doi:10.1186/gb-2005-6-5-r47',
+  ball: 'Sternberg SR (1983) Computer 16:22-34 (rolling ball). doi:10.1109/MC.1983.1654163',
   sha: 'NIST (2015) FIPS 180-4, Secure Hash Standard. doi:10.6028/NIST.FIPS.180-4'
 };
 // name of the built-in function: { checked: independent | computed | none, tested, method, refs, code: file -> functions }
@@ -26,6 +31,9 @@ const SRC_BUILTIN = {
   'Compare responses to stimuli': { checked: 'independent', tested: 'F₀, peak, lowest value, mean, area, time to peak and latency of real recordings against NumPy.',
     method: ['Every value comes from ΔF/F₀ of one stimulus, with the F₀ of the frames before it.', 'Area: trapezoid rule with the real frame times.', 'Latency: first frame of the first run of consecutive frames beyond sigma x SD of the baseline. Left empty when nothing passes the limit.'], refs: [],
     code: () => ({ 'stats.js': { znEventStats }, 'zn_analysis.js': { riEvents, riEventStats, riMatrix } }) },
+  'Check responses on times without a stimulus': { checked: 'computed', tested: 'Computed curves with known noise and known responses: independent and correlated noise, bleaching, too short recordings.',
+    method: ['Windows are laid into the time at rest. Each has the baseline, stimulus and time after it of your stimuli (the one of median length), starts well after the last stimulus and shares no frame with another.', 'The same rule is applied to them as to the stimuli. Share = tests that pass / tests, where a test is one region in one window.', 'A slow trend, a straight line or an exponential decay, is fitted to the frames at rest. A window in which it changes by more than the baseline SD is left out.', 'With fewer than 5 windows no share is given. The 95 % upper limit of the share counts windows, not regions, because regions can rise together.'], refs: [],
+    code: () => ({ 'stats.js': { znControlWindows, znSlowTrend, znShareLimit, znControlCheck, znEventStats }, 'zn_control.js': { ctlRun } }) },
   'Average repeated trials': { checked: 'computed', tested: 'Computed curves with known mean and SEM.',
     method: ['Each trial becomes ΔF/F₀ with its own F₀ and is moved so that its onset is at 0.', 'Values between two frames are interpolated linearly, then averaged point by point.', 'SEM = sample SD / square root of the number of trials. Trials of one animal are repeats, not independent animals.'], refs: [],
     code: () => ({ 'stim.js': { znAlign, znMeanSem }, 'zn_stim.js': { trialData } }) },
@@ -42,12 +50,18 @@ const SRC_BUILTIN = {
   'Divide by a reference channel': { checked: 'independent', tested: 'ΔF/F₀ after division, against NumPy on real recordings.',
     method: ["F' = F x mean(R) / R, where R is the reference channel in the same region, both after background subtraction.", 'What changes both channels by the same factor, such as movement or focus, cancels. Bleed-through and unequal bleaching do not.'], refs: [],
     code: () => ({ 'stats.js': { znReference }, 'zn_roi.js': { riProcess } }) },
-  'Correct movement of the tissue': { checked: 'computed', tested: 'The same matching follows a computed cell along a known path; drift correction on computed movies with a known shift.',
-    method: ['One shift per time point for the whole field, without turning.', 'The shift is where the picture around the regions correlates best with the reference time point (normalized cross-correlation).', 'The regions move with the tissue. The pixels are not resampled.'], refs: ['ncc', 'regist', 'templ'],
-    code: () => ({ 'zn_roi.js': { riDriftCorrect }, 'tracking.js': { trkFollow, trkStep, trkStep1, trkScore, trkNormalize, trkSample, trkGrid, trkImage, trkRefine } }) },
+  'Correct movement of the tissue': { checked: 'computed', tested: 'Known shifts of up to 15 px added to real recordings and to a computed movie: median error 0.03 to 0.07 px.',
+    method: ['One shift per time point for the whole field, without turning or bending.', 'Every frame is band-passed and matched to an average picture of the movie by cross-correlation (Fourier transform), to 0.05 px. The average is made in 3 rounds.', 'Time points without a clear match take their shift from their neighbors and are listed.', 'The regions move with the tissue and are measured on the original pixels. Only the pictures used to find spots are shifted.', 'One region that follows its own cell is matched separately, by normalized cross-correlation of the picture around it.'], refs: ['suite2p', 'normcorre', 'ncc', 'regist'],
+    code: () => ({ 'zn_motion.js': { riDriftCorrect, mcFilter, mcBox, mcSetup, mcSpectrum, mcMatch, mcPeak, mcTrust, mcShift, mcFFT, mcFFT2, mcTwiddle }, 'tracking.js': { trkFollow, trkStep, trkStep1, trkScore, trkNormalize, trkSample, trkGrid, trkImage, trkRefine } }) },
   'Find bright or responding regions automatically': { checked: 'independent', tested: 'Number, position and size of the spots against a Python version with scikit-image, on one real recording.',
-    method: ['Bright spots: maxima of the Laplacian of Gaussian over position and size, in the band-passed baseline image.', 'Responding spots: maxima of z = (mean response - mean baseline) / baseline SD, smoothed.', 'A search that uses the response picks spots because they respond. Do not use it to report the share of responding cells.'], refs: ['log', 'skimage', 'welford'],
-    code: () => ({ 'zn_detect.js': { sdDetect, sdMaps, sdActMaps, sdFrames, sdBlobLog, sdLoG, sdGauss, sdKernel, sdConv, sdRefl, sdPeaks2, sdMaxFilter2, sdSpacing, sdPct, sdInArea } }) },
+    method: ['Bright spots: maxima of the Laplacian of Gaussian over position and size, in the band-passed baseline image, or in the average of the whole movie when there is no stimulus. For cells with dark centers the image is inverted first, and a spot counts only when a bright rim closes it in on 9 of 12 sides.', 'Responding spots: maxima of z = (mean response - mean baseline) / baseline SD, smoothed.', 'Compare on this image runs the search for bright cells, for dark centers and with the correlation map, each with your settings, and draws them on the average image. It recommends nothing.', 'Combine them puts these results together in the order bright, dark, correlation map. A find closer than one radius to a cell found before is the same cell and keeps the earlier place.', 'Correlation map: how much the pixels of a cell-sized disk change together over time (variance of the disk mean / mean variance of its pixels), after removing slow changes, out-of-focus light and the brightness of the whole field; maxima above the median by a number of robust SDs.', 'A search that uses the response picks spots because they respond. Do not use it to report the share of responding cells.'], refs: ['log', 'skimage', 'welford', 'corrimg'],
+    code: () => ({ 'zn_detect.js': { sdDetect, sdFind, sdCompare, sdMerge,  sdMaps, sdActMaps, sdCorrMap, sdCorrCore, sdRim, sdReader, sdSmooth, sdFrames, sdBlobLog, sdLoG, sdGauss, sdKernel, sdConv, sdRefl, sdPeaks2, sdMaxFilter2, sdSpacing, sdPct, sdInArea } }) },
+  'Open an image sequence': { checked: 'computed', tested: 'Computed files with known values: order, missing numbers, pixel values, regions.',
+    method: ['The files whose names differ in one number only, sorted by that number. Size, channels and pixel type must be the same.', 'Every image is read from its own file when it is needed. Nothing is copied or changed.'], refs: [],
+    code: () => ({ 'zn_seq.js': { seqFind, seqOpen, seqSet, seqPick } }) },
+  'Merge channel files': { checked: 'independent', tested: 'Merged files read back with the Python package tifffile: every pixel compared with the source files, for 8-bit, 16-bit and floating-point images, stacks and colored exports. The description was checked against the OME schema.',
+    method: ['One gray plane per channel, with the stored values. Nothing is scaled, and the contrast is not changed.', 'Colored export of one channel: the value is taken from the color with the most steps. This is done only if the other two colors follow from it at every pixel, so nothing is lost. Otherwise the file is refused.', 'Refused: different image size, bit depth, pixel size, field or stage position, the same pixels twice, and merged pictures.', 'The saved file is read again and compared with the source files, pixel by pixel.'], refs: ['ome'],
+    code: () => ({ 'zn_merge.js': { cmMeta, cmNames, cmMarks, cmBar, cmLook, cmOpen, cmCheck, cmOme, cmHeader, cmWrite, cmCompare } }) },
   'Import regions, masks or label images': { checked: 'independent', tested: 'Files written by roifile, tifffile and ImageJ: every pixel of every region compared.',
     method: ['Mask: each group of touching pixels (8 neighbors) becomes a region. Label image: each number becomes a region.', 'The outline follows the pixel edges, so the region holds exactly the same pixels.', 'ImageJ files are read by the published .roi layout; the pixels inside follow the rule of ImageJ.'], refs: ['label', 'imagej'],
     code: () => ({ 'zn_regions.js': { rgRead }, 'roi_io.js': { rgMask, rgParts, rgTrace, rgShape, rgRoi, rgFlat, rgFill, rgPng, rgUnzip, rgInflate } }) },
@@ -83,6 +97,8 @@ const SRC_BUILTIN = {
     code: () => ({ 'zn_addbatch.js': { abRun, abInput, abSaturated }, 'zn_addon.js': { adRun } }) },
   'Adjust brightness and contrast': { checked: 'none', method: ['Shown = 255 (value - min) / (max - min), cut at 0 and 255. The stored values never change.', 'Auto takes the range from percentiles of the pixel values.'], refs: [], code: () => ({ 'display.js': { percentiles, autoScale, buildLUT, paintLUT } }) },
   'Gel or blot figure': { checked: 'none', method: ['This is GelFigure (MIT license), included unchanged. Its full code is in the folder "gel" on GitHub. Below is only the part that hands your picture to it.'], refs: [], web: '/tree/main/gel', code: () => ({ 'zn_gel.js': { gelSync, gelFile, gelSay } }) },
+  'Measure gel bands': { checked: 'independent', tested: 'A computed gel with known band amounts: two-fold steps are found within 3 %. Volumes against a separate calculation in Python (NumPy).',
+    method: ['Profile of a lane: the mean gray value of every pixel row over the width of the lane, from the stored pixel values.', 'Background: a straight line from the upper to the lower edge of the band, or a rolling ball (flat, along the lane).', 'Volume = sum of (profile - background) between the edges x lane width in pixels. Relative = volume / volume of the same row in the reference lane; with a loading control both are first divided by the control band of their own lane.', 'Bands with saturated pixels are marked and get no relative value.'], refs: ['imagej', 'ball'], code: () => ({ 'zn_gel.js': { gelBands } }), main: 'gelbands.js' },
   'Electrode recordings': { checked: 'independent', tested: 'More than 100 public files: values against pyABF, Neo, igor2, h5py and Intan\'s own layout. HEKA: checked by eye only. WinEDR: not yet tried on a real file.',
     method: ['Reads the values the recording program stored and multiplies them by the gain in the file. Nothing is filtered.', 'Drawing: every pixel column goes from the smallest to the largest value in it, so no spike is hidden.', 'Counts and currents are calculated by add-ons.'], refs: [], code: () => ({ 'rec_files.js': { recABF, recHEKA, recWCP, recEDR, recSMR, recIgor, recAxoGraph, recRHD, recWAV, recNWB, recTable }, 'zn_rec.js': { recLow, recRange } }) }
 };
@@ -91,7 +107,7 @@ const SRC_NONE = 'No calculation to check', srcTag = k => ({ independent: 'Check
 async function srcOf(x) { // the same description for a built-in function ({name, kind: 'builtin'}) and an add-on ({meta, code, source})
   if (x.meta) { const m = x.meta; return { name: m.name, tag: 'add-on ' + m.version + ' · ' + adSource[x.source], checked: adChecked(x), purpose: m.purpose, method: m.method, refs: m.references, tested: m.tested, parts: [{ name: (x.file || m.id + '.js'), file: '', code: x.code }], file: m.id, whole: x.code }; }
   const d = SRC_BUILTIN[x.name], parts = Object.entries(d.code()).flatMap(([file, l]) => Object.entries(l).map(([name, f]) => ({ name, file: 'src/' + file, code: srcFn(name, f) })));
-  if (d.main && NATIVE) parts.unshift({ name: d.main, file: d.main, code: await dvn.source() });
+  if (d.main && NATIVE) parts.unshift({ name: d.main, file: d.main, code: await dvn.source(d.main) });
   const whole = '// ZN Viewer ' + ZN_VERSION + ': ' + x.name + '\n' + parts.map(p => '\n// ---------- ' + p.name + ' (' + p.file + ') ----------\n' + p.code + '\n').join('');
   return { name: x.name, tag: 'built in · ZN Viewer ' + ZN_VERSION, checked: srcTag(d.checked), purpose: x.purpose, method: d.method, refs: d.refs.map(r => SRC_REF[r]), tested: d.tested || '', parts, whole, web: d.web || '/tree/main/src', file: 'zn_viewer_' + adName(x.name) };
 }
@@ -135,6 +151,6 @@ async function srcOpen(x, back) { // back: opens the window it came from again
 }
 function srcButton(x, back) { const b = znNew('button', '', 'Source code'); b.type = 'button'; b.dataset.src = ''; b.title = 'How it works, how it was checked, and the code that runs'; b.onclick = () => srcOpen(typeof x === 'function' ? x() : x, back); return b; }
 (function () { // the same button on the sections of the settings panel
-  const at = { riSec: 0, znDetect: 'Find bright or responding regions automatically', znStim: 'Mark or import stimulus times', znCorr: 'Subtract background', znResp: 'Compare responses to stimuli' };
+  const at = { riSec: 0, znMove: 'Correct movement of the tissue', znDetect: 'Find bright or responding regions automatically', znStim: 'Mark or import stimulus times', znCorr: 'Subtract background', znResp: 'Compare responses to stimuli' };
   for (const [id, name] of Object.entries(at)) { const h = document.querySelector(id === 'riSec' ? '#riSec>h3' : '#' + id + ' h4'); if (!h) continue; const b = znNew('button', 'srcAt', '</>'); b.type = 'button'; b.title = 'Source code of this section'; b.setAttribute('aria-label', b.title); b.onclick = e => { e.stopPropagation(); srcOpen(AD_BUILTIN.find(i => i.name === name) || AD_BUILTIN[0]); }; h.append(b); }
 })();

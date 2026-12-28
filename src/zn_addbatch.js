@@ -10,7 +10,9 @@ async function abScan(dir, sub) { // images below a folder, in a fixed order; a 
   const out = [], sets = new Set(); const walk = async d => {
     const list = await dvn.readDir(d); list.sort((a, b) => natCmp(a.name, b.name));
     for (const e of list) { if (e.name.startsWith('.')) continue; if (e.dir) { if (sub && !/_results_\d{8}_\d{6}(_\d+)?$/.test(e.name)) await walk(dvn.join(d, e.name)); continue; } if (!isImage(e.name)) continue;
-      const m = /^(.*_Cycle\d+)_Ch\d+_\d+\.ome\.tiff?$/i.exec(e.name); if (m) { const k = d + '/' + m[1]; if (sets.has(k)) continue; sets.add(k); } out.push({ path: dvn.join(d, e.name), rel: dvn.relative(dir, dvn.join(d, e.name)), on: true }); }
+      const m = /^(.*_Cycle\d+)_Ch\d+_\d+\.ome\.tiff?$/i.exec(e.name); if (m) { const k = d + '/' + m[1]; if (sets.has(k)) continue; sets.add(k); }
+      const s = seqKey(dvn.join(d, e.name)); if (s) { const k = s.join('\0'); if (sets.has(k)) continue; sets.add(k); } // a joined sequence counts once, by its first file
+      out.push({ path: dvn.join(d, e.name), rel: dvn.relative(dir, dvn.join(d, e.name)), on: true }); }
   }; await walk(dir); return out;
 }
 async function abRegions(path, h) { // regions saved beside the image, or drawn in ZEN when none were saved

@@ -37,7 +37,7 @@ for (const [r, name, kind] of [
   p.setDefaultTimeout(120000); // without a card, the folder at the end takes about a minute on a small computer
   p.on('pageerror', e => errs.push(e.message));
   try {
-    await p.waitForFunction(() => S.h && S.planes?.[0]);
+    await p.waitForFunction(() => typeof S !== 'undefined' && S.h && S.planes?.[0]);
     if (process.platform === 'win32') ok('the program asks Windows for the dedicated card', await app.evaluate(({ app }) => app.commandLine.hasSwitch('force_high_performance_gpu')));
     const g = await p.evaluate(() => znGpu());
     console.log('     this computer: ' + JSON.stringify(g));

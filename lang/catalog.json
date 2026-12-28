@@ -5,10 +5,10 @@
    "id": "zh-CN",
    "name": "简体中文",
    "english": "Simplified Chinese",
-   "rev": "2026.12.30",
-   "app": "2.8.6",
-   "size": 399739,
-   "sha256": "b4b694e0ce6c55fd0b1fce8b083e8b974735839b5603aa6d651fdfd84b9e65b5"
+   "rev": "2027.01.01.3",
+   "app": "2.8.7",
+   "size": 473516,
+   "sha256": "4f3727c738707b165ada90e0794147b128166f2c7cb887f30de030b6b79f951e"
   }
  ]
 }

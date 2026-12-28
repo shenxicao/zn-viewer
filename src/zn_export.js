@@ -25,11 +25,11 @@ function* xpLong(file,w) { // rows for the combined table
 
 }
 const XP_LONG_HEAD = 'file,roi,is_background_roi,time_point,time_s,stimulus_signal,stimulus_on,raw_mean,background_value,mean_minus_background,dFF0_pct,position,channel,channel_label,stimulus_name,bin,stimulus_label';
-function xpRois(file) { const h = S.h, um = h.dx > 0; return RI.rois.map(r => { const x = RI.res && RI.res.rois.find(q => q.r === r), a = riArea(r); return [file, r.name, r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand', riFix1(r.cx), riFix1(r.cy), r.shape === 'poly' ? '' : riFix1(r.rx), r.shape === 'poly' ? '' : riFix1(r.ry), riFix1(r.ang), x && RI.res.bin===1 ? x.N[0] : '', um ? +(a * h.dx * (h.dy || h.dx)).toFixed(2) : '', r.bg ? 1 : 0, r.track ? 1 : 0, (h.pos||0)+1, RI.res.bin, x && RI.res.bin>1 ? x.N[0]: ''].map(xpCell).join(','); }); }
-const XP_ROI_HEAD = 'file,roi,shape,x_px,y_px,half_width_px,half_height_px,angle_deg,pixels,area_um2,is_background_roi,followed,position,bin,blocks';
+function xpRois(file) { const h = S.h, um = h.dx > 0; return RI.rois.map(r => { const x = RI.res && RI.res.rois.find(q => q.r === r), a = riArea(r); return [file, r.name, r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand', riFix1(r.cx), riFix1(r.cy), r.shape === 'poly' ? '' : riFix1(r.rx), r.shape === 'poly' ? '' : riFix1(r.ry), riFix1(r.ang), x && RI.res.bin===1 ? x.N[0] : '', um ? +(a * h.dx * (h.dy || h.dx)).toFixed(2) : '', r.bg ? 1 : 0, riMoves(r) ? 1 : 0, (h.pos||0)+1, RI.res.bin, x && RI.res.bin>1 ? x.N[0]: '', riSource(r)].map(xpCell).join(','); }); }
+const XP_ROI_HEAD = 'file,roi,shape,x_px,y_px,half_width_px,half_height_px,angle_deg,pixels,area_um2,is_background_roi,followed,position,bin,blocks,region_source';
 const xpBase = node => node.name.replace(/(\.ome)?\.[^.]+$/i, '') + znPosTag().replace('.', '_');
 function xpSignature() {
-  return JSON.stringify(RI.rois.map(r=>[r.shape,r.cx,r.cy,r.ang,r.rx,r.ry,r.pts,trackId(r),r.fix]));
+  return JSON.stringify(RI.rois.map(r=>[r.shape,r.cx,r.cy,r.ang,r.rx,r.ry,r.pts,trackId(r),r.fix])) + (RI.mc ? [RI.mc.bg, RI.mc.dx, RI.mc.dy] : '');
 }
 function xpExact(){return $('#xpQuality')?.value==='full';}
 async function xpReady(exact=xpExact()) {

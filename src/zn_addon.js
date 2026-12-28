@@ -9,7 +9,7 @@ const adSource = { list: 'from the ZN Viewer list', file: 'from a file, not revi
 async function adHash(t) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join(''); }
 function adStore() {
   const v = AD.list.filter(a => a.source !== 'folder').map(({ code, source, sha256, added }) => ({ code, source, sha256, added }));
-  try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adCard(); adUI();
+  try { localStorage.setItem('zn.addons', JSON.stringify(v)); } catch (e) { throw Error('There is no room to keep this add-on. Remove one first.'); } adCard(); adUI(); if (NATIVE) setupSave();
 }
 const adCard = () => { if (NATIVE) dvn.dedicatedCard?.(AD.list.some(a => znUsesGpu(a.meta))).catch(() => {}); }; // see main.js: for the next start on Windows
 async function adAdd(code, source) {
@@ -19,8 +19,15 @@ async function adAdd(code, source) {
   const was = AD.list, a = { code, source, sha256: await adHash(code), added: new Date().toISOString().slice(0, 10), meta }; AD.list = [...was.filter(x => x !== old), a];
   try { adStore(); } catch (e) { AD.list = was; throw e; } return a;
 }
+const adHigher = (v, w) => { const a = String(v).split('.'), b = String(w).split('.'); for (let i = 0; i < 3; i++) { const d = (+a[i] || 0) - (+b[i] || 0); if (d) return d > 0; } return false; }; // is version v higher than w
+// The published add-ons: from the list on GitHub once it was read, but the copy in this program where that is newer.
+function adShop() {
+  const own = AD_CATALOG.addons, web = AD.online; if (!web) return own;
+  return [...web.map(m => { const o = own.find(x => x.id === m.id); return o && adHigher(o.version, m.version) ? o : m; }), ...own.filter(o => !web.some(m => m.id === o.id))];
+}
+const adUpdateOf = a => a.source !== 'list' ? undefined : adShop().find(m => m.id === a.meta.id && (adHigher(m.version, a.meta.version) || AD.online && m.version === a.meta.version && m.sha256 !== a.sha256));
 async function adFetch(id) { // the list on GitHub is read first, so an add-on updated since this version still matches its checksum
-  let cat, file, list; try { list = await dvn.addon(); cat = JSON.parse(list.text); if (!cat.addons?.some(a => a.id === id)) { list = await dvn.addon(null, true); cat = JSON.parse(list.text); } /* newer than the list on GitHub: the copy in the program */ file = await dvn.addon(id, !!list.bundled); } catch (e) { throw Error('Could not download it: ' + e.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '. Without internet, download the file elsewhere and use Open file.'); }
+  let cat, file, list; try { list = await dvn.addon(); cat = JSON.parse(list.text); const own = AD_CATALOG.addons.find(a => a.id === id), web = cat.addons?.find(a => a.id === id); if (!web || !list.bundled && own && adHigher(own.version, web.version)) { if (!list.bundled) AD.online = cat.addons; list = await dvn.addon(null, true); cat = JSON.parse(list.text); } /* newer than the list on GitHub: the copy in the program */ file = await dvn.addon(id, !!list.bundled); } catch (e) { throw Error('Could not download it: ' + netWords(e) + '. Without internet, download the file elsewhere and use Open file.'); }
   const want = cat.addons?.find(a => a.id === id); if (!want || want.sha256 !== file.sha256) throw Error('The download does not match the published checksum, so it was not used. Try again in a few minutes.');
   if (!list.bundled) AD.online = cat.addons; return { code: file.text, source: 'list', sha256: file.sha256, meta: znAddonMeta(file.text) };
 }
@@ -105,20 +112,54 @@ function adRecord(a, input, r) {
   return L.join('\r\n') + '\r\n';
 }
 const adName = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+// Starting values that fit the open image. guess "nuclei": a channel named after a nuclear stain, or with the emission of DAPI or Hoechst, or colored blue
+// in the file. guess "marker": the brightest of the other channels in an RGB picture, else the first one. A value the user chose before comes first.
+function adGuess(inputs, saved) {
+  const h = S.h, out = {}, used = new Set(), names = /dapi|hoechst|draq|sytox|to-?pro|nucle(us|i|ar)|h2b/i;
+  if (!h) return out;
+  if (!RI.rois.some(r => !r.bg)) for (const i of inputs) if (i.withoutRegions) out[i.key] = [i.withoutRegions, ''];
+  const light = c => { const a = S.planes[c.i]; if (!a) return 0; const [lo, hi] = percentiles(a, h.px, .5, .998); return hi - lo; };
+  for (const i of inputs) {
+    if (!i.guess) continue;
+    if (saved[i.key] != null) { used.add(saved[i.key]); continue; }
+    if (i.guess === 'nuclei') {
+      const tests = [[c => names.test(c.name + ' ' + c.label), 'Suggested by its name'], [c => c.w >= 440 && c.w <= 475, 'Suggested by its wavelength'], [c => c.color === 'Blue' && (h.rgb || (h.kind === 'tiff' ? h.fileColors : c.name || c.w)), 'Suggested by its color']];
+      let k = i.default, why = '';
+      for (const [f, t] of tests) { const l = S.ch.filter(f); if (l.length === 1) { k = l[0].i; why = t; break; } }
+      out[i.key] = [k, why]; used.add(k);
+    } else {
+      let l = S.ch.filter(c => !used.has(c.i) && !(c.w < 0)); if (!l.length) continue;
+      if (h.rgb) l = l.sort((a, b) => light(b) - light(a));
+      out[i.key] = [l[0].i, h.rgb ? 'Suggested: the brightest of the other channels' : '']; used.add(l[0].i);
+    }
+  }
+  return out;
+}
+const adChans = () => JSON.stringify([!!S.h?.rgb, (S.ch || []).map(c => [c.label, c.name, c.w, c.color])]); // which channels the open image has
+// Channel numbers chosen for one image are not used for an image with other channels: channel 1 may be another stain there.
+function adSaved(m) {
+  const s = { ...AD.last[m.id] }; if (AD.chOf?.[m.id] && AD.chOf[m.id] !== adChans()) for (const i of m.inputs) if (i.type === 'channel') delete s[i.key];
+  return s;
+}
 function adOpen(a, go1) { // go1: run at once
+  if (AD.ofSample?.[a.meta.id] && demoHere()?.addon !== a.meta.id) { delete AD.last[a.meta.id]; delete AD.ofSample[a.meta.id]; } // the settings of a sample are not meant for other images
   if (a.meta.needs.recording) { $('#znDialog')?.close(); recUse(a.meta.id); return; }
-  if ($('#znDialog')) $('#znDialog').close(); const m = a.meta, dlg = znNew('dialog', 'adDlg'), saved = AD.last[m.id] || {}, get = {}, vis = []; dlg.id = 'znDialog';
+  if ($('#znDialog')) $('#znDialog').close(); const m = a.meta, dlg = znNew('dialog', 'adDlg'), saved = adSaved(m), get = {}, vis = [], guess = adGuess(m.inputs, saved); dlg.id = 'znDialog';
   dlg.innerHTML = '<header><h2></h2><span class="adTag"></span><button id="adX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="adBody"><form></form><div class="adOut"></div></div>';
   const q = s => dlg.querySelector(s), form = q('form'), out = q('.adOut'); q('h2').textContent = m.name; q('.adTag').textContent = m.version + ' · ' + adSource[a.source]; { const b = znNew('span', 'adBadge' + (adChecked(a) === 'Unverified' ? ' no' : ''), adChecked(a)); b.title = m.tested || 'Nobody has stated how this was checked. Compare its numbers with another program or an image whose answer you know.'; q('.adTag').after(b); } q('.meta').textContent = m.purpose; document.body.append(dlg);
+  const up = adUpdateOf(a); if (up) {
+    const d = znNew('p', 'znHint'), b = znNew('button', '', 'Update'); b.type = 'button'; b.id = 'adUp'; b.title = 'Version ' + up.version + ' is available'; d.append('Version ' + up.version + ' is available', ' ', b); form.append(d);
+    b.onclick = async () => { b.disabled = true; try { const n = await adInstall(a.meta.id); if (n && dlg.isConnected) { dlg.close(); adOpen(n); } } catch (e) { b.disabled = false; say(e.message, true); } };
+  }
   for (const i of m.inputs) {
-    const row = znNew('label', 'adRow'); row.title = i.help; row.append(znNew('span', '', i.label)); let n, v = saved[i.key] ?? i.default;
+    const row = znNew('label', 'adRow'); row.title = i.help; row.append(znNew('span', '', i.label)); let n, v = i.withoutRegions && guess[i.key] ? guess[i.key][0] : saved[i.key] ?? guess[i.key]?.[0] ?? i.default;
     if (i.type === 'channel' || i.type === 'choice') { n = znNew('select'); const o = i.type === 'choice' ? i.options.map(x => [x, x]) : (S.ch || []).map((c, k) => [k, chanDesc(c, k)]); n.append(...o.map(([k, t]) => new Option(t, k))); n.value = String(v); if (n.selectedIndex < 0) n.selectedIndex = 0; get[i.key] = () => i.type === 'choice' ? n.value : +n.value; }
     else { n = znNew('input'); n.type = i.type === 'check' ? 'checkbox' : 'number'; if (i.type === 'check') { n.checked = !!v; get[i.key] = () => n.checked; } else { for (const k of ['min', 'max']) if (i[k] != null) n[k] = i[k]; n.step = i.step ?? 'any'; n.value = v ?? ''; get[i.key] = () => { const x = n.valueAsNumber; if (i.default === null && n.value === '' && !n.validity.badInput) return null; if (!Number.isFinite(x)) throw Error(i.label + ' needs a number.'); return clamp(x, i.min ?? -Infinity, i.max ?? Infinity); }; } }
-    n.dataset.key = i.key; row.append(n); if (i.from) { const s = znNew('small', 'znHint'); row.append(s); if (i.from === 'graphicsCard') { let g = null; s.textContent = 'Looking for the graphics card…'; const tell = () => { if (g) { const [t, slow] = znGpuText(g, get[i.key]()); s.textContent = t; s.classList.toggle('warn', slow); } }; vis.push(tell); znGpu().then(x => { g = x; tell(); }); } else vis.push(() => { s.textContent = znFromFile(i.from, m.inputs.filter(q => q.type === 'channel').map(q => get[q.key]())[0] || 0); }); } form.append(row); if (i.when) vis.push(() => { row.hidden = get[i.when.key]() !== i.when.is; });
+    n.dataset.key = i.key; row.append(n); if (guess[i.key]?.[1] && n.value === String(guess[i.key][0])) { const s = znNew('small', 'znHint adWhy', guess[i.key][1]); row.append(s); n.addEventListener('change', () => s.remove()); } if (i.from) { const s = znNew('small', 'znHint'); row.append(s); if (i.from === 'graphicsCard') { let g = null; s.textContent = 'Looking for the graphics card…'; const tell = () => { if (g) { const [t, slow] = znGpuText(g, get[i.key]()); s.textContent = t; s.classList.toggle('warn', slow); } }; vis.push(tell); znGpu().then(x => { g = x; tell(); }); } else vis.push(() => { s.textContent = znFromFile(i.from, m.inputs.filter(q => q.type === 'channel').map(q => get[q.key]())[0] || 0); }); } form.append(row); if (i.when) vis.push(() => { row.hidden = get[i.when.key]() !== i.when.is; });
   }
   const seen = () => vis.forEach(f => f()); form.addEventListener('change', seen); seen();
   const go = znNew('button', 'primary', 'Run'); go.id = 'adGo'; go.type = 'submit'; form.append(go);
-  if (NATIVE && !m.needs.traces) { const b = znNew('button', '', 'Run on a folder…'); b.id = 'adFolder'; b.type = 'button'; b.title = 'Use these settings for many images and get one table'; b.onclick = () => { try { const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; dlg.close(); abOpen(a, params); } catch (x) { say(x.message, true); } }; form.append(b); }
+  if (NATIVE && !m.needs.traces) { const b = znNew('button', '', 'Run on a folder…'); b.id = 'adFolder'; b.type = 'button'; b.title = 'Use these settings for many images and get one table'; b.onclick = () => { try { const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; (AD.chOf ||= {})[m.id] = adChans(); dlg.close(); abOpen(a, params); } catch (x) { say(x.message, true); } }; form.append(b); }
   if (m.references.length || m.method.length || m.tested || m.author || m.selfCheck) { const d = znNew('details'); d.append(znNew('summary', '', 'Method and references')); if (m.author) d.append(znNew('p', '', 'By ' + m.author)); for (const t of m.method) d.append(znNew('p', '', t)); d.append(znNew('p', '', 'Checked: ' + (m.tested || 'not stated. Compare a few results with another program.'))); if (m.selfCheck) { const b = znNew('button', '', 'Run its own check'); b.type = 'button'; b.id = 'adCheck'; b.title = 'Calculates images whose answer is known and compares'; b.onclick = async () => { b.disabled = true; say('Checking…'); try { const cases = await (job = adRun(a, { selfCheck: true }, znAddonCases)), good = cases.filter(c => c.ok).length; if (dlg.isConnected) { const t = { name: good + ' of ' + cases.length + ' correct', columns: ['result', 'test', 'got', 'expected', 'tolerance'], rows: cases.map(c => [c.ok ? 'ok' : 'WRONG', c.name, c.got, c.expected, c.tolerance]) }; out.replaceChildren(znNew('h4', good === cases.length ? '' : 'stErr', t.name), adTable(t, 100), znNew('p', 'znHint', 'The add-on brings these tests itself. They show that it still calculates what its author expected, not that the method suits your images.')); } } catch (x) { if (dlg.isConnected) say(x.message, true); } finally { job = null; b.disabled = false; } }; d.append(b); } d.append(...srcRefs(m.references)); form.append(d); }
   form.append(srcButton(a, () => adOpen(a))); if (NATIVE && demoFor(m.id) && demoHere()?.addon !== m.id) { const b = demoButton('adSample', 'Try a sample', demoFor(m.id)); const f = b.onclick; b.onclick = () => { dlg.close(); f(); }; form.append(b); }
   if (NATIVE) { const b = znNew('button', '', a.source === 'list' ? 'Make my own version…' : 'Edit code…'); b.id = 'adEditB'; b.type = 'button'; b.title = a.source === 'list' ? 'Opens a copy that you can change. This add-on stays as it is.' : 'Open the code'; b.onclick = () => adEdit(a); form.append(b); }
@@ -127,7 +168,7 @@ function adOpen(a, go1) { // go1: run at once
   form.onsubmit = async e => {
     e.preventDefault(); if (job) { job.stop(); return; }
     try {
-      const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; go.textContent = 'Preparing…'; go.disabled = true; say('Reading the image…');
+      const params = Object.fromEntries(Object.entries(get).map(([k, f]) => [k, f()])); AD.last[m.id] = params; (AD.chOf ||= {})[m.id] = adChans(); go.textContent = 'Preparing…'; go.disabled = true; say('Reading the image…');
       const now = await adFresh(a); if (now.sha256 !== a.sha256) { toastOk('Read again from ' + a.file); dlg.close(); adOpen(now, true); return; }
       const input = await adInput(m, params); if (!dlg.isConnected) return; go.textContent = 'Stop'; go.disabled = false; say('Working…'); adRecord(a, input); const src = S.openNode; const bar = znNew('progress'), text = znNew('p', 'znHint', 'Working…'); bar.max = 1; const left = znTimeLeft(); job = adRun(a, input, znAddonResult, (f, t) => { if (!bar.isConnected) out.replaceChildren(text, bar); bar.value = f; text.textContent = (t || 'Working…') + left(f); }); const r = await job; adSatNote(input, r); if (dlg.isConnected && S.openNode === src) adShow(out, a, r, adRecord(a, input, r));
     } catch (x) { if (dlg.isConnected) say(x.message, x.message !== 'Stopped'); } finally { job = null; go.textContent = 'Run'; go.disabled = false; }
@@ -187,7 +228,10 @@ const AD_BUILTIN = [
   ['Correct bleaching or slow drift of the signal', 'Remove a slow trend from the curves; every fit can be inspected.', 'bleach photobleaching trend drift baseline decay fade correct', () => adGo('calcium', 'riDetrendRow'), h => h.nt > 1],
   ['Divide by a reference channel', 'Cancel movement and focus changes with a channel that does not respond, such as tdTomato.', 'reference ratio ratiometric tdtomato normalize fura two channels movement', () => adGo('calcium', 'znRefRow'), h => h.nt > 1 && h.nw > 1],
   ['Correct movement of the tissue', 'Measure the shift of the whole field and move the regions with it.', 'motion movement drift shift registration stabilize tissue stackreg', () => adGo('calcium', 'riDrift'), h => h.nt > 1],
+  ['Check responses on times without a stimulus', 'How often your response rule is met when nothing was given.', 'control false positive rate responder reliability threshold noise spontaneous chance', () => ctlOpen(), h => h.nt > 1],
   ['Find bright or responding regions automatically', 'Optional spot search in a time-lapse, inside an area you draw.', 'automatic detect find regions cells spots segmentation roi', () => adGo('calcium', 'sdDetect'), h => h.nt > 1],
+  ...(NATIVE ? [['Open an image sequence', 'Numbered single images (TIFF, PNG, JPEG) as one movie or stack.', 'open image sequence series frames numbered files import single images tiff png jpeg folder', () => seqPick(), h => true],
+    ['Merge channel files', 'Join channels that were saved as separate TIFF files into one multi-channel image, with checks that they belong together.', 'merge combine join channels files separate single multi channel composite stack ome tiff dapi gfp rfp merge channels color', () => cmPick(), h => true]] : []),
   ['Import regions, masks or label images', 'From ImageJ or Fiji (.roi, RoiSet.zip), Cellpose, StarDist and others (TIFF, PNG).', 'import open load fiji imagej roi rois roiset zip manager cellpose stardist mask masks label labels suite2p segmentation napari ilastik qupath regions', () => adGo('calcium', 'rgImport'), h => true],
   ['Save regions for ImageJ, or as a mask or label image', 'A RoiSet for the ROI Manager, a label image, or a black and white mask.', 'export save fiji imagej roi rois roiset zip manager mask label labels regions create', () => adGo('calcium', 'rgSaveBtn'), h => true],
   ['See a stack in 3D', 'Turn, cut and save a confocal stack, or make a rotation movie.', '3d volume stack confocal rotate render z rotation movie', () => { wsPick('3d'); adGo('3d', 'v3Sec'); }, h => h.nz > 1],
@@ -204,7 +248,7 @@ const AD_BUILTIN = [
   ['Export a whole folder', 'Measure every image that has saved regions and write combined tables.', 'batch folder many files export csv all combined', () => adGo('calcium', 'xpAll'), h => h.nt > 1],
   ['Run an add-on on a folder', 'Open the add-on, choose its settings, then Run on a folder. One table for all images, with animal and group from a sample table.', 'batch folder many images files add-on all group animal treatment still', () => { const a = AD.list[0]; if (a) adOpen(a); else { toast('Get an add-on first.'); adFind(); } }, h => true],
   ['Adjust brightness and contrast', 'Changes the look only, never the numbers.', 'brightness contrast display scaling color lut b&c window level', () => adGo('', 'dispSec'), h => true],
-  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1]] : []),
+  ...(NATIVE ? [['Gel or blot figure', 'Straighten and crop a DNA or protein gel, name the lanes and label the marker.', 'gel electrophoresis agarose western blot sds page ladder marker band lane dna protein label figure', () => gelOpen(), h => h.nt === 1 && h.nz === 1], ['Measure gel bands', 'Find the bands of a gel or blot, take away the background and compare their intensity between lanes.', 'densitometry band intensity density quantify quantification gray value western blot loading control relative expression gel protein dna volume imagej', () => gelBands(), h => h.nt === 1 && h.nz === 1]] : []),
   ['Electrode recordings', 'Open recordings of pCLAMP, HEKA, WinWCP, Spike2, Igor, AxoGraph, Intan and others, see channels and repeats together, count spikes or measure currents.', 'electrode electrophysiology recording ephys patch clamp voltage current spike spikes tip sensillum oocyte tevc abf axon pclamp heka wcp spike2 igor axograph intan nwb trace sweep', () => { if (!wsShown('rec')) wsShow('rec', true); wsPick('rec'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click(); }, () => false]
 ].map(([name, purpose, keywords, go, fits]) => ({ name, purpose, keywords: keywords.split(' '), go, fits, kind: 'builtin' }));
 
@@ -240,8 +284,8 @@ function adFind(start = '') {
     '<footer class="btns">' + (NATIVE ? '<button id="fdWrite" title="Write or change an add-on here">Write my own…</button>' : '') + '<button id="fdFile" title="Add an add-on saved on this computer (.js)">Open add-on file…</button><button id="fdNew" title="Reads the current list from GitHub">Check for new add-ons</button><span style="flex:1"></span><button id="fdIdea" class="adLink" title="Opens GitHub in your browser">Suggest a function</button></footer>';
   document.body.append(dlg); const q = s => dlg.querySelector(s), err = t => { q('.stErr').hidden = !t; q('.stErr').textContent = t || ''; }, inp = q('#fdQ'), list = q('.fdList'); inp.value = start;
   const items = () => {
-    const mine = new Set(AD.list.map(a => a.meta.id)), shop = (AD.online || AD_CATALOG.addons).map(m => ({ ...m, kind: 'online' }));
-    return [...AD.list.map(a => ({ ...a.meta, kind: 'mine', a, update: shop.find(m => m.id === a.meta.id && a.source === 'list' && m.sha256 !== a.sha256 && AD.online) })), ...AD_BUILTIN, ...shop.filter(m => !mine.has(m.id))];
+    const mine = new Set(AD.list.map(a => a.meta.id)), shop = adShop().map(m => ({ ...m, kind: 'online' }));
+    return [...AD.list.map(a => ({ ...a.meta, kind: 'mine', a, update: adUpdateOf(a) })), ...AD_BUILTIN, ...shop.filter(m => !mine.has(m.id))];
   };
   const fits = i => !S.h || i.kind === 'gap' || (i.kind === 'builtin' ? i.fits(S.h) : !(i.needs.recording || S.h.nw < i.needs.channels || i.needs.traces && S.h.nt < 2));
   const row = i => {

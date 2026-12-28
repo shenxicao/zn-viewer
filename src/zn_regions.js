@@ -18,7 +18,7 @@ async function rgRead(files) {
         continue;
       }
       const q = riFromFile(r.region, h);
-      if (!q || !riPixels(q, riPose(q, 0), { nx: h.nx, ny: h.ny, flipY: false }).length) {
+      if (!q || !riPixels(q, { cx: q.cx, cy: q.cy, ang: q.ang }, { nx: h.nx, ny: h.ny, flipY: false }).length) {
         outside++;
         continue;
       }
@@ -131,7 +131,7 @@ async function rgImport(files) {
     try {
       const list = now.regions(), keep = add && !add.checked ? [] : RI.rois.slice(), names = znUnique([...keep.map(r => r.name), ...list.map(o => o.name)]).slice(keep.length), used = new Set(keep.filter(r => !r.bg).map(r => r.slot)); let slot = 0;
       const made = list.map((o, i) => { while (used.has(slot)) slot++; const r = riFromFile({ ...o, name: names[i], color_slot: slot, background: !mask && /^(background|bkg|bg)$/i.test(o.name), imported_from: file + (names[i] === o.name ? '' : ', ' + o.name) }, h); if (r && !r.bg) used.add(slot); return r; }).filter(Boolean);
-      if (!keep.length) RI.res = null; RI.picks.clear(); RI.rois = [...keep, ...made]; RI.sel = null; RI.show = true; dlg.close(); const hide = RI.rois.length > 100 && RI.labels !== false; if (hide) { RI.labels = false; $('#roiNames').checked = false; } const bg = made.filter(r => r.bg).length;
+      if (!keep.length) RI.res = null; RI.picks.clear(); RI.rois = [...keep, ...made.map(mcSettle)]; RI.sel = null; RI.show = true; dlg.close(); const hide = RI.rois.length > 100 && RI.labels !== false; if (hide) { RI.labels = false; $('#roiNames').checked = false; } const bg = made.filter(r => r.bg).length;
       riChanged(); toastOk('Imported ' + made.length + (made.length === 1 ? ' region' : ' regions') + (bg ? '; "' + made.find(r => r.bg).name + '" is used as the background' : '') + '. ' + (hide ? 'Names are hidden on the image, because there are so many. ' : '') + (MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes it.', 5000);
     } catch (e) { body.querySelector('.stErr')?.remove(); body.append(znNew('p', 'stErr', e.message)); }
   };
@@ -151,7 +151,7 @@ function rgOut(kind) {
     }),
     full = list.filter(o => o.px.length);
   if (full.length < list.length) notes.push(list.length - full.length + ' without a pixel in the image left out');
-  if (h.nt > 1 && full.some(o => o.r.track)) notes.push('followed regions are saved where they are at time point ' + (S.t + 1));
+  if (h.nt > 1 && full.some(o => riMoves(o.r))) notes.push('regions that move are saved where they are at time point ' + (S.t + 1));
   if (kind === 'roi') return {
     notes,
     n: full.length,

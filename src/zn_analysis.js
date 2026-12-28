@@ -7,14 +7,14 @@ function znLegacyPreset(){
   riAnalysisChanged();
 }
 function riMode(){return RI.detrend?(RI.bleach==='off'?'legacy':RI.bleach):'off';}
-function riRest() {
+function riRest() { return znRestIndices(riCodes(), RI.res.times, RI.post + RI.delay); }
+function riCodes() { // 0 at rest, above 0 while a stimulus is on, -1 unknown
   const h = S.h, sig = riSignal(), g = sig?.zen ? h.signals.find(s => s.multi) || sig : sig;
-  const codes = Array.from({ length: h.nt }, (_, i) => {
+  return Array.from({ length: h.nt }, (_, i) => {
     if (!g) return 0;
     const v = h.signalAt(g, i);
     return !Number.isFinite(v) ? -1 : g.multi ? Math.round(v) : Number(v > (g.lo + g.hi) / 2);
   });
-  return znRestIndices(codes, RI.res.times, RI.post + RI.delay);
 }
 function riLatencyText(){
   const c=RI.latency;
@@ -27,9 +27,9 @@ function riSettings() {
     channel:RI.ch+1, channel_label:S.ch[RI.ch]?.label, denominator:RI.den+1, metric:RI.metric,
     z:S.z+1, projection:S.proj?PC.mode:'off', sections:[PC.z0+1,PC.z1+1],
     stimulus:sig ? {id:sig.id,name:sig.name}:null, rest:h.rest || null,
-    baseline_auto:RI.baseAuto, baseline:riBaseText(), f0_mode:RI.f0Mode, window:RI.window, pre:RI.pre, post:RI.post, response_delay:RI.delay, mark_responses:RI.mark,
+    baseline_auto:RI.baseAuto, baseline:riBaseText(), f0_mode:RI.f0Mode, window:RI.window, pre:RI.pre, post:RI.post, response_delay:RI.delay, mark_responses:RI.mark, control_wait:RI.ctlWait??undefined,
     reference_channel:RI.ref>=0?RI.ref+1:null, reference_label:RI.ref>=0?S.ch[RI.ref]?.label:undefined,
-    detection:{method:SD.from,radius:SD.rUm,threshold:SD.thr,typed_pixel_um:h.dx>0?undefined:SD.px||undefined}, last_detection:RI.provenance,
+    detection:{method:SD.from,radius:SD.rUm,threshold:SD.thr,cells_look:SD.look,spacing_radii:SD.gap,correlation_spacing_radii:SD.corrGap,activity_threshold:SD.actThr,correlation_threshold:SD.corrThr,typed_pixel_um:h.dx>0?undefined:SD.px||undefined}, last_detection:RI.provenance,
     subtract_background:RI.bgSub, background_method:RI.bgMode==='p2'?'percentile2':'roi',
     remove_bleaching_trend:RI.detrend, bleach:riMode(), latency:RI.latency, matrix_trend:RI.matrixTrend,
     map_variance:SD.population?'population':'sample', detection_area:SD.area || undefined,
@@ -74,17 +74,19 @@ function riRestoreSettings(st,h) {
   RI.f0Mode=st.f0_mode==='each'?'each':'first'; // records saved before this option used one window
   RI.pre=clamp(+st.pre||5,0.01,600); RI.post=clamp(+(st.post??3),0,600);
   RI.delay=clamp(+st.response_delay||0,0,600); RI.mark=['up','down','both'].includes(st.mark_responses)?st.mark_responses:'off';
+  RI.ctlWait=Number.isFinite(st.control_wait)?clamp(st.control_wait,0,36000):null;
   RI.ref=st.reference_channel>=1&&st.reference_channel<=h.nw?st.reference_channel-1:-1;
   if(st.reference_channel&&(RI.ref<0||(st.reference_label&&S.ch[RI.ref]?.label!==st.reference_label)))RI.missing=true;
   RI.window=String(st.window??'each');
   RI.provenance=st.last_detection||null;
   const d=st.detection;
   if(d) {
-    SD.rUm=clamp(+d.radius||6.5,2,30); SD.thr=clamp(+d.threshold||0.15,0.01,0.99);
-    if(['both','map','act'].includes(d.method)) SD.from=d.method;
+    SD.rUm=clamp(+d.radius||6.5,0.5,30); SD.thr=clamp(+d.threshold||0.15,0.01,0.99);
+    if(['both','map','act','corr'].includes(d.method)) SD.from=d.method;
+    SD.look=d.cells_look==='dark'?'dark':'bright'; SD.gap=+d.spacing_radii===1.2?1.2:2; SD.actThr=clamp(+d.activity_threshold||8,1,100); SD.corrThr=clamp(+d.correlation_threshold||4,1,100); SD.corrGap=+d.correlation_spacing_radii===2?2:1.2;
     SD.px=clamp(+d.typed_pixel_um||0,0,1000);
   }
-  $('#sdR').value=SD.rUm; $('#sdThr').value=SD.thr;
+  $('#sdR').value=SD.rUm; $('#sdThr').value=SD[sdOwn()];
 }
 function riAreaChanged() {
   if(riBig(S.h)) riResetCache(); else SD.mapCv=null;
@@ -164,13 +166,13 @@ function riMatrix(w = RI.ch) {
   }
   return { events, rows };
 }
-const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel,stimulus_name,concentration,trial';
+const MATRIX_HEAD='file,position,channel,roi,event,stimulus,on_frame,off_frame,baseline_first,baseline_n,response_last,response_n,F0,peak_pct,auc_pct_time,latency,time_to_peak,time_unit,bin,status,channel_label,baseline_sd_pct,threshold_pct,correction,trough_pct,mean_pct,response_delay,responds,reference_channel,stimulus_name,concentration,trial,region_source,response_rule';
 function riMatrixCSV(file,header=true,w=RI.ch) {
   const {events,rows}=riMatrix(w), unit=RI.res.times?'s':'frames', lines=[];
   if(header)lines.push(MATRIX_HEAD);
   rows.forEach(({r,stats,correction})=>stats.forEach((v,k)=>{
     const e=events[k];
-    lines.push([file,(S.h.pos||0)+1,w+1,r.name,k+1,e.name,e.a+1,e.b+1,e.base.length?e.base[0]+1:'',e.base.length,e.response.length?e.response.at(-1)+1:'',e.response.length,v.f0,v.peak,v.auc,v.delay,v.tPeak,unit,RI.res.bin,v.reason,S.ch[w]?.label||'',v.sd,v.limit,correction,v.trough,v.mean,RI.delay,v.responds,riRefOn(w)?RI.ref+1:'',e.stimulus,e.conc,e.trial].map(xpCell).join(','));
+    lines.push([file,(S.h.pos||0)+1,w+1,r.name,k+1,e.name,e.a+1,e.b+1,e.base.length?e.base[0]+1:'',e.base.length,e.response.length?e.response.at(-1)+1:'',e.response.length,v.f0,v.peak,v.auc,v.delay,v.tPeak,unit,RI.res.bin,v.reason,S.ch[w]?.label||'',v.sd,v.limit,correction,v.trough,v.mean,RI.delay,v.responds,riRefOn(w)?RI.ref+1:'',e.stimulus,e.conc,e.trial,riSource(r),riMarkText()].map(xpCell).join(','));
   }));
   return lines;
 }
@@ -178,6 +180,7 @@ function riSortedRois() {
   const rows=RI.rois.slice(), mode=$('#roiOrder')?.value;
   if(mode==='name') return rows.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   if(mode==='pos') return riAlongOrder(rows);
+  if(mode==='source') return rows.map((r,i)=>[riSource(r).replace(', changed by hand',''),i,r]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]).map(x=>x[2]);
   if(!RI.res || RI.stale || !['peak','response'].includes(mode)) return rows;
   const score=new Map(), events=mode==='response'?riEvents():[];
   for(const x of RI.res.rois) {

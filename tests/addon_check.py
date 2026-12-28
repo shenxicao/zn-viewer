@@ -57,7 +57,7 @@ for k, (y, x) in enumerate([(30, 40), (30, 110), (35, 180), (40, 296), (110, 50)
     if k == 6: N = np.where(e < 3, 100, N)
 nc = np.clip(np.round([N + rng.normal(0, 15, N.shape), S + rng.normal(0, 8, S.shape)]), 0, 65535).astype(np.uint16)
 tifffile.imwrite(out / 'nuclei.tif', nc, imagej=True, metadata={'axes': 'CYX', 'unit': 'um'}, resolution=(4, 4))
-P = dict(nuc=0, sig=1, sigma=1.5, method='Otsu', level=0, small=10, large=0, gap=2, ring=5, bg='Darkest 2% of the image', edge=True)
+P = dict(nuc=0, sig=1, sigma=1.5, method='Otsu', level=0, small=10, large=0, gap=2, ring=5, bg='Darkest 2% of the image', edge=True, split=False)
 (out / 'in2.json').write_text(json.dumps({'image': {'width': W, 'height': H, 'pixelSizeUm': [.25, .25], 'channels': [{'name': 'n'}, {'name': 's'}]}, 'pixels': nc.reshape(2, -1).tolist(), 'regions': [], 'lines': []}))
 js2 = js[:js.index('console.log')] + "console.log(JSON.stringify(r('nuclear-cytoplasmic-ratio'," + json.dumps(P) + ")))"
 r = json.loads(subprocess.run(['node', '-e', js2, str(out / 'in2.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8', check=True).stdout)

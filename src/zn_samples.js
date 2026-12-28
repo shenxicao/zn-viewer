@@ -34,7 +34,7 @@ async function demoOpen(x, fresh) {
 }
 async function demoAddon(x) { // the add-on of a sample; asked for with a click, so it may be fetched
   let a = AD.list.find(a => a.meta.id === x.addon); if (!a) { a = await adInstall(x.addon); }
-  if (x.settings) AD.last[x.addon] = { ...x.settings }; adOpen(a);
+  if (x.settings) { AD.last[x.addon] = { ...x.settings }; delete AD.chOf?.[x.addon]; AD.ofSample = { ...AD.ofSample, [x.addon]: true }; } adOpen(a);
 }
 function demoCard() { // in the settings panel while a sample is open
   let c = $('#demoSec'); const x = demoHere(); if (!x) { c?.remove(); return; }
@@ -69,7 +69,7 @@ function demoList(tab) { // all samples: computed ones and published ones
     go.onclick = async () => {
       on = go.disabled = true; back.textContent = 'Stop'; note.hidden = true; bar.hidden = false; bar.value = 0; DEMO.at = q => { if (q.file === x.file) { bar.value = q.got / q.all; } };
       try { await dvn.published(x.file); x.have = true; DEMO.at = null; if (d.open) { d.close(); demoOpen(x); } return; }
-      catch (e) { const t = adErr(e); note.textContent = /^Stopped/.test(t) ? 'Stopped. Nothing was kept.' : 'It could not be downloaded: ' + t; note.hidden = false; }
+      catch (e) { const t = netWords(e); note.textContent = /^Stopped/.test(t) ? 'Stopped. Nothing was kept.' : 'It could not be downloaded: ' + t; note.hidden = false; }
       DEMO.at = null; on = go.disabled = false; back.textContent = 'Back'; bar.hidden = true;
     };
   };

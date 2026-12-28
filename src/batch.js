@@ -88,7 +88,7 @@ async function xpFolder(src0, out0) {
       used.add(base.toLowerCase());
       const names = [base + '_roi_raw.csv', base + '_roi_raw_processing.txt'];
       try {
-        const identity = async () => [ZN_VERSION, p, rel, pos, await dvn.stat(p), await dvn.stat(side), exact, scope, store.get('fints', {}), store.get('tiffTime', {}), names, ...(smp ? [smp.columns, smpTail(rel, pos)] : [])];
+        const identity = async () => [ZN_VERSION, p, rel, pos, await dvn.stat(p), await dvn.stat(side), exact, scope, store.get('fints', {}), store.get('tiffTime', {}), seqKey(p), names, ...(smp ? [smp.columns, smpTail(rel, pos)] : [])];
         const sig = await identity(), { key, done: ready } = await dvn.resume(out, sig, names);
         if (ready) {
           made.push(...names);

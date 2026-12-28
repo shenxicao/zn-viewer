@@ -16,7 +16,10 @@ function riPose(r, t) {
   // where the ROI is in time point t
   if (r.fix && t === r.fix.t) return r.fix;
   const p = r.track && r.track.pos[t];
-  return p ? { cx: p[0], cy: p[1], ang: p[2] } : { cx: r.cx, cy: r.cy, ang: r.ang };
+  if (p) return { cx: p[0], cy: p[1], ang: p[2] };
+  if (r.free || !mcMoves(r)) return { cx: r.cx, cy: r.cy, ang: r.ang }; // free: still being drawn
+  const [dx, dy] = mcAt(t); // the whole tissue moves, and the ROI with it
+  return { cx: r.cx + dx, cy: r.cy + dy, ang: r.ang };
 }
 function riSetPose(r, t, np) { // the user moved or turned the ROI in time point t
   if (r.fix) { r.fix = { t: r.fix.t, cx: np.cx, cy: np.cy, ang: np.ang }; return; }
@@ -25,7 +28,8 @@ function riSetPose(r, t, np) { // the user moved or turned the ROI in time point
     trackIds.delete(r.track);
     for (const p of r.track.pos) { if (!p) continue; const b = p[2] * Math.PI / 180; p[0] += lu * Math.cos(b) - lv * Math.sin(b); p[1] += lu * Math.sin(b) + lv * Math.cos(b); p[2] += dA; }
   }
-  r.cx = np.cx; r.cy = np.cy; r.ang = np.ang;
+  const [mx, my] = mcMoves(r) ? mcAt(t) : [0, 0];
+  r.cx = np.cx - mx; r.cy = np.cy - my; r.ang = np.ang;
 }
 function riRadius(r) {
   if (r.shape === 'poly') {
@@ -74,8 +78,8 @@ function riPixels(r, pose, h) {
 function riBig(h) { return h.nt * h.nw * h.planeBytes >= RI.fullMax; } // too big to keep whole at full size
 function riCrop(h) { // the part of a big movie kept in memory: the drawn detection area (and any ROIs), or the whole image
   if (!SD.area) return { x0: 0, y0: 0, x1: h.nx, y1: h.ny };
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of SD.area) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  for (const r of RI.rois) { const R = riRadius(r); for (let t = 0; t < (r.track ? h.nt : 1); t++) { const p = riPose(r, t); x0 = Math.min(x0, p.cx - R); y0 = Math.min(y0, p.cy - R); x1 = Math.max(x1, p.cx + R); y1 = Math.max(y1, p.cy + R); } }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const mv = mcRange(); for (const [x, y] of SD.area) { x0 = Math.min(x0, x + mv.x0); y0 = Math.min(y0, y + mv.y0); x1 = Math.max(x1, x + mv.x1); y1 = Math.max(y1, y + mv.y1); }
+  for (const r of RI.rois) { const R = riRadius(r); for (let t = 0; t < (riMoves(r) ? h.nt : 1); t++) { const p = riPose(r, t); x0 = Math.min(x0, p.cx - R); y0 = Math.min(y0, p.cy - R); x1 = Math.max(x1, p.cx + R); y1 = Math.max(y1, p.cy + R); } }
   const m = 16; return { x0: clamp(Math.floor(x0) - m, 0, h.nx), y0: clamp(Math.floor(y0) - m, 0, h.ny), x1: clamp(Math.ceil(x1) + m, 0, h.nx), y1: clamp(Math.ceil(y1) + m, 0, h.ny) };
 }
 function riBinFor(h, c) { // pixels averaged (b x b) so the kept part fits in RI.binMax; 0 when it cannot
@@ -111,7 +115,7 @@ function riBin(a, h, b, nxb, nyb, x0 = 0, y0 = 0) {
 function riFS() { return riStackOk() && RI.stack.fill ? RI.stack : null; } // the kept part of a big movie, when there is one
 function riCovers(st, r) { // whole ROI (at every time point) inside the kept part
   if (!st || !st.fill) return true; const R = riRadius(r) + 1, X1 = st.ox + st.nx * st.b, Y1 = st.oy + st.ny * st.b;
-  for (let t = 0; t < (r.track ? S.h.nt : 1); t++) { const p = riPose(r, t); if (p.cx - R < st.ox || p.cy - R < st.oy || p.cx + R > X1 || p.cy + R > Y1) return false; } return true;
+  for (let t = 0; t < (riMoves(r) ? S.h.nt : 1); t++) { const p = riPose(r, t); if (p.cx - R < st.ox || p.cy - R < st.oy || p.cx + R > X1 || p.cy + R > Y1) return false; } return true;
 }
 /* ---------- decoding big compressed movies on several CPU cores (ZN 1.10) ---------- */
 const RI_WORKER = `
@@ -317,9 +321,16 @@ function riToFile(r,omit=false) {
   else if (r.shape === 'poly') o.points = r.pts.map(p => [p[0], p[1]]); else { o.half_width = r.rx; o.half_height = r.ry; }
   const trk = t => ({ by: t.by, positions: t.pos.map(p => [p[0], p[1], p[2]]), match: Array.from(t.score, v => Math.round(v * 100) / 100) });
   if (r.from) o.imported_from = r.from;
+  if (r.src) o.source = { by: r.src.by.slice(), as_found: r.src.at || undefined };
   if (r.track&&omit!==true) o.followed = trk(r.track);
   if (r.trackPrev && r.track && omit!==true) o.followed_before_drift_correction = trk(r.trackPrev); // brought back when the drift correction is undone
   return o;
+}
+// where a region came from: drawn, imported, or the search that found it. A found region that was moved or resized afterwards says so
+const riSrc = (r, ...by) => { r.src = { by, at: [r.cx, r.cy, r.rx, r.ry] }; return r; };
+function riSource(r) {
+  if (r.from) return 'imported from ' + r.from; if (!r.src) return 'not recorded';
+  const a = r.src.at; return r.src.by.join(' + ') + (a && (r.shape !== 'ellipse' || [r.cx, r.cy, r.rx, r.ry].some((v, i) => Math.abs(v - a[i]) > 0.01)) ? ', changed by hand' : '');
 }
 function riFromFile(o, h) {
   if (!o || !isFinite(+o.x) || !isFinite(+o.y)) return null;
@@ -327,6 +338,7 @@ function riFromFile(o, h) {
   if (r.shape === 'poly') { if (!Array.isArray(o.points) || o.points.length < 3) return null; r.pts = o.points.map(p => [+p[0], +p[1]]); r.rx = r.ry = 0; const g = o.outlines, n = Array.isArray(g) && g.length > 1 && g.every(k => k > 2) ? g.reduce((a, b) => a + b, 0) : 0; if (n && (r.pts.length === n || r.pts.length === n + 2 * g.length - 1)) { if (r.pts.length > n) { const P = r.pts, out = P.slice(0, g[0]); let q = g[0]; for (const k of g.slice(1)) { out.push(...P.slice(q + 1, q + 1 + k)); q += k + 2; } r.pts = out; } r.rings = g.slice(); } } else { r.rx = Math.max(0.5, +o.half_width || 1); r.ry = Math.max(0.5, +o.half_height || 1); }
   const trk = f => f && Array.isArray(f.positions) && f.positions.length === h.nt ? { by: String(f.by || ''), pos: f.positions.map(p => [+p[0], +p[1], +p[2] || 0]), score: Float32Array.from(f.match || new Array(h.nt).fill(1)) } : null;
   if (o.imported_from) r.from = String(o.imported_from);
+  if (Array.isArray(o.source?.by)) r.src = { by: o.source.by.slice(0, 8).map(s => String(s).slice(0, 60)), at: Array.isArray(o.source.as_found) && o.source.as_found.length === 4 ? o.source.as_found.map(Number) : null };
   r.track = trk(o.followed); if (r.track) r.trackPrev = trk(o.followed_before_drift_correction);
   return r;
 }
@@ -341,9 +353,9 @@ const riLive = () => RI.readout && !/^(3d|tracking)$/.test(document.body.dataset
 function riLoad(node) {
   riResetCache(); SD.show=false; RI.picks = new Set(); RI.hot = null; RI.warned = false; RI.missing = false;
   znDefaults(); RI.bgSub = true; RI.bgMode = 'roi'; RI.window = 'each';
-  RI.ch = 0; RI.den = 1; RI.pre = 5; RI.post = 3; RI.rest = null; RI.ref = -1; RI.delay = 0; RI.mark = 'off';
+  RI.ch = 0; RI.den = 1; RI.pre = 5; RI.post = 3; RI.rest = null; RI.ref = -1; RI.delay = 0; RI.mark = 'off'; RI.ctlWait = null;
   RI.provenance = null; RI.emptySaved=false; RI.names = {}; RI.stims = []; RI.marking = false; RI.qc = null;
-  RI.xr = null; SD.px = 0; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
+  RI.xr = null; SD.px = 0; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; SD.thrHand = SD.rHand = false; sdForget(); RI.mc = null; MC.hold = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
   const h = S.h;
   if (node && h) {
     if(h.setRest) h.setRest();
@@ -359,12 +371,13 @@ function riLoad(node) {
         try {
           const j = JSON.parse(txt); RI.emptySaved=j.empty_regions===true; RI.rois = (j.rois || []).map(o => riFromFile(o, h)).filter(Boolean);
           const st = j.settings || {}; if (typeof st.baseline === 'string' && st.baseline) { RI.base = pcParseRange(st.baseline, h.nt); RI.baseAuto = !RI.base; } if (typeof st.subtract_background === 'boolean') RI.bgSub = st.subtract_background; if (typeof st.remove_bleaching_trend === 'boolean') RI.detrend = st.remove_bleaching_trend; if (Array.isArray(st.detection_area) && st.detection_area.length >= 3) SD.area = st.detection_area.map(q => [+q[0], +q[1]]); RI.bgMode = st.background_method === 'percentile2' ? 'p2' : 'roi';
+          RI.mc = mcFromFile(j.motion_correction, h); if (RI.mc) $('#riDriftBg').checked = RI.mc.bg;
           riRestoreSettings(st,h); node.rois = RI.rois.length > 0;
         } catch (e) { RI.corrupt = true; toast('The ROI record for this image could not be read, so it is left untouched and new ROIs will not be saved: ' + dvn.basename(RI.path), 9000); }
       }
     }
     if (!RI.rois.length && !RI.corrupt && !RI.emptySaved && h.zenRois && h.zenRois.length) { // no ROIs of ours yet: start from the ones drawn in ZEN (1.9)
-      RI.rois = h.zenRois.map((o, i) => riFromFile(Object.assign({ color_slot: i }, o), h)).filter(Boolean);
+      RI.rois = h.zenRois.map((o, i) => riFromFile(Object.assign({ color_slot: i, source: { by: ['drawn in ZEN'] } }, o), h)).filter(Boolean);
       if (RI.rois.length) toastOk(`Loaded ${RI.rois.length} ROIs drawn in ZEN (R1–R${RI.rois.length}). They are saved beside the image only once you change them.`);
     }
     if (!RI.base) RI.base = riDefaultBase(h);
@@ -378,12 +391,12 @@ function riLoad(node) {
 function riSave() {
   if (!RI.path || RI.corrupt || !S.h) return; const h = S.h, node = RI.node;
   try {
-    if (!RI.rois.length && !SD.area && !h.zenRois?.length && !RI.stims.length && !Object.keys(RI.names).length) { if (dvn.exists(RI.path)) dvn.remove(RI.path); node.rois = false; return; }
+    if (!RI.rois.length && !SD.area && !RI.mc && !h.zenRois?.length && !RI.stims.length && !Object.keys(RI.names).length) { if (dvn.exists(RI.path)) dvn.remove(RI.path); node.rois = false; return; }
     const doc = {
       app: 'ZN_Viewer', version: ZN_VERSION, format: 1, image: node.name, position: h.np > 1 ? h.pos + 1 : undefined, width: h.nx, height: h.ny, timepoints: h.nt,
       pixel_size_um: h.dx > 0 ? [+h.dx.toFixed(5), +(h.dy || h.dx).toFixed(5)] : null, saved_by: dvn.user, saved: new Date().toISOString(),
-      coordinates: 'x and y are the center of the ROI in pixels from the top-left corner of the image as displayed (same as ImageJ); angle is its clockwise turn in degrees; freehand points are relative to the center, before turning. For a followed ROI "positions" lists [x, y, angle] for every time point.',
-      settings: riSettings(), empty_regions: !RI.rois.length || undefined, rois: RI.rois.map(r=>riToFile(r)),
+      coordinates: 'x and y are the center of the ROI in pixels from the top-left corner of the image as displayed (same as ImageJ); angle is its clockwise turn in degrees; freehand points are relative to the center, before turning. For a followed ROI "positions" lists [x, y, angle] for every time point. With "motion_correction", an ROI without its own track is at (x + dx_px, y + dy_px) in every time point.',
+      settings: riSettings(), motion_correction: mcToFile(), empty_regions: !RI.rois.length || undefined, rois: RI.rois.map(r=>riToFile(r)),
     };
     dvn.writeText(RI.path, JSON.stringify(doc)); node.rois = true;
   } catch (e) { if (!RI.warned) { RI.warned = true; toast('Could not save the ROI record next to the image (is the folder read-only?): ' + e.message, 9000); } }
@@ -467,7 +480,7 @@ async function riMeasure(quiet, exact = false) {
       cache = await riFillStack('Measuring');
       if (S.h !== h || my !== RI.token || RI.cancel) return;
     }
-    rois.forEach((r, i) => { fixed[i] = r.track || r.fix ? null : riPx(r, riPose(r, 0), h, cache); });
+    rois.forEach((r, i) => { fixed[i] = riMoves(r) ? null : riPx(r, riPose(r, 0), h, cache); });
     const ws = [];
     for (let w = 0; w < nw; w++) ws.push(w);
     const exactPool = streaming && !proj && h.rawPlane && !h.flipY ? riPool() : null;
@@ -582,7 +595,7 @@ function riStackOk() { const st = RI.stack; return !!(st && st.h === S.h && st.k
 function riLiveMeasure(r) { // re-measure one ROI from the movie kept in memory: fast enough to follow the mouse
   const h = S.h, res = RI.res; if (!h || !res || RI.stale || res.bin !== (RI.stack?.b || 1) || !riStackOk() || !RI.rois.includes(r) || !riCovers(RI.stack, r)) return false; const st = RI.stack, nt = res.nt, nw = res.nw;
   let x = res.rois.find(q => q.r === r); if (!x) { x = { r, F: Array.from({ length: nw }, () => new Float64Array(nt)), N: new Int32Array(nt) }; res.rois.push(x); }
-  const fixed = r.track || r.fix ? null : riPx(r, riPose(r, 0), h, st);
+  const fixed = riMoves(r) ? null : riPx(r, riPose(r, 0), h, st);
   for (let t = 0; t < nt; t++) { const px = fixed || riPx(r, riPose(r, t), h, st), n = px.length; x.N[t] = n; for (let w = 0; w < nw; w++) { const a = st.p[w][t]; let s = 0; for (let k = 0; k < n; k++) s += a[px[k]]; x.F[w][t] = n ? s / n : NaN; } }
   res.signature=xpSignature(); return true;
 }
@@ -688,6 +701,7 @@ function riTable() {
   }
   if (multi && RI.metric === 'ratio') for (const x of live) { if (x.r.bg) continue; const q = riSeries(x, 'ratio', RI.ch, RI.den); cols.push({ k: x.r.name.replace(/[,\t]/g, ' ') + ' | ratio ' + name(S.ch[RI.ch]) + ' / ' + name(S.ch[RI.den]), f: t => num(q[t]) }); }
   for (const x of live) { if (!x.r.track) continue; cols.push({ k: x.r.name + ' | x', f: t => riFix1(riPose(x.r, t).cx) }, { k: x.r.name + ' | y', f: t => riFix1(riPose(x.r, t).cy) }); }
+  if (RI.mc) cols.push({ k: 'tissue shift x (px)', f: t => mcAt(t)[0] }, { k: 'tissue shift y (px)', f: t => mcAt(t)[1] });
   for (let t = 0; t < res.nt; t++) rows.push(cols.map(c => c.f(t)));
   return { head: cols.map(c => c.k), rows };
 }
@@ -702,20 +716,21 @@ function riRecord(file) { // what was measured and how, for the lab notebook and
   L.push('', 'Background: ' + (RI.bgSub && hasBg && RI.bgMode === 'p2' ? 'the 2nd-percentile pixel value of the whole frame (same channel and time point; camera offset plus diffuse light) was subtracted.' : RI.bgSub && hasBg ? 'the mean of the background ROI in the same channel and time point was subtracted.' : hasBg ? 'a background ROI was drawn but NOT subtracted.' : 'none subtracted (no background ROI).'));
   L.push('Reference channel: ' + (RI.ref >= 0 && RI.ref < h.nw ? name(S.ch[RI.ref]) + '. After background subtraction, every other channel was divided by the reference trace of the same ROI (scaled to its own mean), so dF/F0 below is dR/R0.' : 'none.'));
   L.push('Response windows: from ' + RI.delay + ' to ' + (RI.delay + RI.post) + (res.times ? ' s' : ' frames') + ' after stimulus onset and end, respectively. Onset times count from stimulus onset + ' + RI.delay + '.',
-    'Marked responses: ' + riMarkText() + '.');
+    'Marked responses: ' + riMarkText() + '.', ...ctlRecord());
   L.push('Trace trend mode = '+riMode(), 'Event matrix trend mode = '+(RI.matrixTrend?riMode():'off'),
     'Onset = '+riLatencyText()+'. Sample SD from at least three baseline frames.',
     'Map SD = '+(SD.population?'population':'sample'), 'Settings = '+JSON.stringify(riSettings()));
   if(RI.detrend)for(const x of res.rois)if(RI.rois.includes(x.r))for(let w=0;w<res.nw;w++)
     L.push(x.r.name+' ch'+(w+1)+' trend fit = '+riProcess(x,w).status);
   if (res.nt > 1) L.push('dF/F0: 100 x (F - F0) / F0, after the steps above. ' + riF0Text() + '.' + (riLocalEvents() ? ' Each F0 applies from the start of its own window (or the end of the previous response window, if later) until the next one; frames before the first window use the first F0.' : ''));
+  if (RI.mc) L.push(mcText());
   if (RI.provenance) L.push('Last detection: ' + JSON.stringify(RI.provenance));
   L.push(...qcRecord());
   L.push('', 'ROIs (center x, y in pixels from the top-left corner of the image as displayed):');
   for (const x of res.rois) {
     if (!RI.rois.includes(x.r)) continue; const r = x.r, a = riArea(r);
     L.push(`  ${r.name}${r.bg ? ' [background]' : ''}: ${r.shape === 'ellipse' ? 'oval' : r.shape === 'rect' ? 'box' : 'freehand outline'}` + (r.shape === 'poly' ? `, ${r.pts.length} points` : `, ${riFix1(r.rx * 2)} x ${riFix1(r.ry * 2)} px`) + `, center ${riFix1(r.cx)}, ${riFix1(r.cy)}` + (r.ang ? `, turned ${riFix1(r.ang)} deg` : '') + `; ${x.N[0]} ${res.bin > 1 ? 'blocks' : 'pixels'}` + (um ? ` (${(a * h.dx * (h.dy || h.dx)).toFixed(2)} um2)` : ''));
-    if (r.from) L.push('      imported from ' + r.from + '.');
+    L.push('      source: ' + riSource(r) + '.');
     if (r.track) L.push('      followed through time (rigid template matching by normalized cross-correlation, as for the crop box): ' + r.track.by + '. Its position in every time point is in the x and y columns' + (RI.path ? ' and in ' + dvn.basename(RI.path) : '') + '.');
   }
   L.push('', 'The image file was not changed. Processing must be reported when these numbers are published; see ZN_Viewer_2.8_Methods_and_References.txt.');
@@ -841,193 +856,6 @@ async function riFollow(all) {
     riChanged();
   }
 }
-function riDrifted() { return RI.rois.some(r => r.track && /^Drift correction/.test(r.track.by)); }
-async function riDriftCorrect() {
-  // motion correction: one shift per time point for the whole tissue (rigid, no turning), applied to the ROIs
-  const h = S.h;
-  if (!h || h.nt < 2 || RI.busy || PC.busy || !RI.rois.length) return;
-  if (riDrifted()) {
-    let back = 0;
-    for (const r of RI.rois) if (r.track && /^Drift correction/.test(r.track.by)) {
-      r.track = r.trackPrev || null;
-      if (r.trackPrev) back++;
-      r.trackPrev = null;
-      r.fix = null;
-    }
-    toastOk('Drift correction removed; the ROIs stay where they are drawn' + (back ? `, and ${back} ROI${back > 1 ? 's follow their cells' : ' follows its cell'} again.` : '.'));
-    riChanged();
-    return;
-  }
-  const withBg = !!$('#riDriftBg')?.checked, mine = r => r.track && !/^Drift correction/.test(r.track.by);
-  const own = RI.rois.filter(r => mine(r) && (withBg || !r.bg));
-  let replace = false;
-  if (own.length) replace = confirm(`${own.length} ROI${own.length > 1 ? 's already follow their cells' : ' already follows its cell'} ("Follow moving cell").\n\nOK: replace ${own.length > 1 ? 'those tracks' : 'that track'} with the drift correction as well (undoing the drift correction brings ${own.length > 1 ? 'them' : 'it'} back).\nCancel: keep ${own.length > 1 ? 'them' : 'it'}; only the other ROIs are corrected.`);
-  const targets = RI.rois.filter(r => (withBg || !r.bg) && (replace || !mine(r)));
-  if (!targets.length) {
-    toast('Every ROI already follows its own cell; nothing to correct.');
-    return;
-  }
-  // One rigid shift for the whole field per time point: the region that holds the ROIs is matched to the reference time
-  // point by normalized cross-correlation (trkFollow, turning switched off). The ROIs move; no pixel is resampled.
-  const w = clamp(+$('#riTrkCh').value || 0, 0, h.nw - 1),
-    t0 = S.t,
-    proj = S.proj ? PC.mode : null,
-    z = S.z,
-    z0 = PC.z0,
-    z1 = PC.z1;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const tissue = RI.rois.filter(r => !r.bg).length ? RI.rois.filter(r => !r.bg) : RI.rois; // the background ROI does not widen the region that is matched
-  if (SD.area && SD.area.length > 2) for (const [x, y] of SD.area) {
-    x0 = Math.min(x0, x);
-    y0 = Math.min(y0, y);
-    x1 = Math.max(x1, x);
-    y1 = Math.max(y1, y);
-  } else for (const r of tissue) {
-    const p = riPose(r, t0), R = riRadius(r) + 24;
-    x0 = Math.min(x0, p.cx - R);
-    y0 = Math.min(y0, p.cy - R);
-    x1 = Math.max(x1, p.cx + R);
-    y1 = Math.max(y1, p.cy + R);
-  }
-  x0 = clamp(x0, 0, h.nx - 1);
-  x1 = clamp(x1, 1, h.nx);
-  y0 = clamp(y0, 0, h.ny - 1);
-  y1 = clamp(y1, 1, h.ny);
-  const box = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ang: 0, w: Math.max(48, x1 - x0), h: Math.max(48, y1 - y0) },
-    opt = trkDefaults(box);
-  opt.rotate = false;
-  opt.maxTurn = 0;
-  opt.update = 0.1;
-  // The fine picture (dsFine x dsFine means) is decoded and averaged in the worker pool when the file allows it;
-  // the coarse picture is k x k means of the fine one, so each plane is decoded once.
-  const k = Math.max(1, Math.round(opt.ds / opt.dsFine)), dsF = opt.dsFine;
-  opt.ds = dsF * k;
-  const fw = Math.floor(h.nx / dsF),
-    fh = Math.floor(h.ny / dsF),
-    pool = !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
-  const coarse = f => {
-    const cw = Math.floor(f.w / k), ch = Math.floor(f.h / k), out = new Float32Array(cw * ch), inv = 1 / (k * k);
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      let s = 0;
-      for (let j = 0; j < k; j++) {
-        const row = (y * k + j) * f.w + x * k;
-        for (let i = 0; i < k; i++) s += f.d[row + i];
-      }
-      out[y * cw + x] = s * inv;
-    }
-    return { d: out, w: cw, h: ch, ds: opt.ds };
-  };
-  const load = async t => {
-    if (S.h !== h || RI.cancel) return null;
-    let fine = null;
-    const sec = proj ? -1 : h.sec(w, z, t);
-    if (pool) {
-      const rp = await h.rawPlane(sec);
-      if (rp && rp.W === h.nx && rp.H === h.ny) {
-        const res = await pool.run({
-          raw: rp.raw,
-          comp: rp.comp,
-          bps: rp.bps,
-          W: rp.W,
-          H: rp.H,
-          b: dsF,
-          nxb: fw,
-          nyb: fh,
-          x0: 0,
-          y0: 0
-        }, [rp.raw.buffer]);
-        fine = { d: Float32Array.from(res.out), w: fw, h: fh, ds: dsF };
-      }
-    }
-    if (!fine) {
-      const a = proj ? await projectSections(h, w, t, proj, z0, z1) : (await readSections(h, [sec]))[0];
-      fine = trkImage(a, h.nx, h.ny, h.flipY, dsF);
-    }
-    const im = coarse(fine);
-    im.fine = fine;
-    return im;
-  };
-  const lanes = pool ? pool.n + 2 : 3;
-  PC.busy = true;
-  RI.following = true;
-  RI.cancel = false;
-  pcUI();
-  riUI();
-  showBusy(true);
-  try {
-    const im0 = await load(t0);
-    if (!im0) return;
-    const getter = dir => {
-      // reads ahead in the direction of the pass, several planes at once; each plane is used once and dropped
-      const q = new Map();
-      let next = t0 + dir;
-      return async t => {
-        if (t === t0) return im0;
-        while ((next - t) * dir < lanes && next >= 0 && next < h.nt) {
-          const p = load(next);
-          p.catch(() => {});
-          q.set(next, p);
-          next += dir;
-        }
-        const p = q.get(t) || load(t);
-        q.delete(t);
-        return p;
-      };
-    };
-    let done = 0, lastP = performance.now();
-    const prog = () => {
-      done++;
-      if (performance.now() - lastP > 150) {
-        lastP = performance.now();
-        $('#riStatus').textContent = $('#busy').textContent = `Correcting drift… ${Math.round(100 * done / Math.max(1, h.nt - 1))}%`;
-      }
-      return !RI.cancel && S.h === h;
-    };
-    const fwd = await trkFollow(getter(1), box, t0, h.nt - 1, opt, prog),
-      back = t0 === 0 ? null : await trkFollow(getter(-1), box, t0, 0, opt, prog);
-    if (S.h !== h || RI.cancel) {
-      if (S.h === h) toast('Drift correction was cancelled.');
-      return;
-    }
-    const dx = new Float64Array(h.nt), dy = new Float64Array(h.nt), score = new Float32Array(h.nt).fill(1);
-    // shift(t) = where the region matches best at t minus where it was in the reference time point
-    for (const res of [fwd, back]) if (res) for (const [t, p] of res.poses) {
-      dx[t] = p.cx - box.cx;
-      dy[t] = p.cy - box.cy;
-      score[t] = res.scores.get(t);
-    }
-    let big = 0;
-    for (let t = 0; t < h.nt; t++) big = Math.max(big, Math.hypot(dx[t], dy[t]));
-    const by = 'Drift correction: whole-field shift, ' + chanDesc(S.ch[w], w) + ', reference time point ' + (t0 + 1) + `, region ${Math.round(box.w)} × ${Math.round(box.h)} px`;
-    for (const r of targets) {
-      const p0 = riPose(r, t0);
-      r.trackPrev = mine(r) ? r.track : null;
-      r.track = {
-        pos: Array.from({ length: h.nt }, (_, t) => [p0.cx + dx[t], p0.cy + dy[t], p0.ang]),
-        score: Float32Array.from(score),
-        by
-      };
-      r.fix = null;
-      r.cx = p0.cx;
-      r.cy = p0.cy;
-      r.ang = p0.ang;
-    }
-    const kept = [];
-    if (RI.rois.some(r => r.bg && !targets.includes(r))) kept.push('the background ROI');
-    if (own.length && !replace) kept.push(own.length > 1 ? 'ROIs with their own tracks' : 'the ROI with its own track');
-    toastOk(`Drift corrected: the tissue moved up to ${big.toFixed(1)} px; ${targets.length} ROI${targets.length > 1 ? 's follow' : ' follows'} it` + (kept.length ? ` (${kept.join(' and ')} left as before).` : '.'));
-  } catch (e) {
-    console.error(e);
-    toast('Could not correct drift: ' + e.message, 8000);
-  } finally {
-    PC.busy = false;
-    RI.following = false;
-    RI.cancel = false;
-    showBusy(false);
-    pcUI();
-    riChanged();
-  }
-}
 function riTrackNote(r) {
   if (!r.track) return ''; const sc = Array.from(r.track.score), sorted = sc.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1] || 1, lim = Math.min(0.8, med - 0.15), low = [];
   sc.forEach((v, t) => { if (v < lim && (!low.length || t - low[low.length - 1] > 3)) low.push(t); });
@@ -1079,7 +907,7 @@ function riDown(e, p) {
   const h = S.h, hit = riHit(p);
   if (hit) { stage.focus(); if (RI.sel !== hit.r) requestAnimationFrame(() => { if (!RI.open && RI.res) riPlotShow(true); riPlot(); }); RI.sel = hit.r; const o = riPose(hit.r, S.t); RI.act = { kind: 'drag', r: hit.r, part: hit.part, x0: p.x, y0: p.y, o: { cx: o.cx, cy: o.cy, ang: o.ang }, rx: hit.r.rx, ry: hit.r.ry, moved: false }; stage.setPointerCapture(e.pointerId); riUI(); draw(); return true; }
   if (p.x < 0 || p.y < 0 || p.x > h.nx || p.y > h.ny) { if (RI.sel) { RI.sel = null; riUI(); draw(); } return false; }
-  stage.focus(); RI.sel = null; const d = riNew(RI.shape); d.cx = p.x; d.cy = p.y; if (d.shape === 'poly') { d.raw = [[p.x, p.y]]; d.pts = [[0, 0]]; }
+  stage.focus(); RI.sel = null; const d = riNew(RI.shape); d.free = true; d.cx = p.x; d.cy = p.y; if (d.shape === 'poly') { d.raw = [[p.x, p.y]]; d.pts = [[0, 0]]; }
   RI.act = { kind: 'new', x0: p.x, y0: p.y, draft: d }; stage.setPointerCapture(e.pointerId); return true;
 }
 function riMove(e, p) {
@@ -1101,7 +929,7 @@ function riUp() {
   if (a.kind === 'drag') { if (a.moved) { const live = riLiveMeasure(a.r); riChanged(live && !RI.stale); } else { riUI(); draw(); riPlot(); } return true; }
   const d = a.draft, k = S.view.scale; let ok;
   if (d.shape === 'poly') { ok = d.pts && d.pts.length >= 3 && riArea(d) * k * k > 16; delete d.raw; } else ok = d.rx * k > 2 && d.ry * k > 2;
-  if (ok) { RI.rois.push(d); RI.sel = d; riChanged(); } else { riUI(); draw(); }
+  if (ok) { mcSettle(d); d.src = { by: ['drawn by hand'], at: null }; RI.rois.push(d); RI.sel = d; riChanged(); } else { riUI(); draw(); }
   return true;
 }
 function riDelete(r) { const i = RI.rois.indexOf(r); if (i < 0) return; RI.rois.splice(i, 1); RI.picks.delete(r); if (RI.sel === r) RI.sel = null; if (RI.res) RI.res.rois = RI.res.rois.filter(x => x.r !== r); if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(true); }
@@ -1129,7 +957,7 @@ function riRefreshControls() {
     nm.onchange = () => { r.name = nm.value.trim().slice(0, 40) || r.name; riChanged(true); }; nm.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }); nm.onfocus = () => { if (RI.sel !== r) { RI.sel = r; draw(); document.querySelectorAll('.riRow').forEach(x => x.classList.remove('on')); row.classList.add('on'); riButtons(); riPlot(); } };
     const st = document.createElement('span'); st.className = 'st'; st.textContent = (r.track ? 'followed' : '') + (r.fix ? ' · fixing' : ''); st.title = r.track ? riTrackNote(r) : '';
     const bg = document.createElement('label'); bg.className = 'bg'; bg.title = 'Use this ROI as the background: its mean is subtracted from the other ROIs. Draw it where there is no tissue or cell.'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.bg;
-    cb.onchange = () => { r.bg = cb.checked; if (r.bg) { if (/^ROI \d+$/.test(r.name)) r.name = 'Background'; } else { if (r.name === 'Background') { let n = 1; while (RI.rois.some(q => q.name === 'ROI ' + n)) n++; r.name = 'ROI ' + n; } const used = new Set(RI.rois.filter(q => !q.bg && q !== r).map(q => q.slot)); let s = 0; while (used.has(s)) s++; r.slot = s; } riChanged(true); };
+    cb.onchange = () => { const at = riPose(r, S.t); r.bg = cb.checked; if (!r.track && !r.fix) riSetPose(r, S.t, at); if (r.bg) { if (/^ROI \d+$/.test(r.name)) r.name = 'Background'; } else { if (r.name === 'Background') { let n = 1; while (RI.rois.some(q => q.name === 'ROI ' + n)) n++; r.name = 'ROI ' + n; } const used = new Set(RI.rois.filter(q => !q.bg && q !== r).map(q => q.slot)); let s = 0; while (used.has(s)) s++; r.slot = s; } riChanged(!RI.mc); };
     bg.append(cb, ' bkg');
     const del = document.createElement('button'); del.textContent = '×'; del.title = 'Delete this ROI'; del.onclick = e => { e.stopPropagation(); riDelete(r); };
     const pick = document.createElement('input'); pick.type='checkbox'; pick.checked=!!RI.picks?.has(r);
@@ -1140,7 +968,7 @@ function riRefreshControls() {
   });
   const tc = $('#riTrkCh'), sig = on ? S.ch.map((c, i) => chanDesc(c, i)).join('|') : '';
   if (on && tc.dataset.sig !== sig) { tc.dataset.sig = sig; tc.innerHTML = ''; S.ch.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = chanDesc(c, i); tc.appendChild(o); }); tc.value = String(clamp(S.selCh || 0, 0, S.ch.length - 1)); }
-  $('#riFollowRow').style.display = multiT ? '' : 'none'; $('#riTrkOpt').style.display = multiT && RI.rois.length ? '' : 'none';
+  $('#riFollowRow').style.display = multiT ? '' : 'none'; $('#riTrkOpt').style.display = multiT && (RI.rois.length || h.nw > 1) ? '' : 'none';
   $('#riBaseRow').style.display = multiT ? '' : 'none'; $('#riDetrendRow').style.display = multiT ? '' : 'none';
   if (document.activeElement !== $('#riBase')) $('#riBase').value = riBaseText(); $('#riBaseN').textContent = multiT ? 'of ' + h.nt : '';
   $('#riBg').checked = RI.bgSub; $('#riBgMode').value = RI.bgMode; $('#riDetrend').checked = RI.detrend; if (typeof sdUI === 'function') sdUI(); $('#riShow').checked = RI.show;
@@ -1155,7 +983,7 @@ function riRefreshControls() {
 function riButtons() {
   const h = S.h, on = !!h, multiT = on && h.nt > 1, sel = RI.sel, idle = !RI.busy && !PC.busy;
   $('#riFollow').disabled = !(multiT && sel && idle) && !RI.following; $('#riFollow').textContent = RI.following ? 'Cancel' : sel && sel.fix ? 'Follow from here' : sel && sel.track ? 'Follow again' : 'Follow moving cell';
-  if ($('#riDrift')) { $('#riDrift').textContent = riDrifted() ? 'Undo drift correction' : 'Correct drift'; $('#riDrift').disabled = !(multiT && idle && RI.rois.length) && !RI.following; }
+  if ($('#riDrift')) { $('#riDrift').textContent = riDrifted() ? 'Undo drift correction' : 'Correct drift'; $('#riDrift').disabled = !(multiT && idle) && !RI.following; mcUI(); }
   $('#riFollowAll').style.display = RI.rois.filter(r => !r.bg).length > 1 && !RI.following ? '' : 'none'; $('#riFollowAll').disabled = !(multiT && idle);
   $('#riFixBtn').style.display = sel && sel.track && !sel.fix && !RI.following ? '' : 'none'; $('#riUnfollow').style.display = sel && (sel.track || sel.fix) && !RI.following ? '' : 'none'; $('#riUnfollow').textContent = sel && sel.fix ? 'Cancel fix' : 'Stop following';
   $('#riMeasure').disabled = !on || !RI.rois.length || RI.busy; $('#riMeasure').textContent = RI.busy && !RI.following ? 'Measuring…' : 'Measure'; $('#riCsv').disabled = $('#riCopy').disabled = !on || !RI.rois.length || RI.busy; $('#riClear').disabled = !RI.rois.length || RI.busy;
@@ -1370,7 +1198,7 @@ function riLegend(d) { // names with the value at the time point under the point
   const sgl = riSignal(); head.textContent = (d.res.times ? 't = ' + (+d.res.times[t].toFixed(2)) + ' s · ' : '') + 'time point ' + (t + 1) + (sgl ? ' · ' + riSigName(sgl) + ' ' + riSigFmt(sgl, +S.h.signalAt(sgl, t)) : '') + (riStimOn(t) ? ' · stimulus on' : ''); el.appendChild(head);
   for (const s of d.series) {
     const row = document.createElement('div'); row.className = 'lr' + (s.r === RI.sel ? ' on' : ''); const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = riColor(s.r); if (s.r.bg) sw.style.background = `repeating-linear-gradient(90deg, ${riColor(s.r)} 0 4px, transparent 4px 7px)`;
-    const nm = document.createElement('span'); nm.className = 'nm'; { const n = s.r.name, k = n.length - n.match(/[^\s_-]*$/)[0].slice(-6).length; for (const t of [n.slice(0, k), n.slice(k)]) { const e = document.createElement('span'); e.textContent = t; nm.append(e); } } /* a long name is cut in the middle: its number stays readable */ const val = document.createElement('span'); val.className = 'vl'; const v = s.v[t]; val.textContent = isFinite(v) ? (d.metric === 'dff' ? v.toFixed(1) + '%' : d.metric === 'ratio' ? v.toFixed(3) : fmtVal(v, true)) : '–';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.translate = false; { const n = s.r.name, k = n.length - n.match(/[^\s_-]*$/)[0].slice(-6).length; for (const t of [n.slice(0, k), n.slice(k)]) { const e = document.createElement('span'); e.textContent = t; nm.append(e); } } /* a long name is cut in the middle: its number stays readable */ const val = document.createElement('span'); val.className = 'vl'; const v = s.v[t]; val.textContent = isFinite(v) ? (d.metric === 'dff' ? v.toFixed(1) + '%' : d.metric === 'ratio' ? v.toFixed(3) : fmtVal(v, true)) : '–';
     row.append(sw, nm, val); row.onclick = () => { RI.sel = RI.only && RI.sel === s.r ? RI.sel : s.r; riUI(); draw(); riPlot(); };
     row.title = s.r.name + '\n' + (!isFinite(v) && d.metric === 'dff' ? 'No ΔF/F0 for this ROI: after subtracting the background its baseline F0 is not above zero. Move the background ROI to a darker place, or set Background to off in the bar above the plot.' : 'Click to select this ROI'); el.appendChild(row);
   }
@@ -1381,7 +1209,7 @@ function riLegend(d) { // names with the value at the time point under the point
   $('#riFollow').onclick = () => { if (RI.following) { RI.cancel = true; return; } riFollow(false); };
   $('#riFollowAll').onclick = () => riFollow(true);
   $('#riFixBtn').onclick = () => { const r = RI.sel; if (!r || !r.track) return; const o = riPose(r, S.t); r.fix = { t: S.t, cx: o.cx, cy: o.cy, ang: o.ang }; annSetTool('roi'); riUI(); draw(); };
-  $('#riUnfollow').onclick = () => { const r = RI.sel; if (!r) return; if (r.fix) { r.fix = null; riUI(); draw(); return; } const o = riPose(r, S.t); r.track = null; r.cx = o.cx; r.cy = o.cy; r.ang = o.ang; riChanged(); };
+  $('#riUnfollow').onclick = () => { const r = RI.sel; if (!r) return; if (r.fix) { r.fix = null; riUI(); draw(); return; } const o = riPose(r, S.t); r.track = null; riSetPose(r, S.t, o); riChanged(); };
   $('#riBase').onchange = e => { const h = S.h; if (!h) return; const r = pcParseRange(e.target.value, h.nt); if (r) { RI.base = r; RI.baseAuto = false; } else toast('Type the baseline as a range of time points, for example 1-20.'); e.target.value = riBaseText(); riAnalysisChanged(); };
   $('#riBase').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
   $('#riBg').onchange = e => { RI.bgSub = e.target.checked; riSave(); riUI(); riPlot(); draw(); }; $('#riBgMode').onchange = e => { RI.bgMode = e.target.value; riSave(); riUI(); riPlot(); draw(); }; $('#riDetrend').onchange = e => { RI.detrend = e.target.checked; riSave(); riUI(); riPlot(); draw(); };

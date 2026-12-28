@@ -96,10 +96,11 @@ if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and Vie
 const FN = [ // section, id, name, what it covers
   ['riSec', 'draw', 'Draw regions', '#riSec > #riShapes'],
   ['riSec', 'files', 'Import and save regions', '#riSec > #rgRow'],
-  ['riSec', 'labels', 'Outlines, names, live values', '#riSec > .znLayers'],
+  ['riSec', 'labels', 'Outlines, names, live values', '.znLayers'],
   ['riSec', 'matrix', 'Response matrix', '#riSec #znMatrix'],
   ['riSec', 'trials', 'Average trials', '#riSec #znTrials'],
-  ['riSec', 'detect', 'Find regions automatically', '#riSec > #znDetect'],
+  ['riSec', 'move', 'Correct movement, follow cells', '#riSec > #znMove,#goDrift'],
+  ['riSec', 'detect', 'Find regions automatically', '#riSec > #znDetect,#goFind'],
   ['riSec', 'export', 'Export tables', '#riSec > #znExport'],
   ['dispSec', 'hist', 'Histogram', '#dispSec > #hist,#dispSec > .hlab,#dispSec > label:has(#logHist)'],
   ['dispSec', 'sliders', 'Minimum, maximum, brightness, contrast sliders', '#dispSec > .sl'],
@@ -125,6 +126,7 @@ function fnReveal(el) { // someone asked for a function that is hidden here: sho
   const sec = el.closest('.sec'); let name = ''; if (sec?.style.display === 'none') { sec.style.display = ''; name = sec.querySelector('h3').firstChild.textContent.trim(); }
   for (const f of FN) if (fnOff.has(f[1]) && f[3].split(/,(?=#)/).some(s => el.closest(s) || el.querySelector(s))) { fnOff.delete(f[1]); name = f[2]; }
   if (name) { fnApply(); lySave(); wsUI(); toastOk('"' + name + '" is back in the settings panel.'); }
+  pgFor(el);
 }
 /* ---------- layout: which panels are shown, and in what order ---------- */
 const LY_ITEMS = () => [

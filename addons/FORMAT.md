@@ -44,7 +44,7 @@ function run(input) {
 - `needs.channels`, `needs.regions`: the smallest number that makes sense.
 - `needs.lines` (from ZN Viewer 2.5): the smallest number of lines drawn with the Measure tool.
 - `needs.recording` (needs the Recordings tab): true for an add-on that works on electrode recordings instead of images. Use it with `"pixels": "none"`. It is then chosen in the Recordings tab, runs again whenever the user changes something, and does not run on folders. Versions without that tab do not know it, so also check `input.recording` and stop with a message.
-- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`; from 2.8.6 `"default": null` starts empty and gives `null` until something is typed, 0 in older versions), `choice` (`options`, `default`) or `check` (`default` true or false). `"when": { "key": "method", "is": "Typed values" }` shows an input only for that value of an earlier input. From ZN Viewer 2.8.6, `"from": "objectiveNA"`, `"immersionIndex"` or `"emissionNm"` shows beside the input what the file says about it. `"from": "graphicsCard"` on the choice of `Automatic`, `Graphics card` or `Processor` shows which hardware will be used and hands over `input.graphicsCard`.
+- `inputs`: up to 20 of type `channel` (gives a zero-based index), `number` (`default`, `min`, `max`, `step`; from 2.8.6 `"default": null` starts empty and gives `null` until something is typed, 0 in older versions), `choice` (`options`, `default`) or `check` (`default` true or false). `"when": { "key": "method", "is": "Typed values" }` shows an input only for that value of an earlier input. From ZN Viewer 2.8.6, `"from": "objectiveNA"`, `"immersionIndex"` or `"emissionNm"` shows beside the input what the file says about it. `"from": "graphicsCard"` on the choice of `Automatic`, `Graphics card` or `Processor` shows which hardware will be used and hands over `input.graphicsCard`. From 2.8.7, `"guess": "nuclei"` on a channel starts with the channel that is named after a nuclear stain, has its wavelength or is blue in the file, `"guess": "marker"` with another channel, and `"withoutRegions": "Nuclei found in a stain"` on a choice names the option to start with when the image has no regions. The user sees and can change all of them; older versions start with `default`.
 
 ## `input`
 
@@ -95,3 +95,9 @@ The code runs by itself in a worker. It has no page, files, network or other lib
 - Use a standard, published method and cite it in `references`. Name every definition that can differ (n or n-1, threshold rule, edge handling).
 - Never leave out data silently. Say so in `notes`.
 - Check the numbers against independent code, and say in `tested` how. If nobody has checked them, leave `tested` and `checked` empty.
+
+## Staying compatible
+
+- Add-ons written for `"api": 1` keep working in every later version of ZN Viewer, also when they were never published. New things are only added: fields and values described here are not removed and keep their meaning. If a second format is ever needed, it gets `"api": 2`, and format 1 is still read.
+- Your own add-ons are plain files in the add-on folder. The code of add-ons that you pasted or read from a file is also in `my-setup.json` beside that folder.
+- Every release is tested with the add-ons, tabs, settings and regions of older versions (`tests/inherit_test.js`): they must be there, unchanged, and give the same numbers.

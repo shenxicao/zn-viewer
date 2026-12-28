@@ -41,6 +41,12 @@ Start ZN Viewer and click **Try a sample image**. The picture above is the first
 
 You do not need a GitHub account.
 
+| | You need |
+|---|---|
+| Mac | macOS 11 (Big Sur) or newer, Apple silicon or Intel. *The Intel version has not been tried on a real Intel Mac yet.* |
+| Windows | Windows 10 or 11, 64-bit |
+| Linux | a 64-bit desktop system (x64 or ARM64) |
+
 **Mac.** Not sure which one you have? Apple menu → **About This Mac**: *Chip: Apple M…* is Apple silicon, *Processor: Intel* is Intel.
 
 1. Download it with the button above ([Apple silicon](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg), [Intel](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg)), open the file, and drag **ZN Viewer** onto **Applications**.
@@ -79,6 +85,7 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 
 Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series, with their channels, scale, frame times and stimulus signals where the file holds them. *Why it matters: you do not have to export to TIFF first, which is where frame times and scale often get lost.*
 
+- **One image in many files:** numbered single images (TIFF, PNG, JPEG) open as one movie.
 - **Many images in one file:** choose among Leica series, Zeiss scenes and Nikon XY positions.
 - **Large recordings:** a movie of many gigabytes can be measured without fitting into memory.
 - **From ZEN:** regions drawn in ZEN and the events stored in a CZI file are read too.
@@ -95,16 +102,18 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 
 ![Regions and their ΔF/F0 traces in a computed example movie](docs/images/calcium.png)
 
-- **ΔF/F0 at once:** draw regions, or let ZN Viewer suggest some, and click **Measure**.
+- **Four short pages:** *Regions*, *Stimulus, F₀*, *Results* and *Display*, in the order of the work. **Measure** is always at the bottom.
+- **ΔF/F0 at once:** draw regions, or let **Find cells** suggest some, and click **Measure**.
 - **Every step is visible:** stimulus, background, reference channel, bleaching trend, F0 and responses stand in order above the plot. The corrections are optional; click a step to change it. *You and your readers can see what was done to a curve.*
 - **F0 before each stimulus:** useful when one recording holds several stimuli. *A slow change of the baseline then does not add to the later responses.*
 - **Reference channel:** divide by a channel that does not respond, such as tdTomato (ΔR/R0). *This reduces changes caused by movement and focus.*
 - **Bleaching:** remove a slow trend, and inspect every fit before you accept it.
 - **Two-channel ratio:** for ratiometric indicators.
-- **Movement:** let the regions follow the drift of the tissue, or follow one moving cell.
+- **Movement:** click **Correct drift**, and every region moves with the tissue; a curve shows the shift. Or follow one moving cell. *Values are still read from the original pixels.*
 - **Response map:** color every pixel by how strongly it changed. *You see where a response is before you draw a region.*
 - **Live curve:** drag a region and its curve follows. Undo and redo work for every region.
 - **Plots:** overlaid, stacked or as a heat map, in a large or separate window, saved as PNG or SVG.
+- **Find cells:** bright cells, cells with a dark center, or a correlation map for cells that are active without a stimulus. **Compare on this image** shows the searches side by side, and **Combine them** puts them together. Draw a few cells first and it looks for others like them. *It suggests regions; you check them.*
 
 ### Come from ImageJ or Cellpose, and go back
 
@@ -121,6 +130,7 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 
 - **Stimuli** come from the signal saved in ND2, CZI and Bruker recordings, from a mark you draw on the plot, or from a CSV. Give them their real names.
 - **Response matrix:** peak, lowest and mean change, time to peak, latency and area for every region and stimulus. You can move the window for a delayed stimulus and mark changes, up or down, beyond a threshold you choose.
+- **Response check:** applies your response rule to times without a stimulus as well, and shows both shares side by side. *You see how often the rule is met by chance or by spontaneous activity. If the recording is too short for this, it says so.*
 - **Average trials:** repeated stimuli lined up at their onset, mean ± SEM.
 - **Data check:** warns of saturated pixels, a short or drifting baseline, or an F0 close to the background. *It points out trouble before the numbers reach a figure. It only warns; you decide.*
 
@@ -138,6 +148,8 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 ![A computed gel picture with named lanes and marker sizes, in the Gel tab](docs/images/gel.png)
 
 Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a PowerPoint slide. This happens in the same window as everything else: click the next gel in the file list to go on, and earlier work opens again. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure), which is built in. *It works offline, so an unpublished gel is not uploaded.* The ladder is first guessed from the picture; ZN Viewer says so until you confirm it or choose your own.
+
+**Measure bands** in the same tab gives the intensity of every band, from the stored pixel values and with the background taken away. You see each band on the gel and in the lane profile, and can change it by hand.
 
 ### Read electrode recordings
 
@@ -186,6 +198,20 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 
 | Version | New | What it is good for |
 |---|---|---|
+| 2.8.7 | **Measure bands** in the Gel tab: finds the bands, takes away the background and compares lanes, with a loading control if you have one | Numbers from a gel or Western blot in the same place as the figure; saturated bands are pointed out |
+| 2.8.7 | **Calcium** tab in four short pages, with Correct drift and Find cells as large buttons on the first | You see what to do next, without scrolling through every setting |
+| 2.8.7 | Draw a few cells, and **Find cells** looks for others like them; a slider for fewer or more | The search fits your own sample without guessing settings |
+| 2.8.7 | **Response check**: the same rule on times without a stimulus | You see how far a share of responding cells can be trusted |
+| 2.8.7 | **Combine** the searches for bright cells, dark centers and active cells, each cell once | Fewer missed cells, and you choose what every search may add |
+| 2.8.7 | Tables and records name where every region came from, and the response rule | Others can follow how cells were chosen and what counted as a response |
+| 2.8.7 | **Check for updates** in the File menu: small fixes are fetched in seconds without a new installation, and you can go back to an older version | Get fixes quickly, and never be stuck with a version that does not suit you |
+| 2.8.7 | Add-ons you wrote yourself are carried into every new version, tested at each release | Your own methods keep working, also when they were never put online |
+| 2.8.7 | **Drift correction** rebuilt: more exact, no region needed first, with a curve of the shift and a steady view to check it | Recordings that moved can still be used, and you can see how well the correction fits |
+| 2.8.7 | **Compare on this image**: bright cells, cells with dark centers and the correlation map, side by side on your own recording | You see which search fits your cells, instead of guessing a setting |
+| 2.8.7 | **Open image sequence**: numbered single TIFF, PNG or JPEG files as one movie | Recordings from programs that save one file per frame open without Fiji |
+| 2.8.7 | **Counting cells**: nuclei that touch are divided, a scale bar in the picture is ignored, dim nuclei are pointed out, and the right channels are suggested | Percentages are closer to a count by eye, and you see every cut in the picture |
+| 2.8.7 | **Merge channel files**: channels saved as separate TIFF files become one multi-channel OME-TIFF, with checks that they belong together | The values stay exactly the same, and files from different fields are not merged by mistake |
+| 2.8.7 | Automatic search: **correlation map**, cells with dark centers, closer spacing | Find active cells in recordings without a stimulus, in crowded tissue, and cells whose nucleus stays dark |
 | 2.8.6 | **Recordings** tab: electrode recordings, with spike analysis and receptor currents | Look at and measure electrophysiology in the same program as your images |
 | 2.8.6 | Three add-ons for curves: speed of responses, regions active together, telling two stimuli apart | How fast a cell responds, which cells act together, and whether a response shows which stimulus was given |
 | 2.8.6 | Three add-ons that use the graphics card: sharpen a Z stack (deconvolution), remove noise, subtract background. **New, please try them** | Clearer images from blurred, dim or hazy recordings, in seconds instead of minutes |
@@ -316,11 +342,14 @@ npm test                                   # numerical routines
 node tests/quick.js                        # the short set: half a minute, the same on Mac, Windows and Linux
 node tests/view3d_test.js                  # 3D view
 node tests/seg3d_test.js                   # 3D objects
+node tests/count_test.js                   # counting cells in a color picture
+node tests/merge_test.js                   # separate channel files into one
 python3 tests/make_samples.py dev/fixtures --nd2-only   # computed ND2 files for the next two
 node tests/exports_test.js                 # pictures and movies
 node tests/space_test.js                   # workspaces
 python3 tests/make_tiffs.py /tmp/tiffs && node tests/tiff_test.js /tmp/tiffs
 python3 tests/make_track.py /tmp/track && node tests/track_test.js /tmp/track
+python3 tests/make_motion.py /tmp/motion && node tests/motion_test.js /tmp/motion   # drift correction and finding cells
 python3 tests/addon_check.py /tmp/addons && node tests/addon_test.js /tmp/addons/two.tif   # add-ons, stimuli, Find
 node tests/addbatch_test.js /tmp/addons/two.tif   # an add-on on a folder, sample tables
 node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear to cytoplasmic ratio
@@ -331,6 +360,7 @@ node tests/proof_test.js   # fingerprints and Verify
 node tests/samples_test.js && node tests/tips_test.js && node tests/source_test.js   # samples, tips, source code
 node tests/published_test.js --live - -   # downloads the published examples (100 MB)
 python3 tests/make_masks.py /tmp/masks && PY=python3 node tests/regions_test.js /tmp/masks   # ImageJ regions, masks, label images
+node tests/bands_test.js          # band intensity, on computed gels with known amounts
 node tests/gel_test.js GEL.tif   # the gel window; needs a picture of a gel with 8 lanes
 ```
 

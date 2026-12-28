@@ -174,13 +174,16 @@ async function doRender() {
   if (pending || S.h !== h) return; // a newer request or another file superseded this one
   if (BC.on) for (const w of ws) planes[w] = bcApply(h, planes[w], w, S.t);
   S.planes = planes; pcSyncTrack();
+  const scaled = [];
   for (const w of ws) {
     const c = S.ch[w], a = planes[w];
     if (!isFinite(c.dmin)) { const [lo, hi] = arrMinMax(a, h.px); c.dmin = lo; c.dmax = hi > lo ? hi : lo + 1; if (!isFinite(c.min)) { c.min = c.dmin; c.max = c.dmax; } }
     else { const [lo, hi] = arrMinMax(a, h.px); if (lo < c.dmin) c.dmin = lo; if (hi > c.dmax) c.dmax = hi; }
     if (c.savedRange) { c.savedRange = false; c.dmin = Math.min(c.dmin, c.min); c.dmax = Math.max(c.dmax, c.max); }
-    if (c.needAuto) { c.needAuto = false; await autoScale(c, a); if (S.h !== h) return; }
+    if (c.needAuto) { c.needAuto = false; await autoScale(c, a); scaled.push(c); if (S.h !== h) return; }
   }
+  // A color picture keeps its colors only when red, green and blue have one common range: scaled one by one, pink would turn white
+  if (h.rgb && scaled.length > 1) { const lo = Math.min(...scaled.map(c => c.min)), hi = Math.max(...scaled.map(c => c.max)); for (const c of scaled) { c.min = lo; c.max = hi; } }
   syncSliders();
   computeHist(); recomposite(); drawHist(); drawLuts(); if (!S.proj) readAhead(h, ws, S.z, S.t);
 }
@@ -336,6 +339,7 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
   if (!h || !imgData) return;
   if (needFit) { needFit = false; fit(); return; }
+  mcSync();
   if (V3.on) { v3Draw(W, H, dpr); return; }
   const v = S.view;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -566,7 +570,8 @@ function fillInfo() {
     } else
     S.ch.forEach((c, i) => addInfoRow('Channel ' + (i + 1), c.w > 0 ? `${c.w} nm ${dyeName(c.w)}` : c.label + (c.color ? ' (' + c.color.toLowerCase() + ')' : '')));
     if (h.axis) { addInfoRow('Pages', ''); const b = document.createElement('button'); b.textContent = h.nt > 1 ? 'Read as Z sections' : 'Read as time points'; b.title = 'A plain TIFF stack does not say whether its pages are sections or time points. The choice is remembered for this file.'; b.onclick = tiffSetAxis; $('#info').lastChild.lastChild.append(h.nt > 1 ? 'time points ' : 'Z sections ', b); }
-    if (h.kind === 'tiff') { const ft = pcFileTimes(h); if (ft) { addInfoRow('Time-lapse', `${h.nt} time points, one every ${+ft.step.toFixed(ft.step < 10 ? 3 : 1)} s` + (ft.uneven ? ' (uneven)' : '') + (ft.manual ? ' (typed in)' : '')); addInfoRow('Duration', fmtTime(ft.t[h.nt - 1])); } if (h.signals?.length) addInfoRow('Recorded signals', h.signals.map(g => g.name + (g.unit ? ' [' + g.unit + ']' : '')).join(', ')); if (h.set) addInfoRow('Files', h.set + ', one per image'); }
+    { const q = h.seq || seqOffer(); if (q) { addInfoRow('Sequence', q.list.length + (h.seq ? ' files, one per image' + (q.gaps ? '; ' + q.gaps + ' missing in between' : '') : ' numbered files') + ' '); const b = document.createElement('button'); b.textContent = h.seq ? 'Read as single images' : 'Open as one movie'; b.onclick = () => seqSet(!h.seq, S.openNode, q); $('#info').lastChild.lastChild.append(b); } }
+    if (h.kind === 'tiff') { const ft = pcFileTimes(h); if (ft) { addInfoRow('Time-lapse', `${h.nt} time points, one every ${+ft.step.toFixed(ft.step < 10 ? 3 : 1)} s` + (ft.uneven ? ' (uneven)' : '') + (ft.manual ? ' (typed in)' : '')); addInfoRow('Duration', fmtTime(ft.t[h.nt - 1])); } if (h.signals?.length) addInfoRow('Recorded signals', h.signals.map(g => g.name + (g.unit ? ' [' + g.unit + ']' : '')).join(', ')); if (h.set && !h.seq) addInfoRow('Files', h.set + ', one per image'); }
     if (h.truncated) addInfoRow('Note', 'File has fewer images than its metadata says');
     return;
   }

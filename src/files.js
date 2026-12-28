@@ -23,6 +23,7 @@ function fmtDate(ms) { if (!ms) return ''; const d = new Date(ms); return (d.get
 function groupSets(kids) { // microscopes that write one file per image (Bruker / Prairie View): the set is one row, shown by its first file
   const sets = new Map(); for (const k of kids) { const m = k.kind === 'file' && /^(.*_Cycle\d+)_Ch\d+_\d+\.ome\.tiff?$/i.exec(k.name); if (!m) continue; const a = sets.get(m[1]); a ? a.push(k) : sets.set(m[1], [k]); }
   for (const [name, a] of sets) if (a.length > 1) { a.sort((x, y) => natCmp(x.name, y.name)); a[0].set = { name, n: a.length }; for (const k of a.slice(1)) k.inSet = a[0]; }
+  seqGroup(kids);
 }
 async function listChildren(node) {
   if (node.children) return node.children;
@@ -166,6 +167,7 @@ $('#tree').addEventListener('contextmenu', e => {
 async function treeDelete(n) { // asks first (the question is put by the main program), then moves the file to the Recycle Bin; never deletes outright
   if (!NATIVE || !dvn.trash || !n || n.kind !== 'file' || !n.src.path) return;
   if (PC.busy) { toast('Wait until the current save or tracking has finished.'); return; }
+  if (n.set) { toast(`This row stands for ${n.set.n} files. Delete them in File Explorer.`, 8000); return; }
   const wasOpen = n === S.openNode; let next = null;
   if (wasOpen) { stopPlay(); const sib = siblingFiles(), i = sib.indexOf(n); next = sib[i + 1] || sib[i - 1] || null; }
   try { await dvn.release(n.src.path); } catch (e) { }
@@ -188,6 +190,7 @@ function activateFile(n, add) { // add: next to the recordings already shown
   if (recIs(n.name)) { n.getFile().then(f => recOpen([f], add)).catch(e => toast('Could not open ' + n.name + ': ' + e.message)); return; }
   if (isImage(n.name)) { if (n !== S.openNode && n !== S.openingNode) openNode(n); }
   else if (n.type === 'text') showText(n);
+  else if (/ is a video /.test(cannotOpen(n.name))) toast(cannotOpen(n.name), 12000);
 }
 function openSelectedSoon() { clearTimeout(arrowOpenT); arrowOpenT = setTimeout(() => { const n = S.rows[S.selRow]; if (n && n.kind === 'file') activateFile(n); }, 300); }
 async function showText(n) {
@@ -268,7 +271,8 @@ window.addEventListener('drop', async e => {
       const h = await it.getAsFileSystemHandle();
       if (h.kind === 'directory') { await openDirHandle(h); return; }
       if (isImage(h.name)) { openNode(new Node(h.name, 'file', null, { handle: h })); return; }
-    } else { const f = it.getAsFile(); if (f && isImage(f.name)) { openNode(new Node(f.name, 'file', null, { file: f })); return; } }
+      toast(cannotOpen(h.name), 12000); return;
+    } else { const f = it.getAsFile(); if (f && isImage(f.name)) { openNode(new Node(f.name, 'file', null, { file: f })); return; } if (f) { toast(cannotOpen(f.name), 12000); return; } }
   }
 });
 

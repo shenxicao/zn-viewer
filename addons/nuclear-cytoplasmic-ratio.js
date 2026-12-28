@@ -2,18 +2,21 @@
 {
   "id": "nuclear-cytoplasmic-ratio",
   "name": "Nuclear to cytoplasmic ratio",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "api": 1,
-  "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio.",
+  "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio. Touching nuclei are divided, and a scale bar in the picture is ignored.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["nuclear", "nucleus", "nuclei", "cytoplasmic", "cytoplasm", "nucleocytoplasmic", "ratio", "translocation", "localization", "n/c", "ring", "DAPI", "Hoechst", "transcription", "factor"],
   "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
-    "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039"
+    "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
   ],
   "method": [
     "Nuclei: smoothed nuclear stain above a threshold (Otsu or typed), holes filled.",
+    "Touching nuclei: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the nuclei and is left out of the brightness.",
     "Cytoplasm: a ring around each nucleus; every ring pixel belongs to the nearest nucleus.",
     "Ratio = (mean in the nucleus - background) / (mean in the ring - background)."
   ],
@@ -21,13 +24,15 @@
   "checked": "independent",
   "needs": { "pixels": "frame", "channels": 2, "regions": 0 },
   "inputs": [
-    { "key": "nuc", "label": "Nuclear stain", "type": "channel", "default": 0 },
-    { "key": "sig", "label": "Channel to compare", "type": "channel", "default": 1 },
+    { "key": "nuc", "label": "Nuclear stain", "type": "channel", "default": 0, "guess": "nuclei" },
+    { "key": "sig", "label": "Channel to compare", "type": "channel", "default": 1, "guess": "marker" },
     { "key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1.5, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels." },
     { "key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Type a value to use the same one for all." },
     { "key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": { "key": "method", "is": "Typed value" } },
     { "key": "small", "label": "Smallest nucleus (diameter, pixels)", "type": "number", "default": 10, "min": 1, "max": 2000, "step": 1, "help": "Smaller objects are ignored" },
     { "key": "large", "label": "Largest nucleus (diameter, pixels; 0 = any)", "type": "number", "default": 0, "min": 0, "max": 5000, "step": 1, "help": "Leaves out clumps of touching nuclei. No ring runs through them." },
+    { "key": "split", "label": "Divide touching nuclei", "type": "check", "default": true, "help": "Cuts an object at its waist, where two dents of its outline face each other. Switch off to measure touching nuclei as one" },
+    { "key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "default": true, "help": "A thin white line and its label, burned into the picture, would count as nuclei" },
     { "key": "gap", "label": "Gap around the nucleus (pixels)", "type": "number", "default": 2, "min": 0, "max": 30, "step": 1, "help": "Keeps blurred nuclear light out of the ring" },
     { "key": "ring", "label": "Ring width (pixels)", "type": "number", "default": 5, "min": 1, "max": 50, "step": 1, "help": "The ring must stay inside the cell: check the picture" },
     { "key": "bg", "label": "Background to subtract", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image", "help": "The ratio depends strongly on this. A region without cells is best." },
@@ -124,6 +129,176 @@ function groups(w, h, test, eight) {
   }
   return { L, list };
 }
+// Divides objects that touch or overlap, from their outline alone. Two round nuclei side by side have a waist: two dents in the outline that face each other.
+// The object is cut along the straight line between two dents when that line is short, compared with the width of the smaller part, and both parts are
+// rounder than the whole. The parts are tested again, so a row of nuclei is cut more than once. A single oval nucleus has no dents and stays whole.
+function outline(w, px) { // the outer edge of a group of pixels, as corners of pixels, clockwise
+  const own = new Set(px), first = px.reduce((a, b) => Math.min(a, b)), has = (x, y) => x >= 0 && x < w && own.has(y * w + x), P = [];
+  const X = first % w, Y = (first - X) / w;
+  let x = X, y = Y, d = 0;
+  do {
+    P.push([x, y]);
+    // walk along the edges with the object on the right; d: 0 right, 1 down, 2 left, 3 up. l and r are the pixels ahead
+    const l = [[x, y - 1], [x, y], [x - 1, y], [x - 1, y - 1]][d], r = [[x, y], [x - 1, y], [x - 1, y - 1], [x, y - 1]][d];
+    if (has(...l)) d = (d + 3) % 4;
+    else if (!has(...r)) d = (d + 1) % 4;
+    x += [1, 0, -1, 0][d];
+    y += [0, 1, 0, -1][d];
+  } while (x !== X || y !== Y || P.length < 4);
+  return P;
+}
+const area = P => { // of a closed outline
+  let a = 0;
+  P.forEach(([x, y], i) => {
+    const [u, v] = P[(i + 1) % P.length];
+    a += x * v - u * y;
+  });
+  return Math.abs(a) / 2;
+};
+function convex(P) { // places in P of the corners of its convex outline, in the order of P
+  const s = P.map((_, i) => i).sort((a, b) => P[a][0] - P[b][0] || P[a][1] - P[b][1]),
+    half = l => {
+      const o = [];
+      for (const i of l) {
+        while (o.length > 1) {
+          const a = P[o[o.length - 2]], b = P[o[o.length - 1]];
+          if ((b[0] - a[0]) * (P[i][1] - a[1]) - (b[1] - a[1]) * (P[i][0] - a[0]) > 0) break;
+          o.pop();
+        }
+        o.push(i);
+      }
+      o.pop();
+      return o;
+    };
+  return [...half(s), ...half(s.reverse())].sort((a, b) => a - b);
+}
+const fill = P => area(P) / area(convex(P).map(i => P[i])); // share of its convex outline that an object fills; about 0.95 for a single nucleus
+// true when the line from a to b runs inside the outline, not across a bay outside it
+function within(P, [x, y], [u, v]) {
+  const n = Math.ceil(Math.hypot(u - x, v - y));
+  for (let k = 1; k < n; k++) if (!inside(P, x + (u - x) * k / n + 1e-6, y + (v - y) * k / n + 1e-6)) return false;
+  return true;
+}
+function waist(P, limit, least) { // the best cut of the outline P, or null
+  const deep = Math.max(2, 0.05 * 2 * Math.sqrt(area(P) / Math.PI)); // a dent counts from 2 pixels and 5% of the diameter
+  const H = convex(P), n = P.length, dents = [];
+  H.forEach((a, k) => {
+    const b = H[(k + 1) % H.length], m = (b - a + n) % n, [x, y] = P[a], [u, v] = P[b], L = Math.hypot(u - x, v - y);
+    // the points of this dent that are deeper than their neighbors
+    const D = [];
+    for (let i = 0; i <= m; i++) {
+      const [p, q] = P[(a + i) % n];
+      D.push(Math.abs((u - x) * (q - y) - (v - y) * (p - x)) / (L || 1));
+    }
+    for (let i = 1; i < m; i++) if (D[i] >= deep && D[i] >= Math.max(...D.slice(Math.max(0, i - 4), i + 5))) dents.push((a + i) % n);
+  });
+  let best = null;
+  const whole = fill(P);
+  dents.sort((a, b) => a - b);
+  for (let i = 0; i < dents.length; i++) for (let j = i + 1; j < dents.length; j++) {
+    const a = dents[i], b = dents[j], A = P.slice(a, b + 1), B = [...P.slice(b), ...P.slice(0, a + 1)], s = area(A), t = area(B);
+    if (Math.min(s, t) < least) continue;
+    // length of the cut / diameter of a circle with the area of the smaller part
+    const r = Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) / (2 * Math.sqrt(Math.min(s, t) / Math.PI));
+    if (r > limit || best && r >= best.r || !within(P, P[a], P[b])) continue;
+    const f = (fill(A) * s + fill(B) * t) / (s + t);
+    if (f > whole) best = { r, A, B };
+  }
+  return best;
+}
+function inside(P, x, y) {
+  let on = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on;
+  return on;
+}
+function divide(w, h, objects, limit, least) {
+  const out = [];
+  for (const o of objects) {
+    const todo = [[outline(w, o.px), o.px]], parts = [];
+    while (todo.length) {
+      const [P, px] = todo.pop(), c = waist(P, limit, least);
+      if (!c) { parts.push(px); continue; }
+      const one = [], two = [];
+      for (const p of px) (inside(c.A, p % w + 0.5, Math.floor(p / w) + 0.5) ? one : two).push(p);
+      if (one.length && two.length) todo.push([c.A, one], [c.B, two]);
+      else parts.push(px);
+    }
+    for (const l of parts) out.push({ px: l, of: parts.length, edge: l.some(p => p % w === 0 || p % w === w - 1 || p < w || p >= w * (h - 1)) });
+  }
+  return out;
+}
+// A scale bar burned into the picture is no tissue. It is a straight, thin line in which every channel has its largest value: at least 40 pixels
+// long, and nearly everywhere at least 8 times longer than thick. Its label is the small white writing within 60 pixels of it.
+// The pixels are filled in from both sides of the line, only for finding the cells, and are left out of the brightness of a cell.
+function scaleBar(w, h, pixels) {
+  const top = pixels.map(P => P.reduce((a, b) => Math.max(a, b), -Infinity)), low = pixels.map(P => P.reduce((a, b) => Math.min(a, b), Infinity)),
+    white = i => pixels.every((P, c) => top[c] > low[c] && P[i] === top[c]), found = [], mask = new Uint8Array(w * h);
+  // for every white pixel, the number of white pixels in one piece along its row, and along its column
+  const runs = (n, m, s, l) => {
+      const out = new Int32Array(w * h);
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+        let e = i;
+        while (e < n && white(j * l + e * s)) e++;
+        for (let k = i; k < e; k++) out[j * l + k * s] = e - i;
+        i = e;
+      }
+      return out;
+    },
+    rows = runs(w, h, 1, w), columns = runs(h, w, w, 1);
+  for (const [n, m, s, l, along, long, thick] of [[w, h, 1, w, 'x', rows, columns], [h, w, w, 1, 'y', columns, rows]]) for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const len = long[j * l + i * s], e = i + len;
+    if (len < 40) {
+      i += len;
+      continue;
+    }
+    let thin = 0;
+    for (let k = i; k < e; k++) if (thick[j * l + k * s] * 8 <= len) thin++;
+    if (thin >= 0.9 * len) {
+      const near = found.find(o => o.along === along && Math.abs(o.j1 - j) <= 1 && i < o.e && e > o.i);
+      if (near) {
+        near.i = Math.min(near.i, i);
+        near.e = Math.max(near.e, e);
+        near.j1 = j;
+      } else found.push({ along, i, e, j0: j, j1: j });
+    }
+    i = e;
+  }
+  for (const f of found) {
+    const x = f.along === 'x', A = Math.max(0, f.i - 8), B = Math.min((x ? w : h) - 1, f.e + 8), C = Math.max(0, f.j0 - 60), D = Math.min((x ? h : w) - 1, f.j1 + 60), at = (i, j) => x ? j * w + i : i * w + j;
+    // the ends of the bar and its label: white in every channel, with soft edges; with one or two channels only the brightest pixels can be told from cells
+    const pale = p => {
+        const v = pixels.map((P, c) => (P[p] - low[c]) / (top[c] - low[c] || 1)), m = Math.min(...v);
+        return pixels.length > 2 ? m > 0.25 && m > 0.8 * Math.max(...v) : m === 1;
+      },
+      // letters have thin strokes; a cell that is white as well does not
+      stroke = (i, j) => {
+        for (const [a, b] of [[1, 0], [0, 1]]) {
+          let n = 1;
+          for (const d of [1, -1]) for (let k = d; Math.abs(k) < 8 && i + a * k >= A && i + a * k <= B && j + b * k >= C && j + b * k <= D && pale(at(i + a * k, j + b * k)); k += d) n++;
+          if (n < 8) return true;
+        }
+        return false;
+      };
+    for (let j = C; j <= D; j++) for (let i = A; i <= B; i++) if (j >= f.j0 && j <= f.j1 && i >= f.i && i < f.e || pale(at(i, j)) && stroke(i, j)) {
+      // with 2 pixels around it, where the line and the letters fade out
+      for (let b = Math.max(0, j - 2); b <= Math.min((x ? h : w) - 1, j + 2); b++) for (let a = Math.max(0, i - 2); a <= Math.min((x ? w : h) - 1, i + 2); a++) mask[at(a, b)] = 1;
+    }
+  }
+  return { found, mask };
+}
+// The pixels in the mask replaced by a straight line between the nearest pixels above and below them (or left and right of a vertical bar).
+function fillIn(P, w, h, mask, along) {
+  const out = Float64Array.from(P), [n, m, s, l] = along === 'x' ? [h, w, w, 1] : [w, h, 1, w];
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    if (!mask[j * l + i * s]) continue;
+    let e = i;
+    while (e < n && mask[j * l + e * s]) e++;
+    const a = i ? P[j * l + (i - 1) * s] : e < n ? P[j * l + e * s] : 0, b = e < n ? P[j * l + e * s] : a;
+    for (let k = i; k < e; k++) out[j * l + k * s] = a + (b - a) * (k - i + 1) / (e - i + 1);
+    i = e;
+  }
+  return out;
+}
 function percentile(v, p) {
   // position p/100 x (n - 1) in the sorted values, linear between its two neighbors
   const s = Float64Array.from(v).sort(), k = (s.length - 1) * p / 100, i = Math.floor(k);
@@ -140,13 +315,17 @@ function run(input) {
     };
   if (q.nuc === q.sig) throw Error('Choose two different channels.');
   // nuclei: smoothed stain above the threshold, holes filled, small pieces dropped
-  const F = smooth(input.pixels[q.nuc], w, h, q.sigma),
+  const bar = q.bar === false ? { found: [] } : scaleBar(w, h, input.pixels),
+    F = smooth(bar.found.reduce((P, f) => fillIn(P, w, h, bar.mask, f.along), input.pixels[q.nuc]), w, h, q.sigma),
     limit = q.method === 'Otsu' ? otsu(F) : q.level,
     on = Uint8Array.from(F, v => v > limit ? 1 : 0);
   for (const g of groups(w, h, i => !on[i], false).list) if (!g.edge) for (const i of g.px) on[i] = 1; // holes
   const area = d => Math.PI * d * d / 4,
     all = groups(w, h, i => on[i], true).list,
-    nuclei = all.filter(n => n.px.length >= area(q.small));
+    whole = all.filter(n => n.px.length >= area(q.small)),
+    apart = divide(w, h, whole, 1.1, area(q.small)),
+    joined = whole.length - apart.filter(n => n.of === 1).length,
+    nuclei = q.split === false ? whole : apart;
   // Nearest nucleus of every pixel within gap + ring; the first one if two are equally near.
   const R = q.gap + q.ring,
     D = new Float64Array(w * h).fill(Infinity),
@@ -172,7 +351,7 @@ function run(input) {
   });
   const rings = nuclei.map(() => []);
   // ring of a nucleus: pixels farther than gap and not farther than gap + ring from it, and nearer to it than to others
-  for (let i = 0; i < D.length; i++) if (near[i] && D[i] > q.gap * q.gap) rings[near[i] - 1].push(i);
+  for (let i = 0; i < D.length; i++) if (near[i] && D[i] > q.gap * q.gap && !bar.mask?.[i]) rings[near[i] - 1].push(i);
   const bkg = input.regions.filter(r => r.background && r.pixels.length);
   if (q.bg === 'Regions ticked bkg' && !bkg.length) throw Error('There is no region ticked bkg. Draw one without cells, or choose another background.');
   const back = q.bg === 'None' ? 0 : q.bg === 'Regions ticked bkg' ? bkg.reduce((s, r) => s + mean(S, r.pixels), 0) / bkg.length : percentile(S, 2);
@@ -208,7 +387,7 @@ function run(input) {
       return;
     }
     // ratio = (mean in the nucleus - background) / (mean in the ring - background)
-    const N = mean(S, n.px) - back, C = rings[k].length ? mean(S, rings[k]) - back : NaN, ratio = C > 0 ? N / C : NaN;
+    const seen = bar.found.length ? n.px.filter(i => !bar.mask[i]) : n.px, N = mean(S, seen.length ? seen : n.px) - back, C = rings[k].length ? mean(S, rings[k]) - back : NaN, ratio = C > 0 ? N / C : NaN;
     if (!Number.isFinite(ratio)) bad++;
     drawn.add(k + 1);
     for (const p of where) {
@@ -242,9 +421,12 @@ function run(input) {
     }
   }
   const left = [big && big + ' larger than the largest nucleus', cut && cut + ' cut by the image edge', away && away + ' outside the regions'].filter(Boolean);
+  const more = [];
+  if (joined) more.push(q.split === false ? 'Look at the picture: ' + joined + ' of the objects look like touching nuclei and are measured as one each. Tick Divide touching nuclei to measure them apart.' : 'Divided: ' + joined + (joined === 1 ? ' object' : ' objects') + ' into ' + apart.filter(n => n.of > 1).length + ' nuclei. Untick Divide touching nuclei to measure each object as one.');
+  if (bar.found.length) more.push('A scale bar was found in the picture and ignored, at ' + bar.found.map(f => f.along === 'x' ? 'x ' + f.i + ' to ' + f.e + ', y ' + f.j0 : 'x ' + f.j0 + ', y ' + f.i + ' to ' + f.e).join('; ') + '. Export images without a scale bar when you want to measure them.');
   return {
     used: [{ name: 'Threshold of the smoothed nuclear stain', value: limit }, { name: 'Background subtracted', value: back }],
-    notes: [drawn.size + ' nuclei measured.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : '') + (bad ? ' ' + bad + ' have no ratio because the ring is empty or not brighter than the background.' : ''), 'Check the picture: cyan nuclei, yellow rings, red left out. Touching nuclei are found as one; set a largest diameter to leave them out.', 'Ratio = (mean in the nucleus - background) / (mean in the ring - background), raw pixels. The ring stands for the cytoplasm; it is wrong where it leaves the cell. In a widefield image or a projection, cytoplasm above and below the nucleus brings the ratio closer to 1.'],
+    notes: [drawn.size + ' nuclei measured.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : '') + (bad ? ' ' + bad + ' have no ratio because the ring is empty or not brighter than the background.' : ''), ...more, 'Check the picture: cyan nuclei, yellow rings, red left out. Set a largest diameter to leave out clumps that could not be divided.', 'Ratio = (mean in the nucleus - background) / (mean in the ring - background), raw pixels. The ring stands for the cytoplasm; it is wrong where it leaves the cell. In a widefield image or a projection, cytoplasm above and below the nucleus brings the ratio closer to 1.'],
     tables: [{
       name: 'Summary',
       columns: ['region', 'nuclei', 'with_ratio', 'median_ratio', 'mean_ratio', 'sd_ratio'],

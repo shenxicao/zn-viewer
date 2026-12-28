@@ -2,9 +2,9 @@
 {
   "id": "object-shapes",
   "name": "Count and measure objects",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api": 1,
-  "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Objects that touch count as one.",
+  "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Objects that touch count as one, or are divided when you ask for it. A scale bar in the picture is ignored.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": [
@@ -46,10 +46,13 @@
   "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
     "Benkrid K, Crookes D (2000) Design and FPGA implementation of a perimeter estimator. Queen's University of Belfast (perimeter, as in scikit-image)",
-    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089"
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
   ],
   "method": [
     "Objects are groups of touching pixels above (or below) a threshold, or your regions.",
+    "Touching objects, when chosen: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the objects and is left out of the brightness.",
     "Length and width: axes of the ellipse with the same second moments. Circularity = 4 pi area / perimeter squared. Solidity = area / area of the convex hull.",
     "Feret diameter: the largest distance between two points of the outline."
   ],
@@ -69,6 +72,8 @@
     {"key": "small", "label": "Smallest object (pixels)", "type": "number", "default": 20, "min": 1, "step": 1},
     {"key": "large", "label": "Largest object (pixels, 0 = no limit)", "type": "number", "default": 0, "min": 0, "step": 1},
     {"key": "holes", "label": "Fill holes", "type": "check", "default": true, "help": ""},
+    {"key": "split", "label": "Divide touching objects", "type": "check", "default": false, "help": "For round objects such as nuclei, seeds or colonies: cuts an object at its waist, where two dents of its outline face each other. Leave it off for branched or irregular objects"},
+    {"key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "default": true, "help": "A thin white line and its label, burned into the picture, would count as an object", "when": {"key": "what", "is": "Brighter than a threshold"}},
     {"key": "edge", "label": "Leave out objects cut by the image edge", "type": "check", "default": true, "help": "Their size and shape are not known. Switch off to measure the area covered."}
   ]
 }
@@ -162,6 +167,176 @@ function groups(w, h, test, eight) {
     list.push({ px, edge });
   }
   return { L, list };
+}
+// Divides objects that touch or overlap, from their outline alone. Two round nuclei side by side have a waist: two dents in the outline that face each other.
+// The object is cut along the straight line between two dents when that line is short, compared with the width of the smaller part, and both parts are
+// rounder than the whole. The parts are tested again, so a row of nuclei is cut more than once. A single oval nucleus has no dents and stays whole.
+function outline(w, px) { // the outer edge of a group of pixels, as corners of pixels, clockwise
+  const own = new Set(px), first = px.reduce((a, b) => Math.min(a, b)), has = (x, y) => x >= 0 && x < w && own.has(y * w + x), P = [];
+  const X = first % w, Y = (first - X) / w;
+  let x = X, y = Y, d = 0;
+  do {
+    P.push([x, y]);
+    // walk along the edges with the object on the right; d: 0 right, 1 down, 2 left, 3 up. l and r are the pixels ahead
+    const l = [[x, y - 1], [x, y], [x - 1, y], [x - 1, y - 1]][d], r = [[x, y], [x - 1, y], [x - 1, y - 1], [x, y - 1]][d];
+    if (has(...l)) d = (d + 3) % 4;
+    else if (!has(...r)) d = (d + 1) % 4;
+    x += [1, 0, -1, 0][d];
+    y += [0, 1, 0, -1][d];
+  } while (x !== X || y !== Y || P.length < 4);
+  return P;
+}
+const area = P => { // of a closed outline
+  let a = 0;
+  P.forEach(([x, y], i) => {
+    const [u, v] = P[(i + 1) % P.length];
+    a += x * v - u * y;
+  });
+  return Math.abs(a) / 2;
+};
+function convex(P) { // places in P of the corners of its convex outline, in the order of P
+  const s = P.map((_, i) => i).sort((a, b) => P[a][0] - P[b][0] || P[a][1] - P[b][1]),
+    half = l => {
+      const o = [];
+      for (const i of l) {
+        while (o.length > 1) {
+          const a = P[o[o.length - 2]], b = P[o[o.length - 1]];
+          if ((b[0] - a[0]) * (P[i][1] - a[1]) - (b[1] - a[1]) * (P[i][0] - a[0]) > 0) break;
+          o.pop();
+        }
+        o.push(i);
+      }
+      o.pop();
+      return o;
+    };
+  return [...half(s), ...half(s.reverse())].sort((a, b) => a - b);
+}
+const fill = P => area(P) / area(convex(P).map(i => P[i])); // share of its convex outline that an object fills; about 0.95 for a single nucleus
+// true when the line from a to b runs inside the outline, not across a bay outside it
+function within(P, [x, y], [u, v]) {
+  const n = Math.ceil(Math.hypot(u - x, v - y));
+  for (let k = 1; k < n; k++) if (!inside(P, x + (u - x) * k / n + 1e-6, y + (v - y) * k / n + 1e-6)) return false;
+  return true;
+}
+function waist(P, limit, least) { // the best cut of the outline P, or null
+  const deep = Math.max(2, 0.05 * 2 * Math.sqrt(area(P) / Math.PI)); // a dent counts from 2 pixels and 5% of the diameter
+  const H = convex(P), n = P.length, dents = [];
+  H.forEach((a, k) => {
+    const b = H[(k + 1) % H.length], m = (b - a + n) % n, [x, y] = P[a], [u, v] = P[b], L = Math.hypot(u - x, v - y);
+    // the points of this dent that are deeper than their neighbors
+    const D = [];
+    for (let i = 0; i <= m; i++) {
+      const [p, q] = P[(a + i) % n];
+      D.push(Math.abs((u - x) * (q - y) - (v - y) * (p - x)) / (L || 1));
+    }
+    for (let i = 1; i < m; i++) if (D[i] >= deep && D[i] >= Math.max(...D.slice(Math.max(0, i - 4), i + 5))) dents.push((a + i) % n);
+  });
+  let best = null;
+  const whole = fill(P);
+  dents.sort((a, b) => a - b);
+  for (let i = 0; i < dents.length; i++) for (let j = i + 1; j < dents.length; j++) {
+    const a = dents[i], b = dents[j], A = P.slice(a, b + 1), B = [...P.slice(b), ...P.slice(0, a + 1)], s = area(A), t = area(B);
+    if (Math.min(s, t) < least) continue;
+    // length of the cut / diameter of a circle with the area of the smaller part
+    const r = Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) / (2 * Math.sqrt(Math.min(s, t) / Math.PI));
+    if (r > limit || best && r >= best.r || !within(P, P[a], P[b])) continue;
+    const f = (fill(A) * s + fill(B) * t) / (s + t);
+    if (f > whole) best = { r, A, B };
+  }
+  return best;
+}
+function inside(P, x, y) {
+  let on = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on;
+  return on;
+}
+function divide(w, h, objects, limit, least) {
+  const out = [];
+  for (const o of objects) {
+    const todo = [[outline(w, o.px), o.px]], parts = [];
+    while (todo.length) {
+      const [P, px] = todo.pop(), c = waist(P, limit, least);
+      if (!c) { parts.push(px); continue; }
+      const one = [], two = [];
+      for (const p of px) (inside(c.A, p % w + 0.5, Math.floor(p / w) + 0.5) ? one : two).push(p);
+      if (one.length && two.length) todo.push([c.A, one], [c.B, two]);
+      else parts.push(px);
+    }
+    for (const l of parts) out.push({ px: l, of: parts.length, edge: l.some(p => p % w === 0 || p % w === w - 1 || p < w || p >= w * (h - 1)) });
+  }
+  return out;
+}
+// A scale bar burned into the picture is no tissue. It is a straight, thin line in which every channel has its largest value: at least 40 pixels
+// long, and nearly everywhere at least 8 times longer than thick. Its label is the small white writing within 60 pixels of it.
+// The pixels are filled in from both sides of the line, only for finding the cells, and are left out of the brightness of a cell.
+function scaleBar(w, h, pixels) {
+  const top = pixels.map(P => P.reduce((a, b) => Math.max(a, b), -Infinity)), low = pixels.map(P => P.reduce((a, b) => Math.min(a, b), Infinity)),
+    white = i => pixels.every((P, c) => top[c] > low[c] && P[i] === top[c]), found = [], mask = new Uint8Array(w * h);
+  // for every white pixel, the number of white pixels in one piece along its row, and along its column
+  const runs = (n, m, s, l) => {
+      const out = new Int32Array(w * h);
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+        let e = i;
+        while (e < n && white(j * l + e * s)) e++;
+        for (let k = i; k < e; k++) out[j * l + k * s] = e - i;
+        i = e;
+      }
+      return out;
+    },
+    rows = runs(w, h, 1, w), columns = runs(h, w, w, 1);
+  for (const [n, m, s, l, along, long, thick] of [[w, h, 1, w, 'x', rows, columns], [h, w, w, 1, 'y', columns, rows]]) for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const len = long[j * l + i * s], e = i + len;
+    if (len < 40) {
+      i += len;
+      continue;
+    }
+    let thin = 0;
+    for (let k = i; k < e; k++) if (thick[j * l + k * s] * 8 <= len) thin++;
+    if (thin >= 0.9 * len) {
+      const near = found.find(o => o.along === along && Math.abs(o.j1 - j) <= 1 && i < o.e && e > o.i);
+      if (near) {
+        near.i = Math.min(near.i, i);
+        near.e = Math.max(near.e, e);
+        near.j1 = j;
+      } else found.push({ along, i, e, j0: j, j1: j });
+    }
+    i = e;
+  }
+  for (const f of found) {
+    const x = f.along === 'x', A = Math.max(0, f.i - 8), B = Math.min((x ? w : h) - 1, f.e + 8), C = Math.max(0, f.j0 - 60), D = Math.min((x ? h : w) - 1, f.j1 + 60), at = (i, j) => x ? j * w + i : i * w + j;
+    // the ends of the bar and its label: white in every channel, with soft edges; with one or two channels only the brightest pixels can be told from cells
+    const pale = p => {
+        const v = pixels.map((P, c) => (P[p] - low[c]) / (top[c] - low[c] || 1)), m = Math.min(...v);
+        return pixels.length > 2 ? m > 0.25 && m > 0.8 * Math.max(...v) : m === 1;
+      },
+      // letters have thin strokes; a cell that is white as well does not
+      stroke = (i, j) => {
+        for (const [a, b] of [[1, 0], [0, 1]]) {
+          let n = 1;
+          for (const d of [1, -1]) for (let k = d; Math.abs(k) < 8 && i + a * k >= A && i + a * k <= B && j + b * k >= C && j + b * k <= D && pale(at(i + a * k, j + b * k)); k += d) n++;
+          if (n < 8) return true;
+        }
+        return false;
+      };
+    for (let j = C; j <= D; j++) for (let i = A; i <= B; i++) if (j >= f.j0 && j <= f.j1 && i >= f.i && i < f.e || pale(at(i, j)) && stroke(i, j)) {
+      // with 2 pixels around it, where the line and the letters fade out
+      for (let b = Math.max(0, j - 2); b <= Math.min((x ? h : w) - 1, j + 2); b++) for (let a = Math.max(0, i - 2); a <= Math.min((x ? w : h) - 1, i + 2); a++) mask[at(a, b)] = 1;
+    }
+  }
+  return { found, mask };
+}
+// The pixels in the mask replaced by a straight line between the nearest pixels above and below them (or left and right of a vertical bar).
+function fillIn(P, w, h, mask, along) {
+  const out = Float64Array.from(P), [n, m, s, l] = along === 'x' ? [h, w, w, 1] : [w, h, 1, w];
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    if (!mask[j * l + i * s]) continue;
+    let e = i;
+    while (e < n && mask[j * l + e * s]) e++;
+    const a = i ? P[j * l + (i - 1) * s] : e < n ? P[j * l + e * s] : 0, b = e < n ? P[j * l + e * s] : a;
+    for (let k = i; k < e; k++) out[j * l + k * s] = a + (b - a) * (k - i + 1) / (e - i + 1);
+    i = e;
+  }
+  return out;
 }
 function percentile(v, p) {
   // position p/100 x (n - 1) in the sorted values, linear between its two neighbors
@@ -283,6 +458,8 @@ function run(input) {
     unit = um ? 'um' : 'px',
     used = [];
   const regions = input.regions.filter(r => !r.background && r.pixels.length);
+  const bar = drawn || q.bar === false || q.what === 'Darker than a threshold' ? { found: [] } : scaleBar(w, h, input.pixels);
+  let joined = 0, made = 0;
   let objects, all = 0, cut = 0, tiny = 0, big = 0, away = 0, places;
   if (drawn) {
     if (!regions.length) throw Error('There are no regions. Draw or import some, or let the objects be found by a threshold.');
@@ -293,13 +470,17 @@ function run(input) {
     }));
     places = [{ name: 'Whole image', size: w * h }];
   } else {
-    const F = smooth(P, w, h, q.sigma),
+    const F = smooth(bar.found.reduce((A, f) => fillIn(A, w, h, bar.mask, f.along), P), w, h, q.sigma),
       limit = q.method === 'Otsu' ? otsu(F) : q.level,
       dark = q.what === 'Darker than a threshold',
       on = Uint8Array.from(F, v => (dark ? v < limit : v > limit) ? 1 : 0);
     used.push({ name: 'Threshold of the smoothed image', value: limit });
     if (q.holes) for (const g of groups(w, h, i => !on[i], false).list) if (!g.edge) for (const i of g.px) on[i] = 1;
     objects = groups(w, h, i => on[i], true).list;
+    const apart = divide(w, h, objects.filter(o => o.px.length >= q.small), 1.1, q.small);
+    joined = objects.filter(o => o.px.length >= q.small).length - apart.filter(o => o.of === 1).length;
+    made = apart.filter(o => o.of > 1).length;
+    if (q.split) objects = [...apart, ...objects.filter(o => o.px.length < q.small)];
     places = regions.length ? regions.map(r => ({ name: r.name, size: r.pixels.length, set: new Set(r.pixels) })) : [{ name: 'Whole image', size: w * h }];
   }
   all = objects.length;
@@ -358,9 +539,12 @@ function run(input) {
   for (const o of objects) if (!good.has(o) && o.px.length >= q.small) mark(o, [255, 60, 60]);
   for (const o of kept) mark(o, [0, 220, 255]);
   const left = [tiny && tiny + ' smaller than the smallest', big && big + ' larger than the largest', cut && cut + ' cut by the image edge', away && away + ' outside the regions'].filter(Boolean);
+  const more = [];
+  if (joined) more.push(q.split ? 'Divided: ' + joined + (joined === 1 ? ' object' : ' objects') + ' into ' + made + '. Untick Divide touching objects to count each as one.' : 'Objects that touch count as one: ' + joined + ' of them look like several. If they are round, such as nuclei or seeds, tick Divide touching objects.');
+  if (bar.found.length) more.push('A scale bar was found in the picture and ignored, at ' + bar.found.map(f => f.along === 'x' ? 'x ' + f.i + ' to ' + f.e + ', y ' + f.j0 : 'x ' + f.j0 + ', y ' + f.i + ' to ' + f.e).join('; ') + '. Export images without a scale bar when you want to measure them.');
   return {
     used,
-    notes: [kept.length + ' of ' + all + ' objects measured.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''), drawn ? 'Each region counts as one object.' : 'Check the picture: cyan measured, red left out. Objects that touch are one object; for crowded cells segment them in Cellpose or StarDist and import the regions.', 'Length and width: axes of the ellipse with the same second moments, each pixel taken as a small square (scikit-image takes it as a point, which gives slightly smaller values for tiny objects). Angle: 0 is horizontal, counted counterclockwise. Circularity = 4 pi area / perimeter^2; it can exceed 1 for objects of a few pixels. Feret: largest distance between two pixel corners. Solidity = area / area of the convex hull.', 'Area covered counts the pixels of measured objects' + (regions.length && !drawn ? ' inside each region' : '') + '. An object belongs to a region when its center lies in it.' + (um ? '' : ' The file holds no pixel size: all lengths are in pixels.') + (Math.abs(ux / uy - 1) < 0.01 ? '' : ' Pixels are not square: no perimeter is given.')],
+    notes: [kept.length + ' of ' + all + ' objects measured.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''), drawn ? 'Each region counts as one object.' : 'Check the picture: cyan measured, red left out. For crowded cells, segment them in Cellpose or StarDist and import the regions.', ...more, 'Length and width: axes of the ellipse with the same second moments, each pixel taken as a small square (scikit-image takes it as a point, which gives slightly smaller values for tiny objects). Angle: 0 is horizontal, counted counterclockwise. Circularity = 4 pi area / perimeter^2; it can exceed 1 for objects of a few pixels. Feret: largest distance between two pixel corners. Solidity = area / area of the convex hull.', 'Area covered counts the pixels of measured objects' + (regions.length && !drawn ? ' inside each region' : '') + '. An object belongs to a region when its center lies in it.' + (um ? '' : ' The file holds no pixel size: all lengths are in pixels.') + (Math.abs(ux / uy - 1) < 0.01 ? '' : ' Pixels are not square: no perimeter is given.')],
     tables: [{
       name: 'Summary',
       columns: ['region', 'objects', 'objects_per_unit_area', 'area_covered', 'area_covered_pct', 'mean_area', 'median_area', 'sd_area', 'median_circularity', 'median_length_to_width', 'median_brightness', 'unit'],

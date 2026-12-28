@@ -264,7 +264,7 @@ function recLabels() { // one line for every sweep; several lines copied from a 
 
 /* ---------- analysis by an add-on ---------- */
 function recAnalysis(field, btn) {
-  const box = znNew('div'), have = recAddons(), shop = (AD.online || AD_CATALOG.addons).filter(m => m.needs.recording && !have.some(a => a.meta.id === m.id)), sel = znNew('select'); sel.id = 'recAn'; sel.setAttribute('aria-label', 'Analysis');
+  const box = znNew('div'), have = recAddons(), shop = adShop().filter(m => m.needs.recording && !have.some(a => a.meta.id === m.id)), sel = znNew('select'); sel.id = 'recAn'; sel.setAttribute('aria-label', 'Analysis');
   sel.append(new Option('Only look at the traces', '')); for (const a of have) sel.append(new Option(a.meta.name, a.meta.id)); for (const m of shop) sel.append(new Option(m.name + ' (get)', '+' + m.id)); sel.value = have.some(a => a.meta.id === REC.an) ? REC.an : ''; box.append(sel);
   sel.onchange = async () => { const v = sel.value; sel.blur(); if (v[0] === '+') { sel.disabled = true; try { await adInstall(v.slice(1)); await recUse(v.slice(1)); } catch (e) { toast(adErr(e), 9000); recPanel(); } } else recUse(v); };
   const a = have.find(a => a.meta.id === REC.an); if (!a) { box.append(znNew('p', 'toolText', 'Choose an analysis. It runs on every trace shown and follows your settings.')); return box; }

@@ -1,4 +1,4 @@
-ZN Viewer 2.8.6 | Methods and references | December 2026
+ZN Viewer 2.8.7 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.8 calculations. The original methods and
@@ -7,22 +7,26 @@ use this section for 2.8. ROI measurements, delta F/F0 and the response
 matrix are calculated as in 2.2 to 2.7. Historical validation results apply to their named versions.
 
 Drift correction, display and ROI placement (the measurement formulas below are unchanged by these)
-Drift correction ("Correct drift", Regions > follow): one rigid shift per time
-point for the whole tissue, found by normalized cross-correlation of the search
-area (or the box around the non-background ROIs plus 24 px) against the reference
-time point shown when the button is pressed, coarse to fine, without rotation;
-the template is refreshed slowly (weight 0.1 per frame when the match is good).
-The fine search uses block means of dsFine x dsFine pixels (about 125 blocks
-along the long side of the region) and the coarse search k x k means of those
-blocks (about 56 along the long side); integer block means are rounded when the
-planes are decoded in parallel worker lanes. Each corrected ROI is then measured
-at its drawn position plus that shift in each time point. Background ROIs are
-not moved unless "incl. background" is ticked. ROIs that already follow their
-own cell ("Follow moving cell") keep their own track unless the user chooses to
-replace it; a replaced track is stored and restored when the drift correction
-is undone. The shifts are stored with each ROI as "followed" positions in the
-.rois.json file and named "Drift correction" in the processing record. Pressing
-the button again removes them.
+Drift correction ("Correct drift", Movement; changed in 2.8.7): one shift per time
+point for the whole field, without rotation. Every frame (the whole picture, or
+the box around the detection area; averaged over b x b pixels when a side is
+longer than 512) is smoothed lightly, its local mean over 25 pixels is subtracted
+twice, and it is scaled to mean 0 and SD 1 and cut at 4 SD, so uneven light and
+flicker do not count. It is matched by cross-correlation, computed with the
+Fourier transform (refs. 16, 17), and refined to 0.05 of a pixel. The reference is
+the average of up to 300 time points spread over the movie, rebuilt in 3 rounds from
+the pictures shifted into place. The largest shift is 20 % of the shorter side. A
+time point has no clear match when its best match is weak compared with the other
+time points, hardly better than another place, or at the largest shift; it then
+takes its shift from its neighbors and is listed in the processing record. Shifts
+are given relative to the time point shown when the button was pressed.
+The shifts belong to the movie, not to single ROIs: every ROI without its own track,
+also one drawn later, is measured at its position plus that shift, on the original
+pixels. Background ROIs do not move unless "incl. background" is ticked, and ROIs that
+follow their own cell keep their track. Detect spots and the maps use the shifted
+pictures and only the area that every time point covers. The shifts are stored as
+"motion_correction" in the .rois.json file; pressing the button again removes them.
+In files saved before 2.8.7 the shift is stored with each ROI and is still used.
 Signal names (changed in 2.4): a name typed in the Signals menu (for example NaCl
 for one valve) belongs to that recording and is saved in its .rois.json file. Names
 used before are only offered. Tables keep the recorded name and add a column with
@@ -127,6 +131,29 @@ and the SD multiple, upward, downward or either. The table lists the direction o
 "no", and the lowest and mean percent change over the response window. The mean is
 the plain average of the frames. The rule is a threshold, not a significance test.
 
+Response check (2.8.7; on request)
+The marking rule is applied to windows without a stimulus. Each window has the baseline,
+stimulus and response lengths of the real event of median length, lies wholly in frames at
+rest, and shares no frame with another. It starts no earlier than a waiting time after the
+last stimulus: twice the post-window plus delay, or the baseline length if that is longer
+(adjustable). A slow trend (a line, or C + A exp(-t/tau), whichever fits better) is fitted to
+the resting frames of the median of the traces, each divided by its own median. Windows in
+which it changes by more than one median baseline SD are left out. The two shares are tests
+that pass / tests, a test being one region in one window. With fewer than 5 windows no share
+is given. Windows of one recording are not independent, and spontaneous activity counts as
+a pass, so the share is a description of the recording, not a P value. It describes the
+stretches with steady brightness only; stimuli during a drift are counted and reported. The
+95 % upper limit of the share (Clopper and Pearson) takes windows as units, because regions
+of one window can rise together; with none of n windows passing it is 1 - 0.05^(1/n).
+
+Origin of regions (2.8.7)
+Every region keeps how it was made: drawn, imported, or the search that found it (bright
+spots, dark centers, response map, activity map, correlation map), and whether it was
+changed by hand. It is in the processing record and in the column region_source; the column
+response_rule holds the marking rule. Combined searches are merged in the order bright,
+dark, correlation map: a find closer than the detection radius to a cell of an earlier
+search is the same cell, keeps the earlier position and size, and names both searches.
+
 Marked stimuli, repeated trials and data checks (new in 2.4)
 Stimuli can be marked on the plot, typed or read from a CSV when a file holds no
 stimulus signal, or in place of it. Times count from the first frame. A stimulus covers the
@@ -171,6 +198,25 @@ subtraction, Welford variance with divisor n-1 (legacy n), and a 0.001 SD
 stabilizer. A single baseline sample does not define a sample z map. The
 whole-movie activity map is a separate exploratory measure. Inspect detection
 results before use, particularly when selecting ROIs by their own response.
+Without a stimulus, blobs are searched in the average of the whole movie. Blob radii
+run from 0.62 to 1.54 times r (4 to 10 um at the default r = 6.5 um). "Dark in the
+center" searches the inverted picture after subtracting a Gaussian of 1.5 r, and keeps
+a spot when a bright rim at 0.5 to 1.2 r stands out by 2 x the threshold in 9 of 12
+directions.
+Correlation map (2.8.7; after ref. 18): frames are averaged over about 0.5 s; the
+running mean over 30 s and the local mean (box of about 1.1 r, twice) are subtracted
+from each pixel, and only values above 0 are kept. For every pixel: variance over time
+of the mean of the disk of radius r, divided by the mean variance of its pixels, both
+after regression on the rises and the falls of the whole-field mean. The map is
+band-passed (Gaussian of 0.5 r minus Gaussian of 1.5 r) and given in robust SDs
+(1.4826 x MAD) above its median. Maxima of at least 4 and at least 1.2 r apart (2 r
+with "one diameter") become ROIs; a maximum within 3 px of the edge of the picture or
+of a margin without data is left out. The map shows active cells only; do not use it for
+the share of responding cells.
+Margins without data (movies registered elsewhere, or after drift correction) are not
+searched. The largest margin of all frames counts (up to 200 are looked at). Only
+frames that reach further than 1.5 x the 95th percentile + 5 px do not count, and they
+are left out of the search. Measuring uses every frame.
 The 1.15 preset selects p2, historical trend, matrix trend, population map
 SD and historical latency. Older saved settings use compatibility defaults.
 All channels are written in wide raw tables. Batch long and event tables
@@ -510,6 +556,13 @@ the settings.
 15. Vincent L, Soille P (1991) Watersheds in digital spaces: an efficient algorithm based on
     immersion simulations. IEEE Transactions on Pattern Analysis and Machine Intelligence
     13(6):583-598. doi:10.1109/34.87344
+16. Pnevmatikakis EA, Giovannucci A (2017) NoRMCorre: An online algorithm for piecewise
+    rigid motion correction of calcium imaging data. J Neurosci Methods 291:83-94.
+    doi:10.1016/j.jneumeth.2017.07.031
+17. Pachitariu M, et al. (2016) Suite2p: beyond 10,000 neurons with standard two-photon
+    microscopy. bioRxiv 061507. doi:10.1101/061507
+18. Smith SL, Hausser M (2010) Parallel processing of visual space by neighboring neurons
+    in mouse visual cortex. Nat Neurosci 13(9):1144-1149. doi:10.1038/nn.2620
 
 References 1 and 5-10 were checked against PubMed, and 2-4 against the publishers' or
 authors' pages, when this file was written; 11-13 were checked against Crossref,

@@ -1,0 +1,92 @@
+{
+ "version": "2.8.6",
+ "tab": true,
+ "list": [
+  {
+   "id": "own-frame",
+   "source": "file",
+   "sha256": "12982c0341a0e7a70babad60b7be4c1b6b7e31ae967201acc6be4cd780645669"
+  },
+  {
+   "id": "own-curves",
+   "source": "folder",
+   "sha256": "fb3feccb158691f66db9b429159d53a6a7ff3d908e28d8e6f25abb8e1633adf8"
+  },
+  {
+   "id": "own-stack",
+   "source": "folder",
+   "sha256": "7439d7312c1c1be07dda83c3f241cc8d0ca399c633414f3644f1578a19b4bcd3"
+  }
+ ],
+ "numbers": {
+  "own-frame": [
+   {
+    "name": "Means",
+    "columns": [
+     "region",
+     "pixels",
+     "value"
+    ],
+    "rows": [
+     [
+      "A",
+      92,
+      215.6086956521739
+     ],
+     [
+      "B",
+      95,
+      219.73684210526315
+     ],
+     [
+      "dark",
+      95,
+      201.0842105263158
+     ]
+    ]
+   }
+  ],
+  "own-curves": [
+   {
+    "name": "Peaks",
+    "columns": [
+     "region",
+     "time",
+     "largest"
+    ],
+    "rows": [
+     [
+      "A",
+      10.5,
+      217.3695652173913
+     ],
+     [
+      "B",
+      32.5,
+      222.17894736842106
+     ],
+     [
+      "dark",
+      15.5,
+      201.21052631578948
+     ]
+    ]
+   }
+  ],
+  "own-stack": [
+   {
+    "name": "Weighted sum",
+    "columns": [
+     "sections",
+     "sum"
+    ],
+    "rows": [
+     [
+      1,
+      2340256326
+     ]
+    ]
+   }
+  ]
+ }
+}

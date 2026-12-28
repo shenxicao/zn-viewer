@@ -1,0 +1,9 @@
+{
+ "api": 1,
+ "version": "2.8.7",
+ "core": "79cf93483b4fed3eac4225ab045829827de94c95afaf465fcc3b24b509ba113c",
+ "page": {
+  "bytes": 1695269,
+  "sha256": "57f02cc975153958b871c13c984f361f42339b2eb55a32ab21142c0864a37ec0"
+ }
+}

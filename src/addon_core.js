@@ -22,6 +22,8 @@ function znAddonMeta(code) {
     if(!/^[a-zA-Z]\w*$/.test(r.key)||seen.has(r.key))throw Error('Each input needs its own "key".');seen.add(r.key);
     if(!r.label)r.label=r.key;
     if(['objectiveNA','immersionIndex','emissionNm','graphicsCard'].includes(i.from))r.from=i.from;
+    if(r.type==='channel'&&['nuclei','marker'].includes(i.guess))r.guess=i.guess;
+    if(r.type==='choice'&&Array.isArray(i.options)&&i.options.includes(i.withoutRegions))r.withoutRegions=i.withoutRegions;
     if(r.type==='number'){r.default=i.default===null?null:Number.isFinite(+i.default)?+i.default:0; // null: starts empty
       for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
     else if(r.type==='choice'){r.options=list(i.options,80);if(!r.options.length)throw Error('Input "'+r.key+'" has no options.');r.default=r.options.includes(i.default)?i.default:r.options[0];}

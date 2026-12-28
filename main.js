@@ -1,6 +1,12 @@
 // ZN Viewer — main process. Opens one window showing viewer.html. (DV Viewer's main process plus macOS behavior.)
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, session, protocol } = require('electron');
 const gel=require('./gelpage');
+// Driven by a test program (Playwright starts the app with this switch): a test saves into a temporary folder and deletes it, so nothing is shown in
+// Finder, File Explorer or another program. A test that looks at these calls puts its own function in their place.
+if(app.commandLine.hasSwitch('remote-debugging-port')){
+  const quiet=(what,back)=>async p=>{console.log('Not shown during a test: '+what);if(process.env.ZN_SHOWN)fs.appendFileSync(process.env.ZN_SHOWN,what+' '+p+'\n');return back;};
+  shell.showItemInFolder=quiet('a file in its folder');shell.openPath=quiet('a folder','');shell.openExternal=quiet('a page in the browser');
+}
 protocol.registerSchemesAsPrivileged([{scheme:gel.SCHEME,privileges:{standard:true,secure:true}}]);
 const path = require('path');
 const fs = require('fs');
@@ -21,12 +27,12 @@ ipcMain.handle('zn:log',async(e,line)=>{
   if((await fs.promises.stat(file).catch(()=>null))?.size>300000)await fs.promises.rename(file,file+'.old');
   await fs.promises.appendFile(file,new Date().toISOString()+' '+String(line).slice(0,2000)+'\n');
 });
-const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp|abf|atf|wcp|edr|smr|dat|ibw|pxp|axgd|axgx|rhd|nwb)$/i;
+const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp|abf|atf|wcp|edr|smr|dat|ibw|pxp|axgd|axgx|rhd|nwb)$/i, VIDEO_EXT = /\.(avi|mp4|mov|m4v|mkv|webm|wmv|mpe?g)$/i; // videos cannot be opened; the window says so
 const MAC = process.platform === 'darwin' || process.env.ZN_TEST_MAC === '1'; // the second form lets the Mac menu and wording be exercised in tests on other systems
 function fileFromArgv(argv) {
   for (const a of argv.slice(1)) {
     if (!a || a.startsWith('-')) continue;
-    try { if (IMG_EXT.test(a) && fs.statSync(a).isFile()) return path.resolve(a); } catch (e) { }
+    try { if ((IMG_EXT.test(a) || VIDEO_EXT.test(a)) && fs.statSync(a).isFile()) return path.resolve(a); } catch (e) { }
     try { if (fs.statSync(a).isDirectory() && a !== '.' && !/[\\/]resources[\\/]app$/i.test(path.resolve(a)) && path.resolve(a) !== app.getAppPath()) return path.resolve(a); } catch (e) { }
   }
   return null;
@@ -60,7 +66,7 @@ function createWindow(openPath, tile, ref) {
   });
   win.once('closed',()=>{scope.dispose();scopes.delete(wc);});
   win.once('ready-to-show', () => { if (tile) { win.show(); tileWindows(ref); } else { win.maximize(); win.show(); } });
-  win.loadFile(path.join(__dirname, 'viewer.html'));
+  win.loadFile(updates().start()); // viewer.html of this version, or of a quick update (updates.js)
   // never navigate away from the viewer or open new windows
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('will-frame-navigate', e => { if (!e.url.startsWith(gel.HOME)) e.preventDefault(); });
@@ -116,16 +122,33 @@ const LANGS=!app.isPackaged&&process.env.ZN_LANG_BASE||'https://raw.githubuserco
 const langDir=()=>path.join(app.getPath('userData'),'languages'),langId=id=>{if(typeof id!=='string'||!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(id))throw Error('Unknown language');return id;};
 const langCheck=(text,id)=>{const p=JSON.parse(text);if(p.id!==id||typeof p.name!=='string'||!p.text||typeof p.text!=='object'||Object.values(p.text).some(v=>typeof v!=='string'))throw Error('This is not a language pack');return p;};
 let langPack; // undefined: not read yet
+// A pack that is as it was published is replaced by a newer one in the program, so new functions are not in English after an update. A pack that
+// somebody has changed stays in use, and is kept beside the new one when they click Update. LANG_OLD: packs from before from.json was written.
+const LANG_OLD='0655f7f21c73 097638947f27 0c8ceba5ce17 14918821638c 193c23c67dc1 226df52bd47e 29870ffd04f6 2f785d402483 34966070b674 35d0ea6a4558 3be77a933bd4 537f44874bdf 5ab4d43237f2 60fa258b1ac1 635fefae1e25 6dfc91f9f065 6f0059f9782b 7eddc4ef1c0d 83e618a3145a 86c3ce99ac76 8f9a49cea23e 93bd2e282d9b 95b3293162b0 9dc78d255e47 b3de58ba9005 b4b694e0ce6c b81ad8f595d6 b89a9f9e8a19 b9dabca41826 ba98ca0e33be be7113598b6d be8d97a790b1 cf740faae566 dfe0e4e07e25 e853c0358ea3 f0c0220954e3 fbb766657eef fe66020ce03f ffe6cdeef3aa',langSum=b=>require('crypto').createHash('sha256').update(b).digest('hex').slice(0,12);
+const langFrom=()=>{try{const o=JSON.parse(fs.readFileSync(path.join(langDir(),'from.json'),'utf8'));return o&&typeof o==='object'?o:{};}catch{return {};}};
+const langAsMade=(id,b)=>{const s=langSum(b);return LANG_OLD.includes(s)||langFrom()[id]===s;};
+const langOwn=id=>{try{const b=fs.readFileSync(path.join(__dirname,'lang',langId(id)+'.json')),p=langCheck(b.toString('utf8'),id);return {b,rev:String(p.rev)};}catch{return null;}}; // the copy that came with the program
+function langSave(id,b){
+  const dir=langDir(),put=(n,x)=>{const t=path.join(dir,n+'.'+process.pid+'.tmp');fs.writeFileSync(t,x);fs.renameSync(t,path.join(dir,n));},at=path.join(dir,id+'.json');
+  if(fs.existsSync(at)){const was=fs.readFileSync(at);if(!was.equals(b)&&!langAsMade(id,was)){let n=1;while(fs.existsSync(path.join(dir,`${id}.changed-${n}.json`)))n++;fs.copyFileSync(at,path.join(dir,`${id}.changed-${n}.json`));}}
+  put('from.json',JSON.stringify({...langFrom(),[id]:langSum(b)}));put(id+'.json',b);
+}
+function langRead(id){ // the text of the pack in use, after it was brought up to date
+  const b=fs.readFileSync(path.join(langDir(),langId(id)+'.json')),own=langOwn(id);let p=null;try{p=langCheck(b.toString('utf8'),id);}catch{}
+  if(own&&langAsMade(id,b)&&(!p||own.rev>String(p.rev))){try{langSave(id,own.b);}catch{}return own.b.toString('utf8');}
+  return b.toString('utf8');
+}
 function langNow(){
   if(langPack!==undefined)return langPack;langPack=null;
-  try{const id=langId(JSON.parse(fs.readFileSync(path.join(langDir(),'use.json'),'utf8')).id);langPack=langCheck(fs.readFileSync(path.join(langDir(),id+'.json'),'utf8'),id);}catch{}
+  try{const id=langId(JSON.parse(fs.readFileSync(path.join(langDir(),'use.json'),'utf8')).id);langPack=langCheck(langRead(id),id);}catch{}
   return langPack;
 }
 const T=s=>{if(typeof s!=='string')return s;const p=langNow();let t=p?.text[MAC?s.replace(/\bTrash\b/g,'Recycle Bin'):s];if(!t)return s;if(MAC)for(const [a,b] of Object.entries(p.mac||{}))t=t.replaceAll(a,b);return t;};
 ipcMain.on('zn:langNow',e=>{try{access(e);const p=langNow();e.returnValue=p?JSON.stringify(p):'';}catch{e.returnValue='';}});
 ipcMain.handle('zn:lang',async(e,op,id)=>{
   access(e);const f=fs.promises,dir=langDir();await f.mkdir(dir,{recursive:true});
-  const own=op==='get'?path.join(__dirname,'lang',langId(id)+'.json'):'',wait=own&&fs.existsSync(own)&&!fs.existsSync(path.join(dir,id+'.json'))?8000:20000; // wait: shorter when a copy came with the program
+  const own=op==='get'?langOwn(id):null;let had='';if(own)try{had=String(langCheck(await f.readFile(path.join(dir,id+'.json'),'utf8'),id).rev);}catch{}
+  const wait=own&&own.rev>had?8000:20000; // shorter when the program has a copy that helps
   const get=async name=>{
     if(app.isPackaged&&app.getVersion().includes('-'))try{return await f.readFile(path.join(__dirname,'lang',name));}catch{/* a preview brings its own packs */}
     const {net}=require('electron'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),wait);
@@ -134,12 +157,12 @@ ipcMain.handle('zn:lang',async(e,op,id)=>{
   };
   const online=async()=>JSON.parse((await get('catalog.json')).toString('utf8')).languages.filter(l=>{try{langId(l.id);return typeof l.name==='string';}catch{return false;}});
   if(op==='online')return online();
-  if(op==='list'){const out=[];for(const n of await f.readdir(dir))if(/\.json$/.test(n)&&n!=='use.json')try{const p=langCheck(await f.readFile(path.join(dir,n),'utf8'),n.slice(0,-5));out.push({id:p.id,name:p.name,rev:p.rev,app:p.app});}catch{}return out;}
+  if(op==='list'){const out=[];for(const n of await f.readdir(dir))if(/\.json$/.test(n)&&n!=='use.json'&&n!=='from.json')try{const l=n.slice(0,-5),p=langCheck(langRead(l),l);out.push({id:p.id,name:p.name,rev:p.rev,app:p.app,older:(langOwn(l)?.rev||'')>String(p.rev)});}catch{}return out;}
   if(op==='get'){
-    let l,b;try{l=(await online()).find(l=>l.id===id);if(!l)throw Error('This language is not on the list');b=await get(id+'.json');}
-    catch(err){if(wait!==8000)throw err;b=await f.readFile(own);l=null;} // GitHub cannot be reached: the copy that came with the program
+    let l,b;try{l=(await online()).find(l=>l.id===id);if(!l)throw Error('This language is not on the list');if(own&&own.rev>=String(l.rev)){b=own.b;l=null;}else b=await get(id+'.json');} // the newer one of GitHub and the program
+    catch(err){if(wait!==8000)throw err;b=own.b;l=null;} // GitHub cannot be reached: the copy that came with the program
     if(l&&require('crypto').createHash('sha256').update(b).digest('hex')!==l.sha256)throw Error('The file does not match its checksum. Try again in a few minutes');
-    langCheck(b.toString('utf8'),id);await atomic(path.join(dir,id+'.json'),b);return true;
+    langCheck(b.toString('utf8'),id);langSave(id,b);return true;
   }
   if(op==='use'){await atomic(path.join(dir,'use.json'),JSON.stringify({id}));langPack=undefined;const p=langNow();if(MAC)Menu.setApplicationMenu(macMenu());return p;}
   if(op==='remove'){await f.rm(path.join(dir,langId(id)+'.json'),{force:true});return true;}
@@ -209,7 +232,7 @@ ipcMain.handle('zn:published',async(e,file)=>{
   }catch(err){throw Error(stop.signal.aborted?'Stopped':err.message);}
   finally{publishedStop=null;}
 });
-ipcMain.handle('zn:source',e=>{access(e);return fs.promises.readFile(path.join(__dirname,'proof.js'),'utf8');}); // shown to the user, as it runs
+ipcMain.handle('zn:source',(e,n)=>{access(e);return fs.promises.readFile(path.join(__dirname,n==='gelbands.js'?n:'proof.js'),'utf8');}); // shown to the user, as it runs
 ipcMain.handle('zn:proof',async(e,op,...a)=>{
   const scope=access(e),P=proofStore(),win=BrowserWindow.fromWebContents(e.sender),tell=(n,size)=>{if(!e.sender.isDestroyed())e.sender.send('zn:proof-state',{check:true,done:n,size});};
   if(op==='make'){
@@ -231,6 +254,23 @@ ipcMain.handle('zn:proof',async(e,op,...a)=>{
   if(op==='check')return P.check(a[0],a[1],null,tell);
   if(op==='find'){const r=await dialog.showOpenDialog(win,{title:T('Find the file'),properties:['openFile']});return r.canceled||!r.filePaths.length?null:P.check(a[0],a[1],r.filePaths[0],tell);}
   throw Error('Unknown operation');
+});
+// New versions: updates.js. The page names a version, never an address.
+let updater=null;
+const updates=()=>updater||=new (require('./updates').Updates)({dir:path.join(app.getPath('userData'),'updates'),root:__dirname,version:app.getVersion(),electron:process.versions.electron,base:(!app.isPackaged||app.getVersion().includes('-'))&&process.env.ZN_UPDATE_BASE||'', /* only for tests, never in a release */fetch:(u,o)=>require('electron').net.fetch(u,o)});
+ipcMain.handle('zn:update',async(e,op,v)=>{
+  access(e);const u=updates();
+  if(op==='started')return u.started();if(op==='state')return u.state();if(op==='check')return u.check();if(op==='quick')return u.quick(v);if(op==='use')return u.use(v??null);
+  if(op==='restart'){const p=typeof v==='string'&&v?await access(e).resolve(v):null;app.relaunch({args:[...process.argv.slice(1).filter(a=>a.startsWith('-')||path.resolve(a)===app.getAppPath()),...(p?[p]:[])],...(process.env.APPIMAGE?{execPath:process.env.APPIMAGE}:{})});app.quit();return true;}
+  throw Error('Unknown request');
+});
+// A plain copy of what the user set up: add-ons that were pasted or read from a file, tabs, settings. The browser storage of the page
+// holds the original; this file is what a rewritten ZN Viewer, or a new computer, can read. The add-on folder holds plain files already.
+const KEPT=()=>path.join(app.getPath('userData'),'my-setup.json');
+ipcMain.on('zn:setupNow',e=>{try{access(e);e.returnValue=fs.readFileSync(KEPT(),'utf8');}catch{e.returnValue=null;}});
+ipcMain.handle('zn:setup',async(e,text)=>{
+  access(e);if(typeof text!=='string'||text.length>3e7||JSON.parse(text).content!=='ZN Viewer setup')throw Error('Unknown request');
+  await atomic(KEPT(),text);return true;
 });
 ipcMain.handle('zn:web',(e,url)=>{
   access(e);
@@ -303,7 +343,7 @@ app.on('activate', () => { if (app.isReady() && !viewers().length) createWindow(
 function macMenu() {
   const send = cmd => () => { const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
   return Menu.buildFromTemplate([
-    { label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
+    { label: app.name, submenu: [{ role: 'about' }, { label: T('Check for Updates…'), click: send('update') }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
     { label: T('File'), submenu: [{ label: T('Open Image…'), accelerator: 'Cmd+O', click: send('open') }, { label: T('Open Folder…'), accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: T('Verify Results…'), click: send('verify') }, { type: 'separator' }, { label: T('New Window'), accelerator: 'Cmd+N', click: send('newwin') }, { label: T('Tile Windows Side by Side'), click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
     { label: T('Edit'), submenu: [{ label: T('Undo'), accelerator: 'Cmd+Z', click: send('undo') }, { label: T('Redo'), accelerator: 'Shift+Cmd+Z', click: send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { label: T('Duplicate ROI'), accelerator: 'Cmd+D', click: send('duplicate') }, { role: 'selectAll' }] },
     { label: T('View'), submenu: [{ label: T('Layout…'), click: send('layout') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
@@ -318,7 +358,7 @@ const gelSaved=new Map(); // figures just saved from the gel page, until their f
 function gelReady(){
   protocol.handle(gel.SCHEME,gel.serve);
   session.defaultSession.on('will-download',(e,item,wc)=>{
-    if(!item.getURL().startsWith('blob:'+gel.SCHEME+':')||!/\.(?:png|tiff?|svg|pptx|pdf|zip)$/i.test(item.getFilename())||/_original_sha256-/.test(item.getFilename()))return; // projects, styles and the picture itself are no results
+    if(!item.getURL().startsWith('blob:'+gel.SCHEME+':')||!/(?:\.(?:png|tiff?|svg|pptx|pdf|zip)|_bands\.csv)$/i.test(item.getFilename())||/_original_sha256-/.test(item.getFilename()))return; // projects, styles and the picture itself are no results
     const id=require('crypto').randomUUID(),tell=m=>{if(!wc.isDestroyed())wc.send('zn:gelSaved',{id,...m});};tell({batch:/^GelFigure_batch_/.test(item.getFilename())});
     item.once('done',(x,state)=>{if(state==='completed'){gelSaved.set(id,{wc,path:item.getSavePath()});tell({done:true});}});
   });

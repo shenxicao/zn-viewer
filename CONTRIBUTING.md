@@ -10,7 +10,7 @@ Comments from people who only use the program are as useful as code.
 
 1. `npm ci`, then `npm start`.
 2. Edit the files in `src/`. `viewer.html` is built from them by `node dev/sync.js`; never edit it by hand.
-3. Run `npm test` and the tests in the README that fit your change.
+3. Run `npm test` and the tests in the README that fit your change. `node tests/inherit_test.js` must always pass: it opens what older versions left on a user's disk, and own add-ons must still be there and give the same numbers, also after a rewrite. Never change the files in `tests/inherit`.
 4. Open a pull request that says what changed and how you checked it. Code written with an AI model is fine; please say so and test it.
 
 ## Sharing an add-on

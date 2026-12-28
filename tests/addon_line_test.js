@@ -20,7 +20,7 @@ const csv = f => { const r = znCsvRows(fs.readFileSync(f, 'utf8')); return r.sli
     await p.click('#adFolder'); await say(src); await p.click('#abDir'); await p.waitForFunction(() => document.querySelectorAll('.abList tbody tr').length === 2); await say(out); await p.click('#abGo'); await p.waitForFunction(() => /done, /.test(document.querySelector('.abOut').textContent));
     let d = out + '/' + fs.readdirSync(out)[0], im = csv(d + '/images.csv'), one = await p.evaluate(async () => (await adRun(AD.list[0], await adInput(AD.list[0].meta, { width: 1, scale: false }))).tables[0].rows), t = csv(d + '/profiles.csv');
     ok('on a folder the saved line is used', im[0].status === 'done' && t.length === one.length && t.every((r, i) => Math.abs(r.ch1 - one[i][4]) < 1e-3 * Math.abs(one[i][4]))); ok('an image without a line is skipped with the reason', im[1].status === 'skipped' && /no line/.test(im[1].reason)); await p.click('#abX');
-    await open('Nuclear to cytoplasmic ratio'); await p.click('#adGo'); await p.waitForSelector('.adOut canvas'); await shot('l2'); ok('nuclei are measured in the app', /10 nuclei measured\. Left out: 1 cut/.test(await p.locator('.adOut').textContent()));
+    await open('Nuclear to cytoplasmic ratio'); await p.click('#adGo'); await p.waitForSelector('.adOut canvas'); await shot('l2'); ok('nuclei are measured in the app', /11 nuclei measured\. Left out: 1 cut/.test(await p.locator('.adOut').textContent()));
     for (const id of [0, 1]) ok('own check ' + id, await p.evaluate(async i => (await adRun(AD.list[i], { selfCheck: true }, znAddonCases)).every(c => c.ok), id));
     ok('no uncaught errors', !errs.length || console.log(errs));
   } finally { await app.close(); fs.rmSync(dir, { recursive: true, force: true }); }

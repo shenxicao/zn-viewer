@@ -1,8 +1,8 @@
 // The gel tab: GelFigure (gel/GelFigure.html, MIT, file not changed) shown inside the main window.
 // It is served from its own address, zn-gel://figure/, so it keeps its own storage and cannot reach the viewer or files.
 // While it is served, a style and a small script are added: they give it the look of ZN Viewer, put its steps into the
-// settings panel, and pass on the open image. Its optional AI service, which would upload the gel, is hidden and has no network.
-const fs=require('fs'),path=require('path');
+// settings panel, and pass on the open image. gelbands.js adds a view that measures the bands. Its optional AI service, which would upload the gel, is hidden and has no network.
+const fs=require('fs'),path=require('path'),bands=require('./gelbands');
 const FILE=path.join(__dirname,'gel','GelFigure.html'),SCHEME='zn-gel',HOME=SCHEME+'://figure/',URL_=HOME+'?lang=en';
 const POLICY="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 const HIDE='.brand,#btnStarTop,#btnCommunity,#btnSettings,#btnLang,#coach,#btnAutoFlowTop,#autoFlowHome,#btnAutoFlow,#btnWelcomeAIStatus,#btnWelcomeSetupFooter,#btnDemo,#exportThanks,#exportThanksMobile,.welcome-auto-badge,#onboardingTour,#btnReplayTour,#btnWelcomeLocal,.welcome-footer';
@@ -125,7 +125,7 @@ function build(){
   s=s.replace(/<style([^>]*)>([\s\S]*?)<\/style>/g,(all,a,css)=>'<style'+a+'>'+tone(css)+'</style>');
   for(const [a,b] of WORDS)s=s.split("'"+a+"'").join("'"+b+"'");
   s=s.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'');const at=s.indexOf('</head>');if(at<0)throw Error('The gel page is damaged');
-  return page=s.slice(0,at)+'<style>'+STYLE+'</style><script>('+inside+')()</script>'+s.slice(at);
+  return page=s.slice(0,at)+'<style>'+STYLE+bands.STYLE+'</style><script>('+inside+')()</script><script>'+bands.SCRIPT+'</script>'+s.slice(at);
 }
 function serve(request){
   if(request.method!=='GET'||request.url.split(/[?#]/)[0]!==HOME)return new Response('',{status:404});

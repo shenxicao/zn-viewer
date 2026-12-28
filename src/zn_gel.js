@@ -11,10 +11,16 @@ function gelSay(m, move) {
 function gelOpen() { // from Find a function
   if (!wsShown('gel')) wsShow('gel', true); wsPick('gel'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
 }
+function gelBands() { // the third view of the gel page; see gelbands.js
+  gelOpen(); if (GF.ready) gelSay({ cmd: 'bands' }); else GF.bands = true;
+}
+function gelWords() { // the band view shows its texts in the language of the program; the rest of the page is in English
+  if (GF.words && GF.lang !== LANG.pack) { GF.lang = LANG.pack; gelSay({ words: Object.fromEntries(GF.words.map(s => [s, tr(s)]).filter(x => x[1])) }); }
+}
 function gelPlace() { // over the image and the settings panel; the row of tabs stays on top
   if (!gelOn() || !GF.frame) return; const m = $('#main').getBoundingClientRect(), c = $('#center').getBoundingClientRect(), noR = $('#main').classList.contains('noR'), w = m.right - c.left, k = Math.min(1, w / 960), f = GF.frame.style;
   f.left = c.left - m.left + 'px'; f.top = 0; f.width = w / k + 'px'; f.height = m.height / k + 'px'; f.transform = k < 1 ? `scale(${k})` : '';
-  if (!GF.ready) return; const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), look = { '--zFont': getComputedStyle(document.body).fontFamily, '--znR': (noR ? 0 : $('#right').getBoundingClientRect().width / k) + 'px', '--znT': (noR ? 0 : ($('#right .znTop').getBoundingClientRect().bottom - m.top) / k) + 'px' };
+  if (!GF.ready) return; gelWords(); const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), look = { '--zFont': getComputedStyle(document.body).fontFamily, '--znR': (noR ? 0 : $('#right').getBoundingClientRect().width / k) + 'px', '--znT': (noR ? 0 : ($('#right .znTop').getBoundingClientRect().bottom - m.top) / k) + 'px' };
   for (const [a, b] of [['Bg', 'bg'], ['Panel', 'panel'], ['Panel2', 'panel2'], ['Line', 'line'], ['Text', 'text'], ['Muted', 'muted'], ['Hover', 'hover'], ['Accent', 'accent'], ['AccentSoft', 'accent-soft'], ['AccentLine', 'accent-line']]) look['--z' + a] = v('--' + b);
   look['--zStage'] = LOOK.theme === 'light' ? '#2a2f37' : v('--bg');
   const key = JSON.stringify([look, LOOK.theme, noR]); if (key !== GF.look) { GF.look = key; gelSay({ look, dark: LOOK.theme !== 'light', noR }); }
@@ -37,7 +43,7 @@ async function gelSync() {
     new ResizeObserver(gelPlace).observe($('#right .znTop'));
     new MutationObserver(gelPlace).observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['style', 'data-theme']
+      attributeFilter: ['style', 'data-theme', 'lang']
     });
     new MutationObserver(gelPlace).observe($('#main'), { attributes: true, attributeFilter: ['class'] });
   }
@@ -58,12 +64,13 @@ async function gelSync() {
 }
 function gelTool(sec, p, btns, go) { // shown in the panel until a gel is open
   const one = gelFile(); go.textContent = 'Open a gel picture…'; go.onclick = () => nativePickFile();
-  sec.replaceChildren(znNew('h3', '', 'Gel or blot figure'), p('Straighten, crop, name the lanes, label the marker, and save a picture or a slide.'), btns, p((S.h && !one ? 'The open file is not a single picture, so it is not used here. ' : '') + 'You can also click a picture in the file list. Everything stays on this computer. Choose your own marker before you read sizes.'));
+  sec.replaceChildren(znNew('h3', '', 'Gel or blot figure'), p('Straighten, crop, name the lanes, label the marker, and save a picture or a slide. Or measure how strong the bands are.'), btns, p((S.h && !one ? 'The open file is not a single picture, so it is not used here. ' : '') + 'You can also click a picture in the file list. Everything stays on this computer. Choose your own marker before you read sizes.'));
 }
 if (NATIVE) {
   addEventListener('message', async e => {
     if (!GF.frame || e.source !== GF.frame.contentWindow) return; const m = e.data?.gel; if (!m || typeof m !== 'object') return;
-    if (m.ready) { GF.ready = true; GF.look = ''; gelPlace(); if (!store.get('gelMoved')) try { const old = await dvn.gelOld(); if (old.length) gelSay({ old }); else store.set('gelMoved', true); } catch (x) { console.warn(x); } gelSync(); }
+    if (m.ready) { GF.ready = true; GF.look = ''; gelPlace(); if (GF.bands) { GF.bands = false; gelSay({ cmd: 'bands' }); } if (!store.get('gelMoved')) try { const old = await dvn.gelOld(); if (old.length) gelSay({ old }); else store.set('gelMoved', true); } catch (x) { console.warn(x); } gelSync(); }
+    if (Array.isArray(m.words)) { GF.words = m.words.filter(s => typeof s === 'string'); GF.lang = null; gelWords(); }
     if (typeof m.which === 'string') GF.asked?.get(m.which)?.(m.file || null);
     if (m.moved) store.set('gelMoved', true);
     if ('image' in m) { GF.image = String(m.image); document.body.classList.toggle('gelHas', gelOn() && !!GF.image); }

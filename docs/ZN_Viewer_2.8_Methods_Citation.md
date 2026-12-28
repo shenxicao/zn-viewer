@@ -30,7 +30,10 @@ Choose the sentences that apply and fill in the brackets.
 > Background was subtracted frame by frame, using either the mean of a background ROI placed on non-responsive tissue or the 2nd percentile of all pixels in each frame. The 2nd percentile (linear interpolation between ranks) is computed on the whole frame before any cropping or binning.
 
 **Motion correction (if used).**
-> Lateral drift was corrected by rigid registration. For each frame, the translation of the [search area / region containing the ROIs] relative to a reference frame was found by coarse-to-fine template matching with normalized cross-correlation (refs. 2–4), without rotation. Each ROI [except the background ROI] was then measured at its drawn position plus that frame's translation. The largest drift was [x] pixels.
+> Lateral drift was corrected by rigid registration (refs. 13 and 14). Every frame was band-pass filtered and matched to an average picture of the movie by cross-correlation, computed with the Fourier transform and refined to 0.05 pixels; the average was rebuilt in three rounds. [n] frames without a clear match took their shift from the neighboring frames. Each ROI [except the background ROI] was measured on the original pixels at its position plus that frame's shift. The largest drift was [x] pixels.
+
+**Automatic detection of active cells (if used).**
+> Candidate cells were found on a correlation map (after ref. 15). Frames were averaged over about 0.5 s, the running mean over 30 s and the local mean around each pixel were subtracted, and only rises were kept. For each pixel, the variance over time of the mean of a disk of [r] µm radius was divided by the mean variance of the pixels in the disk, after removing what they share with the brightness of the whole field. Maxima at least [4] robust standard deviations above the median of the map and at least [1.2] radii apart were taken as cells and checked by eye.
 
 **Following individual cells (if used).**
 > Individual moving cells were followed by rigid template matching (translation[, rotation]) with normalized cross-correlation (refs. 2–4), and each ROI was measured at its per-frame position.
@@ -90,5 +93,8 @@ General guidance on image processing and reporting: refs. 9 and 10.
 10. Schmied C, et al. (2024) Community-developed checklists for publishing images and image analyses. *Nat Methods* 21(2):170–181. doi:10.1038/s41592-023-01987-9
 11. Felzenszwalb PF, Huttenlocher DP (2012) Distance transforms of sampled functions. *Theory of Computing* 8:415–428. doi:10.4086/toc.2012.v008a019
 12. Vincent L, Soille P (1991) Watersheds in digital spaces: an efficient algorithm based on immersion simulations. *IEEE Trans Pattern Anal Mach Intell* 13(6):583–598. doi:10.1109/34.87344
+13. Pnevmatikakis EA, Giovannucci A (2017) NoRMCorre: An online algorithm for piecewise rigid motion correction of calcium imaging data. *J Neurosci Methods* 291:83–94. doi:10.1016/j.jneumeth.2017.07.031
+14. Pachitariu M, et al. (2016) Suite2p: beyond 10,000 neurons with standard two-photon microscopy. *bioRxiv* 061507. doi:10.1101/061507
+15. Smith SL, Häusser M (2010) Parallel processing of visual space by neighboring neurons in mouse visual cortex. *Nat Neurosci* 13(9):1144–1149. doi:10.1038/nn.2620
 
 The software's methods file records that these references were checked against PubMed or the publishers' pages. Check them again against the journal's reference style before submission.

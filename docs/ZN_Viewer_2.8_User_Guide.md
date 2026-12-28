@@ -4,10 +4,12 @@ ZN Viewer opens Zeiss ZEN (.czi), Nikon NIS-Elements (.nd2), Leica (.lif), Delta
 
 ## 1. Install
 
+ZN Viewer needs macOS 11 or newer, Windows 10 or 11 (64-bit), or a 64-bit Linux desktop.
+
 | System | File | How to install |
 |---|---|---|
 | macOS, Apple silicon (M1 and later) | [`ZN-Viewer-Mac-Apple-silicon.dmg`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg) | Open the .dmg and drag **ZN Viewer 2.8** onto **Applications**. The first time you open it, macOS stops it, because the program is not checked by Apple (that needs a paid account). Click **Done**, open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** and enter your Mac password; if it asks once more, click **Open**. The button stays for about an hour after you tried to open the program. You do this once for each version. |
-| macOS, Intel | [`ZN-Viewer-Mac-Intel.dmg`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg) | Same as above. |
+| macOS, Intel | [`ZN-Viewer-Mac-Intel.dmg`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg) | Same as above. Not yet tried on a real Intel Mac. |
 | Windows 10/11, 64-bit | [`ZN-Viewer-Windows.exe`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) (installer) or [`ZN-Viewer-Windows-no-install.zip`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip) | Run the installer, or unzip and start `ZN Viewer.exe`. If Windows says that it protected your PC, click **More info**, then **Run anyway**. |
 | Linux, 64-bit | [`ZN-Viewer-Linux.AppImage`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage), [`ZN-Viewer-Linux.deb`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) or [`ZN-Viewer-Linux.tar.gz`](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz) | AppImage: `chmod +x` the file, then run it. Debian/Ubuntu: `sudo apt install ./ZN-Viewer-Linux.deb`. tar.gz: unpack and run `zn-viewer`. |
 
@@ -51,6 +53,23 @@ If the open image is a single TIFF, PNG, JPG or BMP picture, it is used at once;
 - **Confirm the ladder.** The ladder is guessed from its bands, and the guess can be wrong, for example when a protein gel is read as DNA. Until you confirm it or choose your own, the Review list and the check before export say that the sizes are not reliable. For a protein gel, change the gel type first.
 - **Nothing is uploaded.** The Gel tab has no internet access. GelFigure's optional AI service would send the gel to a company, so it is switched off here. It is available on the GelFigure website.
 - **Keep the original image** and save a `.gelfig` project if you want to continue later. If you use the figure in a paper, name GelFigure as well as ZN Viewer.
+
+### Measure bands (new in 2.8.7)
+
+**Measure bands**, beside *Figure* and *Raw image* at the top of the Gel tab, gives the intensity of every band (densitometry). The bands are found for you and drawn on the gel, and the profile of the chosen lane stands beside it. The table below has the band volume, its part of the lane, and its value relative to a reference lane.
+
+1. Check the lanes. A lane should lie on the middle of its bands and be a little narrower than they are. If the lanes of the figure do not fit the bands, a yellow note says so and offers the lanes found from the bands; one click takes them over, also in the figure, and undo brings the old ones back. The wells and the border of a gel can be taken for bands: delete those. **Change the lanes** goes to the raw image; **Lane width** is in the panel.
+2. Check the bands. Drag an upper or lower edge, double-click to add a band, press Delete to remove one. **Same band in every lane** also measures the lanes where a band is weak or missing.
+3. Choose the **Reference lane**, and the **Loading control** if there is one on the same picture.
+4. **Save table (CSV)**. It has one line per band, with the pixel positions and the settings, so the measurement can be repeated. A fingerprint record is saved with it.
+
+*How it is calculated.* The profile is the mean gray value of every pixel row over the lane width. The background is a straight line between the two edges of the band, as with the line tool of ImageJ, or a rolling ball. Band volume = sum of profile minus background, times the lane width in pixels. Relative = volume divided by the volume of the same row in the reference lane; with a loading control, each volume is first divided by the control band of its own lane. The stored pixel values are used; contrast, gamma and inversion of the figure play no part.
+
+- **Saturated bands** are orange and get no relative value, because their real intensity is unknown. Use a shorter exposure.
+- **JPEG and 8-bit pictures** can be measured, but a warning is shown. Use the original TIFF of the imaging system.
+- On a sloping background the straight line is more exact. Where bands overlap, the straight line cuts off their feet (about 15 % in a test) and the rolling ball is better.
+- Very weak bands (near the noise) can be off by 20 % or more. Do not compare different gels or exposures directly, and check with a dilution series that the signal is linear.
+- For dark bands on a light gel you can choose **Optical density** instead of the gray value. It is log10(largest possible value / gray value), not calibrated with a step tablet.
 
 ## Electrode recordings
 
@@ -100,7 +119,7 @@ The sample table also works for time-lapses: choose it under **Export**, and **B
 ### Line profile, nuclear to cytoplasmic ratio, spontaneous events
 
 - **Line profile:** draw one or more lines with the Measure tool (**M**), then run the add-on. It plots every channel along each line. A wider line averages out noise. On a folder it uses the lines saved in each image.
-- **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei count as one.
+- **Nuclear to cytoplasmic ratio:** needs a nuclear stain and a second channel. It finds the nuclei, then compares each nucleus with a ring around it. Check the picture first: the rings must stay inside the cells. Draw a background region without cells and choose **Regions ticked bkg** if you can, because the ratio depends strongly on the background. Touching nuclei are divided at their waist; untick **Divide touching nuclei** to keep them as one.
 - **Spontaneous calcium events:** needs a time-lapse with regions. It finds events in each curve without a stimulus and gives their number, rate, amplitude, duration and area. Look at the plots, and at **negative events** in the table: they show how often noise or movement passes the threshold. **Sensitivity** has three fixed choices: Balanced is the start, Sensitive finds more weak events but marks more noise, Strict the opposite; **Typed values** lets you set the limits. Use one choice for all recordings you compare. An event is not followed into a stimulus or across a pause in the recording: it is cut there, counted, and left out of the mean values (column `cut_by`). Set the baseline window several times longer than your longest event. It cannot run on a folder yet.
 
 ### Short tips for new users (new in 2.8.3)
@@ -134,8 +153,12 @@ Built-in functions and add-ons are treated the same. **Find a function** (Ctrl+K
 
 ### Objects, positive cells, movement, FRAP, branches and fibers (new in 2.8.3)
 
-- **Count and measure objects:** finds objects brighter or darker than a threshold, or takes your regions, and gives number, area, area covered, length, width, roundness and brightness. Use it for cells, colonies, seeds, droplets or stained area. Objects that touch count as one; for crowded cells segment them in Cellpose or StarDist and import the regions.
+- **Count and measure objects:** finds objects brighter or darker than a threshold, or takes your regions, and gives number, area, area covered, length, width, roundness and brightness. Use it for cells, colonies, seeds, droplets or stained area. Objects that touch count as one; for round objects tick **Divide touching objects**. For very crowded cells segment them in Cellpose or StarDist and import the regions.
 - **Percentage of positive cells:** compares the mean of each cell minus the background with a cutoff, for one or two markers. Cells are your regions or nuclei found in a stain. Take the cutoff from a control without the marker and type it for every image; **Otsu between cells** always makes two groups, even when all cells are alike.
+  - **Touching nuclei** are divided where two dents of the outline face each other. The cuts are white in the picture. On 100 public images with nuclei marked by people (BBBC039, not used to choose the settings), 16 % of the nuclei were joined to another before dividing and 2 % after it; about 1 % were wrongly cut in two. Nuclei that lie largely on top of each other cannot be divided this way.
+  - **Dim nuclei:** a message says how many dim objects were not counted. The threshold **Li** is lower and finds them, but in an image with an uneven background it also takes background. Look at the picture before you choose.
+  - **Scale bar:** a white line and its label in the picture are found and ignored. A cell under them may be lost, so export images without a scale bar when you can.
+  - The nuclear stain and the marker are suggested from the channel names, wavelengths or colors. Check them. Your own choice is kept for the next image with the same channels. If you added this add-on in an older version of ZN Viewer, click **Update** in its window first. Merged pictures from a microscope program have lost part of their brightness range; count on the separate channels when you have them (File, **Merge channel files…**).
 - **Kymograph:** draw a line with the Measure tool (**M**) along the path in a time-lapse. The picture shows position from left to right and time from top to bottom. **Speed of the brightest spot** is only for one bright thing at a steady speed. The line does not follow the tissue: correct drift first.
 - **FRAP recovery:** needs a region on the bleached spot, a region ticked **bkg**, and a region over the whole cell whose name begins with **ref**. It gives half-time and mobile fraction. Record until the curve is flat, or the mobile fraction is uncertain. It does not calculate a diffusion coefficient.
 - **Sholl analysis:** draw a region on the cell body. Circles grow from its center and the crossings with branches are counted. Check in the picture that thin branches are above the threshold.
@@ -192,7 +215,7 @@ Each add-on shows **Checked against independent code**, **Tested on computed ima
 
 Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. The add-ons on the list come with the program, so you can add them without internet; online, you get the newest version. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
 
-ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Download** for a published example image, choose a language that is not on your computer yet, or open a link that opens your browser. One exception on Linux: at each start the built-in browser engine asks Google for an English spelling dictionary. Nothing about your files is in that request.
+ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Check now** for a new version, **Download** for a published example image, choose a language that is not on your computer yet, or open a link that opens your browser. If you said yes to it, ZN Viewer also asks GitHub once a day for the list of versions; you can switch this off under File, **Check for updates…**. One exception on Linux: at each start the built-in browser engine asks Google for an English spelling dictionary. Nothing about your files is in that request.
 
 ## 2. Open data
 
@@ -200,13 +223,17 @@ ZN Viewer goes online only when you click **Get**, **Update** or **Check for new
 - Click a file in the list on the left. Use **PgUp/PgDn** to step through the folder.
 - Each Zeiss scene or Nikon XY position is opened on its own, chosen when the file opens.
 - **Bruker / Prairie View** and other series with one file per image appear as one row in the list and open as one movie. Keep the .xml and VoltageRecording .csv files in the same folder: they hold the frame times and the stimulus signal.
-- **Plain TIFF stacks** do not say whether their pages are Z sections or time points. In Calcium and Tracking, click **Read them as time points** at the top of the settings panel and type the seconds per frame. ZN Viewer remembers both for that file.
+- **A movie saved as numbered single images** (`frame_0001.tif`, `frame_0002.tif` …; TIFF, PNG, JPEG or BMP): open any one of them. With ten or more, ZN Viewer asks at the top of the settings panel whether they belong to one movie. For fewer, use **File → Open image sequence…**. They become one row in the list and one movie, in the order of their numbers. Missing numbers are reported. The files stay as they are, and **Read as single images** under File info takes the movie apart again.
+- **Channels saved as separate files** (`slide1_DAPI.tif`, `slide1_GFP.tif` …): **File → Merge channel files…**, choose one TIFF file per channel, and save one multi-channel OME-TIFF. ZN Viewer first checks that the files belong together and says why if they do not. Files that do not record where they were taken have to be confirmed by you. The values are copied without change, and the saved file is compared with the source files pixel by pixel.
+- **Plain TIFF stacks** do not say whether their pages are Z sections or time points. In Calcium and Tracking, and for 100 pages or more in every tab, click **Read them as time points** at the top of the settings panel and type the seconds per frame. ZN Viewer remembers both for that file.
 - ROIs and settings save themselves beside the image as `<image>.rois.json`. Copy that file with the image to keep your work.
 
 ## 3. Typical calcium-imaging workflow
 
-1. **Mark the regions.** In **Regions**, draw ROIs with **Oval / Box / Freehand**. ROIs drawn in ZEN and saved in the CZI load automatically. **Find regions automatically** (optional, folded) searches for bright or responding spots, inside an area you draw if you like. Check what it finds.
-2. **Use the processing bar.** The bar above the plot lists every step in the order it is applied: **Stimulus, Background, Reference, Trend, F₀, Responses**. Steps in use are highlighted. Click one to change it. While the plot is hidden, the bar sits in the Regions section.
+The Calcium tab has four pages: **Regions**, **Stimulus, F₀**, **Results** and **Display**. **Measure** stays at the bottom of every page. The first page starts with two large buttons, **Correct drift** and **Find cells**. In the **All** tab the same controls are listed one below the other.
+
+1. **Mark the regions.** In **Regions**, draw ROIs with **Oval / Box / Freehand**. ROIs drawn in ZEN and saved in the CZI load automatically. **Find cells** (optional) searches for bright or responding spots, inside an area you draw if you like. Check what it finds. **The quickest way to good results: draw three to five typical cells first**, a dim one among them. Find cells then takes the size and the clearness from them (**Like my regions**), keeps yours and adds the others. Move the slider **Fewer – More** until it fits. Without examples, set **r**, under **More options**, to the radius of your cells; the start value of 6.5 µm is too large for small ones. **Cells look** decides a lot: *bright* for cells that glow as a whole, *dark in the center* for cells with a dark nucleus and a bright rim, as many neurons with GCaMP. Not sure? **Compare on this image** shows side by side what is found as bright cells, by dark centers and with the correlation map; click the one whose rings sit on your cells. In a large movie the correlation map is added with a click, because it reads every time point. **Combine them…** puts the results together, each cell once: finds closer than one radius count as one cell. Point at a line to see only what that search adds, untick what you do not want, then accept. Later, **Tick** in the region list selects all regions found in one way, to look at them or to delete them together. Regions that only the correlation map found were active by selection, so leave them out when you report the share of cells that respond. Check the result: with dark centers, texture can look like a cell. If cells are missed, lower **thr** to 0.1. Recordings without a stimulus, or cells too dim to see: set **Find from** to *correlation map*. The correlation map separates cells that nearly touch; if it splits one cell into two, set **Spacing** to *one diameter*. If the tissue moves, correct the drift first.
+2. **Use the processing bar.** The bar above the plot lists every step in the order it is applied: **Stimulus, Background, Reference, Trend, F₀, Responses**. Steps in use are highlighted. Click one to go to its settings. While the plot is hidden, the bar sits on the Regions page.
    - **Stimulus:** the recorded signal that marks the stimulus, for example the Nikon analog output or the ZEN valve events. With several valves, also set the **Rest valve**.
    - **Background:** off, a background ROI (tick **bkg** beside an ROI drawn on empty tissue), or the 2nd-percentile pixel of each frame.
    - **Reference (optional, two or more channels):** divides by a channel that does not respond, such as tdTomato, in the same ROI. This cancels movement and focus changes that affect both channels. ΔF/F0 then becomes ΔR/R0.
@@ -215,17 +242,18 @@ ZN Viewer goes online only when you click **Get**, **Update** or **Check for new
    - **Responses (optional):** see step 8.
 3. **Name the valves (optional).** In **Signals ▾** above the plot, type a name beside each signal, such as NaCl, KCl or Water. The names are saved with this recording and written into its tables. In the next recording, ZN Viewer offers the last names but does not use them by itself.
 4. **Check the windows on the plot.** Gray bars marked F0 show the baseline frames, and colored bars show the response windows.
-5. **Drift (optional).** If the tissue moves, click **Correct drift**: the ROIs then follow the measured shift of the whole field. The background ROI stays put unless you tick **incl. background**. ROIs that already follow their own cell keep their track unless you choose to replace it. Click the button again to undo; replaced tracks come back. Use **Follow moving cell** to track a single cell instead.
+5. **Movement (optional).** If the tissue moves, click **Correct drift** at the top of the Regions page. You can do this before there is any ROI. The shift of the whole field is measured in every time point and shown as a curve under **Movement**; time points without a clear match are marked red. In a picture that is mostly one long structure, such as an antenna, the shift along it is less certain than across it; the program says so. From then on, every ROI moves with the tissue, also one you draw later, and **Find cells** works on the corrected pictures. Your file stays as it is, and values are read from its original pixels. Tick **Hold the tissue still on screen** and play the movie to check the result. The background ROI stays put unless you tick **incl. background**. Click the button again to undo. Use **Follow moving cell** to track a single cell instead.
 6. **Measure.** Click **Measure**. Choose **Full resolution** in Export for final numbers; Fast mode may average pixel blocks on very large movies.
 7. **Look at the result.** The plot under the image offers:
    - **Overlaid**, **Stacked** or **Heat map** views. Rows follow the **Regions** order: draw order, name, peak, stimulus peak, or position along the tissue.
    - Scroll to zoom the time axis, and double-click to show the whole recording.
    - **⤢ Big** enlarges the plot.
    - **Pop out ↗** opens a separate plot window in the same theme, view and row order, with its own view menu and PNG/SVG export in the same colors.
-8. **Responses per stimulus.** **Response matrix** gives, for every ROI and stimulus: local F0, peak, lowest and mean ΔF/F0, time to peak, signed area under the curve and onset latency. Optional settings, under **Responses** in the bar:
+8. **Responses per stimulus.** On the **Results** page, **Response matrix** gives, for every ROI and stimulus: local F0, peak, lowest and mean ΔF/F0, time to peak, signed area under the curve and onset latency. Optional settings, under **Responses**:
    - **Delay** moves the response window later, for example while the solution travels to the tissue. One value applies to all stimuli.
    - **Mark** flags increases, decreases or both. Set the smallest change (%), the SD multiple and how long it must last. With one ROI selected, the threshold is drawn as dashed lines, and a triangle shows where the response starts. This is a threshold, not a significance test. An onset time alone does not show that a cell responded: slow drift can also cross 3 SD, so set a minimum change that suits your data.
-9. **Export.** In the **Export** tab:
+   - **Check on times without a stimulus…** applies the same rule to times when nothing was given, and shows both shares side by side, with the number of windows used. The windows have the length of your stimuli, start well after a stimulus (you can change how long), and do not overlap. Windows in which the brightness drifts are left out. A high share without a stimulus means that noise, slow changes or spontaneous activity often pass your rule: raise the threshold, ask for a longer time beyond it, or use a longer baseline. If much of the share comes from one moment in which most regions pass together, the window names that moment: look at the movie there, since the whole picture may have changed. When few windows are available, it also says how high the share could still be: none of 5 windows does not rule out 45 %, none of 29 rules out 10 %. With fewer than 5 windows it gives no number and says how much more rest would be needed; recordings with one stimulus are often too short. When responses are marked, the processing record of an export holds the same numbers.
+9. **Export.** On the **Results** page, under **Export**:
    - Raw CSV: every ROI, channel and frame.
    - Responses CSV.
    - Batch CSV for a whole folder; it can resume where it stopped.
@@ -328,9 +356,19 @@ Segmentation (lasso, autofluorescence, objects and selection) saves itself besid
 
 **Reset appearance** restores the defaults. None of these settings change any measurement.
 
+### Updates and older versions
+
+From version 2.8.7, **Check for updates…** in the File menu (on a Mac also in the ZN Viewer menu) asks GitHub for the newest version and shows what changed. Nothing about you, your files or your results is sent. ZN Viewer can also look once a day; it asks you first.
+
+- **Quick update.** Most fixes change only one part of the program, about 1.5 MB. ZN Viewer downloads that part, compares its SHA-256 with the published one, and uses it from the next start. The installed version is not changed. This is the same on Mac, Windows and Linux, and there is no new warning from the system. If the new version does not start properly, the installed one is used the next time.
+- **Full update.** When other parts changed too, **Download** gets the installer in your browser. Quit ZN Viewer and install it like the first time.
+- **Older versions.** Under **Other versions** you can go back to the installed version or to a quick update that is still on this computer. All published versions stay on GitHub. To keep two full versions next to each other, rename the old program before you install the new one (Mac), or use the Windows package without installation, the AppImage or the `.tar.gz`.
+- **What stays.** Your add-ons, own tabs, settings and regions stay with every update, also add-ons that you never put online. Each release is tested with the settings and add-ons of older versions. ZN Viewer also keeps a plain copy of your setup in `my-setup.json`, next to the `addons` folder (**Show folder** opens that one).
+- An older version does not know newer settings. Before you save regions with it, keep a copy of the `.rois.json` files.
+
 ### Language (new in 2.8.5)
 
-Click **Language / 语言** on the start page or in the File menu and choose 简体中文 (Simplified Chinese). ZN Viewer gets the translation from GitHub, or uses the copy that came with the program if GitHub cannot be reached. You can go back to English, or remove the translation, in the same window. **Look for languages online** shows new languages and updates.
+Click **Language / 语言** on the start page or in the File menu and choose 简体中文 (Simplified Chinese). ZN Viewer takes the newer one of the translation on GitHub and the copy that came with the program. After an update of ZN Viewer the translation is brought up to date by itself. If you changed the file yourself, yours stays in use until you click **Update**, and is then kept beside the new one as `zh-CN.changed-1.json`. You can go back to English, or remove the translation, in the same window. **Look for languages online** shows new languages and updates.
 
 - Only the screen changes. Tables, processing records, plots, region names and file names stay as they are, so results can be compared.
 - **Find a function** and the search in Help understand Chinese words.

@@ -105,16 +105,16 @@ async function langOpen() {
     const all = new Map([['en', { id: 'en', name: 'English' }]]); for (const l of LANG_LIST) all.set(l.id, { ...l }); for (const l of net || []) all.set(l.id, { ...all.get(l.id), ...l, online: true }); for (const l of have) all.set(l.id, { ...all.get(l.id), ...l, rev: l.rev, newer: (net || []).find(n => n.id === l.id && n.rev > l.rev), here: true });
     q('.lgList').replaceChildren(...[...all.values()].map(l => {
       const on = (LANG.pack?.id || 'en') === l.id, row = znNew('div', 'lgRow'), b = znNew('button', on ? 'on' : '', l.name); b.dataset.lang = l.id; b.lang = l.id; if (on) b.setAttribute('aria-current', 'true'); row.append(b);
-      const act = async f => { if (busy) return; busy = true; err(''); try { await f(); } catch (e) { err(String(e.message || e).replace(/^.*?Error: /, '')); } busy = false; render(); };
+      const act = async f => { if (busy) return; busy = true; err(''); try { await f(); } catch (e) { err(netWords(e)); } busy = false; render(); };
       const load = () => act(async () => { b.textContent = '…'; await dvn.lang('get', l.id); have = await dvn.lang('list'); langSet(await dvn.lang('use', l.id)); });
       b.onclick = () => l.id === 'en' ? act(async () => langSet(await dvn.lang('use', null))) : l.here ? act(async () => langSet(await dvn.lang('use', l.id))) : load();
       if (l.id !== 'en') row.append(znNew('small', '', l.here ? 'on this computer' : 'download' + (l.size ? ', ' + Math.round(l.size / 1024) + ' kB' : '')));
-      if (l.newer || l.here && !net && langNew(l.app)) { const u = znNew('button', '', 'Update'); u.className = 'lgUp'; u.onclick = load; row.append(u); }
+      if (l.newer || l.older || l.here && !net && langNew(l.app)) { const u = znNew('button', '', 'Update'); u.className = 'lgUp'; u.onclick = load; row.append(u); }
       if (l.here) { const x = znNew('button', '', 'Remove'); x.onclick = () => act(async () => { if (on) langSet(await dvn.lang('use', null)); await dvn.lang('remove', l.id); have = await dvn.lang('list'); }); row.append(x); }
       for (const n of row.querySelectorAll('small,button:not([data-lang])')) n.textContent = tr(n.textContent) ?? n.textContent; return row;
     }));
   };
-  q('#lgNet').onclick = async e => { e.target.disabled = true; err(''); try { net = await dvn.lang('online'); } catch (x) { err(String(x.message || x).replace(/^.*?Error: /, '')); } e.target.disabled = false; render(); };
+  q('#lgNet').onclick = async e => { e.target.disabled = true; err(''); try { net = await dvn.lang('online'); } catch (x) { err(netWords(x)); } e.target.disabled = false; render(); };
   q('#lgX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); document.body.append(dlg); dlg.showModal();
 }
 if (NATIVE && dvn.lang) {

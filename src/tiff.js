@@ -1,13 +1,14 @@
 /* ================= TIFF / PNG / JPEG readers ================= */
 const DV_EXT = /\.(dv|r3d)$/i, TIFF_EXT = /\.(tif|tiff|btf|tf8)$/i, RASTER_EXT = /\.(png|jpe?g|bmp|gif|webp)$/i;
 const TEXT_EXT = /\.(log|txt|csv|md|xml|json|ini|cfg|ijm|py|m)$/i;
+const cannotOpen = n => /\.(avi|mp4|mov|m4v|mkv|webm|wmv|mpe?g)$/i.test(n) ? n + ' is a video file, which ZN Viewer cannot open. In Fiji, open it with File > Import > Movie or AVI, save it with File > Save As > Tiff, and open that file here.' : n + ' is not an image ZN Viewer can open.';
 const isImage = n => DV_EXT.test(n) || TIFF_EXT.test(n) || RASTER_EXT.test(n) || /\.(czi|nd2|lif)$/i.test(n);
 const fileType = n => /\.czi$/i.test(n) ? 'czi' : /\.nd2$/i.test(n) ? 'nd2' : /\.lif$/i.test(n) ? 'lif' : DV_EXT.test(n) ? 'dv' : TIFF_EXT.test(n) ? 'tiff' : RASTER_EXT.test(n) ? 'raster' : TEXT_EXT.test(n) ? 'text' : 'other';
 
 async function openImage(file) {
   const t = fileType(file.name);
-  if (t === 'tiff') return tiffAxis(await openTIFF(file));
-  if (t === 'raster') return openRaster(file);
+  if (t === 'tiff') return tiffAxis(await seqOpen(await openTIFF(file)));
+  if (t === 'raster') return tiffAxis(await seqOpen(await openRaster(file)));
   // sniff: a TIFF saved with an odd extension
   const m = new Uint8Array(await readBytes(file, 0, 10));
   if (t === 'czi' || znAscii(m, 0, 10) === 'ZISRAWFILE') return openCZI(file);
@@ -255,7 +256,7 @@ async function tiffFolder(file) { // the other files beside this one: name -> { 
 
 const tiffAsTime = h => (store.get('tiffTime', []) || []).includes(h.file.path || h.file.name);
 function tiffAxis(h) { // many programs save a movie as a plain stack of pages; the user can say that the pages are time points (or sections)
-  if (/^(OME|Bruker)/.test(h.fmt)) return h; // these files say what their pages are
+  if (/^(OME|Bruker)/.test(h.fmt) && !h.seq) return h; // these files say what their pages are
   h.axis = h.nz > 1 && h.nt === 1 ? 't' : h.nt > 1 && h.nz === 1 ? 'z' : ''; if (!h.axis || !tiffAsTime(h)) return h;
   const sec = h.sec; [h.nz, h.nt] = [h.nt, h.nz]; h.sec = (w, z, t) => sec(w, t, z); h.extFloat = () => NaN; h.swapped = true; h.axis = h.axis === 't' ? 'z' : 't'; return h;
 }
@@ -313,7 +314,8 @@ async function openTIFF(file) {
   if (!dy) dy = dx;
 
   const h = {
-    file, kind: 'tiff', ijRois, fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0,
+    file, kind: 'tiff', ijRois, fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0, fileColors: !!colors, // false: the colors below are only the usual order
+   
     planeBytes: W * H * px.bytes, mm: [], waves: [], labels: [], names: [], colors: [], ranges: null, compName: TIFF_COMP[comp],
   };
   h.mode = px === PIXEL[1] ? 1 : px === PIXEL[2] ? 2 : px === PIXEL[0] ? 0 : 6;
@@ -394,7 +396,7 @@ async function openRaster(file) {
   const planes = gray ? [R] : [R, G, B];
   return {
     file, kind: 'raster', fmt: file.name.split('.').pop().toUpperCase(), nx: c.width, ny: c.height, nz: 1, nt: 1, nw: planes.length,
-    px: PIXEL[0], mode: 0, le: true, flipY: false, dx: 0, dy: 0, dz: 0, truncated: false, planeBytes: n,
+    px: PIXEL[0], mode: 0, le: true, flipY: false, dx: 0, dy: 0, dz: 0, truncated: false, rgb: !gray, planeBytes: n,
     waves: planes.map(() => 0), labels: gray ? ['Gray'] : ['R', 'G', 'B'], colors: gray ? ['Gray'] : ['Red', 'Green', 'Blue'],
     mm: planes.map(() => [0, 255]), ranges: planes.map(() => [0, 255]), extFloat: () => NaN,
     sec: w => w, read: async idxs => idxs.map(i => planes[i]),

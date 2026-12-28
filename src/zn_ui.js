@@ -51,13 +51,15 @@ function znWorkbench() {
   head.append(add('<span id="znCount"></span>'));
   const layers=add('<div class="znLayers"><label title="Show or hide ROI names on the image"><input id="roiNames" type="checkbox"> Names</label></div>');
   layers.prepend($('#riShow').parentElement); layers.append($('#riReadout').parentElement);
-  const listBar=add('<div class="pcrow"><span>Regions</span><select id="roiOrder" title="Sort without changing ROI identities or CSV order"><option value="draw">Draw order</option><option value="name">Name</option><option value="pos">Position along tissue</option><option value="peak">Peak ΔF/F₀</option><option value="response">Stimulus peak</option></select><button id="resetPicks" title="Clear the comparison and show every trace">Show all</button></div>');
+  const listBar=add('<div class="pcrow"><span>Regions</span><select id="roiOrder" title="Sort without changing ROI identities or CSV order"><option value="draw">Draw order</option><option value="name">Name</option><option value="pos">Position along tissue</option><option value="peak">Peak ΔF/F₀</option><option value="response">Stimulus peak</option><option value="source">Where found</option></select><button id="resetPicks" title="Clear the comparison and show every trace">Show all</button></div>'), srcRow=add('<div class="pcrow" id="fromRow" hidden><span>Tick</span><select id="fromPick" title="Tick every region found in this way. Ticked regions are marked on the image and can be deleted together."></select><button id="fromDel" title="Delete the ticked regions. Undo brings them back.">Delete ticked</button></div>');
   const actions=add('<div class="btns znActions"><button id="znMatrix" title="Compare responses for every region and stimulus">Response matrix</button><button id="znTrials" title="Line up repeated stimuli and show their mean and SEM">Average trials</button></div>');
   actions.prepend($('#riMeasure'));actions.append($('#riPlotBtn'));
   sec.append(head,$('#riShapes'),$('#rgRow'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
+  const move=group('Movement','znMove');
+  move.append($('#riFollowRow'),$('#mcRow'),$('#riTrkOpt')); $('#riFollowRow').prepend($('#riDrift'),$('#riDriftBgL'));
   const detect=group('Find regions automatically','znDetect');
-  detect.append($('#sdPxRow'),$('#sdRow4'),$('#sdRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
+  detect.append($('#sdPxRow'),$('#sdRow4'),$('#sdLookRow'),$('#sdCmpRow'),$('#sdLikeRow'),$('#sdSlide'),$('#sdRow'),$('#sdGapRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
   const measurement=group('Stimulus & F₀','znStim');
   measurement.append(add('<div class="pcrow" id="znChannelRow"><span>Measure</span><select id="znChannel" title="Use this channel for detection, maps and the response matrix"></select></div>'),
     add('<div class="pcrow" id="znRestRow"><span>Rest valve</span><select id="znRest" title="Choose the resting state between stimuli"></select></div>'),
@@ -83,10 +85,10 @@ function znWorkbench() {
   resp.append(add('<div class="pcrow" id="znDelayRow"><span>Delay</span><input id="znDelay" type="number" min="0" max="600" step="0.5" title="Time for the stimulus to reach the tissue. Moves the response window later and counts onset times from there."><span id="znDelayU">s after onset</span></div>'),
     add('<div class="pcrow"><span>Mark</span><select id="znMark" title="Mark a response when the curve stays beyond the threshold. Shown as dashed lines on the plot, and as a column in the response table."><option value="off">Off</option><option value="up">Increases</option><option value="down">Decreases</option><option value="both">Both</option></select></div>'),
     add('<div class="pcrow" id="znThrRow"><span>Threshold</span><input id="znFloor" title="Smallest change that counts, in percent" type="number" min="0" step="any"><span>% and</span><input id="znSigma" type="number" min="0.1" step="0.1" title="Multiple of the baseline SD. The larger of the two is used."><span>× SD</span></div>'),
-    add('<div class="pcrow" id="znHoldRow"><span>For at least</span><input id="znHold" title="How long the curve must stay beyond the threshold" type="number" min="0.01" step="any"><select id="znRule" title="Frames in a row, or seconds (needs recorded times)"><option value="frames">frames</option><option value="seconds">seconds</option><option value="legacy">1.15 rule</option></select></div>'));
-  regions.append(listBar,$('#riList'));
-  const track=add('<details id="znTrack"><summary title="Follow movement over time or correct a track">Motion tracking</summary></details>');
-  track.append($('#riFollowRow'),$('#riTrkOpt'));regions.append(track);
+    add('<div class="pcrow" id="znHoldRow"><span>For at least</span><input id="znHold" title="How long the curve must stay beyond the threshold" type="number" min="0.01" step="any"><select id="znRule" title="Frames in a row, or seconds (needs recorded times)"><option value="frames">frames</option><option value="seconds">seconds</option><option value="legacy">1.15 rule</option></select></div>'),
+    add('<button id="znCtl" title="Applies the same rule to times without a stimulus and compares how often it is met. Nothing is changed.">Check on times without a stimulus…</button>'));
+  $('#znCtl').onclick=()=>{znPopClose();ctlOpen();};
+  regions.append(listBar,srcRow,$('#riList'));
   const qc=group('Data check','znQC'); qc.append(znNew('ul','qcList'),znNew('div','znHint','Hints only. Nothing is changed or left out.'));
   const save=group('Export','znExport');
   save.append(add('<div class="pcrow"><span>Resolution</span><select id="xpQuality" title="Full resolution reads original pixels. Fast uses the current preview when available."><option value="fast">Fast · preview</option><option value="full">Full resolution</option></select></div>'),old,raw);
@@ -97,8 +99,8 @@ function znWorkbench() {
   $('#riCsv').textContent='Intensity CSV…'; $('#riCopy').textContent='Copy table'; $('#xpOne').textContent='Raw CSV…';
   $('#riBgRow label').lastChild.textContent=' Subtract';
   $('#riBgMode').options[0].text='Background ROI'; $('#riBgMode').options[1].text='Frame percentile 2';
-  $('#sdDetect').textContent='Detect spots';
-  $('#sdFrom').options[0].text='Baseline + response'; $('#sdFrom').options[1].text='Response only'; $('#sdFrom').options[2].text='Whole movie';
+  $('#sdDetect').textContent='Find cells';
+  $('#sdFrom').options[0].text='Baseline + response'; $('#sdFrom').options[1].text='Response only'; $('#sdFrom').options[2].text='Whole movie'; $('#sdFrom').options[3].text='Correlation';
   $('#sdRow2 span').textContent='Search area';
   $('#riHead').insertBefore(add('<button id="znPop" title="Open a linked, resizable plot in a separate window">Pop out ↗</button>'),$('#riClose'));
   $('#znPop').hidden=!NATIVE;
@@ -146,7 +148,7 @@ function znWorkbench() {
   riUI();
 }
 function znUpdate() {
-  rgUI();
+  rgUI();sdSrcUI();
   const h=S.h, n=RI.rois.length, time=h?.nt>1;
   $('#znCount').textContent=n?n+' ROI'+(n===1?'':'s'):'';
   $('#znStim').hidden=$('#znCorr').hidden=!time;$('#znDetect').hidden=!time;$('#znRegions').hidden=!n;
@@ -155,10 +157,11 @@ function znUpdate() {
   const events=time?riEvents():[];
   $('#znResp').hidden=!events.length;
   const enabled=n && events.length && !RI.busy && !XP.busy && RI.rois.some(r=>!r.bg);
-  $('#znMatrix').disabled=$('#znSummary').disabled=!enabled;
+  $('#znMatrix').disabled=$('#znSummary').disabled=$('#znCtl').disabled=!enabled;
   $('#znMatrix').title=enabled?'Compare all regions by stimulus event':!n?'Draw or detect a region first':!events.length?'Choose a recorded stimulus with active frames':'Wait for measurement to finish';
   $('#znWindowRow').hidden=$('#znDur').hidden=$('#znFrames').hidden=!events.length;
-  $('#znTrack').hidden=!time; if(RI.sel?.fix) $('#znTrack').open=true;
+  $('#znMove').hidden=!time; if(RI.sel?.fix && $('#znMove').classList.contains('fold')) znFold($('#znMove'),false);
+  $('#riFollow').style.display=n?'':'none';
   $('#riOnly').checked=!!RI.picks?.size || RI.only;
   $('#resetPicks').textContent=RI.picks?.size?'Clear '+RI.picks.size:'Show all';
   if(h) {
@@ -189,6 +192,7 @@ function znUpdate() {
     st.classList.toggle('warn',!!(RI.corrupt||RI.warned||RI.stale||RI.missing));
   }
   if(typeof znLayoutUI==='function')znLayoutUI();
+  if(typeof PG==='object'&&PG)pgUI();
   $('#xpQuality').disabled=!!(RI.busy||XP.busy);
   const b=h && riBig(h)?riBinFor(h):1;
   $('#xpQuality').options[0].text=b>1?'Fast · '+b+' × '+b+' preview':'Fast · current data';
@@ -228,7 +232,7 @@ async function znMatrixOpen() {
   if(!await xpReady() || !riSignal() || $('#znDialog')) return;
   const {events,rows}=riMatrix(), dlg=znNew('dialog'); dlg.id='znDialog';
   const unit=RI.res.times?'s':'frames', labels=[['peak','Peak ΔF/F₀ (%)'],['trough','Lowest ΔF/F₀ (%)'],['mean','Mean ΔF/F₀ (%)'],['auc','Signed AUC (% · '+unit+')'],['delay','Latency ('+unit+')'],['tPeak','Time to peak ('+unit+')'],['f0','Local F₀']];
-  dlg.innerHTML='<header><h2>Response matrix</h2><select title="Choose a response metric"></select><button id="matrixSave" class="primary" title="Export all metrics at the chosen resolution">Save CSV…</button><button id="matrixClose" title="Close matrix (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><footer></footer>';
+  dlg.innerHTML='<header><h2>Response matrix</h2><select title="Choose a response metric"></select><button id="matrixCtl" title="Applies the same rule to times without a stimulus and compares how often it is met. Nothing is changed.">Response check…</button><button id="matrixSave" class="primary" title="Export all metrics at the chosen resolution">Save CSV…</button><button id="matrixClose" title="Close matrix (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><footer></footer>';
   document.body.append(dlg);
   const select=dlg.querySelector('select'), table=dlg.querySelector('table');
   znOptions(select,labels,'peak');
@@ -262,7 +266,7 @@ async function znMatrixOpen() {
   };
   select.onchange=render; render();
   $('#matrixClose').onclick=()=>dlg.close();
-  $('#matrixSave').onclick=()=>{dlg.close();znSaveMatrix();};
+  $('#matrixSave').onclick=()=>{dlg.close();znSaveMatrix();}; $('#matrixCtl').onclick=()=>{dlg.addEventListener('close',()=>setTimeout(ctlOpen),{once:true});dlg.close();};
   dlg.onclose=()=>dlg.remove();dlg.addEventListener('keydown',e=>e.stopPropagation());dlg.showModal();
 }
 function znTips() {
