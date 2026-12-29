@@ -5,7 +5,7 @@
 //    kept beside the installed version, which is never changed, so going back is one click. No installer, on every system.
 //  - full: the browser opens the download, and the user installs it like the first time.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const CORE = ['main.js', 'updates.js', 'preload.js', 'io.js', 'proof.js', 'published.js', 'gelpage.js', 'gelbands.js', 'plot.html', 'plot.js', 'plot_preload.js', 'gel/GelFigure.html'];
+const CORE = ['main.js', 'updates.js', 'preload.js', 'io.js', 'proof.js', 'published.js', 'gelpage.js', 'gelbands.js', 'addon_web.js', 'mcp.js', 'plot.html', 'plot.js', 'plot_preload.js', 'gel/GelFigure.html'];
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const coreOf = (root, electron) => sha(CORE.map(f => f + ' ' + sha(fs.readFileSync(path.join(root, f)))).concat('electron ' + electron).join('\n'));
 const parts = v => String(v).split('-')[0].split('.').map(Number).concat(0, 0).slice(0, 3);

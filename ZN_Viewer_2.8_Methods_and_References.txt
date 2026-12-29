@@ -1,4 +1,4 @@
-ZN Viewer 2.8.7 | Methods and references | December 2026
+ZN Viewer 2.8.8 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.8 calculations. The original methods and
@@ -12,7 +12,11 @@ point for the whole field, without rotation. Every frame (the whole picture, or
 the box around the detection area; averaged over b x b pixels when a side is
 longer than 512) is smoothed lightly, its local mean over 25 pixels is subtracted
 twice, and it is scaled to mean 0 and SD 1 and cut at 4 SD, so uneven light and
-flicker do not count. It is matched by cross-correlation, computed with the
+flicker do not count. Hot pixels are replaced before (from 2.8.8), because they stay
+in place while the tissue moves: in the average of up to 40 time points they stand
+more than 6 SD (from the median distance) above the median of their 8 neighbors, and
+at most one neighbor reaches 30 % of that; each gets the median of its other
+neighbors. This is for the matching only. The record gives their number. It is matched by cross-correlation, computed with the
 Fourier transform (refs. 16, 17), and refined to 0.05 of a pixel. The reference is
 the average of up to 300 time points spread over the movie, rebuilt in 3 rounds from
 the pictures shifted into place. The largest shift is 20 % of the shorter side. A
@@ -142,9 +146,17 @@ which it changes by more than one median baseline SD are left out. The two share
 that pass / tests, a test being one region in one window. With fewer than 5 windows no share
 is given. Windows of one recording are not independent, and spontaneous activity counts as
 a pass, so the share is a description of the recording, not a P value. It describes the
-stretches with steady brightness only; stimuli during a drift are counted and reported. The
-95 % upper limit of the share (Clopper and Pearson) takes windows as units, because regions
-of one window can rise together; with none of n windows passing it is 1 - 0.05^(1/n).
+stretches with steady brightness only; stimuli during a drift are counted and reported.
+Regions of one window can rise together, so the number of windows says how much the share
+rests on, and it is always given. No confidence limit is calculated: version 2.8.7 gave a
+binomial one, which needs whole, independent trials, and a share of regions x windows is not
+that. The shares themselves are the same as in 2.8.7.
+
+What is kept with results (2.8.8)
+Add-on exports keep the source code that ran (addon_NAME_VERSION.js.txt); its SHA-256 is in
+the record. Folder runs keep the saved regions and marks as read, and the sample table byte
+for byte. The fingerprint record lists the SHA-256 of these copies and, apart from them, of
+the originals, so a later edit of an original is not reported as a changed result.
 
 Origin of regions (2.8.7)
 Every region keeps how it was made: drawn, imported, or the search that found it (bright

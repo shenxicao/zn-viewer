@@ -17,10 +17,11 @@ function langFill(t, nums, parts) { // #2 and {2} pick a certain number or part 
   let n = 0, k = 0; return t.replace(/#(\d)?|\{(~)?(\d)?\}/g, (m, a, w, b) => { if (m[0] === '#') return nums[a ? a - 1 : n++] ?? m; const p = parts[b ? b - 1 : k++] ?? m; return w && langFind(p) || p; });
 }
 function langFind(s) { // without the Mac wording
-  if (!LANG.pack && !LANG.miss || !/[A-Za-z]{2}/.test(s)) return null;
-  const key = langPlain(s), kept = LANG.cache.get(key); if (kept !== undefined) return kept;
-  const nums = key.match(LANG_NUM) || [], shape = key.replace(LANG_NUM, '#'); let out = LANG.map.get(key) ?? null;
+  if (!LANG.pack && !LANG.miss || !/[A-Za-z]{2}|e\.g/.test(s)) return null;
+  const own = adTexts(), key = langPlain(s), kept = LANG.cache.get(key); if (kept !== undefined) return kept;
+  const nums = key.match(LANG_NUM) || [], shape = key.replace(LANG_NUM, '#'); let out = LANG.map.get(key) ?? own.get(key) ?? null;
   if (out == null && nums.length && LANG.map.has(shape)) out = langFill(LANG.map.get(shape), nums, []);
+  if (out == null && nums.length && own.has(shape)) out = langFill(own.get(shape), nums, []);
   if (out == null && LANG.cache.get('\0' + shape) === undefined) {
     for (const r of LANG.rules) { const m = key.startsWith(r.head) && r.re.exec(key); if (m) { const part = [], num = []; m.slice(1).forEach((v, i) => (r.kind[i] ? num : part).push(v)); if (r.loose && part.some(p => (p.split(' ').length > 3 || /(^| )[a-z]{4,}/.test(p) && !/[.\d_]/.test(p)) && langFind(p) == null)) continue; out = langFill(r.to, num, part); break; } }
     if (out == null) out = langJoin(key);
@@ -45,11 +46,11 @@ function langUse(pack) {
   LANG.pack = pack; LANG.map = new Map(Object.entries(pack?.text || {})); LANG.cache.clear(); LANG.rules = [];
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const [k, to] of LANG.map) if (k.includes('{}')) { const kind = [], bits = k.split(/(\{\}|#)/); LANG.rules.push({ head: bits[0], to, kind, loose: k.replace(/\{\}|#/g, '').length < 14 && !to.includes('{~'), re: new RegExp('^' + bits.map(b => b === '{}' ? (kind.push(false), '(.+?)') : b === '#' ? (kind.push(true), '(' + LANG_NUM.source + ')') : esc(b)).join('') + '$') }); }
-  LANG.rules.sort((a, b) => b.head.length - a.head.length); document.documentElement.lang = pack?.id || 'en';
+  LANG.rules.sort((a, b) => b.head.length - a.head.length || b.re.source.length - a.re.source.length); // the more exact one first document.documentElement.lang = pack?.id || 'en';
 }
 /* ---- the page ---- */
 const langHtml = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.nodeValue.replace(/</g, '‹') : n.nodeType === 1 ? n.tagName === 'BR' ? '<br>' : '<' + n.tagName.toLowerCase() + '>' + langHtml(n) + '</' + n.tagName.toLowerCase() + '>' : '').join('');
-const langRich = el => LANG_BLOCK.test(el.tagName) && el.childElementCount > 0 && [...el.querySelectorAll('*')].every(x => LANG_INLINE.test(x.tagName) && !x.attributes.length) && [...el.childNodes].some(n => n.nodeType === 3 && /[A-Za-z]{2}/.test(n.nodeValue));
+const langRich = el => LANG_BLOCK.test(el.tagName) && el.childElementCount > 0 && [...el.querySelectorAll('*')].every(x => LANG_INLINE.test(x.tagName) && !x.attributes.length) && [...el.childNodes].some(n => n.nodeType === 3 && /[A-Za-z]{2}|e\.g/.test(n.nodeValue));
 function langBuild(text) { // only the plain tags above are made; anything else stays text
   const root = document.createDocumentFragment(), at = [root];
   for (const p of text.split(/(<\/?(?:b|i|em|strong|kbd|code|br|sub|sup|small)>)/)) {
@@ -58,7 +59,7 @@ function langBuild(text) { // only the plain tags above are made; anything else 
   return root;
 }
 function langText(n) {
-  const v = n.nodeValue, was = LANG.seen.get(n); if (was && was.out === v || !/[A-Za-z]{2}/.test(v)) return;
+  const v = n.nodeValue, was = LANG.seen.get(n); if (was && was.out === v || !/[A-Za-z]{2}|e\.g/.test(v)) return;
   const p = n.parentElement; if (!p) return; const t = tr(v); if (t == null) { if (was) LANG.seen.delete(n); return; }
   if (p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.value); // its text was also its value
   const out = /^\s*/.exec(v)[0] + t + /\s*$/.exec(v)[0]; LANG.seen.set(n, { en: v, out }); n.nodeValue = out;

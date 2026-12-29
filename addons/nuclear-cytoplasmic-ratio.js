@@ -2,7 +2,7 @@
 {
   "id": "nuclear-cytoplasmic-ratio",
   "name": "Nuclear to cytoplasmic ratio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": 1,
   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio. Touching nuclei are divided, and a scale bar in the picture is ignored.",
   "author": "ZN Viewer contributors",
@@ -10,11 +10,12 @@
   "keywords": ["nuclear", "nucleus", "nuclei", "cytoplasmic", "cytoplasm", "nucleocytoplasmic", "ratio", "translocation", "localization", "n/c", "ring", "DAPI", "Hoechst", "transcription", "factor"],
   "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
     "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039",
     "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
   ],
   "method": [
-    "Nuclei: smoothed nuclear stain above a threshold (Otsu or typed), holes filled.",
+    "Nuclei: smoothed nuclear stain above a threshold (Otsu, Li or typed), holes filled.",
     "Touching nuclei: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
     "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the nuclei and is left out of the brightness.",
     "Cytoplasm: a ring around each nucleus; every ring pixel belongs to the nearest nucleus.",
@@ -27,7 +28,7 @@
     { "key": "nuc", "label": "Nuclear stain", "type": "channel", "default": 0, "guess": "nuclei" },
     { "key": "sig", "label": "Channel to compare", "type": "channel", "default": 1, "guess": "marker" },
     { "key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1.5, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels." },
-    { "key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Type a value to use the same one for all." },
+    { "key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Li (lower, finds dim ones)", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Li gives a lower one: take it when dim ones are missed, and check that no background is included. Type a value to use the same one for all." },
     { "key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": { "key": "method", "is": "Typed value" } },
     { "key": "small", "label": "Smallest nucleus (diameter, pixels)", "type": "number", "default": 10, "min": 1, "max": 2000, "step": 1, "help": "Smaller objects are ignored" },
     { "key": "large", "label": "Largest nucleus (diameter, pixels; 0 = any)", "type": "number", "default": 0, "min": 0, "max": 5000, "step": 1, "help": "Leaves out clumps of touching nuclei. No ring runs through them." },
@@ -99,6 +100,26 @@ function otsu(v) {
     }
   }
   return c(at);
+}
+// Li's threshold: the value t for which t = (mean above t - mean below t) / (ln(mean above) - ln(mean below)), counted from the smallest value.
+// It is found by repeating this from the mean of the image until it no longer changes.
+function li(v) {
+  let lo = Infinity, sum = 0;
+  for (const x of v) if (x < lo) lo = x;
+  for (const x of v) sum += x - lo;
+  let t = sum / v.length, last = -1;
+  for (let k = 0; k < 500 && Math.abs(t - last) > 1e-6 * t; k++) {
+    last = t;
+    let a = 0, n = 0;
+    for (const x of v) if (x - lo > t) {
+      a += x - lo;
+      n++;
+    }
+    const above = a / n, below = (sum - a) / (v.length - n);
+    if (!n || !(below > 0)) break;
+    t = (above - below) / (Math.log(above) - Math.log(below));
+  }
+  return t + lo;
 }
 // Connected groups of pixels for which test(i) is true, numbered from 1 in reading order.
 function groups(w, h, test, eight) {
@@ -317,7 +338,7 @@ function run(input) {
   // nuclei: smoothed stain above the threshold, holes filled, small pieces dropped
   const bar = q.bar === false ? { found: [] } : scaleBar(w, h, input.pixels),
     F = smooth(bar.found.reduce((P, f) => fillIn(P, w, h, bar.mask, f.along), input.pixels[q.nuc]), w, h, q.sigma),
-    limit = q.method === 'Otsu' ? otsu(F) : q.level,
+    limit = q.method === 'Otsu' ? otsu(F) : q.method?.startsWith('Li') ? li(F) : q.level,
     on = Uint8Array.from(F, v => v > limit ? 1 : 0);
   for (const g of groups(w, h, i => !on[i], false).list) if (!g.edge) for (const i of g.px) on[i] = 1; // holes
   const area = d => Math.PI * d * d / 4,

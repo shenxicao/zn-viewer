@@ -25,7 +25,8 @@ function v3GL() {
   if (V3.gl) return V3.gl;
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('this computer has no WebGL 2 graphics');
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); V3.gl = null; V3.vol = null; V3.prog = {}; G3.tex = null; g3Reset(); if (V3.on) { v3Close(); toast('The graphics card ran out of time or memory, so the 3D view was closed. Try Standard detail.', 8000); } });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); V3.gl = null; V3.vol = null; V3.prog = {}; G3.tex = null; g3Reset(); if (V3.on) { V3.again = !V3.lostAt || Date.now() - V3.lostAt > 60000; V3.back = S.h; V3.lostAt = Date.now(); v3Close(); toast(V3.again ? 'The graphics card was interrupted. The 3D view opens again…' : 'The graphics card ran out of time or memory again, so the 3D view was closed. Try Standard detail.', 8000); } });
+  cv.addEventListener('webglcontextrestored', () => { const again = V3.again; V3.again = false; if (!again || V3.on || V3.gl) return; setTimeout(() => { if (S.h && S.h === V3.back && !V3.on) { V3.full = false; v3Open(); } }, 300); }); // once, with Standard detail; a second loss within a minute leaves it closed
   V3.prog = {}; gl.bindVertexArray(gl.createVertexArray()); return V3.gl = gl;
 }
 function v3Prog(n) {

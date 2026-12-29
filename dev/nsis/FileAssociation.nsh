@@ -27,10 +27,23 @@
         WriteRegStr SHELL_CONTEXT "Software\Classes\.${EXT}" "" "${FILECLASS}"
 !macroend
 
+; A key that holds nothing any more, neither values nor other keys, is taken away as well
+!macro ZN_DROP_EMPTY_KEY KEY
+  EnumRegKey $R0 SHELL_CONTEXT "${KEY}" 0
+  StrCmp $R0 "" 0 +6
+    ReadRegStr $R0 SHELL_CONTEXT "${KEY}" ""
+    StrCmp $R0 "" 0 +4
+      EnumRegValue $R0 SHELL_CONTEXT "${KEY}" 0
+      StrCmp $R0 "" 0 +2
+        DeleteRegKey SHELL_CONTEXT "${KEY}"
+!macroend
+
 !macro APP_UNASSOCIATE EXT FILECLASS
   DeleteRegValue SHELL_CONTEXT "Software\Classes\.${EXT}\OpenWithProgids" "${FILECLASS}"
   ReadRegStr $R0 SHELL_CONTEXT "Software\Classes\.${EXT}" ""
   StrCmp $R0 "${FILECLASS}" 0 +2
     DeleteRegValue SHELL_CONTEXT "Software\Classes\.${EXT}" ""
   DeleteRegKey SHELL_CONTEXT "Software\Classes\${FILECLASS}"
+  !insertmacro ZN_DROP_EMPTY_KEY "Software\Classes\.${EXT}\OpenWithProgids"
+  !insertmacro ZN_DROP_EMPTY_KEY "Software\Classes\.${EXT}"
 !macroend

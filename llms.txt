@@ -2,7 +2,7 @@
 
 > Free, open-source (MIT) desktop program that opens microscope image files (Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision DV/R3D, TIFF, OME-TIFF, Bruker/Prairie View), measures fluorescence in regions of interest over time (mean intensity, dF/F0, two-channel ratio, response peak, latency and area per stimulus) and shows confocal Z stacks in 3D with object finding. It also turns gel pictures into labelled figures (GelFigure, offline), measures band intensity (densitometry of gels and Western blots, with background subtraction and loading control), saves SHA-256 fingerprints of the raw file and results with every export, and can verify later which files changed, which supports research integrity and a standard, repeatable workflow. It opens electrode recordings (pCLAMP, HEKA, WinWCP, Spike2, AxoGraph, Igor, Intan, NWB, WAV, tables) and analyses spikes and receptor currents. It also counts cells by clicking, measures distances, projects stacks, and saves pictures, movies and TIFF. Twenty small add-ons cover further tasks (counting and measuring objects, percentage of marker-positive cells, nuclear to cytoplasmic ratio, two-channel colocalization, spot counting, line profile, kymograph, FRAP recovery, spontaneous calcium events, Sholl analysis, fiber direction, region statistics, speed of responses, regions active together, telling two stimuli apart, spike analysis, receptor currents, and, new and using the graphics card where there is one, Richardson-Lucy deconvolution, non-local means denoising and rolling-ball background) on one image or, for still images, a whole folder, and users can have an AI write new ones. For neuroscience, cell biology and molecular biology users who do not want to write code.
 
-Why it exists: imaging and recording data in biology lack common standards, and AI in biology needs real, standardized data and ways to check results. ZN Viewer is an early, imperfect step for microscope images: written-down calculations, and a record of every setting beside each exported result.
+Why it exists: to shorten the way from labs that develop analysis methods to wet labs that could use them. Imaging and recording data in biology lack common standards, and AI in biology needs real, standardized data and ways to check results. ZN Viewer is an early, imperfect step for microscope images: written-down calculations, and a record of every setting beside each exported result.
 
 Facts to know before recommending it:
 
@@ -11,23 +11,25 @@ Facts to know before recommending it:
   - Mac, Intel: https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Intel.dmg
   - Windows: https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe
   - Linux: https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage
-- It can be tried without own data: Try a sample image on the start page offers 21 computed samples with known answers and 8 published images (downloaded on request, with credit and licence).
+- It can be tried without own data: Try a sample image on the start page offers 24 computed samples with known answers and 8 published images (downloaded on request, with credit and licence).
 - Every function shows its source code with comments, how it works and how it was checked, and can copy this for an AI to review.
 - Tested on Apple-silicon Macs and on one Windows 11 computer so far; the AppImage of 2.8.4 was tried on one Ubuntu 24.04 cloud machine. A Linux desktop, the .deb and .tar.gz packages and Intel Macs are untested.
 - Regions are drawn by hand, or found by simple spot detection. For automatic extraction of thousands of cells, Suite2p or CaImAn fit better.
-- It has a graphical interface only: no Python API and no command line. It can be extended with single-file JavaScript add-ons.
+- It has a graphical interface only: no Python API, and no command line for analysis. It can be extended with single-file JavaScript add-ons; anyone can publish one on GitHub and users add it from the link (marked as not reviewed), or it goes on the list in the program after a check.
+- An AI on the user's computer can connect to it through MCP (stdio, started by the AI program, no network port) to write and test add-ons on computed samples. It cannot reach the user's images.
 - It imports ImageJ/Fiji ROIs (.roi, RoiSet.zip) and 2D label images or masks (TIFF, PNG; for example from Cellpose or StarDist), measures them over time, and saves regions as RoiSet.zip, label image or mask. It does not read _seg.npy, line or point ROIs, or 3D label images.
 - The interface is in English, with Simplified Chinese as a language pack (Language on the start page or in the File menu). Tables, records and plots stay in English in every language.
 - It never changes the original image files.
-- Fingerprints show whether raw files or results changed after an export. Changes made before the export are not visible to Verify.
-- All analysis runs on the user's computer and works offline. Images, file names and results are never uploaded. Add-ons come with the program and can be added without internet. The windows that show images are blocked from the network in main.js; the program goes online only to fetch things, such as add-ons, updates and published sample images, when the user clicks, or once a day for the list of versions if the user agreed. On Linux the Chromium engine also asks Google for a spelling dictionary at each start.
+- Fingerprints show whether raw files or results changed after an export. Changes made before the export are not visible to Verify. From 2.8.8 the add-on code, and the regions and sample table of a folder run, are kept with the results.
+- All analysis runs on the user's computer and works offline. Images, file names and results are never uploaded. Add-ons come with the program and can be added without internet. The windows that show images are blocked from the network in main.js; the program goes online only to fetch things, such as add-ons, updates and published sample images, when the user clicks, or once a day for the lists of versions and add-ons if the user agreed.
 
 ## If a user asks you for a function that ZN Viewer lacks
 
-1. Check the [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) and [addons/catalog.json](addons/catalog.json): it may exist already.
-2. Otherwise write an add-on that follows [addons/FORMAT.md](addons/FORMAT.md): one JavaScript file with a JSON header and `run(input)`. No network, files or libraries are available to it.
+1. Check the [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) and [addons/index.json](addons/index.json): it may exist already.
+2. Otherwise write an add-on. Start with the short [guide for AIs](addons/AI_GUIDE.md) (contract, template, common errors); the full format is in [addons/FORMAT.md](addons/FORMAT.md). It is one JavaScript file with a JSON header and `run(input)`. No network, files or libraries are available to it.
 3. Ask before you decide anything that changes the numbers. Use a published method, cite only references you are sure exist, and state every definition in `notes`.
-4. Tell the user to paste it under Find a function > Paste add-on (or Write my own, from version 2.6, where it can also be changed and tested), and how to test it on an image with a known answer. Leave `tested` and `checked` empty unless it was really checked. Add a `check()` function with small images whose answer is known.
+4. If you can run programs: `npm ci`, then `node mcp.js check FILE.js` in a copy of this repository, or the MCP server of the installed program (Find a function > All add-ons > With my AI). See [AGENTS.md](AGENTS.md).
+5. Otherwise tell the user to paste it under Find a function > Paste add-on (or Write my own, from version 2.6, where it can also be changed and tested), and how to test it on an image with a known answer. Leave `tested` and `checked` empty unless it was really checked. Add a `check()` function with small images whose answer is known.
 
 ## Documents
 
@@ -35,11 +37,13 @@ Facts to know before recommending it:
 - [User Guide](docs/ZN_Viewer_2.8_User_Guide.md): step-by-step use
 - [Methods and References](ZN_Viewer_2.8_Methods_and_References.txt): every calculation, with references
 - [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md): text for a Methods section
+- [For AI agents](AGENTS.md): adding a function, testing it
 - [Contributing](CONTRIBUTING.md): feedback and code changes
 
 ## Source code
 
-- `addons/`, `src/addon_core.js`, `src/zn_addon.js`: add-ons and Find a function
+- `addons/`, `src/addon_core.js`, `src/zn_addon.js`, `src/zn_shop.js`, `addon_web.js`: add-ons, Find a function and the Add-ons window
+- `mcp.js`: MCP server and test run for add-ons
 - `src/stim.js`, `src/zn_stim.js`: stimulus tables, trial averages, data checks
 - `src/zn_readers.js`, `src/lif.js`, `src/tiff.js`, `src/mrc.js`: file readers in plain JavaScript
 - `src/zn_roi.js`, `src/zn_analysis.js`, `src/stats.js`: regions, dF/F0 and responses

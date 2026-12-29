@@ -1,4 +1,5 @@
 // The add-on format: header, input values and results. Pure functions, shared by the app, dev/addons.js and the tests.
+const ZN_FIELDS={activity:'Activity over time',cells:'Cells and nuclei',shape:'Shape and structure',intensity:'Intensity and overlap',clean:'Clearer pictures',recordings:'Electrode recordings',behavior:'Animal behavior',other:'Other'}; // "field" in the header, for browsing
 function znAddonMeta(code) {
   code=String(code);
   if(code.length>400000)throw Error('The add-on is larger than 400 kB.');
@@ -7,6 +8,21 @@ function znAddonMeta(code) {
   let m;try{m=JSON.parse(h[1]);}catch(e){throw Error('The add-on header is not valid JSON: '+e.message);}
   const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'', list=(v,n)=>Array.isArray(v)?v.map(x=>str(x,n)).filter(Boolean).slice(0,40):[];
   const o={id:str(m.id,41),name:str(m.name,60),version:str(m.version,20),api:m.api??1,purpose:str(m.purpose,300),author:str(m.author,120),license:str(m.license,40),keywords:list(m.keywords,40),references:list(m.references,300),method:list(m.method,400),tested:str(m.tested,300),checked:['computed','independent'].includes(m.checked)?m.checked:''};
+  // all of these are left out when not given, so that the list stays small
+  if(/^\d+\.\d+\.\d+$/.test(m.app))o.app=m.app; // the oldest ZN Viewer it works with
+  for(const [k,n] of [['cite',500],['about',1500],['changes',600]])if(str(m[k],n))o[k]=str(m[k],n); // how to cite it, more about it and its makers, what is new
+  if(/^\d+\.\d+\.\d+$/.test(m.numbersSince))o.numbersSince=m.numbersSince; // since this version some numbers differ from earlier versions
+  if(/^https:\/\/[\w.-]+\.[a-z]{2,}(\/[^\s"<>\\]*)?$/i.test(m.link)&&m.link.length<=300)o.link=m.link; // the author's page
+  if(Object.hasOwn(ZN_FIELDS,m.field))o.field=m.field;
+  if(Array.isArray(m.files)&&m.files.length)o.files=m.files.slice(0,10).map(f=>{ // large files, such as a trained model: fetched when the user agrees, handed over as input.files[name]
+    const r={name:str(f?.name,60),what:str(f?.what,120),url:str(f?.url,500),bytes:f?.bytes,sha256:str(f?.sha256,64)};
+    if(!/^[\w.-]+$/.test(r.name)||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes>1.5e9||!/^[0-9a-f]{64}$/.test(r.sha256))throw Error('Each of "files" needs a name, url, bytes (up to 1.5 GB) and sha256.');
+    if(!/^https:\/\/(github\.com|raw\.githubusercontent\.com|huggingface\.co|zenodo\.org)\/[^\s"<>\\]+$/.test(r.url))throw Error('The file "'+r.name+'" must come from github.com, huggingface.co or zenodo.org.');
+    return r;
+  });
+  if(m.translations&&typeof m.translations==='object'){ // its own texts in other languages: { "zh-CN": { "Channel": "通道" } }
+    for(const [l,t] of Object.entries(m.translations).slice(0,20))if(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(l)&&t&&typeof t==='object')(o.translations||={})[l]=Object.fromEntries(Object.entries(t).slice(0,400).filter(([k,v])=>k&&typeof v==='string'&&v.trim()).map(([k,v])=>[k.slice(0,400),v.slice(0,600)]));
+  }
   o.selfCheck=/\bfunction\s+check\s*\(|\bcheck\s*=/.test(code);
   if(!/^[a-z0-9][a-z0-9-]{1,40}$/.test(o.id))throw Error('The add-on needs an "id" of small letters, digits and hyphens.');
   if(!o.name||!o.purpose)throw Error('The add-on needs a "name" and a "purpose".');
@@ -29,7 +45,8 @@ function znAddonMeta(code) {
     else if(r.type==='choice'){r.options=list(i.options,80);if(!r.options.length)throw Error('Input "'+r.key+'" has no options.');r.default=r.options.includes(i.default)?i.default:r.options[0];}
     else if(r.type==='check')r.default=!!i.default;
     else if(r.type==='channel')r.default=Math.max(0,Math.round(+i.default)||0);
-    else throw Error('Input "'+r.key+'" must be number, choice, check or channel.');
+    else if(r.type==='file'){r.default=null;r.accept=list(i.accept,12).filter(x=>/^\.[a-z0-9]+$/i.test(x));} // a file of the user, such as a model of their own: { name, data: Uint8Array } or null
+    else throw Error('Input "'+r.key+'" must be number, choice, check, channel or file.');
     return r;
   });
   return o;
@@ -132,4 +149,4 @@ function znGpuName(renderer){
     :has(/radeon|amd/i)?has(/Vega ?([1-9]|1[01])\b|Radeon( R\d)? Graphics\b|Radeon \d{3}M\b/i)?'integrated':has(/\bRX\b|Radeon Pro\b|Radeon VII/i)?'dedicated':'':'';
   return {name,kind};
 }
-if(typeof module!=='undefined')module.exports={znGpuName,znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};
+if(typeof module!=='undefined')module.exports={ZN_FIELDS,znGpuName,znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};

@@ -245,15 +245,6 @@ function znSlowTrend(values, times, rest) {
   const line = Float64Array.from({ length: n }, (_, i) => my + num / den * (X(i) - mx)), exp = znCorrect(values, times, [0, n - 1], 'exp', rest).trend;
   return exp && err(exp) < err(line) ? exp : line;
 }
-function znShareLimit(share, n) {
-  // 95 % upper limit of a share seen in n windows (Clopper and Pearson). The regions of one window can rise together, so windows are counted, not
-  // regions x windows. With 0 of n it is 1 - 0.05^(1/n).
-  const x = share * n, N = 2000, f = p => p <= 0 ? +(x === 0) : p >= 1 ? +(n - x === 1) : Math.exp(x * Math.log(p) + (n - x - 1) * Math.log(1 - p)), at = x / n;
-  if (!(n > 0) || !(share >= 0)) return NaN; if (n - x < 1) return 1;
-  const top = at > 0 ? x * Math.log(at) + (n - x) * Math.log(1 - at) : 0, g = p => f(p) * Math.exp(-top), sum = [0]; // scaled by its height, so that many windows do not end in 0
-  for (let i = 1; i <= N; i++) sum.push(sum[i - 1] + (g((i - 1) / N) + 4 * g((i - 0.5) / N) + g(i / N)) / 6);
-  const want = 0.95 * sum[N], k = sum.findIndex(v => v >= want); return (k - 1 + (want - sum[k - 1]) / (sum[k] - sum[k - 1])) / N;
-}
 function znControlCheck(traces, times, events, active, rule, { post = 0, delay = 0, clear, need = 5 } = {}) {
   // traces: the curves the response rule is applied to, one per region. Returns the share of windows that pass, with and without a stimulus.
   const c = znControlWindows(active, times, events, { post, delay, clear }), rest = znRestIndices(active, times, c.clear), n = active.length; // rest: past the wait, so that a response dying away is not taken for drift
@@ -270,6 +261,6 @@ function znControlCheck(traces, times, events, active, rule, { post = 0, delay =
   // one: a single window with a quarter of all passes or more, in which half of the regions or more pass, three times the share of the other windows. A change of
   // the whole picture does that. It is named, and stays in the count.
   const one = control.each.find(x => x.tests >= 5 && 2 * x.pass >= x.tests && 4 * x.pass >= control.pass && x.pass / x.tests >= 3 * (control.pass - x.pass) / Math.max(1, control.tests - x.tests)) || null;
-  return { real, control, one, windows, need, enough: windows >= need, limit: znShareLimit(control.share, windows), drifting: c.windows.length - steady.length, realDrifting: events.filter(drifts).length, shape: c.shape, clear: c.clear };
+  return { real, control, one, windows, need, enough: windows >= need, drifting: c.windows.length - steady.length, realDrifting: events.filter(drifts).length, shape: c.shape, clear: c.clear };
 }
-if(typeof module!=='undefined')module.exports={znShareLimit,znControlWindows,znControlCheck,znSlowTrend,znReference,znCorrect,znLocalF0,znEventStats,znRestIndices};
+if(typeof module!=='undefined')module.exports={znControlWindows,znControlCheck,znSlowTrend,znReference,znCorrect,znLocalF0,znEventStats,znRestIndices};

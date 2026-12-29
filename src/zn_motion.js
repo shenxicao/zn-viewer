@@ -7,6 +7,7 @@
 //      averaged, the 300 are matched to that, averaged where they fit, and matched again (3 rounds);
 //   3. every frame of the movie is matched to that same finished reference by cross-correlation (computed with the Fourier transform),
 //      to 0.05 px. Nothing is passed on from frame to frame, so errors cannot add up;
+//      Hot pixels of the camera, which stay in place while the tissue moves, are left out before (2.8.8);
 //   4. a frame whose best place is hardly better than the second best is not trusted: its shift is taken from its neighbors and it is listed.
 //      How much better it can be depends on the tissue: along one long structure the match falls off slowly, also when it is perfect. So the
 //      reference is matched to itself first, and a frame is judged by what is possible there.
@@ -184,6 +185,22 @@ function mcRange() { // smallest and largest shift over the movie
   return o;
 }
 function mcSettle(r) { r.free = false; riSetPose(r, S.t, { cx: r.cx, cy: r.cy, ang: r.ang }); return r; } // drawn or imported on the time point shown: keep it there, and let it go with the tissue
+// Hot pixels of a camera stay in place while the tissue moves. In dim movies they would hold the match, and the drift would be missed.
+// In the average of the movie such a pixel stands alone: more than 6 SD above the median of its 8 neighbors, and at most one neighbor
+// reaches 30% of that. (The microscope spreads the light of real structures over several pixels.) Returns their places.
+function mcHot(a, w, h) {
+  const d = new Float32Array(a.length), n = new Float32Array(8), hot = [], around = (x, y) => { let k = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) n[k++] = a[Math.max(0, Math.min(h - 1, y + j)) * w + Math.max(0, Math.min(w - 1, x + i))]; return n.sort(); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = around(x, y); d[y * w + x] = a[y * w + x] - (q[3] + q[4]) / 2; }
+  const s = Float32Array.from(d, Math.abs).sort()[a.length >> 1] * 1.4826; // SD from the median distance
+  if (!(s > 0)) return hot;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (d[p] > 6 * s) { const q = around(x, y); if (q[6] - (q[3] + q[4]) / 2 < 0.3 * d[p]) hot.push(p); } }
+  return hot.length > a.length / 50 ? [] : hot; // so many are part of the picture
+}
+function mcCool(o, w, h, hot) { // each hot pixel gets the median of its neighbors that are not hot
+  const is = new Set(hot);
+  for (const p of hot) { const x = p % w, y = (p - x) / w, q = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const u = x + i, v = y + j; if (u >= 0 && v >= 0 && u < w && v < h && !is.has(v * w + u)) q.push(o[v * w + u]); } if (q.length) { q.sort((a, b) => a - b); o[p] = (q[q.length - 1 >> 1] + q[q.length >> 1]) / 2; } }
+  return o;
+}
 function mcTrust(list, max, self = 0) { // self: second best / best for the reference on itself. Time points without a clear best place; their shift is taken from the neighbors, in a straight line
   const s = list.map(o => o.score).sort((a, b) => a - b), med = s[s.length >> 1] || 0, lim = Math.max(0.7, (1 + self) / 2);
   const bad = list.map(o => !(o.score > 0) || o.second > lim * o.score || o.score < 0.4 * med || Math.max(Math.abs(o.dx), Math.abs(o.dy)) >= max), good = [];
@@ -232,6 +249,7 @@ async function riDriftCorrect() {
   const b = Math.ceil(Math.max(X1 - X0, Y1 - Y0) / 512), fw = Math.floor(h.nx / b), fh = Math.floor(h.ny / b), ox = Math.floor(X0 / b), oy = Math.floor(Y0 / b), nx = Math.min(fw - ox, Math.floor((X1 - X0) / b)), ny = Math.min(fh - oy, Math.floor((Y1 - Y0) / b));
   if (Math.min(nx, ny) < 24) { toast('This picture is too small to measure its movement.'); return; }
   const max = Math.round(Math.max(10, 0.2 * Math.min(nx, ny))), st = riStackOk() && !RI.stack.fill ? RI.stack : null, pool = !st && !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
+  let hot = [];
   const load = async t => {
     let f = null;
     if (pool) {
@@ -241,7 +259,7 @@ async function riDriftCorrect() {
     if (!f) f = trkImage(st ? st.p[w][t] : proj ? await projectSections(h, w, t, proj, z0, z1) : (await readSections(h, [h.sec(w, z, t)]))[0], h.nx, h.ny, h.flipY, b).d;
     const o = new Float32Array(nx * ny);
     for (let y = 0; y < ny; y++) for (let x = 0, p = (y + oy) * fw + ox; x < nx; x++) o[y * nx + x] = f[p + x];
-    return o;
+    return hot.length ? mcCool(o, nx, ny, hot) : o;
   };
   const team = mcTeam();
   PC.busy = true; RI.following = true; RI.cancel = false;
@@ -254,6 +272,8 @@ async function riDriftCorrect() {
   const each = (n, job) => { let next = 0; return Promise.all(team.map(async lane => { while (next < n) { const i = next; next += 2; await job(lane, i, i + 1 < n ? [i, i + 1] : [i]); } })); };
   try {
     await Promise.all(team.map(l => l.ask({ size: [nx, ny, max] })));
+    // hot pixels, from the average of up to 40 time points
+    { const k = Math.min(nt, 40), sum = new Float32Array(nx * ny); if (k >= 10) { for (let i = 0; i < k; i++) { const f = await load(Math.round(i * (nt - 1) / (k - 1))); for (let j = 0; j < sum.length; j++) sum[j] += f[j] / k; await alive('Correcting drift…'); } hot = mcHot(sum, nx, ny); } }
     // the reference picture
     const n = Math.min(nt, 300), ts = Array.from({ length: n }, (_, i) => Math.round(i * (nt - 1) / (n - 1))), F = new Array(n);
     let done = 0;
@@ -295,12 +315,14 @@ async function riDriftCorrect() {
     const r2 = v => Math.round(v * 100) / 100, at = k => Float64Array.from(out, o => r2((o[k] - out[t0][k]) * b));
     RI.mc = {
       dx: at('dx'), dy: at('dy'), score: Float32Array.from(out, o => r2(Math.max(0, o.score))), bad, t0, bg: !!$('#riDriftBg')?.checked,
-      by: `whole-field shift, ${chanDesc(S.ch[w], w)}, ${src}, ` + (SD.area ? `region ${nx * b} × ${ny * b} px` : 'whole picture') + (b > 1 ? `, ${b}×${b} pixels averaged` : '') + `, reference: average of ${n} time points, matched in 3 rounds` + (long ? ', long structure: less certain along it than across' : '')
+      by: `whole-field shift, ${chanDesc(S.ch[w], w)}, ${src}, ` + (SD.area ? `region ${nx * b} × ${ny * b} px` : 'whole picture') + (b > 1 ? `, ${b}×${b} pixels averaged` : '') + `, reference: average of ${n} time points, matched in 3 rounds` + (hot.length ? `, ${hot.length} hot pixel${hot.length > 1 ? 's' : ''} left out` : '') + (long ? ', long structure: less certain along it than across' : '')
     };
     const mv = $('#znMove'); if (mv.classList.contains('fold')) { mv.classList.remove('fold'); mv.querySelector('h4').setAttribute('aria-expanded', 'true'); } // show the curve of the shift; not kept as a setting
     const g = mcRange(), big = Math.max(...RI.mc.dx.map((v, t) => Math.hypot(v, RI.mc.dy[t]))), own = RI.rois.filter(r => r.track).length;
     toastOk((big < 0.5 ? 'The tissue hardly moves: ' : 'Drift corrected: ') + `${riFix1(g.x1 - g.x0)} px sideways and ${riFix1(g.y1 - g.y0)} px up and down.` + (long ? ' The picture is mostly one long structure: the shift along it is less certain than across it.' : '') + (bad.length ? ` No clear match at ${bad.length} time point${bad.length > 1 ? 's' : ''} (marked under the button).` : '') + (own ? ` Unchanged: ${own} ROI${own > 1 ? 's that follow their' : ' that follows its'} own cell.` : ''));
-    if (bad.length > nt / 5) toast(`Check this drift correction: ${bad.length} of ${nt} time points had no clear match. Try another channel, or draw a detection area around a part with clear structures.`, 10000);
+    const match = Float32Array.from(RI.mc.score).sort()[nt >> 1];
+    if (match < 0.3) toast('The cells are very dim here: a single time point looks little like the average picture, so these shifts can be wrong by several pixels. Look at the curve of the shift, or correct drift with a brighter channel.', 12000);
+    else if (bad.length > nt / 5) toast(`Check this drift correction: ${bad.length} of ${nt} time points had no clear match. Try another channel, or draw a detection area around a part with clear structures.`, 10000);
   } catch (e) {
     if (e.message === 'stopped') { if (S.h === h) toast('Drift correction was cancelled.'); } else { console.error(e); toast('Could not correct drift: ' + e.message, 9000); }
   } finally {

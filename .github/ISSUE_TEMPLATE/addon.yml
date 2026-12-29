@@ -1,0 +1,37 @@
+name: Share an add-on
+description: You (or your AI) made an add-on that others could use
+title: "Add-on: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "In ZN Viewer, **Edit code > Share > Offer it to everyone** checks the add-on first and copies the code. This post is public. It is checked within minutes, and the result appears below."
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it for?
+      description: Which question does it answer, for which images?
+    validations:
+      required: true
+  - type: textarea
+    id: checked
+    attributes:
+      label: How did you check the numbers?
+      description: For example another program, a published result, or images with a known answer.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The add-on
+      description: Paste the whole file.
+      render: js
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Your agreement
+      options:
+        - label: I may share this code, and any model or other file it uses, under the license named in it.
+          required: true

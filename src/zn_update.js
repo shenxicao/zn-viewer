@@ -2,29 +2,35 @@
 // Check for updates (File menu, start page). What is fetched, and how it is checked: updates.js. Nothing is sent but the question itself.
 const UP = { found: null };
 const upErr = e => netWords(e).replace(/\.?$/, '.');
-async function upLook(quiet) {
+async function upLook(quiet, only) { // the program and the add-ons together; only: the add-ons were read already
   store.set('upLast', Date.now());
   try { UP.found = await dvn.update('check'); } catch (e) { if (quiet) return null; throw e; }
+  if (!only) await shopLook(!quiet).then(bad => { UP.bad = bad; }, e => { UP.bad = [upErr(e)]; });
   upBadge(); return UP.found;
 }
 function upBadge() { // a small button in the top bar; no window opens by itself
-  const r = UP.found, on = !!r?.isNew && r.next !== r.latest.version; let b = $('#bUpdate');
+  const r = UP.found, app = !!r?.isNew && r.next !== r.latest.version, n = adNewer().length + AD.list.filter(a => adGone(a) && !adUpdateOf(a)).length, on = app || n > 0; let b = $('#bUpdate');
   if (!on) { b?.remove(); return; }
   if (!b) { b = znNew('button'); b.id = 'bUpdate'; b.type = 'button'; b.onclick = () => upOpen(); $('#bFind')?.after(b); }
-  b.textContent = 'New version ' + r.latest.version; b.title = 'See what is new, and update when you like';
+  b.textContent = app ? 'New version ' + r.latest.version + (n ? ' +' + n : '') : 'Add-on updates (' + n + ')'; b.title = 'See what is new, and update when you like';
 }
 async function upOpen() {
   if (!NATIVE || !dvn.update) return; if ($('#znDialog')) $('#znDialog').close();
   const dlg = znNew('dialog', 'upDlg'); dlg.id = 'znDialog';
-  dlg.innerHTML = '<header><h2>Updates</h2><button id="upX" title="Close (Esc)">×</button></header><div id="upMain" aria-live="polite"></div><p id="upErr" class="stErr" role="alert" hidden></p><label class="chk"><input type="checkbox" id="upAuto"> Look for a new version once a day</label><p class="znHint">GitHub is asked for the list of versions. Nothing about you, your files or your results is sent.</p><details id="upOld"><summary>Other versions</summary><div class="upList"></div><p class="znHint">Every version stays on GitHub. An older version does not know newer settings: before you save regions in it, keep a copy of the .rois.json files.</p></details>';
+  dlg.innerHTML = '<header><h2>Updates</h2><button id="upX" title="Close (Esc)">×</button></header><div id="upMain" aria-live="polite"></div><div id="upAdd"></div><p id="upErr" class="stErr" role="alert" hidden></p><label class="chk"><input type="checkbox" id="upAuto"> Look for a new version and add-on updates once a day</label><p class="znHint">GitHub is asked for the list of versions and the list of add-ons. Nothing about you, your files or your results is sent.</p><details id="upOld"><summary>Other versions</summary><div class="upList"></div><p class="znHint">Every version stays on GitHub. An older version does not know newer settings: before you save regions in it, keep a copy of the .rois.json files.</p></details>';
   const q = s => dlg.querySelector(s), main = q('#upMain'); let busy = false;
   const err = m => { q('#upErr').hidden = !m; q('#upErr').textContent = m || ''; };
   const act = async (b, f) => { if (busy) return; busy = true; b.disabled = true; err(''); try { await f(); } catch (e) { err(upErr(e)); } busy = false; b.disabled = false; };
   const button = (text, f, first) => { const b = znNew('button', first ? 'primary' : '', text); b.type = 'button'; b.onclick = () => act(b, f); return b; };
   const row = (...x) => { const d = znNew('div', 'btns'); d.append(...x); return d; };
   const next = st => { UP.found = UP.found && { ...UP.found, ...st }; upBadge(); render(st); };
+  const addons = () => { // the add-ons have their part in the same window, so that nobody has to look in two places
+    const box = q('#upAdd'), list = adNewer(); box.replaceChildren(); if (!UP.found && !AD.online && !list.length) return; box.append(znNew('h4', '', 'Add-ons'));
+    if (!list.length) box.append(znNew('p', '', AD.list.length ? 'Your add-ons are up to date.' : 'No add-ons are installed.')); else { if (list.some(a => !adOther(a))) box.append(row(button('Update all add-ons', async () => { try { await adUpdateAll(); } finally { addons(); } }, !UP.found?.isNew))); for (const a of list) { const n = adUpdateOf(a), d = znNew('div', 'upRow'); d.append(znNew('b', '', a.meta.name), znNew('small', '', a.meta.version + ' → ' + n.version + (adOther(a) ? '. Can give other numbers' : '') + (n.changes ? '. ' + n.changes : '')), button('Update', async () => { await adUpdate(a); addons(); })); box.append(d); } }
+    for (const a of AD.list) if (adGone(a)) box.append(znNew('p', 'stErr', a.meta.name + ' ' + a.meta.version + ' was withdrawn: ' + adGone(a))); if (UP.bad?.length) box.append(znNew('p', 'znHint', UP.bad.join(' '))); box.append(row(button('All add-ons…', () => { dlg.close(); shopOpen(); })));
+  };
   const render = st => {
-    const r = UP.found, cur = st.using || st.program, will = st.next || st.program; main.replaceChildren();
+    addons(); const r = UP.found, cur = st.using || st.program, will = st.next || st.program; main.replaceChildren();
     if (st.failed) main.append(znNew('p', 'stErr', 'Version ' + st.failed + ' did not start properly last time, so the installed version is used.'));
     if (will !== cur) main.append(znNew('p', '', 'Version ' + will + ' is used from the next start.'), row(button('Restart now', async () => { await dvn.flush(); await dvn.update('restart', S.openNode?.src?.path || null); }, true)));
     else if (!r) main.append(znNew('p', '', 'This is version ' + cur + '.'), row(button('Check now', async () => { await upLook(); render(await dvn.update('state')); }, true)));
@@ -47,7 +53,7 @@ async function upOpen() {
 function upStart() { // on the start page: one question, once, then only the link
   let d = $('#upStart'); if (!d) { d = znNew('div', 'lgStart'); d.id = 'upStart'; $('#welcome')?.append(d); } d.replaceChildren();
   const b = (t, f) => { const x = znNew('button', '', t); x.type = 'button'; x.onclick = f; return x; };
-  if (store.get('upAuto', null) == null) d.append(znNew('span', '', 'Look for new versions once a day?'), b('Yes', () => { store.set('upAuto', true); upStart(); upLook(true); }), b('No', () => { store.set('upAuto', false); upStart(); }));
+  if (store.get('upAuto', null) == null) d.append(znNew('span', '', 'Look for new versions and add-on updates once a day?'), b('Yes', () => { store.set('upAuto', true); upStart(); upLook(true); }), b('No', () => { store.set('upAuto', false); upStart(); }));
   else d.append(b('Check for updates', () => upOpen()));
 }
 /* ---- the plain copy: my-setup.json (add-ons that are no plain files yet, tabs, settings), written when something changed ---- */

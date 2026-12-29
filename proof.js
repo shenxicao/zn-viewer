@@ -63,10 +63,14 @@ class Proofs {
   async key(p){const s=await f.stat(p,{bigint:true});return {key:sha([p,s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join('|')),size:Number(s.size),changed:new Date(Number(s.mtimeMs)).toISOString()};}
   // outputs and sources are absolute paths that the caller has checked
   // given: raw files whose fingerprint was taken when they were opened (the gel page): {file (or only a name), size, sha256}
-  async make(outputs,sources,info,name,given=[]){
-    const dir=path.dirname(outputs[0]),stem=name||path.basename(outputs[0]).replace(/\.[^.]+$/,'');
+  // inputs: settings files such as saved regions, with the fingerprint of what was used: {file (or only a name), size, sha256}; copies: [{name, data}] of them, written here; code: the source of the add-on
+  async make(outputs,sources,info,name,given=[],{inputs=[],copies=[],code}={}){
+    const dir=path.dirname(outputs[0]);outputs=[...outputs];for(const c of copies){const p=path.join(dir,c.name);await this.write(p,c.data);outputs.push(p);}
+    if(code!=null&&info.addon){const kept=await this.keep(dir,info.addon,code);info={...info,addon:{...info.addon,code:path.basename(kept)}};outputs=[...outputs,kept];}
+    const stem=name||path.basename(outputs[0]).replace(/\.[^.]+$/,'');
     let dest=path.join(dir,stem+TAIL);for(let i=2;fs.existsSync(dest)&&!await isRecord(dest);i++)dest=path.join(dir,stem+'_'+i+TAIL);
     const doc={content:APP,format:1,made:new Date().toISOString(),...info,state:'unfinished',results:[],raw:given.map(g=>({name:path.basename(g.file),path:path.isAbsolute(g.file)?where(dir,g.file):undefined,size:g.size,sha256:g.sha256}))};
+    if(inputs.length)doc.inputs=inputs.map(g=>({name:path.basename(g.file),path:path.isAbsolute(g.file)?where(dir,g.file):undefined,size:g.size,sha256:g.sha256}));
     for(const p of outputs){const s=await f.stat(p);doc.results.push({name:path.basename(p),size:s.size,sha256:await read(p).result});}
     const all=[...new Set((await Promise.all(sources.map(whole))).flat())],known=await this.cache(),todo=[];
     for(const p of all){
@@ -77,6 +81,10 @@ class Proofs {
     await this.write(dest,text(doc));
     if(todo.length){this.queue.push({dest,doc,todo,was:codeOf(doc)});this.left+=todo.length;this.run();}
     return {name:path.basename(dest),state:doc.state,code:codeOf(doc)};
+  }
+  async keep(dir,addon,code){ // the add-on as it ran, once for all results in this folder. A text file: on Windows a double click on a .js file would start it
+    const stem='addon_'+String(addon.id).replace(/[^\w-]/g,'')+'_'+String(addon.version).replace(/[^\w.-]/g,''),short=sha(code).slice(0,8);
+    for(const n of [stem,stem+'_'+short,stem+'_'+short+'_'+Date.now()]){const p=path.join(dir,n+'.js.txt'),old=await f.readFile(p,'utf8').catch(e=>{if(e.code==='ENOENT')return null;throw e;});if(old===code)return p;if(old===null){await this.write(p,code);return p;}}
   }
   async run(){
     if(this.busy)return;this.busy=true;
@@ -120,10 +128,10 @@ class Proofs {
     if((await f.stat(file)).size>5e7)throw Error('This is not a fingerprint record of ZN Viewer.');
     try{doc=JSON.parse(await f.readFile(file,'utf8'));}catch{}
     if(doc?.content!==APP||!Array.isArray(doc.results)||!Array.isArray(doc.raw))throw Error('This is not a fingerprint record of ZN Viewer.');
-    const dir=path.dirname(file),items=[...doc.results.map(e=>({...e,kind:'result'})),...doc.raw.map(e=>({...e,kind:'raw'}))].map(e=>({...e,name:path.basename(String(e.name))}));
-    for(const e of items){const at=e.kind==='raw'?[e.path&&path.resolve(dir,String(e.path)),path.join(dir,e.name),...places.map(d=>path.join(d,e.name))]:[path.join(dir,e.name)];e.at=at.find(q=>q&&path.basename(q)===e.name&&fs.existsSync(q));}
+    const dir=path.dirname(file),items=[...doc.results.map(e=>({...e,kind:'result'})),...doc.raw.map(e=>({...e,kind:'raw'})),...(Array.isArray(doc.inputs)?doc.inputs:[]).map(e=>({...e,kind:'input'}))].map(e=>({...e,name:path.basename(String(e.name))}));
+    for(const e of items){const at=e.kind!=='result'?[e.path&&path.resolve(dir,String(e.path)),path.join(dir,e.name),...places.map(d=>path.join(d,e.name))]:[path.join(dir,e.name)];e.at=at.find(q=>q&&path.basename(q)===e.name&&fs.existsSync(q));}
     const id=crypto.randomUUID();this.checks.set(id,items);
-    return {id,file:path.basename(file),made:doc.made,program:doc.program,addon:doc.addon||null,state:doc.state,code:codeOf(doc),intact:doc.code===codeOf(doc),items:items.map(e=>({name:e.name,kind:e.kind,size:e.size,known:/^[0-9a-f]{64}$/.test(e.sha256),note:e.note||'',found:!!e.at}))};
+    return {id,file:path.basename(file),made:doc.made,program:doc.program,addon:doc.addon?{...doc.addon,kept:doc.results.find(e=>e.name===doc.addon.code)?.sha256===doc.addon.sha256}:null,state:doc.state,code:codeOf(doc),intact:doc.code===codeOf(doc),items:items.map(e=>({name:e.name,kind:e.kind,size:e.size,known:/^[0-9a-f]{64}$/.test(e.sha256),note:e.note||'',found:!!e.at}))};
   }
   async check(id,i,other,progress){ // always reads the file again; a remembered fingerprint is never used here
     const e=this.checks.get(id)?.[i];if(!e)throw Error('Open the record again.');

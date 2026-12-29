@@ -5,7 +5,7 @@ function pvApply() {
   const { L, R } = pvShown(), m = $('#main'), changed = m.classList.contains('noL') === L || m.classList.contains('noR') === R;
   m.classList.toggle('noL', !L); m.classList.toggle('noR', !R); $('#bLeftPanel').classList.toggle('on', L); $('#bRightPanel').classList.toggle('on', R);
   $('#bBoth').classList.toggle('on', !L && !R); $('#xLeft').textContent = L ? '\u00AB' : '\u00BB'; $('#xRight').textContent = R ? '\u00BB' : '\u00AB';
-  if (changed && S.h) requestAnimationFrame(() => fit());
+  if (changed) requestAnimationFrame(() => { if (typeof PG === 'object' && PG) pgUI(); if (S.h) fit(); }); // the bar with Measure is sized for the panel that is seen
 }
 $('#bLeftPanel').onclick = () => { PV.left = !pvShown().L; pvApply(); };
 $('#bRightPanel').onclick = () => { PV.right = !pvShown().R; pvApply(); };

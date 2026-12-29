@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('dvn',{
   samples:()=>ipcRenderer.invoke('zn:samples').then(r=>({...r,dir:one(r.dir),pub:one(r.pub)})),sample:(f,fresh)=>ipcRenderer.invoke('zn:sample',f,fresh).then(one),published:f=>ipcRenderer.invoke('zn:published',f??null),onPublished:cb=>ipcRenderer.on('zn:publishedAt',(_,x)=>cb(x)),
   langNow:ipcRenderer.sendSync('zn:langNow')||null,lang:(op,id)=>ipcRenderer.invoke('zn:lang',op,id??null),
   update:(op,v)=>ipcRenderer.invoke('zn:update',op,v??null),setup:text=>ipcRenderer.invoke('zn:setup',text),setupNow:()=>ipcRenderer.sendSync('zn:setupNow'),
+  authorPage:u=>ipcRenderer.invoke('zn:authorPage',u),mcp:()=>ipcRenderer.invoke('zn:mcp'),addonLink:t=>ipcRenderer.invoke('zn:addonLink',t),addonData:(op,x)=>ipcRenderer.invoke('zn:addonData',op,x??null),onAddonData:cb=>ipcRenderer.on('zn:addonDataAt',(_,x)=>cb(x)),
   source:n=>ipcRenderer.invoke('zn:source',n),
   dedicatedCard:on=>ipcRenderer.invoke('zn:gpu',!!on),addon:(id,own)=>ipcRenderer.invoke('zn:addon',id??null,own===true),web:url=>ipcRenderer.invoke('zn:web',url),
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),

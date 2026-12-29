@@ -28,7 +28,7 @@ async function xpFolder(src0, out0) {
   const files = [], parts = [], used = new Set(), done = [], skipped = [], reused = [];
   const exact = xpExact(), scope = $('#znScope').value, back = S.openNode, prevPos = S.h?.pos || 0, prevT = S.t;
   let changed = false, out = out0;
-  const made = [], raws = [];
+  const made = [], raws = [], regions = new Map();
   const smp = XP.samples,
     smpTail = (rel, pos) => {
       const r = smp && smpAt.of(rel, pos + 1);
@@ -91,6 +91,7 @@ async function xpFolder(src0, out0) {
         const identity = async () => [ZN_VERSION, p, rel, pos, await dvn.stat(p), await dvn.stat(side), exact, scope, store.get('fints', {}), store.get('tiffTime', {}), seqKey(p), names, ...(smp ? [smp.columns, smpTail(rel, pos)] : [])];
         const sig = await identity(), { key, done: ready } = await dvn.resume(out, sig, names);
         if (ready) {
+          regions.set(side, await dvn.readRecord(side));
           made.push(...names);
           raws.push(p);
           parts.push(key);
@@ -119,6 +120,7 @@ async function xpFolder(src0, out0) {
         await xpStream(dvn.partOpen(key, 'responses'), async id => {
           for (const w of channels) await xpLines(id, tailed(riMatrixCSV(rel, false, w), tail));
         });
+        regions.set(side, await dvn.readRecord(side));
         if (JSON.stringify(sig) !== JSON.stringify(await identity())) throw Error('Source changed during export');
         await dvn.checkpoint(out, sig, names);
         made.push(...names);
@@ -126,6 +128,7 @@ async function xpFolder(src0, out0) {
         parts.push(key);
         done.push(tag);
       } catch (e) {
+        regions.delete(side);
         xpCheck();
         skipped.push(tag + ' (' + e.message + ')');
       }
@@ -155,7 +158,8 @@ async function xpFolder(src0, out0) {
     const noPrint = await pvMake([...tables.map(t => t[0]), ...made].map(n => dvn.join(out, n)), {
       sources: [...new Set(raws)],
       name: 'all',
-      quiet: true
+      quiet: true,
+      used: { root: src, files: regions, table: smp }
     });
     XP.last = { done, skipped, reused, out, noPrint };
   } catch (e) { XP.last = { done, skipped, reused, out, cancelled: XP.cancel, error: e.message }; } finally {

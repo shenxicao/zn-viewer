@@ -29,12 +29,12 @@ run('node', 'tests/inherit_test.js', cwd=root); run('node', 'tests/update_test.j
 pkg = json.loads((root / 'package.json').read_text())
 v = pkg['version']; short = '.'.join(v.split('.')[:2]); credit = 'Paredez Lab and Laursen Lab, University of Washington'
 methods = f'ZN_Viewer_{short}_Methods_and_References.txt'
-files = ['io.js', 'updates.js', 'proof.js','published.js', 'gelpage.js', 'gelbands.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
+files = ['io.js', 'updates.js', 'proof.js','published.js', 'gelpage.js', 'gelbands.js', 'addon_web.js', 'mcp.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
 work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True); (stage / 'gel').mkdir()
 (stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
 # add-ons and languages: a preview uses these, a release only when GitHub cannot be reached; as in package_mac.py
-for d in ['addons', 'lang']: (stage / d).mkdir(); files += [f'{d}/{f.name}' for f in sorted((root / d).iterdir()) if f.suffix in ('.js', '.json')]
+for d in ['addons', 'lang']: (stage / d).mkdir(); files += [f'{d}/{f.name}' for f in sorted((root / d).iterdir()) if f.suffix in ('.js', '.json', '.md')]
 for f in files: shutil.copyfile(root / f, stage / f)
 shutil.copyfile(root / 'icon/ZN_Viewer.ico', stage / 'res/icon.ico'); shutil.copyfile(root / 'icon/ZN_Viewer.icns', stage / 'res/icon.icns'); shutil.copyfile(root / 'ZN_Viewer.png', stage / 'res/icon.png')
 types = ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff']
@@ -49,9 +49,9 @@ extra = plistlib.loads((root / 'tests/extra.plist').read_bytes())
         'mac': {'fileAssociations': [{'ext': types, 'name': 'Microscope image', 'role': 'Viewer', 'rank': 'Alternate'}], 'target': [{'target': 'dir', 'arch': ['x64']}], 'icon': 'res/icon.icns', 'identity': None, 'category': 'public.app-category.education',
                 'extendInfo': dict(extra, CFBundleName=f'ZN Viewer {short}', CFBundleDisplayName=f'ZN Viewer {short}')},
         'win': {'fileAssociations': [{'ext': types, 'name': 'ZNViewer.Image', 'description': 'Microscope image'}], 'target': [{'target': 'nsis', 'arch': ['x64']}, {'target': 'zip', 'arch': ['x64']}], 'icon': 'res/icon.ico', 'signAndEditExecutable': False},
-        'nsis': {'oneClick': False, 'perMachine': False, 'allowToChangeInstallationDirectory': True, 'createDesktopShortcut': True, 'shortcutName': 'ZN Viewer'},
+        'nsis': {'oneClick': False, 'perMachine': False, 'allowToChangeInstallationDirectory': True, 'createDesktopShortcut': True, 'shortcutName': 'ZN Viewer', 'include': str(root / 'dev/nsis/uninstall.nsh')},
         'linux': {'target': [{'target': 'tar.gz', 'arch': ['x64']}], 'icon': 'res/icon.png', 'category': 'Science', 'maintainer': credit,
-                  'executableName': 'zn-viewer', 'synopsis': 'Calcium imaging viewer and ROI analysis'}}}, indent=2))
+                  'executableName': 'zn-viewer', 'synopsis': 'Microscope image viewer and fluorescence analysis'}}}, indent=2))
 
 # electron-builder's bundled makensis is an Intel binary: use a private copy of its NSIS cache whose makensis calls Homebrew's
 # (and does not treat newer NSIS's missing-translation warnings as errors). The user's own cache is not changed.
@@ -93,7 +93,7 @@ if not runtime.read_bytes()[:4] == b'\x7fELF': raise SystemExit('AppImage runtim
 print('AppImage runtime sha256', hashlib.sha256(runtime.read_bytes()).hexdigest())
 appdir = work / 'AppDir'; shutil.copytree(dist / 'linux-unpacked', appdir, symlinks=True)
 shutil.copyfile(stage / 'res/icon.png', appdir / 'zn-viewer.png'); os.symlink('zn-viewer.png', appdir / '.DirIcon')
-(appdir / 'zn-viewer.desktop').write_text('[Desktop Entry]\nName=ZN Viewer\nExec=zn-viewer %U\nTerminal=false\nType=Application\nIcon=zn-viewer\nStartupWMClass=ZN Viewer\nComment=Calcium imaging viewer and ROI analysis\nCategories=Science;\n')
+(appdir / 'zn-viewer.desktop').write_text('[Desktop Entry]\nName=ZN Viewer\nExec=zn-viewer %U\nTerminal=false\nType=Application\nIcon=zn-viewer\nStartupWMClass=ZN Viewer\nComment=Microscope image viewer and fluorescence analysis\nCategories=Science;\n')
 (appdir / 'AppRun').write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/zn-viewer" --no-sandbox "$@"\n'); (appdir / 'AppRun').chmod(0o755)
 run('mksquashfs', appdir, work / 'app.sqfs', '-root-owned', '-noappend', '-no-xattrs', '-comp', 'zstd', '-quiet', '-no-progress')
 ai = out / 'ZN-Viewer-Linux.AppImage'; ai.write_bytes(runtime.read_bytes() + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755)

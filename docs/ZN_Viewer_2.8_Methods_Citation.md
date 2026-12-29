@@ -6,11 +6,15 @@ This document is for manuscripts, theses and reviewer questions. The full techni
 
 ZN Viewer is custom laboratory software with no publication of its own, so cite it as software with its version number. Suggested wording:
 
-> Calcium imaging data were analysed with ZN Viewer v2.8 (custom software, Paredez and Laursen laboratories, University of Washington; source code available at https://github.com/shenxicao/zn-viewer; the source archive ZN-Viewer-2.8.0-source.zip is part of the release).
+> Calcium imaging data were analysed with ZN Viewer v[version] (Cao S, Paredez A, and contributors; University of Washington; https://github.com/shenxicao/zn-viewer).
+
+Reference list:
+
+> Cao S, Paredez A. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2026). https://github.com/shenxicao/zn-viewer
 
 Most journals also ask for the following:
 
-- **Code availability.** Deposit the exact version used, for example the source repository archived on Zenodo, and cite its DOI.
+- **Code availability.** From version 2.8.8 each release is stored on Zenodo with its own DOI. Cite the DOI of the version you used. For an older version, name the version number and the address above.
 - **AI assistance.** The program code was written with the help of an AI model (Claude, Anthropic) under the direction of the Paredez and Laursen laboratories, which specified and tested its behaviour. Word this according to the journal's policy on AI-generated code.
 - **Processing disclosure.** List every step applied to published images, using sections 2 and 3 below.
 

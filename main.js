@@ -51,11 +51,11 @@ function tileWindows(ref) {
     win.setBounds({ x: area.x + (i % cols) * w, y: area.y + Math.floor(i / cols) * h, width: w, height: h });
   });
 }
-function createWindow(openPath, tile, ref) {
+function createWindow(openPath, tile, ref, hidden) {
   const win = new BrowserWindow({
     width: 1500, height: 950, show: false, backgroundColor: '#121417',
     icon: path.join(__dirname, MAC ? 'ZN_Viewer.png' : 'ZN_Viewer.ico'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, additionalArguments: ['--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: !hidden, additionalArguments: ['--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
   });
   const scope=new Scope(app.getPath('userData')),wc=win.webContents; scopes.set(wc,scope);
   if(openPath)try{scope.grant(openPath);}catch{}
@@ -65,7 +65,7 @@ function createWindow(openPath, tile, ref) {
     if(n===0)e.preventDefault();else proofs.leave=true;
   });
   win.once('closed',()=>{scope.dispose();scopes.delete(wc);});
-  win.once('ready-to-show', () => { if (tile) { win.show(); tileWindows(ref); } else { win.maximize(); win.show(); } });
+  if (!hidden) win.once('ready-to-show', () => { if (tile) { win.show(); tileWindows(ref); } else { win.maximize(); win.show(); } });
   win.loadFile(updates().start()); // viewer.html of this version, or of a quick update (updates.js)
   // never navigate away from the viewer or open new windows
   win.webContents.on('will-navigate', e => e.preventDefault());
@@ -98,24 +98,19 @@ ipcMain.handle('zn:saveDialog', async (e, opts) => {
   if(r.canceled)return null;access(e).save(r.filePath);return r.filePath;
 });
 ipcMain.handle('zn:newWindow', async (e, p, tile) => { if(p)await access(e).resolve(p); createWindow(p || null, tile !== false, BrowserWindow.fromWebContents(e.sender)); });
-// Add-ons: ZN Viewer goes online only when the user asks for the list, installs one, or downloads a published example (below).
-// The page never supplies an address: it names an add-on, and this fixed folder is read.
-const ADDONS=!app.isPackaged&&process.env.ZN_ADDON_BASE||'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/';
-ipcMain.handle('zn:addon',async(e,id,mine)=>{
-  access(e);
-  if(id!=null&&!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id))throw Error('Unknown add-on');
-  const own=async()=>{const b=await fs.promises.readFile(path.join(__dirname,'addons',id==null?'catalog.json':id+'.js'));return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex'),bundled:true};}; // the copy that came with this version
-  if(mine===true)return own();
-  if(app.isPackaged&&app.getVersion().includes('-'))try{return await own();}catch(_){/* a preview brings add-ons that are not on the list yet; anything else is read below */}
-  const {net}=require('electron'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);
-  try{
-    const r=await net.fetch(ADDONS+(id==null?'catalog.json':id+'.js'),{cache:'no-store',credentials:'omit',redirect:'error',signal:stop.signal});
-    if(!r.ok)throw Error('HTTP '+r.status);
-    const b=Buffer.from(await r.arrayBuffer());
-    if(b.length>400000)throw Error('The file is too large');
-    return {text:b.toString('utf8'),sha256:require('crypto').createHash('sha256').update(b).digest('hex')};
-  }catch(err){try{return await own();}catch(_){}throw Error(stop.signal.aborted?'no answer from GitHub':err.message);}
-  finally{clearTimeout(timer);}
+// Add-ons: ZN Viewer goes online only when the user asks for the list, installs one, pastes a link, or downloads a published example (below).
+// The page names a listed add-on; an address that the user pasted is taken apart and built again in addon_web.js.
+let addonNet=null;
+const addonWeb=()=>addonNet||=new (require('./addon_web').AddonWeb)({dir:path.join(app.getPath('userData'),'addon-files'),root:__dirname,bundled:app.isPackaged&&app.getVersion().includes('-'),base:!app.isPackaged&&process.env.ZN_ADDON_BASE||'',web:!app.isPackaged&&process.env.ZN_WEB_BASE||'',fetch:(u,o)=>require('electron').net.fetch(u,o)});
+ipcMain.handle('zn:addon',(e,id,mine)=>{access(e);return addonWeb().listed(id,mine);});
+ipcMain.handle('zn:mcp',e=>{access(e);return require('./mcp').config({exe:process.execPath,appImage:process.env.APPIMAGE,data:app.getPath('userData')});});
+ipcMain.handle('zn:addonLink',(e,text)=>{access(e);return addonWeb().link(text);});
+ipcMain.handle('zn:addonData',async(e,op,x)=>{
+  access(e);const w=addonWeb();
+  if(op==='have')return w.have(x);if(op==='read')return w.read(x);if(op==='keep')return w.keep(x);if(op==='stop')return w.end();
+  if(op==='take'){const r=await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender),{title:x.name,properties:['openFile']});return r.canceled||!r.filePaths.length?false:w.take(x,r.filePaths[0]);}
+  if(op==='load')return w.load(x,(got,all)=>{if(!e.sender.isDestroyed())e.sender.send('zn:addonDataAt',{sha256:x.sha256,got,all});});
+  throw Error('Unknown request');
 });
 // Languages: lists of translated texts, no code (src/zn_lang.js). Fetched only when the user asks; the page names a language, never an address.
 const LANGS=!app.isPackaged&&process.env.ZN_LANG_BASE||'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/lang/';
@@ -236,10 +231,12 @@ ipcMain.handle('zn:source',(e,n)=>{access(e);return fs.promises.readFile(path.jo
 ipcMain.handle('zn:proof',async(e,op,...a)=>{
   const scope=access(e),P=proofStore(),win=BrowserWindow.fromWebContents(e.sender),tell=(n,size)=>{if(!e.sender.isDestroyed())e.sender.send('zn:proof-state',{check:true,done:n,size});};
   if(op==='make'){
-    const [outputs,sources,info,name]=a;if(!Array.isArray(outputs)||!outputs.length||!Array.isArray(sources)||name&&!/^[\w.-]{1,80}$/.test(name)||JSON.stringify(info).length>1e5)throw Error('Invalid record');
+    const [outputs,sources,info,name,more={}]=a,given=more.inputs||[],copies=(more.copies||[]).map(c=>({name:c.name,data:typeof c.data==='string'?c.data:Buffer.from(c.data)})),code=more.code??null;if(!Array.isArray(outputs)||!outputs.length||!Array.isArray(sources)||name&&!/^[\w.-]{1,80}$/.test(name)||JSON.stringify(info).length>1e5)throw Error('Invalid record');
+    if(!Array.isArray(given)||given.length>2e5||!given.every(g=>typeof g?.file==='string'&&/^[0-9a-f]{64}$/.test(g.sha256)&&Number.isSafeInteger(g.size))||!copies.every(c=>/^[\w.-]{1,80}_(regions_used\.json|sample_table_used\.(csv|tsv|txt))$/.test(c.name))||code!==null&&(typeof code!=='string'||code.length>400000))throw Error('Invalid record');
     const out=[],src=[];for(const p of outputs)out.push(await scope.resolve(p,'save'));for(const p of sources)src.push(await scope.resolve(p));
     if(out.some(p=>path.dirname(p)!==path.dirname(out[0])))throw Error('Results must be in one folder');
-    const {program,addon,view}=info;return P.make(out,src,{program,addon,view},name);
+    const {program,addon,view}=info;const inputs=[];for(const g of given)inputs.push({file:path.isAbsolute(g.file)?await scope.resolve(g.file):path.basename(g.file),size:g.size,sha256:g.sha256});
+    return P.make(out,src,{program,addon,view},name,[],{inputs,copies,code});
   }
   if(op==='gel'){ // a figure that was just saved from the gel page; it tells which picture it was made from
     const [id,from,info]=a,file=gelSaved.get(id);gelSaved.delete(id);if(!file||file.wc!==e.sender||from&&(typeof from.name!=='string'||!/^[0-9a-f]{64}$/.test(from.sha256)||!Number.isSafeInteger(from.size)))throw Error('Invalid record');
@@ -274,8 +271,14 @@ ipcMain.handle('zn:setup',async(e,text)=>{
 });
 ipcMain.handle('zn:web',(e,url)=>{
   access(e);
-  if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/shenxicao\/zn-viewer(?:\/|$)|doi\.org\/10\.|bbbc\.broadinstitute\.org\/BBBC\d+$)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');
+  if(typeof url!=='string'||!/^https:\/\/(?:github\.com\/[\w-]+\/[\w.-]+(?:\/|$)|gist\.github\.com\/[\w-]+\/[0-9a-f]+$|doi\.org\/10\.|bbbc\.broadinstitute\.org\/BBBC\d+$)[\w./?=&%+()-]*$/.test(url))throw Error('Address not allowed');
   return shell.openExternal(url);
+});
+// The page of an add-on's author can be anywhere, so the whole address is shown first and nothing opens without a yes.
+ipcMain.handle('zn:authorPage',async(e,url)=>{
+  access(e);let u;try{u=new URL(url);}catch{throw Error('Address not allowed');}if(u.protocol!=='https:'||u.username||u.password||u.href.length>300)throw Error('Address not allowed');
+  const r=await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender),{type:'question',buttons:[T('Open in the browser'),T('Cancel')],defaultId:1,cancelId:1,noLink:true,message:T('Open the page of the author?'),detail:u.href});
+  if(r.response===0)await shell.openExternal(u.href);return r.response===0;
 });
 ipcMain.handle('zn:tile', e => { tileWindows(BrowserWindow.fromWebContents(e.sender)); });
 ipcMain.handle('zn:windowCount', () => viewers().length);
@@ -318,11 +321,25 @@ if(app.isPackaged&&!app.commandLine.hasSwitch('user-data-dir')){
 const gpuMark=path.join(app.getPath('userData'),'use-dedicated-graphics');
 ipcMain.handle('zn:gpu',async(e,on)=>{access(e);if(on)await fs.promises.writeFile(gpuMark,'');else await fs.promises.rm(gpuMark,{force:true});});
 if(process.platform==='win32'&&!app.commandLine.hasSwitch('force_low_power_gpu')&&fs.existsSync(gpuMark))app.commandLine.appendSwitch('force_high_performance_gpu');
-if (!app.requestSingleInstanceLock()) app.quit();
+function noDictionary(){ // before the first window: on Windows and Linux the browser engine would fetch a spelling dictionary
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/'); // on Linux it asked for one all the same: nothing answers here
+}
+// For mcp.js: run one add-on on a sample in a window nobody sees, write down what came out, and leave.
+async function checkRun(job){
+  app.dock?.hide();noDictionary();const j=JSON.parse(fs.readFileSync(job,'utf8')),file=fileFromArgv(process.argv);let r;
+  try{const w=createWindow(file,false,null,true);await new Promise(f=>w.webContents.once('did-finish-load',f));r=await w.webContents.executeJavaScript('adHeadless('+JSON.stringify({code:j.code,params:j.params,run:j.run})+')');}
+  catch(e){r={ok:false,error:e.message};}
+  fs.writeFileSync(j.out,JSON.stringify(r));app.exit(0);
+}
+const checkJob=app.commandLine.getSwitchValue('zn-check');
+if(app.commandLine.hasSwitch('zn-mcp')){app.dock?.hide();require('./mcp').serve().then(()=>app.exit(0));}
+else if(checkJob){if(!app.commandLine.hasSwitch('user-data-dir'))app.exit(2);else app.whenReady().then(()=>checkRun(checkJob));}
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (e, argv) => { if (app.isReady()) createWindow(fileFromArgv(argv), true, viewers()[0]); });
   app.whenReady().then(() => {
-    session.defaultSession.setSpellCheckerEnabled(false); // on Windows and Linux it would fetch a dictionary from the network
+    noDictionary();
     gelReady();
     Menu.setApplicationMenu(MAC ? macMenu() : null);
     createWindow(pendingOpen || fileFromArgv(process.argv)); pendingOpen = null;

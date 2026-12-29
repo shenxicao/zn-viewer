@@ -1,0 +1,2412 @@
+{
+ "api": 1,
+ "addons": [
+  {
+   "id": "colocalization",
+   "name": "Two-channel colocalization",
+   "version": "1.1.1",
+   "api": 1,
+   "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "colocalization",
+    "colocalisation",
+    "overlap",
+    "pearson",
+    "manders",
+    "correlation",
+    "two channels",
+    "compare channels",
+    "coexpression",
+    "double labeling",
+    "red green",
+    "signals"
+   ],
+   "references": [
+    "Manders EMM, Verbeek FJ, Aten JA (1993) J Microsc 169:375-382. doi:10.1111/j.1365-2818.1993.tb03313.x",
+    "Dunn KW, Kamocka MM, McDonald JH (2011) Am J Physiol Cell Physiol 300:C723-C742. doi:10.1152/ajpcell.00462.2010",
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"
+   ],
+   "method": [
+    "Pearson r: correlation of the two channels over all pixels, without a threshold.",
+    "Manders M1: share of the light of channel A (above its threshold) that lies where channel B is above its threshold. M2: the same for B.",
+    "Thresholds: Otsu, or typed."
+   ],
+   "tested": "Pearson, M1, M2 and Otsu thresholds against NumPy and scikit-image on computed images",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 2,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "a",
+     "label": "Channel A",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "b",
+     "label": "Channel B",
+     "type": "channel",
+     "help": "",
+     "default": 1
+    },
+    {
+     "key": "method",
+     "label": "Thresholds",
+     "type": "choice",
+     "help": "Pixels above the threshold count as labeled. Otsu is calculated from the whole image, once per channel.",
+     "options": [
+      "Otsu",
+      "Typed values"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "ta",
+     "label": "Threshold A",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed values"
+     },
+     "default": 0
+    },
+    {
+     "key": "tb",
+     "label": "Threshold B",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed values"
+     },
+     "default": 0
+    }
+   ],
+   "field": "intensity",
+   "sha256": "ae3bc9383cb2c5426322f35571cfd698c3b79f9e307c4f4d2f449dffe92c740d"
+  },
+  {
+   "id": "region-statistics",
+   "name": "Region statistics",
+   "version": "1.1.1",
+   "api": 1,
+   "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "still image",
+    "single image",
+    "measure",
+    "mean",
+    "median",
+    "standard deviation",
+    "integrated density",
+    "CTCF",
+    "area",
+    "staining",
+    "immunofluorescence",
+    "intensity",
+    "table"
+   ],
+   "references": [
+    "NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"
+   ],
+   "method": [
+    "Mean, median, sample SD (n - 1), minimum, maximum and sum of the raw pixel values in each region.",
+    "Corrected total = sum - background mean x number of pixels."
+   ],
+   "tested": "Every column against NumPy on computed images",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [],
+   "field": "intensity",
+   "sha256": "d194f056aa7801c46247e754cff95fb88834ac2c108cff0b94d735c6ff21056b"
+  },
+  {
+   "id": "count-spots",
+   "name": "Count spots",
+   "version": "1.1.1",
+   "api": 1,
+   "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "spots",
+    "puncta",
+    "dots",
+    "count",
+    "counting",
+    "cells",
+    "nuclei",
+    "vesicles",
+    "synapses",
+    "FISH",
+    "particles",
+    "blob",
+    "detect"
+   ],
+   "references": [
+    "Lindeberg T (1998) Int J Comput Vis 30:79-116. doi:10.1023/A:1008045108935",
+    "Sage D, Neumann FR, Hediger F, Gasser SM, Unser M (2005) IEEE Trans Image Process 14:1372-1383. doi:10.1109/TIP.2005.852787"
+   ],
+   "method": [
+    "Laplacian of Gaussian filter with sigma = diameter / (2 x square root of 2), which answers most strongly to round spots of that diameter.",
+    "A spot is a local maximum above median + k x noise SD of the filtered image."
+   ],
+   "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "size",
+     "label": "Spot diameter (pixels)",
+     "type": "number",
+     "help": "About the width of a typical spot",
+     "default": 6,
+     "min": 2,
+     "max": 100,
+     "step": 0.5
+    },
+    {
+     "key": "k",
+     "label": "Threshold (x noise)",
+     "type": "number",
+     "help": "Raise it to find fewer, clearer spots. Noise is estimated from the filtered image (1.4826 x median absolute deviation).",
+     "default": 6,
+     "min": 1,
+     "max": 100,
+     "step": 0.5
+    }
+   ],
+   "field": "cells",
+   "sha256": "f218f4c5ffc0d8fe5d4b9728ad37bd2166e1bcb370a3a5dd169dc2be8449ef22"
+  },
+  {
+   "id": "line-profile",
+   "name": "Line profile",
+   "version": "1.0.1",
+   "api": 1,
+   "purpose": "Intensity along each line you drew with the Measure tool, for every channel, as a plot and a table. The line can be widened to average out noise.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "line",
+    "profile",
+    "linescan",
+    "scan",
+    "plot",
+    "along",
+    "cross",
+    "section",
+    "intensity",
+    "distance",
+    "membrane",
+    "gradient",
+    "edge"
+   ],
+   "references": [
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Plot Profile). doi:10.1038/nmeth.2089"
+   ],
+   "method": [
+    "Values along the line with bilinear interpolation, one per pixel length.",
+    "A wider line is the mean of parallel lines one pixel apart."
+   ],
+   "tested": "Every value against SciPy map_coordinates (bilinear) on a computed image, with tilted and widened lines",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 1
+   },
+   "inputs": [
+    {
+     "key": "width",
+     "label": "Line width (pixels)",
+     "type": "number",
+     "help": "Averages this many parallel lines, one pixel apart, centred on the line you drew",
+     "default": 1,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "key": "scale",
+     "label": "Plot each channel from 0 to 1",
+     "type": "check",
+     "help": "Changes only the plot, to compare shapes. The table keeps the measured values.",
+     "default": false
+    }
+   ],
+   "field": "intensity",
+   "sha256": "c1a27fe17b71425e06f8525602e24ddcbbaf2028d086abc7f40049e66c80096c"
+  },
+  {
+   "id": "nuclear-cytoplasmic-ratio",
+   "name": "Nuclear to cytoplasmic ratio",
+   "version": "1.2.0",
+   "api": 1,
+   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio. Touching nuclei are divided, and a scale bar in the picture is ignored.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "nuclear",
+    "nucleus",
+    "nuclei",
+    "cytoplasmic",
+    "cytoplasm",
+    "nucleocytoplasmic",
+    "ratio",
+    "translocation",
+    "localization",
+    "n/c",
+    "ring",
+    "DAPI",
+    "Hoechst",
+    "transcription",
+    "factor"
+   ],
+   "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
+    "Regot S, Hughey JJ, Bajar BT, Carrasco S, Covert MW (2014) Cell 157:1724-1734 (nuclear and cytoplasmic intensity of single cells). doi:10.1016/j.cell.2014.04.039",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
+   ],
+   "method": [
+    "Nuclei: smoothed nuclear stain above a threshold (Otsu, Li or typed), holes filled.",
+    "Touching nuclei: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the nuclei and is left out of the brightness.",
+    "Cytoplasm: a ring around each nucleus; every ring pixel belongs to the nearest nucleus.",
+    "Ratio = (mean in the nucleus - background) / (mean in the ring - background)."
+   ],
+   "tested": "Nuclei, rings, means and ratios against SciPy and scikit-image on a computed image",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 2,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "nuc",
+     "label": "Nuclear stain",
+     "type": "channel",
+     "help": "",
+     "guess": "nuclei",
+     "default": 0
+    },
+    {
+     "key": "sig",
+     "label": "Channel to compare",
+     "type": "channel",
+     "help": "",
+     "guess": "marker",
+     "default": 1
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels.",
+     "default": 1.5,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "method",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "Otsu finds a value for each image. Li gives a lower one: take it when dim ones are missed, and check that no background is included. Type a value to use the same one for all.",
+     "options": [
+      "Otsu",
+      "Li (lower, finds dim ones)",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "level",
+     "label": "Threshold value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed value"
+     },
+     "default": 500
+    },
+    {
+     "key": "small",
+     "label": "Smallest nucleus (diameter, pixels)",
+     "type": "number",
+     "help": "Smaller objects are ignored",
+     "default": 10,
+     "min": 1,
+     "max": 2000,
+     "step": 1
+    },
+    {
+     "key": "large",
+     "label": "Largest nucleus (diameter, pixels; 0 = any)",
+     "type": "number",
+     "help": "Leaves out clumps of touching nuclei. No ring runs through them.",
+     "default": 0,
+     "min": 0,
+     "max": 5000,
+     "step": 1
+    },
+    {
+     "key": "split",
+     "label": "Divide touching nuclei",
+     "type": "check",
+     "help": "Cuts an object at its waist, where two dents of its outline face each other. Switch off to measure touching nuclei as one",
+     "default": true
+    },
+    {
+     "key": "bar",
+     "label": "Ignore a scale bar in the picture",
+     "type": "check",
+     "help": "A thin white line and its label, burned into the picture, would count as nuclei",
+     "default": true
+    },
+    {
+     "key": "gap",
+     "label": "Gap around the nucleus (pixels)",
+     "type": "number",
+     "help": "Keeps blurred nuclear light out of the ring",
+     "default": 2,
+     "min": 0,
+     "max": 30,
+     "step": 1
+    },
+    {
+     "key": "ring",
+     "label": "Ring width (pixels)",
+     "type": "number",
+     "help": "The ring must stay inside the cell: check the picture",
+     "default": 5,
+     "min": 1,
+     "max": 50,
+     "step": 1
+    },
+    {
+     "key": "bg",
+     "label": "Background to subtract",
+     "type": "choice",
+     "help": "The ratio depends strongly on this. A region without cells is best.",
+     "options": [
+      "Darkest 2% of the image",
+      "Regions ticked bkg",
+      "None"
+     ],
+     "default": "Darkest 2% of the image"
+    },
+    {
+     "key": "edge",
+     "label": "Leave out nuclei cut by the image edge",
+     "type": "check",
+     "help": "",
+     "default": true
+    }
+   ],
+   "field": "cells",
+   "sha256": "fdd33f1657d247932a535fd2f43416b29708925f70f6b9f68effa8470e3e01bd"
+  },
+  {
+   "id": "calcium-events",
+   "name": "Spontaneous calcium events",
+   "version": "1.1.1",
+   "api": 1,
+   "purpose": "Finds calcium events in the curve of each region without needing a stimulus, and gives their number, rate, amplitude, duration and area.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "spontaneous",
+    "calcium",
+    "event",
+    "events",
+    "transient",
+    "transients",
+    "frequency",
+    "rate",
+    "peak",
+    "detect",
+    "activity",
+    "firing",
+    "neuron",
+    "amplitude",
+    "duration"
+   ],
+   "references": [
+    "Dong C, Madar AD, Sheffield MEJ (2021) Nat Commun 12:2977 (sliding 8th percentile, start at 2 SD and end at 0.5 SD, comparison with negative events). doi:10.1038/s41467-021-23260-3",
+    "Dombeck DA, Harvey CD, Tian L, Looger LL, Tank DW (2010) Nat Neurosci 13:1433-1440. doi:10.1038/nn.2648"
+   ],
+   "method": [
+    "F0 is the 8th percentile of the curve in a moving window; dF/F0 = 100 (F - F0) / F0, with its median as zero.",
+    "The noise SD comes from the values below zero, which events do not reach (1.4826 x their median distance).",
+    "An event starts above the start level x SD and lasts until the curve falls below the end level x SD. The same rule on the inverted curve counts false events."
+   ],
+   "tested": "Every event and summary value against a separate NumPy version, and events of known time and size on computed curves",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "window",
+     "label": "Baseline window (s; frames if no times)",
+     "type": "number",
+     "help": "F0 at each moment is the 8th percentile of the curve in this window around it. Make it several times longer than your longest event.",
+     "default": 20,
+     "min": 1,
+     "max": 100000,
+     "step": 1
+    },
+    {
+     "key": "level",
+     "label": "Sensitivity",
+     "type": "choice",
+     "help": "How far above the noise an event must rise, and for how many frames. Sensitive finds more weak events and marks more noise; Strict does the opposite. Use the same choice for all recordings you compare.",
+     "options": [
+      "Balanced (3 SD, 3 frames)",
+      "Sensitive (3 SD, 2 frames)",
+      "Strict (4 SD, 3 frames)",
+      "Typed values"
+     ],
+     "default": "Balanced (3 SD, 3 frames)"
+    },
+    {
+     "key": "start",
+     "label": "An event starts above (x noise SD)",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "level",
+      "is": "Typed values"
+     },
+     "default": 3,
+     "min": 1,
+     "max": 50,
+     "step": 0.5
+    },
+    {
+     "key": "end",
+     "label": "and ends below (x noise SD)",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "level",
+      "is": "Typed values"
+     },
+     "default": 0.5,
+     "min": 0,
+     "max": 50,
+     "step": 0.1
+    },
+    {
+     "key": "frames",
+     "label": "Shortest event (frames)",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "level",
+      "is": "Typed values"
+     },
+     "default": 3,
+     "min": 1,
+     "max": 10000,
+     "step": 1
+    },
+    {
+     "key": "gap",
+     "label": "A pause longer than this cuts the curve (frames)",
+     "type": "number",
+     "help": "Missing frames or a break in the recording. No event is followed across a longer one, and that time is not part of the rate.",
+     "default": 3,
+     "min": 1,
+     "max": 10000,
+     "step": 1
+    },
+    {
+     "key": "rest",
+     "label": "Leave out stimulus and response times",
+     "type": "check",
+     "help": "Nothing is counted during a stimulus or its response window, and that time is not part of the rate. An event that runs into a stimulus is cut there.",
+     "default": true
+    }
+   ],
+   "field": "activity",
+   "sha256": "f57da3c7435e9ce8f77d35e1d957e49da7b1a6446b20b2a9508265860831155a"
+  },
+  {
+   "id": "object-shapes",
+   "name": "Count and measure objects",
+   "version": "1.2.0",
+   "api": 1,
+   "purpose": "Finds separate objects by a threshold, or takes your own regions, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Touching objects can be divided. A scale bar in the picture is ignored.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "object",
+    "objects",
+    "count",
+    "area",
+    "size",
+    "shape",
+    "particle",
+    "particles",
+    "analyze",
+    "measure",
+    "morphology",
+    "circularity",
+    "roundness",
+    "perimeter",
+    "feret",
+    "diameter",
+    "length",
+    "width",
+    "aspect",
+    "solidity",
+    "colony",
+    "colonies",
+    "seed",
+    "droplet",
+    "stained",
+    "covered",
+    "coverage",
+    "percent",
+    "confluence",
+    "fibrosis",
+    "nuclei",
+    "cells",
+    "grain",
+    "leaf"
+   ],
+   "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
+    "Benkrid K, Crookes D (2000) Design and FPGA implementation of a perimeter estimator. Queen's University of Belfast (perimeter, as in scikit-image)",
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
+   ],
+   "method": [
+    "Objects are groups of touching pixels above (or below) a threshold (Otsu, Li or typed), or your regions.",
+    "Touching objects, when chosen: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the objects and is left out of the brightness.",
+    "Length and width: axes of the ellipse with the same second moments. Circularity = 4 pi area / perimeter squared. Solidity = area / area of the convex hull.",
+    "Feret diameter: the largest distance between two points of the outline."
+   ],
+   "tested": "Objects, area, perimeter, ellipse axes, angle, Feret diameter, solidity and brightness against scikit-image and SciPy on a computed image",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "what",
+     "label": "Objects are",
+     "type": "choice",
+     "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ.",
+     "options": [
+      "Brighter than a threshold",
+      "Darker than a threshold",
+      "The regions drawn or imported"
+     ],
+     "default": "Brighter than a threshold"
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels.",
+     "default": 1,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "method",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "Otsu finds a value for each image. Li gives a lower one: take it when dim ones are missed, and check that no background is included. Type a value to use the same one for all images you compare.",
+     "options": [
+      "Otsu",
+      "Li (lower, finds dim ones)",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "level",
+     "label": "Threshold value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed value"
+     },
+     "default": 500
+    },
+    {
+     "key": "small",
+     "label": "Smallest object (pixels)",
+     "type": "number",
+     "help": "",
+     "default": 20,
+     "min": 1,
+     "step": 1
+    },
+    {
+     "key": "large",
+     "label": "Largest object (pixels, 0 = no limit)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "holes",
+     "label": "Fill holes",
+     "type": "check",
+     "help": "",
+     "default": true
+    },
+    {
+     "key": "split",
+     "label": "Divide touching objects",
+     "type": "check",
+     "help": "For round objects such as nuclei, seeds or colonies: cuts an object at its waist, where two dents of its outline face each other. Leave it off for branched or irregular objects",
+     "default": false
+    },
+    {
+     "key": "bar",
+     "label": "Ignore a scale bar in the picture",
+     "type": "check",
+     "help": "A thin white line and its label, burned into the picture, would count as an object",
+     "when": {
+      "key": "what",
+      "is": "Brighter than a threshold"
+     },
+     "default": true
+    },
+    {
+     "key": "edge",
+     "label": "Leave out objects cut by the image edge",
+     "type": "check",
+     "help": "Their size and shape are not known. Switch off to measure the area covered.",
+     "default": true
+    }
+   ],
+   "field": "shape",
+   "sha256": "806d65d832a93c611244f1850390f0e7fc38576d361a9b80c143f2c7304dfb76"
+  },
+  {
+   "id": "positive-cells",
+   "name": "Percentage of positive cells",
+   "version": "1.2.0",
+   "api": 1,
+   "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain. Touching nuclei are divided, and a scale bar in the picture is ignored.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "positive",
+    "cells",
+    "percentage",
+    "percent",
+    "fraction",
+    "labeled",
+    "labelled",
+    "marker",
+    "classify",
+    "double",
+    "colabeled",
+    "co-labeled",
+    "proliferation",
+    "ki67",
+    "edu",
+    "c-fos",
+    "cfos",
+    "antibody",
+    "staining",
+    "immunofluorescence",
+    "transfection",
+    "efficiency",
+    "count",
+    "nuclei"
+   ],
+   "references": [
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
+    "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
+   ],
+   "method": [
+    "Nuclei: the smoothed stain above a threshold (Otsu, Li or typed), holes filled. Li's threshold is lower and finds dim nuclei, but joins more of them.",
+    "Touching nuclei: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
+    "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the nuclei and is left out of the brightness.",
+    "Value of a cell = mean brightness inside it - background.",
+    "A cell is positive when this value is above the cutoff, typed or found by Otsu's method over all cells.",
+    "Percentage = positive cells / all cells."
+   ],
+   "tested": "Cells, means, cutoffs and percentages against SciPy and scikit-image on a computed image",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "cells",
+     "label": "Cells are",
+     "type": "choice",
+     "help": "",
+     "withoutRegions": "Nuclei found in a stain",
+     "options": [
+      "The regions drawn or imported",
+      "Nuclei found in a stain"
+     ],
+     "default": "The regions drawn or imported"
+    },
+    {
+     "key": "nuc",
+     "label": "Nuclear stain",
+     "type": "channel",
+     "help": "",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "guess": "nuclei",
+     "default": 0
+    },
+    {
+     "key": "find",
+     "label": "Threshold for nuclei",
+     "type": "choice",
+     "help": "How bright a nucleus must be. Take Li when dim nuclei are missed. A message tells you when that may be so",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "options": [
+      "Otsu",
+      "Li (lower, finds dim nuclei)",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "nuclevel",
+     "label": "Threshold value for nuclei",
+     "type": "number",
+     "help": "Only for Typed value above",
+     "when": {
+      "key": "find",
+      "is": "Typed value"
+     },
+     "default": 100
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Used only to find the nuclei",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": 1.5,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "small",
+     "label": "Smallest nucleus (pixels)",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": 50,
+     "min": 1,
+     "step": 1
+    },
+    {
+     "key": "split",
+     "label": "Divide touching nuclei",
+     "type": "check",
+     "help": "Cuts an object at its waist, where two dents of its outline face each other. The cuts are drawn in the picture. Switch off to count touching nuclei as one",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": true
+    },
+    {
+     "key": "bar",
+     "label": "Ignore a scale bar in the picture",
+     "type": "check",
+     "help": "A thin white line and its label, burned into the picture, would count as cells",
+     "when": {
+      "key": "cells",
+      "is": "Nuclei found in a stain"
+     },
+     "default": true
+    },
+    {
+     "key": "a",
+     "label": "Marker",
+     "type": "channel",
+     "help": "",
+     "guess": "marker",
+     "default": 0
+    },
+    {
+     "key": "cut",
+     "label": "Cutoff",
+     "type": "choice",
+     "help": "A cell is positive when its mean minus the background is above the cutoff. Best: take the value from a control without the antibody or the marker and type it for all images. Otsu always makes two groups, even when all cells are alike.",
+     "options": [
+      "Typed value",
+      "Otsu between cells"
+     ],
+     "default": "Typed value"
+    },
+    {
+     "key": "level",
+     "label": "Cutoff for the marker",
+     "type": "number",
+     "help": "Take it from an image of a control without the antibody or the marker. Mean of the cell minus the background, in raw pixel values",
+     "when": {
+      "key": "cut",
+      "is": "Typed value"
+     },
+     "default": null,
+     "min": 0
+    },
+    {
+     "key": "two",
+     "label": "Compare with a second marker",
+     "type": "check",
+     "help": "",
+     "default": false
+    },
+    {
+     "key": "b",
+     "label": "Second marker",
+     "type": "channel",
+     "help": "",
+     "when": {
+      "key": "two",
+      "is": true
+     },
+     "default": 1
+    },
+    {
+     "key": "level2",
+     "label": "Cutoff for the second marker",
+     "type": "number",
+     "help": "Used when the cutoff is typed. Take it from a control image",
+     "when": {
+      "key": "two",
+      "is": true
+     },
+     "default": null,
+     "min": 0
+    },
+    {
+     "key": "bg",
+     "label": "Background",
+     "type": "choice",
+     "help": "",
+     "options": [
+      "Darkest 2% of the image",
+      "Regions ticked bkg",
+      "None"
+     ],
+     "default": "Darkest 2% of the image"
+    }
+   ],
+   "field": "cells",
+   "sha256": "9d8abc88b02c340631daa4c7d2608cfebce556441629186268e23cb3287e6bcb"
+  },
+  {
+   "id": "kymograph",
+   "name": "Kymograph",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Intensity along a line you drew, at every time point, as one picture: position from left to right, time from top to bottom. Moving things become slanted lines.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "kymograph",
+    "kymogram",
+    "line",
+    "time",
+    "space-time",
+    "axonal",
+    "transport",
+    "vesicle",
+    "moving",
+    "velocity",
+    "speed",
+    "trafficking",
+    "cilia",
+    "flagellum",
+    "wave",
+    "propagation",
+    "scan"
+   ],
+   "references": [
+    "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Reslice). doi:10.1038/nmeth.2089"
+   ],
+   "method": [
+    "For every time point, the values along the line are read with bilinear interpolation, one per pixel length, and stacked from top to bottom.",
+    "The speed is the slope of a straight line through the brightest position at each time point."
+   ],
+   "tested": "Every value against SciPy map_coordinates (bilinear) on a computed movie, and the speed of a spot moving at a known speed",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "movie",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 1
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "width",
+     "label": "Line width (pixels)",
+     "type": "number",
+     "help": "Uses this many parallel lines, one pixel apart, centred on the line you drew",
+     "default": 3,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "key": "join",
+     "label": "Across the width take the",
+     "type": "choice",
+     "help": "Maximum shows small bright particles better; the mean is the choice for measuring brightness",
+     "options": [
+      "Mean",
+      "Maximum"
+     ],
+     "default": "Mean"
+    },
+    {
+     "key": "level",
+     "label": "Remove the still background from the picture",
+     "type": "check",
+     "help": "Subtracts the median over time at each position, so that moving things stand out. The table keeps the measured values.",
+     "default": false
+    },
+    {
+     "key": "speed",
+     "label": "Speed of the brightest spot",
+     "type": "check",
+     "help": "Follows the brightest position in each time point and fits a straight line. Only for one bright thing moving at a steady speed.",
+     "default": false
+    }
+   ],
+   "field": "activity",
+   "sha256": "dd598e884d7592c6f100c8be64b22b1d8c7c49711cb080058c1732b0aadb28d1"
+  },
+  {
+   "id": "frap-recovery",
+   "name": "FRAP recovery",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Fits the recovery of fluorescence after photobleaching in each bleached region: half-time, mobile fraction and rate, corrected for background and for bleaching during imaging.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "frap",
+    "fluorescence",
+    "recovery",
+    "after",
+    "photobleaching",
+    "bleach",
+    "half-time",
+    "halftime",
+    "mobile",
+    "immobile",
+    "fraction",
+    "diffusion",
+    "turnover",
+    "dynamics",
+    "exponential",
+    "fit",
+    "curve",
+    "rate"
+   ],
+   "references": [
+    "Axelrod D, Koppel DE, Schlessinger J, Elson E, Webb WW (1976) Biophys J 16:1055-1069. doi:10.1016/S0006-3495(76)85755-4",
+    "Phair RD, Gorski SA, Misteli T (2004) Methods Enzymol 375:393-414 (double normalization). doi:10.1016/S0076-6879(03)75025-3"
+   ],
+   "method": [
+    "Double normalization: (spot / spot before bleaching) x (reference before / reference), after background subtraction.",
+    "Least-squares fit of F(t) = a + b (1 - exp(-k t)) from the first image after bleaching.",
+    "Half-time = ln 2 / k. Mobile fraction = b / (1 - a)."
+   ],
+   "tested": "Normalized curves, fitted values and R2 against NumPy and SciPy curve_fit, and known values on computed curves with noise",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "when",
+     "label": "First image after bleaching",
+     "type": "choice",
+     "help": "",
+     "options": [
+      "Found by the largest drop",
+      "Typed frame"
+     ],
+     "default": "Found by the largest drop"
+    },
+    {
+     "key": "frame",
+     "label": "Frame number",
+     "type": "number",
+     "help": "Counted from 1",
+     "when": {
+      "key": "when",
+      "is": "Typed frame"
+     },
+     "default": 10,
+     "min": 2,
+     "step": 1
+    },
+    {
+     "key": "pre",
+     "label": "Images before bleaching to average (0 = all)",
+     "type": "number",
+     "help": "Leave out the first images if the brightness was not yet stable",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "last",
+     "label": "Last image to fit (0 = all)",
+     "type": "number",
+     "help": "Counted from 1",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "ref",
+     "label": "Correct bleaching during imaging",
+     "type": "choice",
+     "help": "Draw a region over the whole cell, or over an unbleached cell, and give it a name that begins with ref.",
+     "options": [
+      "With regions named ref...",
+      "No"
+     ],
+     "default": "With regions named ref..."
+    }
+   ],
+   "field": "activity",
+   "sha256": "59d7cc0a8b14634a05fe83c85da2fbb9db482db9b193089d48a7ef36ebccf7f6"
+  },
+  {
+   "id": "sholl-analysis",
+   "name": "Sholl analysis",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "How often the branches of a neuron, glial cell or other branching shape cross circles of growing size around the cell body. Draw a region on each cell body; its center is the center of the circles.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "sholl",
+    "branching",
+    "branch",
+    "dendrite",
+    "dendrites",
+    "neurite",
+    "neurites",
+    "arbor",
+    "arborization",
+    "neuron",
+    "microglia",
+    "astrocyte",
+    "morphology",
+    "complexity",
+    "intersections",
+    "circles",
+    "radius",
+    "process",
+    "processes",
+    "trachea",
+    "vessel"
+   ],
+   "references": [
+    "Sholl DA (1953) J Anat 87:387-406",
+    "Ferreira TA, Blackman AV, Oyrer J, et al. (2014) Nat Methods 11:982-984 (Sholl analysis of images). doi:10.1038/nmeth.3125",
+    "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076"
+   ],
+   "method": [
+    "The branches are the pixels above a threshold that are connected to the cell body.",
+    "Around the center of the cell body, circles of growing radius are walked in steps of about half a pixel. Every unbroken run on a branch is one crossing."
+   ],
+   "tested": "Every crossing against a separate NumPy and scikit-image version on a computed branching cell, and a star with a known number of arms",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "sigma",
+     "label": "Smoothing (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma, before the threshold",
+     "default": 1,
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "key": "method",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "Otsu often misses thin, dim branches. Look at the picture and type a lower value if needed; use the same one for all cells you compare.",
+     "options": [
+      "Otsu",
+      "Typed value"
+     ],
+     "default": "Otsu"
+    },
+    {
+     "key": "level",
+     "label": "Threshold value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "method",
+      "is": "Typed value"
+     },
+     "default": 500
+    },
+    {
+     "key": "step",
+     "label": "Step between circles (um; pixels if no scale)",
+     "type": "number",
+     "help": "",
+     "default": 5,
+     "min": 0.1,
+     "max": 10000,
+     "step": 0.1
+    },
+    {
+     "key": "start",
+     "label": "First circle (0 = just outside the cell body)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "end",
+     "label": "Last circle (0 = up to the image edge)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "joined",
+     "label": "Only what is connected to the cell body",
+     "type": "check",
+     "help": "Leaves out other cells and dirt, but also branches with a gap",
+     "default": true
+    }
+   ],
+   "field": "shape",
+   "sha256": "b4712a235fe44f229e157c921e1258bfd6e25488bd51ec6869d22c42dee12ff3"
+  },
+  {
+   "id": "fiber-orientation",
+   "name": "Fiber direction and alignment",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Main direction of fibers or stripes and how well they are aligned, for the whole image or each region. For actin, microtubules, collagen, muscle, plant walls, textiles or any striped texture.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "fiber",
+    "fibre",
+    "fibers",
+    "orientation",
+    "direction",
+    "alignment",
+    "aligned",
+    "anisotropy",
+    "coherency",
+    "actin",
+    "stress",
+    "collagen",
+    "microtubule",
+    "muscle",
+    "sarcomere",
+    "cytoskeleton",
+    "stripes",
+    "texture",
+    "angle",
+    "structure",
+    "tensor",
+    "material",
+    "polarity"
+   ],
+   "references": [
+    "Rezakhaniha R, Agianniotis A, Schrauwen JTC, et al. (2012) Biomech Model Mechanobiol 11:461-473 (structure tensor, coherency). doi:10.1007/s10237-011-0325-z",
+    "Puspoki Z, Storath M, Sage D, Unser M (2016) Adv Anat Embryol Cell Biol 219:69-93 (OrientationJ). doi:10.1007/978-3-319-28549-8_3"
+   ],
+   "method": [
+    "Structure tensor: the products of the brightness slopes along x and y, averaged over the region.",
+    "Its main axis gives the steepest direction; fibers run at a right angle to it.",
+    "Coherency = (l1 - l2) / (l1 + l2) of its two eigenvalues: 1 aligned, 0 no direction."
+   ],
+   "tested": "Directions, coherency and histogram against a separate NumPy and SciPy version, and stripes of known direction",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "sigma",
+     "label": "Fine scale (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma of the smoothing before slopes are measured. About half the thickness of a fiber.",
+     "default": 1.5,
+     "min": 0.5,
+     "max": 50,
+     "step": 0.5
+    },
+    {
+     "key": "window",
+     "label": "Neighborhood (pixels)",
+     "type": "number",
+     "help": "Gaussian sigma over which the local direction is averaged, for the histogram and the picture. Does not change the summary.",
+     "default": 5,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    }
+   ],
+   "field": "shape",
+   "sha256": "6bc8dafabfafb146e8d27fca00a2a0635e4e48b52073820437222828f7d4745a"
+  },
+  {
+   "id": "response-speed",
+   "name": "Speed of responses",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "How fast each region responds to each stimulus and how fast it returns: rise time from 10 to 90 %, time to half of the peak, half-decay time and width.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "speed",
+    "kinetics",
+    "rise",
+    "time",
+    "decay",
+    "half",
+    "half-life",
+    "recovery",
+    "fast",
+    "slow",
+    "tau",
+    "duration",
+    "width",
+    "FWHM",
+    "response",
+    "stimulus",
+    "calcium",
+    "tonic",
+    "phasic",
+    "adaptation"
+   ],
+   "references": [
+    "Chen TW, Wardill TJ, Sun Y, et al. (2013) Nature 499:295-300 (rise and half-decay times of calcium responses). doi:10.1038/nature12354"
+   ],
+   "method": [
+    "F0 is the mean of the baseline frames before the stimulus; dF/F0 = 100 (F - F0) / F0.",
+    "The peak is the largest change in the response window. A response counts if its peak passes the limits below.",
+    "Rise time: from 10 % to 90 % of the peak. Half-decay time: from the peak until the curve first falls below 50 % of it. Width: between the two times at 50 %.",
+    "Mean curve of each stimulus: dF/F0 of its trials, each with its own F0, averaged frame by frame from the onset. Peak and times are then measured once on this mean.",
+    "Times between two frames are found by a straight line between them."
+   ],
+   "tested": "Every time and peak against a separate NumPy version on noisy curves with uneven frame times, and known values on computed curves",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "by",
+     "label": "Measure",
+     "type": "choice",
+     "help": "With noisy curves the peak of a single trial is often a spike of noise. The mean of repeated trials is calmer and keeps the speed, if all trials respond alike.",
+     "options": [
+      "Each trial",
+      "Mean curve of each stimulus"
+     ],
+     "default": "Each trial"
+    },
+    {
+     "key": "way",
+     "label": "Response",
+     "type": "choice",
+     "help": "",
+     "options": [
+      "Increase",
+      "Decrease",
+      "Whichever is larger"
+     ],
+     "default": "Increase"
+    },
+    {
+     "key": "sd",
+     "label": "Smallest peak (x baseline SD)",
+     "type": "number",
+     "help": "No times are given for weaker responses, because noise has no speed.",
+     "default": 3,
+     "min": 0,
+     "max": 100,
+     "step": 0.5
+    },
+    {
+     "key": "least",
+     "label": "Smallest peak (%)",
+     "type": "number",
+     "help": "The peak must pass this too. 0 switches it off.",
+     "default": 0,
+     "min": 0,
+     "max": 100000,
+     "step": 1
+    },
+    {
+     "key": "smooth",
+     "label": "Average over frames",
+     "type": "number",
+     "help": "1 uses the curve as it is. 3 or 5 calms a noisy curve, but makes fast rises look slower.",
+     "default": 1,
+     "min": 1,
+     "max": 101,
+     "step": 2
+    }
+   ],
+   "field": "activity",
+   "sha256": "98db29941aeb6c46523516bb6b130a6aad9d60b3e28046a10da69be9544788d2"
+  },
+  {
+   "id": "region-correlation",
+   "name": "Regions active together",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Compares the curves of every two regions over time and shows which ones go up and down together, as a heat map and a table of Pearson correlations.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "correlation",
+    "correlated",
+    "synchrony",
+    "synchronous",
+    "together",
+    "coactive",
+    "network",
+    "functional",
+    "connectivity",
+    "pearson",
+    "matrix",
+    "heatmap",
+    "similar",
+    "regions",
+    "cells",
+    "population",
+    "calcium"
+   ],
+   "references": [
+    "Cohen MR, Kohn A (2011) Nat Neurosci 14:811-819 (measuring and interpreting correlations). doi:10.1038/nn.2842",
+    "Harris KD (2020) bioRxiv 2020.11.29.402719 (why slow curves correlate by chance, and time shifts). doi:10.1101/2020.11.29.402719",
+    "Benjamini Y, Hochberg Y (1995) J R Stat Soc B 57:289-300 (q values). doi:10.1111/j.2517-6161.1995.tb02031.x"
+   ],
+   "method": [
+    "Slow drift is removed from each curve by a straight line, unless switched off.",
+    "Pearson r of the two curves over all frames used.",
+    "Chance level: one curve is shifted in time against the other, with its end moved to the front, and r is calculated again for up to 500 shifts. p = (1 + shifts with an r at least as far from 0) / (1 + shifts).",
+    "q is p corrected for the number of pairs (Benjamini-Hochberg)."
+   ],
+   "tested": "r, p and q against NumPy and SciPy on computed curves with drift, noise and missing frames",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 2,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "part",
+     "label": "Frames used",
+     "type": "choice",
+     "help": "Regions that answer the same stimulus correlate even when they are not connected. Leave these times out to look at activity without a stimulus.",
+     "options": [
+      "Whole recording",
+      "Without stimuli and responses",
+      "Only stimuli and responses"
+     ],
+     "default": "Whole recording"
+    },
+    {
+     "key": "tail",
+     "label": "Also leave out after each response (s)",
+     "type": "number",
+     "help": "Responses often fall slowly after the response window. What is left of them would make regions look correlated. Without frame times this is a number of frames.",
+     "when": {
+      "key": "part",
+      "is": "Without stimuli and responses"
+     },
+     "default": 10,
+     "min": 0,
+     "max": 100000,
+     "step": 1
+    },
+    {
+     "key": "drift",
+     "label": "Slow drift",
+     "type": "choice",
+     "help": "Bleaching lowers all regions together and would make them look correlated.",
+     "options": [
+      "Remove a straight line",
+      "Leave as it is"
+     ],
+     "default": "Remove a straight line"
+    },
+    {
+     "key": "away",
+     "label": "Smallest time shift (s; frames if no times)",
+     "type": "number",
+     "help": "For the chance level. Longer than one response lasts, so that a shifted curve no longer overlaps with itself.",
+     "default": 10,
+     "min": 0,
+     "max": 100000,
+     "step": 1
+    }
+   ],
+   "field": "activity",
+   "sha256": "5a6de2b253e2bdb0b358951f0a5c51ce2ed0660bbbb6a5eb81913b367e5ccaae"
+  },
+  {
+   "id": "tell-stimuli-apart",
+   "name": "Tell two stimuli apart (ROC)",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Can one response of a region tell which of two stimuli was given? Compares all trials of the two stimuli and gives the area under the ROC curve.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "ROC",
+    "AUC",
+    "discriminate",
+    "discrimination",
+    "distinguish",
+    "tell",
+    "apart",
+    "selectivity",
+    "selective",
+    "tuning",
+    "decode",
+    "decoding",
+    "stimulus",
+    "stimuli",
+    "odor",
+    "compare",
+    "trials",
+    "preference"
+   ],
+   "references": [
+    "Hanley JA, McNeil BJ (1982) Radiology 143:29-36 (area under the ROC curve). doi:10.1148/radiology.143.1.7063747",
+    "Britten KH, Shadlen MN, Newsome WT, Movshon JA (1992) J Neurosci 12:4745-4765 (ROC of single neurons). doi:10.1523/JNEUROSCI.12-12-04745.1992",
+    "Benjamini Y, Hochberg Y (1995) J R Stat Soc B 57:289-300 (q values). doi:10.1111/j.2517-6161.1995.tb02031.x"
+   ],
+   "method": [
+    "Each trial gives one number: the mean or the peak dF/F0 in its response window, with F0 = mean of its own baseline.",
+    "AUC = share of all pairs of trials (one of each stimulus) in which stimulus 1 gave the larger number; equal numbers count half. 0.5 = cannot be told apart, 1 or 0 = always.",
+    "p: the trials are divided between the two stimuli in every possible way, or in 10,000 random ways when there are more, and AUCs at least as far from 0.5 are counted.",
+    "q is p corrected for the number of regions and stimulus pairs (Benjamini-Hochberg)."
+   ],
+   "tested": "AUC against scikit-learn, exact p against SciPy, q against SciPy, on computed trials with and without equal values",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": true,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "value",
+     "label": "Number for each trial",
+     "type": "choice",
+     "help": "The mean is calmer with noisy curves. The peak is the largest change, up or down.",
+     "options": [
+      "Mean of the response window",
+      "Peak in the response window"
+     ],
+     "default": "Mean of the response window"
+    },
+    {
+     "key": "conc",
+     "label": "Concentrations are different stimuli",
+     "type": "check",
+     "help": "Off: all trials with the same name are one stimulus.",
+     "default": true
+    },
+    {
+     "key": "least",
+     "label": "Fewest trials of each stimulus",
+     "type": "number",
+     "help": "With 3 trials each, p cannot be below 0.1, however clear the difference. With 4 it can reach 0.029.",
+     "default": 4,
+     "min": 2,
+     "max": 1000,
+     "step": 1
+    }
+   ],
+   "field": "activity",
+   "sha256": "fbbc6797d60ae940d04296d003ce7e1f391232c284a9d492c3d8231e64379380"
+  },
+  {
+   "id": "spike-analysis",
+   "name": "Spike analysis",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Finds spikes in tip and other extracellular recordings, counts them after each stimulus, and gives rate, raster and comparison between concentrations or groups.",
+   "author": "ZN Viewer",
+   "license": "MIT",
+   "keywords": [
+    "spike",
+    "spikes",
+    "action potential",
+    "firing rate",
+    "raster",
+    "psth",
+    "tip recording",
+    "sensillum",
+    "single unit",
+    "extracellular",
+    "electrode",
+    "count",
+    "taste",
+    "olfactory",
+    "neuron"
+   ],
+   "references": [
+    "Quian Quiroga R, Nadasdy Z, Ben-Shaul Y (2004) Unsupervised spike detection and sorting with wavelets and superparamagnetic clustering. Neural Computation 16:1661-1687. doi:10.1162/089976604774201631",
+    "Delventhal R, Kiely A, Carlson JR (2014) Electrophysiological recording from Drosophila labellar taste sensilla. Journal of Visualized Experiments 84:e51355. doi:10.3791/51355",
+    "Kessler S, Vlimant M, Guerin PM (2013) The sugar meal of the African malaria mosquito Anopheles gambiae and how deterrent compounds interfere with it. Journal of Experimental Biology 216:1292-1306. doi:10.1242/jeb.076588"
+   ],
+   "method": [
+    "Filter: Butterworth, 2nd order, high-pass and low-pass, run forwards and backwards so that spikes do not move in time.",
+    "Noise = median(|filtered signal|) / 0.6745. Threshold = your factor x noise, separately for every trace.",
+    "A spike is the largest point of each stretch beyond the threshold. Of two that are closer than the shortest gap, the larger one counts.",
+    "Count: spikes from (start of the stimulus + time left out) for the chosen duration. Rate = count / duration that was really recorded.",
+    "Rate before = the same in the time just before the stimulus.",
+    "Means: first one value per cell, then mean and SEM of the cells."
+   ],
+   "tested": "Filter and spike times against SciPy (butter, sosfiltfilt); counts on simulated recordings with known spikes",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": false,
+    "recording": true,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "filter",
+     "label": "Filter",
+     "type": "choice",
+     "help": "Off: when the recording was already filtered",
+     "options": [
+      "Band-pass",
+      "Off"
+     ],
+     "default": "Band-pass"
+    },
+    {
+     "key": "low",
+     "label": "From (Hz)",
+     "type": "number",
+     "help": "Slower changes are removed. 100 Hz is usual for tip recordings",
+     "when": {
+      "key": "filter",
+      "is": "Band-pass"
+     },
+     "default": 100,
+     "min": 0.1,
+     "max": 100000
+    },
+    {
+     "key": "high",
+     "label": "To (Hz)",
+     "type": "number",
+     "help": "Faster noise is removed. 3000 Hz is usual for tip recordings",
+     "when": {
+      "key": "filter",
+      "is": "Band-pass"
+     },
+     "default": 3000,
+     "min": 1,
+     "max": 100000
+    },
+    {
+     "key": "side",
+     "label": "Spikes point",
+     "type": "choice",
+     "help": "The direction of the larger peak of a spike. It depends on how the electrodes are connected",
+     "options": [
+      "Down",
+      "Up",
+      "Either way"
+     ],
+     "default": "Down"
+    },
+    {
+     "key": "rule",
+     "label": "Threshold",
+     "type": "choice",
+     "help": "The dashed line. Tick After the filter to see it on the trace",
+     "options": [
+      "From the noise",
+      "Typed"
+     ],
+     "default": "From the noise"
+    },
+    {
+     "key": "k",
+     "label": "Times the noise",
+     "type": "number",
+     "help": "Higher: fewer, safer spikes. Usual values are 3 to 5",
+     "when": {
+      "key": "rule",
+      "is": "From the noise"
+     },
+     "default": 4,
+     "min": 1,
+     "max": 50
+    },
+    {
+     "key": "level",
+     "label": "Size (unit of the trace)",
+     "type": "number",
+     "help": "Distance from zero after the filter, without a sign",
+     "when": {
+      "key": "rule",
+      "is": "Typed"
+     },
+     "default": 0.5,
+     "min": 0
+    },
+    {
+     "key": "gap",
+     "label": "Shortest gap (ms)",
+     "type": "number",
+     "help": "Two peaks closer than this are one spike",
+     "default": 1.5,
+     "min": 0.1,
+     "max": 50
+    },
+    {
+     "key": "skip",
+     "label": "Leave out at first (ms)",
+     "type": "number",
+     "help": "Touching the hair makes a contact artefact. Spikes in this time after the start are not counted",
+     "default": 30,
+     "min": 0
+    },
+    {
+     "key": "dur",
+     "label": "Count for (s)",
+     "type": "number",
+     "help": "How long spikes are counted after that",
+     "default": 2,
+     "min": 0.001
+    },
+    {
+     "key": "pre",
+     "label": "Time before (s)",
+     "type": "number",
+     "help": "Used for the rate before the stimulus. In a tip recording there is no signal before contact, so ignore it there",
+     "default": 1,
+     "min": 0
+    },
+    {
+     "key": "bin",
+     "label": "Rate in steps of (ms)",
+     "type": "number",
+     "help": "Width of a step in the plot of the rate over time",
+     "default": 100,
+     "min": 1
+    },
+    {
+     "key": "split",
+     "label": "Count small and large apart",
+     "type": "check",
+     "help": "When two neurons fire in one hair with spikes of different size",
+     "default": false
+    },
+    {
+     "key": "cut",
+     "label": "Large from (unit of the trace)",
+     "type": "number",
+     "help": "Choose it between the two hills in the plot of spike sizes",
+     "when": {
+      "key": "split",
+      "is": true
+     },
+     "default": 1,
+     "min": 0
+    }
+   ],
+   "field": "recordings",
+   "sha256": "677a69f82bd4df8a3432809589d53c9f30a1f13f23f54cf83aa1b523ae0d0f56"
+  },
+  {
+   "id": "receptor-currents",
+   "name": "Receptor currents and dose-response",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "Measures the current each stimulus causes in an oocyte or cell (baseline, peak, time to peak, area) and fits a dose-response curve with EC50.",
+   "author": "ZN Viewer",
+   "license": "MIT",
+   "keywords": [
+    "oocyte",
+    "xenopus",
+    "tevc",
+    "two-electrode voltage clamp",
+    "current",
+    "currents",
+    "receptor",
+    "odorant receptor",
+    "expression",
+    "patch clamp",
+    "whole cell",
+    "peak",
+    "ec50",
+    "hill",
+    "dose response",
+    "concentration",
+    "ligand",
+    "agonist"
+   ],
+   "references": [
+    "Chen S, Luetje CW (2013) Phenylthiophenecarboxamide antagonists of the olfactory receptor co-receptor subunit from a mosquito. PLoS ONE 8:e84575. doi:10.1371/journal.pone.0084575",
+    "Neubig RR, Spedding M, Kenakin T, Christopoulos A (2003) International Union of Pharmacology Committee on Receptor Nomenclature and Drug Classification. XXXVIII. Update on terms and symbols in quantitative pharmacology. Pharmacological Reviews 55:597-606. doi:10.1124/pr.55.4.4"
+   ],
+   "method": [
+    "Baseline = mean of the trace in the chosen time just before each stimulus.",
+    "Peak = the point furthest from the baseline, from the start of the stimulus to its end plus the chosen time, after a running mean. Response = peak - baseline.",
+    "Area = sum of (trace - baseline) x time step over the same time.",
+    "Normalised response = response / response of the reference stimulus of the same cell.",
+    "Dose-response: I = Imax / (1 + (EC50 / X)^n), least squares, fitted to each cell and to the means of the cells. n is the Hill coefficient.",
+    "EC50 of several cells = mean of log10(EC50), as is usual for values that spread by factors."
+   ],
+   "tested": "Fit against SciPy curve_fit; dose-response on a simulated recording with a known EC50; currents of 72 published oocytes against the values of the authors (doi:10.5281/zenodo.5790375, median difference 6 nA)",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "none",
+    "traces": false,
+    "recording": true,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "side",
+     "label": "The current goes",
+     "type": "choice",
+     "help": "Inward currents point down when recorded at a negative voltage",
+     "options": [
+      "Down (inward)",
+      "Up (outward)"
+     ],
+     "default": "Down (inward)"
+    },
+    {
+     "key": "pre",
+     "label": "Baseline before (s)",
+     "type": "number",
+     "help": "This much time just before the stimulus is averaged",
+     "default": 5,
+     "min": 0.001
+    },
+    {
+     "key": "after",
+     "label": "Look on after the end (s)",
+     "type": "number",
+     "help": "Solutions arrive late: the peak may come after the end of the stimulus. It never reaches into the next stimulus",
+     "default": 5,
+     "min": 0
+    },
+    {
+     "key": "smooth",
+     "label": "Running mean (s)",
+     "type": "number",
+     "help": "Smooths before the peak is read, so that noise does not make it larger. 0: off",
+     "default": 0.1,
+     "min": 0
+    },
+    {
+     "key": "norm",
+     "label": "Normalise",
+     "type": "choice",
+     "help": "Cells express different amounts of receptor. Dividing by a reference in the same cell makes them comparable",
+     "options": [
+      "No",
+      "To a reference stimulus",
+      "To the largest of each cell"
+     ],
+     "default": "No"
+    },
+    {
+     "key": "ref",
+     "label": "The reference is number",
+     "type": "number",
+     "help": "1: the first stimulus of each cell, in the order of recordings and time",
+     "when": {
+      "key": "norm",
+      "is": "To a reference stimulus"
+     },
+     "default": 1,
+     "min": 1,
+     "max": 1000,
+     "step": 1
+    },
+    {
+     "key": "fit",
+     "label": "Fit dose-response",
+     "type": "check",
+     "help": "Needs at least four concentrations of the same stimulus",
+     "default": true
+    },
+    {
+     "key": "hill",
+     "label": "Hill coefficient",
+     "type": "choice",
+     "help": "Fix it when there are few concentrations",
+     "when": {
+      "key": "fit",
+      "is": true
+     },
+     "options": [
+      "Fitted",
+      "Fixed at 1"
+     ],
+     "default": "Fitted"
+    }
+   ],
+   "field": "recordings",
+   "sha256": "8310fb4e42e7f8554b834e38788c181e0804d998816e112f40f2800023870e23"
+  },
+  {
+   "id": "sharpen-stack",
+   "name": "Sharpen a Z stack (deconvolution)",
+   "version": "0.1.0",
+   "api": 1,
+   "purpose": "Undo the blur of the microscope in a Z stack: Richardson-Lucy deconvolution with the blur calculated from your objective. Uses the graphics card when there is one.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "deconvolution",
+    "deconvolve",
+    "deblur",
+    "sharpen",
+    "sharper",
+    "blur",
+    "blurry",
+    "out of focus",
+    "haze",
+    "resolution",
+    "richardson lucy",
+    "psf",
+    "point spread function",
+    "restore",
+    "restoration",
+    "widefield",
+    "stack",
+    "gpu",
+    "huygens",
+    "deconvolutionlab"
+   ],
+   "references": [
+    "Richardson WH (1972) J Opt Soc Am 62:55-59. doi:10.1364/JOSA.62.000055",
+    "Lucy LB (1974) Astron J 79:745-754. doi:10.1086/111605",
+    "Bertero M, Boccacci P (2005) Astron Astrophys 437:369-374. doi:10.1051/0004-6361:20052717",
+    "Gibson SF, Lanni F (1992) J Opt Soc Am A 9:154-166. doi:10.1364/JOSAA.9.000154",
+    "Sage D et al. (2017) Methods 115:28-41. doi:10.1016/j.ymeth.2016.12.015"
+   ],
+   "method": [
+    "A microscope spreads the light of every point into a small cloud, the point spread function (PSF). Its shape follows from the NA, the wavelength and the immersion medium.",
+    "Richardson-Lucy looks for the object that, blurred by this PSF, gives the image that was recorded. Each round compares the two and corrects the object: object = object x blur(image / (blur(object) + background)).",
+    "It starts from the recorded image minus the background (at least 5 % of the mean), so fine detail is there from the first round.",
+    "Widefield PSF: scalar diffraction (Gibson and Lanni, without aberrations). Confocal PSF: excitation PSF x (emission PSF averaged over the pinhole).",
+    "Light from outside the image is allowed for (Bertero and Boccacci), so the edges do not ring.",
+    "The graphics card and the processor do the same calculation."
+   ],
+   "tested": "The same formulas written separately in Python (SciPy, NumPy): largest difference 0.0001 (widefield) and 0.007 (confocal) of the peak on computed stacks, 50 rounds. Blur against psfmodels: within 0.04 of the peak.",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "stack",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "scope",
+     "label": "Microscope",
+     "type": "choice",
+     "help": "Confocal: laser scanning or spinning disk, with a pinhole. Widefield: ordinary fluorescence microscope with a camera.",
+     "options": [
+      "Confocal",
+      "Widefield"
+     ],
+     "default": "Confocal"
+    },
+    {
+     "key": "na",
+     "label": "Objective NA (0 = from the file)",
+     "type": "number",
+     "help": "Numerical aperture. It is engraved on the objective after the magnification: 63x/1.4 means 1.4.",
+     "from": "objectiveNA",
+     "default": 0,
+     "min": 0,
+     "max": 1.7,
+     "step": 0.01
+    },
+    {
+     "key": "medium",
+     "label": "Immersion",
+     "type": "choice",
+     "help": "What is between the objective and the cover glass.",
+     "from": "immersionIndex",
+     "options": [
+      "From the file",
+      "Oil",
+      "Glycerol",
+      "Silicone oil",
+      "Water",
+      "Air"
+     ],
+     "default": "From the file"
+    },
+    {
+     "key": "em",
+     "label": "Emission, nm (0 = from the file)",
+     "type": "number",
+     "help": "Color of the light that is recorded: about 510 for GFP, 460 for DAPI, 580 for tdTomato.",
+     "from": "emissionNm",
+     "default": 0,
+     "min": 0,
+     "max": 1200,
+     "step": 1
+    },
+    {
+     "key": "rounds",
+     "label": "Rounds",
+     "type": "number",
+     "help": "More rounds: sharper, but noise turns into grains. Use fewer for noisy images. Use the same number for all images of a study.",
+     "default": 50,
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "key": "bg",
+     "label": "Background",
+     "type": "choice",
+     "help": "The pixel value where there is no light. Automatic: the value that 1 % of the pixels lie below.",
+     "options": [
+      "Automatic",
+      "Typed value"
+     ],
+     "default": "Automatic"
+    },
+    {
+     "key": "level",
+     "label": "Background value",
+     "type": "number",
+     "help": "",
+     "when": {
+      "key": "bg",
+      "is": "Typed value"
+     },
+     "default": 0,
+     "min": 0
+    },
+    {
+     "key": "unit",
+     "label": "Calculate with",
+     "type": "choice",
+     "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower.",
+     "from": "graphicsCard",
+     "options": [
+      "Automatic",
+      "Graphics card",
+      "Processor"
+     ],
+     "default": "Automatic"
+    }
+   ],
+   "field": "clean",
+   "sha256": "db81b20b64873873bd036a43275ab003bade11b03baa8897174d4d30826b5a01"
+  },
+  {
+   "id": "remove-noise",
+   "name": "Remove noise (non-local means)",
+   "version": "0.1.0",
+   "api": 1,
+   "purpose": "Take the grain out of dim fluorescence images without blurring edges: every pixel becomes the average of places in the same image that look alike. Uses the graphics card when there is one.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "noise",
+    "noisy",
+    "denoise",
+    "denoising",
+    "grain",
+    "grainy",
+    "dim",
+    "smooth",
+    "clean",
+    "photon",
+    "shot noise",
+    "non-local means",
+    "nlm",
+    "gpu",
+    "movie",
+    "time-lapse",
+    "stack"
+   ],
+   "references": [
+    "Buades A, Coll B, Morel JM (2005) CVPR 2:60-65. doi:10.1109/CVPR.2005.38",
+    "Makitalo M, Foi A (2013) IEEE Trans Image Process 22:91-103. doi:10.1109/TIP.2012.2202675",
+    "Zhang Y et al. (2019) CVPR (noise model and benchmark for fluorescence images). arXiv:1812.10366"
+   ],
+   "method": [
+    "Noise is measured in the image itself: variance = gain x brightness + constant, because bright pixels carry more photon noise.",
+    "To compare places fairly, a copy is made in which the noise is the same everywhere (generalized Anscombe transform), f = 2 sqrt(x / gain + 3/8 + constant / gain^2), lightly smoothed (Gaussian, 0.7 pixels).",
+    "Non-local means: new value = sum of w x original value over a 21 x 21 neighborhood, w = exp(-max(0, D - 2 s^2) / (h s)^2), where D is the mean squared difference between the 5 x 5 patches around both pixels in the copy, s^2 the noise left in the copy, and h = 1.2 x strength.",
+    "Every image is treated by itself: nothing is carried over from other time points or sections.",
+    "The graphics card and the processor do the same calculation."
+   ],
+   "tested": "The same formulas written separately in NumPy: largest difference 0.0001 of the range on 12 published images. 24 other images of the FMD set (Zhang 2019) against their averages of 50 recordings: 34.3 dB, noisy images 27.2, Gaussian blur of 1 pixel 33.1.",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "series",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "strength",
+     "label": "Strength",
+     "type": "number",
+     "help": "1 suits the noise that was measured in the image. Lower keeps more fine detail and more grain. Use the same value for all images of a study.",
+     "default": 1,
+     "min": 0.2,
+     "max": 3,
+     "step": 0.1
+    },
+    {
+     "key": "grain",
+     "label": "Grain size",
+     "type": "choice",
+     "help": "One pixel: ordinary microscope files. Larger: images that were resized or smoothed before, or some color cameras, where the noise forms small blobs. Choose it when almost nothing is removed.",
+     "options": [
+      "One pixel",
+      "Larger than one pixel"
+     ],
+     "default": "One pixel"
+    },
+    {
+     "key": "unit",
+     "label": "Calculate with",
+     "type": "choice",
+     "help": "Automatic takes the graphics card when it can. The result is the same; the processor is slower.",
+     "from": "graphicsCard",
+     "options": [
+      "Automatic",
+      "Graphics card",
+      "Processor"
+     ],
+     "default": "Automatic"
+    }
+   ],
+   "field": "clean",
+   "sha256": "b07d4c352ceadddff2e1d59d7f683d7eb838137629effca3bc8a08dd71a44bb1"
+  },
+  {
+   "id": "subtract-background",
+   "name": "Subtract background (rolling ball)",
+   "version": "0.1.0",
+   "api": 1,
+   "purpose": "Remove haze and uneven illumination: a ball rolls below the brightness landscape of the image, and what it cannot reach is kept. Uses the graphics card when there is one.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "background",
+    "subtract",
+    "rolling ball",
+    "haze",
+    "uneven",
+    "illumination",
+    "shading",
+    "flatten",
+    "flat",
+    "baseline",
+    "imagej",
+    "fiji",
+    "gpu",
+    "movie",
+    "time-lapse",
+    "stack"
+   ],
+   "references": [
+    "Sternberg SR (1983) Computer 16:22-34. doi:10.1109/MC.1983.1654163"
+   ],
+   "method": [
+    "The image is seen as a landscape, with brightness as height. A ball of the chosen radius rolls along its underside.",
+    "Height of the ball center: e(p) = min over q of image(q) - sqrt(R^2 - |p - q|^2) + R, for all pixels q within R. Background: b(p) = max over q of e(q) + sqrt(R^2 - |p - q|^2) - R.",
+    "Before that, the landscape is averaged over 3 x 3 pixels, as in ImageJ, so that single dark pixels do not pull the background down. The original is not smoothed.",
+    "Result = original - background. Values below 0 are kept, because cutting them off would make dark areas too bright on average.",
+    "Every pixel is calculated in full, without the shrunken copy that ImageJ uses for large radii. The graphics card and the processor do the same calculation."
+   ],
+   "tested": "scikit-image 0.25 rolling_ball, applied twice (below the image, then back up): largest difference 1e-7 of the range on three images of a published EB3 movie (Zenodo 4501412), radius 20.",
+   "checked": "independent",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "series",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "inputs": [
+    {
+     "key": "ch",
+     "label": "Channel",
+     "type": "channel",
+     "help": "",
+     "default": 0
+    },
+    {
+     "key": "radius",
+     "label": "Radius, pixels",
+     "type": "number",
+     "help": "Larger than the radius of the largest thing you want to keep. If the middle of your cells turns dark, choose a larger radius.",
+     "default": 50,
+     "min": 2,
+     "max": 500,
+     "step": 1
+    },
+    {
+     "key": "smooth",
+     "label": "Average 3 x 3 pixels to find the background",
+     "type": "check",
+     "help": "Recommended for ordinary, noisy images. The result itself is not smoothed.",
+     "default": true
+    },
+    {
+     "key": "unit",
+     "label": "Calculate with",
+     "type": "choice",
+     "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower.",
+     "from": "graphicsCard",
+     "options": [
+      "Automatic",
+      "Graphics card",
+      "Processor"
+     ],
+     "default": "Automatic"
+    }
+   ],
+   "field": "clean",
+   "sha256": "8a1b5ddd2878b0276f8d2fd9f9e6bea2afdb101fdf50285611753bd1c633d12b"
+  }
+ ],
+ "withdrawn": []
+}

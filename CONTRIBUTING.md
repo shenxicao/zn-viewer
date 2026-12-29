@@ -15,14 +15,25 @@ Comments from people who only use the program are as useful as code.
 
 ## Sharing an add-on
 
-An add-on is the easiest way to contribute a method: one JavaScript file, described in [addons/FORMAT.md](addons/FORMAT.md). It does not matter whether you or an AI wrote it, as long as it has been checked.
+An add-on is the easiest way to contribute a method: one JavaScript file, described in [addons/FORMAT.md](addons/FORMAT.md). It does not matter whether you or an AI wrote it, as long as it has been checked. Your AI finds what it needs in [addons/AI_GUIDE.md](addons/AI_GUIDE.md).
 
-1. Check it against independent code or an image with a known answer, and say how under `"tested"` in its header. Set `"checked"` to match, and add a `check()` function (see [FORMAT](addons/FORMAT.md)).
-2. Cite a published method under `"references"`, and make sure each reference exists.
-3. Put the file in `addons/`, add its id to `addons/list.txt` and run `node dev/sync.js`, which updates `addons/catalog.json`.
-4. Open a pull request. If that is unfamiliar, attach the file to an [issue](https://github.com/shenxicao/zn-viewer/issues/new/choose) instead.
+There are two ways, and both can be used at any time, without waiting for a new version of the program.
 
-Files outside `list.txt` are not offered in the program.
+**On your own page.** Put the file in a GitHub repository or gist of yours. Everybody can add it under **Add-ons > Add from a link**. It is shown as not reviewed.
+
+**On the list in the program.**
+
+1. In ZN Viewer open your add-on, then **Edit code > Share > Offer it to everyone**. It is checked first: reference, license, how you tested it, and a `check()` function that passes.
+2. The form on GitHub opens; paste the code. It is checked again there, and the result appears below your post within minutes. Correct your post if something is missing; it is then checked again.
+3. A maintainer reads the code and adds the label `approved`. The add-on is then on the list, marked "From the community", with your name.
+
+A newer version goes the same way, with the same `id` and a higher `version`. Say in `changes` what is new. If some numbers differ from before, put the new version number in `numbersSince`: ZN Viewer then asks each user before the update.
+
+**Credit.** `author` is shown with the add-on. Optional: `link` (your page), `about` (more about it, and others who helped) and `cite` (how to cite it). All of them are on the page of the add-on, and `cite` also goes into the record saved with every result.
+
+**Your rights.** Share only code, and models or other files, that you may share. If a method or model comes from others, name them.
+
+If a listed add-on turns out to be wrong, it is withdrawn: the version is named in `addons/withdrawn.json`, and those who have it are told in the program.
 
 What we aim for: general use rather than one kind of experiment, simple and well-known methods with a reference, new steps optional and visible, and never a change to the user's original files.
 

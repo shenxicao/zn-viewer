@@ -97,7 +97,7 @@ Syntech AutoSpike files have no published description. If your version can expor
 Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has these kinds of answers:
 
 - **Built in:** **Show me** goes to the control and highlights it.
-- **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own tab at the top of the settings panel. Available now: two-channel colocalization, region statistics for still images, and spot counting.
+- **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own tab at the top of the settings panel.
 - **Not available yet:** for common questions it cannot answer, such as averaging across animals, ZN Viewer says so and names what comes closest.
 - **Your own:** let your own AI write it. **1. Copy request** copies text that says what you typed, describes the kind of image that is open (size, channels, stimulus names; no file name, no pixels) and explains the add-on format. Paste it into the AI you use, then put its answer back with **2. Paste add-on…**. Test the result on an image whose answer you know.
 
@@ -128,7 +128,7 @@ The first time a file is open in **Calcium**, **3D**, **Tracking** or an add-on,
 
 ### Try it with a sample image (new in 2.8.3)
 
-**Try a sample image** on the start page lists 21 samples: calcium imaging, 3D, tracking, gel, electrode recordings, and one for every add-on of the list except the three that use the graphics card. The first tip of a workspace, the window of an add-on and Help lead to them too. Regions, stimuli and lines are already drawn where they are needed.
+**Try a sample image** on the start page lists 24 samples: calcium imaging, 3D, tracking, gel, electrode recordings, and one for every add-on of the list. The first tip of a workspace, the window of an add-on and Help lead to them too. Regions, stimuli and lines are already drawn where they are needed.
 
 The samples are **synthetic**: computed by the scripts in `examples/`, not recorded. Each file name starts with `synthetic_`, so the word is also in the records and exported file names. While a sample is open, a card in the settings panel says what to try and what the correct answer is (for a gel, a message says it). You can therefore also use the samples to check that a function works correctly on your computer.
 
@@ -191,6 +191,7 @@ These add-ons are new. They were developed on one computer with Windows 11 and a
 With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It holds the SHA-256 checksum of the raw file, of the results and of the processing record, the date, and the versions of ZN Viewer and of the add-on. One changed byte gives another checksum. Nothing leaves your computer.
 
 - **To check later:** **Verify…** under **Export > More**, or **File > More > Verify results…**. Choose the `_fingerprint.json` or one of the results. Every file is read again and shown as *Unchanged*, *Changed* or *Not found*.
+- **What made the result is kept with it** (from 2.8.8). An add-on leaves its code beside the results as `addon_NAME_VERSION.js.txt`, once per folder. To run it again, open it with **Add from a file…**. A folder run also leaves `…_regions_used.json`, the saved regions and marks of every image, and `…_sample_table_used.csv`. Verify checks these copies like the results. The originals are yours to edit, so they are listed separately as *Same as used* or *Edited since*, and that does not count as a changed result. It also says whether the same code of the add-on is still installed.
 - **On the day of the export, note the record code** (shown in the Verify window) in your lab notebook, or send it to a colleague. A record made later has another code, so this shows that nobody exchanged the files and the record together.
 - **What it covers:** every change after the export. Changes made to a file before the export are not visible to Verify.
 - **Excel changes a CSV when it saves it,** even if you edit nothing. Work on a copy and keep the exported file.
@@ -201,21 +202,31 @@ With every export ZN Viewer saves a small file ending in `_fingerprint.json`. It
 
 Without ZN Viewer: `shasum -a 256 FILE` (macOS, Linux) or `certutil -hashfile FILE SHA256` (Windows) gives the same checksums. The record code is the SHA-256 of the JSON without spaces and without the entry `code`.
 
+### The Add-ons window (new in 2.8.8)
+
+Click **+** beside the tabs, then **Get add-ons…**, or **All add-ons…** in Find a function. Type a word or choose a field, such as *Cells and nuclei*. **Get** adds an add-on. Its name opens a page with the method, how it was checked, who made it and how to cite it.
+
+- **Add from a link…** takes an add-on from a GitHub repository, file or gist. You see the code first. It stays marked as **not reviewed**: it cannot reach your files or the internet, but its numbers can be wrong, so try an image whose answer you know.
+- **Large files.** An add-on can need a large file, such as a trained model. You see its size and where it comes from; it is downloaded once, after you click. If you got the file in another way, for example from a colleague, choose **I have this file…**. It is used only when its checksum fits.
+- **Updates.** **Check for updates…** in the File menu lists new versions of ZN Viewer and of your add-ons together. **Update all add-ons** leaves out those whose numbers can change; for these you are asked one by one. Use one version for all images of a study: the record beside each result names it.
+- **Withdrawn versions.** If a listed add-on turns out to be wrong, its version is withdrawn. ZN Viewer tells you when you have it.
+- **With my AI…** For an AI chat, it copies a request. For an AI that works on your computer, such as Claude Code, Cursor or Codex, it shows the settings for a connection (MCP). The AI can then read the guide, run its add-on in ZN Viewer on computed samples, see the errors, and save the add-on when you agree. Code whose own check fails is not saved, unless you want to keep a draft. It gets none of your images, nothing runs until you set it up, and no network port is opened.
+
 ### Write, change and share your own add-ons (new in 2.6)
 
 **Find a function**, **Write my own…** opens an editor. Pick something to start from, change it, and click **Test** to run it on the open image. **Save and use** gives it a tab like any other add-on. To change an add-on from the list, open it and click **Make my own version…**; the original stays as it is.
 
 Your add-ons are plain `.js` files in one folder on your computer (**Show folder**). You can copy files into it or edit them in another program; ZN Viewer reads them again before every run. No internet is needed.
 
-**Share…** saves a copy that you can send to a colleague, who opens it with **Open add-on file…**, or opens a form on GitHub where you can offer it to everyone. The code is public there. It is looked at before it is added to the list in ZN Viewer.
+**Share…** saves a copy that you can send to a colleague, who opens it with **Add from a file…**. **Offer it to everyone…** checks the add-on (reference, license, how it was tested, its own check) and then opens a form on GitHub. The code is public there. It is checked again, a person reads it, and then it is on the list for everybody, without a new version of ZN Viewer. You can also put the file in a GitHub repository of your own and send people the link.
 
 ### How far was an add-on checked?
 
-Each add-on shows **Checked against independent code**, **Tested on computed images** or **Unverified**. Anything that you paste or open from a file is unverified. **Method and references**, **Run its own check** recalculates examples whose answer is known.
+Each add-on shows **Checked against independent code**, **Tested on computed images** or **Unverified**. Anything that you paste, open from a file or let an AI save has not been reviewed. If it brings a check of its own, ZN Viewer runs it on exactly this code before the first use and shows **Passes its own check, not reviewed** or **Its own check fails**; a failed check also stands above the results and in the record. Without one it is **Unverified**. **Method and references**, **Run its own check** recalculates examples whose answer is known.
 
-Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. The add-ons on the list come with the program, so you can add them without internet; online, you get the newest version. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
+Add-ons run separately from the program. They cannot open files, go online or change your image. They can still calculate wrongly, so check their numbers. The add-ons on the list come with the program, so you can add them without internet; online, you get the newest version. Add-ons **From the community** were offered by users: they pass their own check, and somebody has read the code. The format is described in [`addons/FORMAT.md`](https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md).
 
-ZN Viewer goes online only when you click **Get**, **Update** or **Check for new add-ons**, **Check now** for a new version, **Download** for a published example image, choose a language that is not on your computer yet, or open a link that opens your browser. If you said yes to it, ZN Viewer also asks GitHub once a day for the list of versions; you can switch this off under File, **Check for updates…**. One exception on Linux: at each start the built-in browser engine asks Google for an English spelling dictionary. Nothing about your files is in that request.
+ZN Viewer goes online only when you click **Get**, **Update**, **Check for updates** or **Check now**, **Look up** for a link, **Download**, choose a language that is not on your computer yet, or open a link that opens your browser. If you said yes to it, ZN Viewer also asks GitHub once a day for the list of versions and the list of add-ons; you can switch this off under File, **Check for updates…**.
 
 ## 2. Open data
 

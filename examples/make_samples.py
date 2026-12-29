@@ -22,3 +22,16 @@ for t in range(T):
     f = 500 * np.exp(-((u / 17) ** 2 + (v / 6) ** 2) ** 2) + 900 * np.exp(-((u - 11) ** 2 + v ** 2) / 14) + 500 * np.exp(-((u + 9) ** 2 + (v - 2) ** 2) / 8)
     film.append(rng.poisson(100 + f))
 tifffile.imwrite(here / 'swimming_cell.tif', np.array(film).astype(np.uint16), imagej=True, resolution=(4, 4), metadata={'axes': 'TYX', 'unit': 'um', 'finterval': 1.}, compression='zlib')
+
+# for the add-ons that make a clearer picture ---------------------------------------------------------------------------
+# cells on an uneven background, with camera noise: background 200 at the left edge to 800 at the right edge, every cell 300 above it
+rng = np.random.default_rng(11); H, W = 220, 300; y, x = np.mgrid[:H, :W]; back = 200 + 600 * x / (W - 1); light = np.zeros((H, W))
+for cy in (45, 110, 175):
+    for cx in range(40, 290, 55): light = np.maximum(light, 300 * ((x - cx) ** 2 + (y - cy) ** 2 <= 9 ** 2))
+tifffile.imwrite(here / 'uneven_background.tif', np.clip(rng.poisson(back + light), 0, 65535).astype(np.uint16), imagej=True, resolution=(4, 4), metadata={'axes': 'YX', 'unit': 'um'}, compression='zlib')
+# six points in a stack, blurred about as much as by an objective of NA 0.9 in water (SD 2.1 pixels = 0.126 um across, 1.9 sections = 0.57 um in depth)
+def ball(n, s): k = np.exp(-(np.arange(n) - n // 2) ** 2 / (2 * s * s)); return k / k.sum()
+Z, N = 25, 96; vol = np.zeros((Z, N, N))
+for cz, cy, cx in ((12, 24, 24), (12, 24, 70), (8, 48, 48), (16, 48, 60), (12, 74, 30), (12, 74, 35)): vol[cz, cy, cx] = 1
+for ax, s in ((0, 1.9), (1, 2.1), (2, 2.1)): vol = np.apply_along_axis(lambda v: np.convolve(v, ball(25, s), 'same'), ax, vol)
+tifffile.imwrite(here / 'blurred_points.tif', rng.poisson(60 + vol / vol.max() * 900).astype(np.uint16), imagej=True, resolution=(1 / .06, 1 / .06), metadata={'axes': 'ZYX', 'unit': 'um', 'spacing': .3}, compression='zlib')

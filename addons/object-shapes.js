@@ -2,9 +2,9 @@
 {
   "id": "object-shapes",
   "name": "Count and measure objects",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": 1,
-  "purpose": "Finds separate objects by a threshold, or takes the regions you drew or imported, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Objects that touch count as one, or are divided when you ask for it. A scale bar in the picture is ignored.",
+  "purpose": "Finds separate objects by a threshold, or takes your own regions, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Touching objects can be divided. A scale bar in the picture is ignored.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": [
@@ -45,12 +45,13 @@
   ],
   "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
+    "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
     "Benkrid K, Crookes D (2000) Design and FPGA implementation of a perimeter estimator. Queen's University of Belfast (perimeter, as in scikit-image)",
     "Schneider CA, Rasband WS, Eliceiri KW (2012) Nat Methods 9:671-675 (ImageJ, Analyze Particles). doi:10.1038/nmeth.2089",
     "Kumar S et al. (2006) Pattern Recognit 39:1088-1098 (cutting at dents that face each other; here with one simple rule). doi:10.1016/j.patcog.2005.11.014"
   ],
   "method": [
-    "Objects are groups of touching pixels above (or below) a threshold, or your regions.",
+    "Objects are groups of touching pixels above (or below) a threshold (Otsu, Li or typed), or your regions.",
     "Touching objects, when chosen: cut along the line between two dents of the outline (at least 2 pixels and 5% of its diameter deep) when that line is shorter than 1.1 x the diameter of a circle with the area of the smaller part, and the parts are rounder than the whole.",
     "Scale bar: a straight line, 40 pixels or longer and at least 8 times longer than thick, in which every channel has its largest value. It is filled in from its two sides to find the objects and is left out of the brightness.",
     "Length and width: axes of the ellipse with the same second moments. Circularity = 4 pi area / perimeter squared. Solidity = area / area of the convex hull.",
@@ -67,7 +68,7 @@
     {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
     {"key": "what", "label": "Objects are", "type": "choice", "options": ["Brighter than a threshold", "Darker than a threshold", "The regions drawn or imported"], "default": "Brighter than a threshold", "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ."},
     {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels."},
-    {"key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Type a value to use the same one for all images you compare."},
+    {"key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Li (lower, finds dim ones)", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Li gives a lower one: take it when dim ones are missed, and check that no background is included. Type a value to use the same one for all images you compare."},
     {"key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": {"key": "method", "is": "Typed value"}},
     {"key": "small", "label": "Smallest object (pixels)", "type": "number", "default": 20, "min": 1, "step": 1},
     {"key": "large", "label": "Largest object (pixels, 0 = no limit)", "type": "number", "default": 0, "min": 0, "step": 1},
@@ -138,6 +139,26 @@ function otsu(v) {
     }
   }
   return c(at);
+}
+// Li's threshold: the value t for which t = (mean above t - mean below t) / (ln(mean above) - ln(mean below)), counted from the smallest value.
+// It is found by repeating this from the mean of the image until it no longer changes.
+function li(v) {
+  let lo = Infinity, sum = 0;
+  for (const x of v) if (x < lo) lo = x;
+  for (const x of v) sum += x - lo;
+  let t = sum / v.length, last = -1;
+  for (let k = 0; k < 500 && Math.abs(t - last) > 1e-6 * t; k++) {
+    last = t;
+    let a = 0, n = 0;
+    for (const x of v) if (x - lo > t) {
+      a += x - lo;
+      n++;
+    }
+    const above = a / n, below = (sum - a) / (v.length - n);
+    if (!n || !(below > 0)) break;
+    t = (above - below) / (Math.log(above) - Math.log(below));
+  }
+  return t + lo;
 }
 // Connected groups of pixels for which test(i) is true, numbered from 1 in reading order.
 function groups(w, h, test, eight) {
@@ -471,7 +492,7 @@ function run(input) {
     places = [{ name: 'Whole image', size: w * h }];
   } else {
     const F = smooth(bar.found.reduce((A, f) => fillIn(A, w, h, bar.mask, f.along), P), w, h, q.sigma),
-      limit = q.method === 'Otsu' ? otsu(F) : q.level,
+      limit = q.method === 'Otsu' ? otsu(F) : q.method?.startsWith('Li') ? li(F) : q.level,
       dark = q.what === 'Darker than a threshold',
       on = Uint8Array.from(F, v => (dark ? v < limit : v > limit) ? 1 : 0);
     used.push({ name: 'Threshold of the smoothed image', value: limit });

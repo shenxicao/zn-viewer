@@ -5,7 +5,7 @@ import json, subprocess, sys
 from pathlib import Path
 import numpy as np, tifffile
 from scipy import ndimage as ndi
-from skimage.filters import threshold_otsu
+from skimage.filters import threshold_li, threshold_otsu
 root = Path(__file__).resolve().parents[1]; out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(7); H, W = 200, 260
 spots = []
@@ -69,6 +69,11 @@ for j, i in enumerate(keep):
     ring = (own == j) & (d > 2) & (d <= 7); cy, cx = ndi.center_of_mass(m); x, y = s2[m].mean() - bg, s2[ring].mean() - bg; rows.append([cx + .5, cy + .5, m.sum(), m.sum() * .0625, ring.sum(), x, y, x / y])
 same('nuclear to cytoplasmic ratio, %d nuclei' % len(rows), [q[2:] for q in r[1]['rows']], rows)
 v = np.array(rows)[:, -1]; same('its summary', r[0]['rows'][0][1:], [len(v), len(v), np.median(v), v.mean(), v.std(ddof=1)]); assert len(rows) == 10
+
+js3 = js[:js.index('console.log')] + "const q=r('nuclear-cytoplasmic-ratio'," + json.dumps({**P, 'method': 'Li (lower, finds dim ones)'}) + ");console.log(JSON.stringify(q))"
+rl = json.loads(subprocess.run(['node', '-e', js3, str(out / 'in2.json'), str(root / 'addons')], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
+labl, nl = ndi.label(ndi.binary_fill_holes(F > threshold_li(F, tolerance=1e-7)), np.ones((3, 3))); al = [(labl == i).sum() for i in range(1, nl + 1) if (labl == i).sum() >= np.pi * 25 and not (np.r_[labl[0], labl[-1], labl[:, 0], labl[:, -1]] == i).any()]
+same("nuclei by Li's threshold, areas", [q[4] for q in rl[1]['rows']], al)
 
 # two regions with one name must not be pooled
 half = [{'name': 'cell', 'background': False, 'pixels': np.flatnonzero(z).tolist()} for z in (xx < 150, xx >= 150)]; doc = json.loads((out / 'in2.json').read_text()); doc['regions'] = half; (out / 'in2b.json').write_text(json.dumps(doc))

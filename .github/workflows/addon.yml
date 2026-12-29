@@ -1,0 +1,78 @@
+# Add-ons offered in an issue. "check" runs for every such issue and answers below it. "publish" runs only when somebody with
+# write access sets the label "approved": the add-on is then on the list that ZN Viewer reads, without a new version of the program.
+name: Add-on
+on:
+  issues:
+    types: [opened, edited, labeled]
+permissions: {}
+concurrency:
+  group: addon-${{ github.event.action == 'labeled' && 'publish' || github.event.issue.number }}
+jobs:
+  check:
+    if: startsWith(github.event.issue.title, 'Add-on:') && github.event.action != 'labeled' && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node dev/addon_issue.js check "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+  answer:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: report
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file out/report.md
+  publish:
+    if: github.event.action == 'labeled' && github.event.label.name == 'approved' && startsWith(github.event.issue.title, 'Add-on:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      WHO: ${{ github.event.sender.login }}
+    steps:
+      - name: Only a maintainer may approve
+        run: |
+          role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$WHO/permission" --jq .permission)
+          case "$role" in admin|write) ;; *) echo "$WHO may not approve"; exit 1;; esac
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The code that was checked, and no other
+        run: |
+          sha=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | .body' | sed -n 's/^<!-- zn-addon-check \([0-9a-f]\{64\}\) -->$/\1/p' | tail -n 1)
+          node dev/addon_issue.js publish "$GITHUB_EVENT_PATH" "$sha" > done.txt || { gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "It could not be added. See the run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; exit 1; }
+      - run: |
+          name=$(cat done.txt); rm done.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add addons; git commit -m "Add-on from the community: $name (issue $ISSUE)"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:"${{ github.event.repository.default_branch }}"
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "Added: $name. It is in ZN Viewer under Add-ons after Check for updates. Thank you!"
+          gh issue close "$ISSUE" -R "$GITHUB_REPOSITORY"

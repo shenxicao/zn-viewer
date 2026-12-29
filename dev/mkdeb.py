@@ -11,7 +11,7 @@ Terminal=false
 Type=Application
 Icon=zn-viewer
 StartupWMClass=ZN Viewer
-Comment=Calcium imaging viewer and ROI analysis
+Comment=Microscope image viewer and fluorescence analysis
 Categories=Science;
 """.encode()
 data=io.BytesIO(); size=0
@@ -41,8 +41,8 @@ Architecture: amd64
 Installed-Size: {size//1024}
 Depends: libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0
 Maintainer: Paredez Lab and Laursen Lab, University of Washington <noreply@example.org>
-Description: Calcium imaging viewer and ROI analysis
- Browse Zeiss and Nikon image stacks and measure fluorescence in ROIs over time.
+Description: Microscope image viewer and fluorescence analysis
+ Opens ND2, CZI, LIF, DeltaVision and TIFF files and measures fluorescence, cells, gel bands and recordings.
 """.encode()
 postinst=f"""#!/bin/sh
 set -e

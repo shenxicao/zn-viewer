@@ -5,7 +5,7 @@ const e={base:[0,1,2],a:3,response:[3,4,5,6]};
 const onset=(trace,c)=>znEventStats(trace,e,[0,1,2,3,4,6,9],c);
 test('every name used in the program is declared somewhere',()=>{ // code that was moved can leave a variable behind; it fails only when that line runs
   const root=path.join(__dirname,'..'),src=path.join(root,'src'),run=(also,...f)=>require('node:child_process').spawnSync(process.execPath,['--expose-internals',path.join(__dirname,'tools/names.js'),'--also='+also,...f],{encoding:'utf8',env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},timeout:60000});
-  const all=[[run('dvn,define,node,fzstd,ADDON_CATALOG_TOKEN,ADDON_FORMAT_TOKEN,LANG_LIST_TOKEN',...fs.readdirSync(src).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>path.join(src,f)))],['main','io','updates','proof','published','preload','plot','plot_preload'].map(f=>run('dvn',path.join(root,f+'.js'))),fs.readdirSync(path.join(root,'addons')).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>run('progress',path.join(root,'addons',f)))].flat();
+  const all=[[run('dvn,define,node,fzstd,ADDON_CATALOG_TOKEN,ADDON_FORMAT_TOKEN,ADDON_GUIDE_TOKEN,LANG_LIST_TOKEN',...fs.readdirSync(src).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>path.join(src,f)))],['main','io','updates','proof','published','addon_web','mcp','preload','plot','plot_preload'].map(f=>run('dvn',path.join(root,f+'.js'))),fs.readdirSync(path.join(root,'addons')).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>run('progress',path.join(root,'addons',f)))].flat();
   for(const r of all)assert.equal(r.stdout.trim()+r.stderr.trim(),'');
 });
 test('zero SD preserves peak but leaves latency unavailable',()=>{
@@ -147,7 +147,7 @@ test('data checks warn about low F0, drift and saturation, and are silent on cle
 });
 test('add-on headers, results and search',()=>{
   const {znAddonMeta,znAddonResult,znFindScore}=require('../src/addon_core.js'), h='/* ZN-ADDON {"id":"ab","name":"N","version":"1.0.0","purpose":"p","inputs":[{"key":"k","label":"K","type":"number","default":2}]} */ function run(){}';
-  assert.equal(znAddonMeta(h).inputs[0].default,2);assert.throws(()=>znAddonMeta(h.replace('"number"','"file"')),/must be/);assert.throws(()=>znAddonMeta(h.replace('"purpose":"p",','"api":2,"purpose":"p",')),/newer/);
+  assert.equal(znAddonMeta(h).inputs[0].default,2);assert.throws(()=>znAddonMeta(h.replace('"number"','"list"')),/must be/);assert.throws(()=>znAddonMeta(h.replace('"purpose":"p",','"api":2,"purpose":"p",')),/newer/);
   assert.equal(znAddonResult({tables:[{name:'t',columns:['a'],rows:[[{x:1}]]}]}).tables[0].rows[0][0],'[object Object]');
   assert.throws(()=>znAddonResult({images:[{width:2,height:2,data:new Uint8Array(3)}]}),/3 bytes/);
   const a={name:'Count spots',keywords:['puncta'],purpose:'x'};assert.ok(znFindScore('counting puncta',a).full);assert.ok(!znFindScore('count animals',a).full);assert.equal(znFindScore('the of',a).score,0);
@@ -237,9 +237,6 @@ test('response check: windows without a stimulus',()=>{
   const white=run(0),red=run(.8),yes=run(0,amp);
   assert.ok(white.enough&&white.control.share<.01,String(white.control.share));assert.ok(red.control.share>.09&&red.control.share<.2,String(red.control.share));
   assert.ok(yes.real.share>.98&&yes.control.share<.01);assert.equal(yes.real.tests,160);assert.equal(yes.control.tests,80*yes.windows);
-  // how much the windows can rule out: exact values of Clopper and Pearson, windows as units
-  const {znShareLimit:L}=require('../src/stats.js');for(const [x,n,v] of [[0,5,.4507],[0,9,.2831],[0,30,.0950],[1,10,.3942],[2,50,.1206],[5,1000,.01049]])assert.ok(Math.abs(L(x/n,n)-v)<.0006,x+'/'+n+' '+L(x/n,n));assert.equal(L(1,7),1);assert.ok(Number.isNaN(L(NaN,0)));
-  assert.ok(Math.abs(white.limit-L(white.control.share,white.windows))<1e-12);
   // a jump of the whole picture at one moment: named, and still counted
   const w0=white.control.each[3].a,jump=run(0,i=>i>=w0&&i<w0+20?15:0);assert.equal(white.one,null);assert.equal(red.one,null);assert.equal(jump.one.a,w0);assert.equal(jump.one.pass,80);assert.ok(jump.control.share>.03&&jump.windows===white.windows);
   // steady brightening is left out, not counted; a short recording gives no verdict
@@ -255,3 +252,4 @@ test('drift: one long thin structure is matched, and bad frames in it are still 
   assert.ok(self>0.7,'the case is a long structure: '+self);assert.equal(X.mcTrust(list.map(o=>({...o})),40)===null||X.mcTrust(list.map(o=>({...o})),40).length>2,true);
   assert.deepEqual([...X.mcTrust(list,40,self)],[4,9]);want.forEach(([x,y],i)=>{if(i!==4&&i!==9)assert.ok(Math.hypot(list[i].dx-x,list[i].dy-y)<1,`${i}: ${list[i].dx} ${list[i].dy} for ${x} ${y}`);});
 });
+test('version: the documents of a release name the same version',()=>{const v=require('../package.json').version.split('-')[0],f=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');assert.ok(f('ZN_Viewer_2.8_Methods_and_References.txt').startsWith('ZN Viewer '+v+' |'));assert.match(f('CITATION.cff'),new RegExp('^version: "'+v.replaceAll('.','\\.')+'"$','m'));});

@@ -19,7 +19,7 @@ The first time, your computer will warn you, because the program has no paid cer
 
 Start ZN Viewer and click **Try a sample image**. The picture above is the first sample, *Calcium imaging*: it opens with its cells already outlined, so you see curves at once.
 
-- **21 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
+- **24 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
 - **8 published images** with credit to their authors: counting nuclei, a protein moving into the nucleus, FRAP, a calcium sensor and more. ZN Viewer downloads one (up to 36 MB) when you ask for it.
 
 ![The list of published example images](docs/images/samples.png)
@@ -35,7 +35,7 @@ Start ZN Viewer and click **Try a sample image**. The picture above is the first
 | A folder of stained images | Repeat the same clicks for each one | The same settings for all, one table |
 | Last year's result | Guess which settings were used | A record beside every table, and a check that nothing was changed |
 
-**Jump to:** [Install](#install) · [What it does](#what-it-does) · [Recently added](#recently-added) · [Add-ons and your own AI](#ask-for-what-you-need) · [Why I made this](#why-i-made-this) · [Feedback](#feedback-is-very-welcome)
+**Jump to:** [Install](#install) · [What it does](#what-it-does) · [Recently added](#recently-added) · [Add-ons and your own AI](#ask-for-what-you-need) · [Share a method](#bring-a-method-to-the-bench) · [Why I made this](#why-i-made-this) · [Feedback](#feedback-is-very-welcome)
 
 ## Install
 
@@ -170,6 +170,7 @@ Questions about edited or invented data are hard to answer when only a spreadshe
 - **A record of settings** is saved beside every exported table: each step, value and version. *Someone else, or you in a year, can repeat the analysis.*
 - **The same steps for everyone:** written-down calculations in a fixed order, one table layout, and the same settings for a whole folder. *Results from different people and days can be compared, and a lab can agree on one way of working.*
 - **Fingerprints:** every export also gets the SHA-256 checksums of the raw file and of the results. **Verify** reads the files again later and names each one that is no longer the same, even if a single digit was edited.
+- **What made the result stays with it:** the code of the add-on that ran, and the regions and sample table of a folder run, are kept beside the results. Verify also says whether the originals were edited since, or whether you now have another version of the add-on. *An analysis can be repeated years later.*
 - **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums. *You can hand over raw data, results and record together, and a colleague, reviewer or journal can check them.*
 
 *One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.*
@@ -196,42 +197,154 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 
 ## Recently added
 
-| Version | New | What it is good for |
-|---|---|---|
-| 2.8.7 | **Measure bands** in the Gel tab: finds the bands, takes away the background and compares lanes, with a loading control if you have one | Numbers from a gel or Western blot in the same place as the figure; saturated bands are pointed out |
-| 2.8.7 | **Calcium** tab in four short pages, with Correct drift and Find cells as large buttons on the first | You see what to do next, without scrolling through every setting |
-| 2.8.7 | Draw a few cells, and **Find cells** looks for others like them; a slider for fewer or more | The search fits your own sample without guessing settings |
-| 2.8.7 | **Response check**: the same rule on times without a stimulus | You see how far a share of responding cells can be trusted |
-| 2.8.7 | **Combine** the searches for bright cells, dark centers and active cells, each cell once | Fewer missed cells, and you choose what every search may add |
-| 2.8.7 | Tables and records name where every region came from, and the response rule | Others can follow how cells were chosen and what counted as a response |
-| 2.8.7 | **Check for updates** in the File menu: small fixes are fetched in seconds without a new installation, and you can go back to an older version | Get fixes quickly, and never be stuck with a version that does not suit you |
-| 2.8.7 | Add-ons you wrote yourself are carried into every new version, tested at each release | Your own methods keep working, also when they were never put online |
-| 2.8.7 | **Drift correction** rebuilt: more exact, no region needed first, with a curve of the shift and a steady view to check it | Recordings that moved can still be used, and you can see how well the correction fits |
-| 2.8.7 | **Compare on this image**: bright cells, cells with dark centers and the correlation map, side by side on your own recording | You see which search fits your cells, instead of guessing a setting |
-| 2.8.7 | **Open image sequence**: numbered single TIFF, PNG or JPEG files as one movie | Recordings from programs that save one file per frame open without Fiji |
-| 2.8.7 | **Counting cells**: nuclei that touch are divided, a scale bar in the picture is ignored, dim nuclei are pointed out, and the right channels are suggested | Percentages are closer to a count by eye, and you see every cut in the picture |
-| 2.8.7 | **Merge channel files**: channels saved as separate TIFF files become one multi-channel OME-TIFF, with checks that they belong together | The values stay exactly the same, and files from different fields are not merged by mistake |
-| 2.8.7 | Automatic search: **correlation map**, cells with dark centers, closer spacing | Find active cells in recordings without a stimulus, in crowded tissue, and cells whose nucleus stays dark |
-| 2.8.6 | **Recordings** tab: electrode recordings, with spike analysis and receptor currents | Look at and measure electrophysiology in the same program as your images |
-| 2.8.6 | Three add-ons for curves: speed of responses, regions active together, telling two stimuli apart | How fast a cell responds, which cells act together, and whether a response shows which stimulus was given |
-| 2.8.6 | Three add-ons that use the graphics card: sharpen a Z stack (deconvolution), remove noise, subtract background. **New, please try them** | Clearer images from blurred, dim or hazy recordings, in seconds instead of minutes |
-| 2.8.6 | Add-ons come with the program | Add them on a computer without internet |
-| 2.8.6 | No guessed numbers: spot search asks for a missing pixel size, the cutoff for positive cells starts empty, and missing background and saturated pixels are pointed out | Typical beginner mistakes are seen before they reach a table |
-| 2.8.6 | Fingerprints for gel figures and scoring tables | Verify checks these results too |
-| 2.8.5 | **Chinese interface** (中文界面), as a small language file | Work in Chinese while tables and records stay in English, so results can be shared and compared |
-| 2.8.4 | Windows corrections, found on a real Windows 11 computer: sample images, installer, file types | The samples and their answers work as on a Mac, and your TIFF files keep opening in the program you chose |
-| 2.8.4 | MP4 movies keep their processing record in any folder | You can always look up how a movie was made |
-| 2.8.3 | **Try a sample image**, short tips, published example data | See each function work, and check its answer, without data of your own |
-| 2.8.3 | Six add-ons: count and measure objects, percentage of positive cells, kymograph, FRAP recovery, Sholl analysis, fiber direction | Cell shape, staining, transport along a line, recovery after bleaching, branching, tissue alignment |
-| 2.8.3 | **Source code** of every function | You, or your own AI, can read and check how a number is made |
-| 2.8.3 | Simpler download and first start | One button for each system, and the steps written where you need them |
-| 2.8.2 | Import and save regions: ImageJ/Fiji ROIs, label images, masks | Outline cells in Fiji, Cellpose or StarDist, get their ΔF/F0 and stimulus responses here, and take regions back |
-| 2.8.1 | Gel figures inside the main window | Go from one gel to the next in the file list, without a separate window |
-| 2.8 | Fingerprints and **Verify** | Supports research integrity: see whether raw data or results were changed after the export |
-| 2.7 | Tabs, **Customize**, gel figures | Only the tools you use; labelled gels without uploading them |
-| 2.6 | Write and share your own add-ons; spontaneous calcium events | Functions for your field; activity without a stimulus |
-| 2.5 | Add-ons on a whole folder, sample tables; line profile, nuclear to cytoplasmic ratio | Same settings for every image, with animal and group in the table |
-| 2.4 | **Find a function**, add-ons, marked stimuli, trial averages, **Data check** | Get what you need by typing it; notice weak data early |
+### Version 2.8.8
+
+| New | What it is good for |
+|---|---|
+| **Add-ons window**: search, filter by field, get and update add-ons, and add one from a link on GitHub | A new method is one click away, without waiting for a new version of ZN Viewer |
+| **Offer your add-on to everyone**: checked in the program and again on GitHub, then on the list | Someone who develops a method can reach people at the bench directly |
+| A page for every add-on, with its author, a link and how to cite it | Contributors get credit, also in the record saved with each result |
+| Updates of the program and of add-ons in one place; a version that can change your numbers asks first | You stay up to date, and one study stays with one method |
+| Add-ons can bring large files, such as trained models, and their own translations | Newer methods can run on your own computer; you see size and origin before the download |
+| **With my AI**: a short guide for AIs, and a local connection (MCP) with which an AI tests its add-on in ZN Viewer | Describe what you need, and get code that has already been run. A result that fails its own test is marked, so a wrong tool does not pass unnoticed |
+| **Correct drift** leaves out hot pixels of the camera | The movement of dim cells is found, where bright fixed pixels could hide it before |
+| Li's threshold in *Count and measure objects* and *Nuclear to cytoplasmic ratio* | Dim cells are found without typing a value |
+| **Results keep what made them**: the code of the add-on that ran, and the regions and sample table of a folder run, are saved with the results and checked by Verify | You or a reviewer can repeat an analysis later, also when the add-on was updated or a region was edited since |
+| An add-on that is not from the list is tested with its own check before the first use | A tool that gives wrong numbers says so above its results |
+
+### Earlier versions
+
+Click a version to see what it added.
+
+<details>
+<summary>Version 2.8.7</summary>
+
+| New | What it is good for |
+|---|---|
+| **Measure bands** in the Gel tab: finds the bands, takes away the background and compares lanes, with a loading control if you have one | Numbers from a gel or Western blot in the same place as the figure; saturated bands are pointed out |
+| **Calcium** tab in four short pages, with Correct drift and Find cells as large buttons on the first | You see what to do next, without scrolling through every setting |
+| Draw a few cells, and **Find cells** looks for others like them; a slider for fewer or more | The search fits your own sample without guessing settings |
+| **Response check**: the same rule on times without a stimulus | You see how far a share of responding cells can be trusted |
+| **Combine** the searches for bright cells, dark centers and active cells, each cell once | Fewer missed cells, and you choose what every search may add |
+| Tables and records name where every region came from, and the response rule | Others can follow how cells were chosen and what counted as a response |
+| **Check for updates** in the File menu: small fixes are fetched in seconds without a new installation, and you can go back to an older version | Get fixes quickly, and never be stuck with a version that does not suit you |
+| Add-ons you wrote yourself are carried into every new version, tested at each release | Your own methods keep working, also when they were never put online |
+| **Drift correction** rebuilt: more exact, no region needed first, with a curve of the shift and a steady view to check it | Recordings that moved can still be used, and you can see how well the correction fits |
+| **Compare on this image**: bright cells, cells with dark centers and the correlation map, side by side on your own recording | You see which search fits your cells, instead of guessing a setting |
+| **Open image sequence**: numbered single TIFF, PNG or JPEG files as one movie | Recordings from programs that save one file per frame open without Fiji |
+| **Counting cells**: nuclei that touch are divided, a scale bar in the picture is ignored, dim nuclei are pointed out, and the right channels are suggested | Percentages are closer to a count by eye, and you see every cut in the picture |
+| **Merge channel files**: channels saved as separate TIFF files become one multi-channel OME-TIFF, with checks that they belong together | The values stay exactly the same, and files from different fields are not merged by mistake |
+| Automatic search: **correlation map**, cells with dark centers, closer spacing | Find active cells in recordings without a stimulus, in crowded tissue, and cells whose nucleus stays dark |
+
+</details>
+
+<details>
+<summary>Version 2.8.6</summary>
+
+| New | What it is good for |
+|---|---|
+| **Recordings** tab: electrode recordings, with spike analysis and receptor currents | Look at and measure electrophysiology in the same program as your images |
+| Three add-ons for curves: speed of responses, regions active together, telling two stimuli apart | How fast a cell responds, which cells act together, and whether a response shows which stimulus was given |
+| Three add-ons that use the graphics card: sharpen a Z stack (deconvolution), remove noise, subtract background. **New, please try them** | Clearer images from blurred, dim or hazy recordings, in seconds instead of minutes |
+| Add-ons come with the program | Add them on a computer without internet |
+| No guessed numbers: spot search asks for a missing pixel size, the cutoff for positive cells starts empty, and missing background and saturated pixels are pointed out | Typical beginner mistakes are seen before they reach a table |
+| Fingerprints for gel figures and scoring tables | Verify checks these results too |
+
+</details>
+
+<details>
+<summary>Version 2.8.5</summary>
+
+| New | What it is good for |
+|---|---|
+| **Chinese interface** (中文界面), as a small language file | Work in Chinese while tables and records stay in English, so results can be shared and compared |
+
+</details>
+
+<details>
+<summary>Version 2.8.4</summary>
+
+| New | What it is good for |
+|---|---|
+| Windows corrections, found on a real Windows 11 computer: sample images, installer, file types | The samples and their answers work as on a Mac, and your TIFF files keep opening in the program you chose |
+| MP4 movies keep their processing record in any folder | You can always look up how a movie was made |
+
+</details>
+
+<details>
+<summary>Version 2.8.3</summary>
+
+| New | What it is good for |
+|---|---|
+| **Try a sample image**, short tips, published example data | See each function work, and check its answer, without data of your own |
+| Six add-ons: count and measure objects, percentage of positive cells, kymograph, FRAP recovery, Sholl analysis, fiber direction | Cell shape, staining, transport along a line, recovery after bleaching, branching, tissue alignment |
+| **Source code** of every function | You, or your own AI, can read and check how a number is made |
+| Simpler download and first start | One button for each system, and the steps written where you need them |
+
+</details>
+
+<details>
+<summary>Version 2.8.2</summary>
+
+| New | What it is good for |
+|---|---|
+| Import and save regions: ImageJ/Fiji ROIs, label images, masks | Outline cells in Fiji, Cellpose or StarDist, get their ΔF/F0 and stimulus responses here, and take regions back |
+
+</details>
+
+<details>
+<summary>Version 2.8.1</summary>
+
+| New | What it is good for |
+|---|---|
+| Gel figures inside the main window | Go from one gel to the next in the file list, without a separate window |
+
+</details>
+
+<details>
+<summary>Version 2.8</summary>
+
+| New | What it is good for |
+|---|---|
+| Fingerprints and **Verify** | Supports research integrity: see whether raw data or results were changed after the export |
+
+</details>
+
+<details>
+<summary>Version 2.7</summary>
+
+| New | What it is good for |
+|---|---|
+| Tabs, **Customize**, gel figures | Only the tools you use; labelled gels without uploading them |
+
+</details>
+
+<details>
+<summary>Version 2.6</summary>
+
+| New | What it is good for |
+|---|---|
+| Write and share your own add-ons; spontaneous calcium events | Functions for your field; activity without a stimulus |
+
+</details>
+
+<details>
+<summary>Version 2.5</summary>
+
+| New | What it is good for |
+|---|---|
+| Add-ons on a whole folder, sample tables; line profile, nuclear to cytoplasmic ratio | Same settings for every image, with animal and group in the table |
+
+</details>
+
+<details>
+<summary>Version 2.4</summary>
+
+| New | What it is good for |
+|---|---|
+| **Find a function**, add-ons, marked stimuli, trial averages, **Data check** | Get what you need by typing it; notice weak data early |
+
+</details>
 
 All versions and downloads are on the [releases page](https://github.com/shenxicao/zn-viewer/releases).
 
@@ -242,8 +355,10 @@ All versions and downloads are on the [releases page](https://github.com/shenxic
 Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
 1. **It is built in:** ZN Viewer takes you to the control.
-2. **There is an [add-on](addons):** one click gets it. There are twenty now, in the table below.
+2. **There is an [add-on](addons):** one click gets it. There are twenty on the list now, in the table below. You can also add one from any GitHub page; it is then marked as not reviewed.
 3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
+
+![The Add-ons window, with a search for nuclei](docs/images/addons.png)
 
 | Add-on | What it is good for |
 |---|---|
@@ -272,11 +387,20 @@ Few people need every function, so the rest comes on demand. Click **Find a func
 
 **One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
 
-**Make your own:** write or change an add-on inside ZN Viewer, test it on the open image and keep it as a plain file in a folder on your computer, much like ImageJ plugins (add-ons are written in JavaScript; ImageJ macros and plugins do not run here). Everything runs locally. Share it as a file, or offer it to everyone through a form on GitHub.
+**Make your own:** write or change an add-on inside ZN Viewer, test it on the open image and keep it as a plain file in a folder on your computer, much like ImageJ plugins (add-ons are written in JavaScript; ImageJ macros and plugins do not run here). Everything runs locally. Share it as a file, or offer it to everyone.
 
 **How far was it checked?** Each add-on says whether its numbers were checked against independent code, tested on computed images, or not verified, and can bring tests that you run with one click.
 
-An add-on is one readable file. It runs by itself, with no access to your files or the internet, and its version, checksum and settings are saved with every result. If yours could help others, please [share it](CONTRIBUTING.md#sharing-an-add-on).
+An add-on is one readable file. It runs by itself, with no access to your files or the internet, and its version, checksum and settings are saved with every result. 
+
+### With your own AI
+
+- **Any AI chat:** *Copy request* puts together what the AI has to know. Paste its answer back.
+- **An AI on your computer** (Claude Code, Cursor, Codex and others): *With my AI* in the Add-ons window shows how to connect it through MCP. It reads the [guide](addons/AI_GUIDE.md), tests its code in ZN Viewer on computed samples, sees the errors and corrects them. It gets none of your images.
+
+### Bring a method to the bench
+
+New methods often stay in a repository that few people in a wet lab can run. If you develop one, you can put it in front of them as an add-on: one file, a form on GitHub, an automatic check, then a person reads it. It appears in the program without a new release, with your name, your page and how to cite you. [How to share an add-on](CONTRIBUTING.md#sharing-an-add-on).
 
 ### When another tool is the better choice
 
@@ -290,7 +414,9 @@ The calculations are standard methods. They are written out with references in [
 
 Calcium imaging, electrical recordings, tissue staining: every paper seems to process, name and report this kind of data in its own way, and there is little common standard. I think this is also what holds back AI in biology. What is missing is real, standardized data, and checkers that can tell whether a result is right.
 
-ZN Viewer is a small step in that direction for microscope images. It reads the original file, uses the same written-down calculations every time, saves every setting beside the result, and has had its main measurements checked against independent code. It is far from a finished answer, and it does not handle electrical recordings. I am sharing it as much for the idea as for the tool, and I hope it prompts others to build something better.
+There is also a long way between the labs that develop new analysis methods and the wet labs that could use them. I would like to make that way shorter: a method should be something you click, try on your own image and can trust, without setting up a programming environment.
+
+ZN Viewer is a small step in both directions for microscope images. It reads the original file, uses the same written-down calculations every time, saves every setting beside the result, and has had its main measurements checked against independent code. It is far from a finished answer. I am sharing it as much for the idea as for the tool, and I hope it prompts others to build something better.
 
 ## Checking the numbers
 
@@ -322,7 +448,7 @@ ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstan
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number; see [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number: Cao S, Paredez A. *ZN Viewer: microscopy image viewer and fluorescence analysis.* The button **Cite this repository** on the right of this page gives it in other formats. See also [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md).
 
 ## For developers
 
@@ -357,6 +483,8 @@ node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium e
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
 node tests/proof_test.js   # fingerprints and Verify
+node tests/addons_all.js      # every listed add-on on its sample; with an ID, only that one
+node tests/shop_test.js && node tests/addon_issue_test.js   # Add-ons window, links, MCP; the check on GitHub
 node tests/samples_test.js && node tests/tips_test.js && node tests/source_test.js   # samples, tips, source code
 node tests/published_test.js --live - -   # downloads the published examples (100 MB)
 python3 tests/make_masks.py /tmp/masks && PY=python3 node tests/regions_test.js /tmp/masks   # ImageJ regions, masks, label images

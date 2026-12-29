@@ -37,7 +37,7 @@ function tipDraw(scroll) {
   if (!s) { tipSeen(TIP.on); tipEnd(); if (pgOn()) pgGo('regions'); return; }
   document.querySelectorAll('.znTipAt').forEach(e => e.classList.remove('znTipAt')); const at = $(s[0]); at.classList.add('znTipAt');
   let c = $('#znTip'); if (!c) { c = znNew('div'); c.id = 'znTip'; c.setAttribute('role', 'note'); c.setAttribute('aria-live', 'polite'); $('#right .znTop').append(c); }
-  const tight = tipTight() && !at.closest('#pgBar'), block = at.closest('#riSec > *') || at; if (tight) block.before(c); else if (!c.closest('.znTop')) $('#right .znTop').append(c); // a low window: the card stands above what it explains and scrolls with it
+  const tight = tipTight() && !!at.closest('#right') && !at.closest('#pgBar'), block = at.closest('#riSec > *') || at; if (tight) block.before(c); else if (!c.closest('.znTop')) $('#right .znTop').append(c); // a low window: the card stands above what it explains and scrolls with it
   const last = TIP.i >= TIP.step.length - 1, btn = (id, text, f, cls) => { const b = znNew('button', cls || '', text); b.id = id; b.type = 'button'; b.onclick = tipSafe(f); return b; }, row = znNew('div', 'tipRow'), key = TIP.on;
   const off = btn('tipOff', 'No more tips', () => { store.set('tipsOff', true); tipEnd(); }, 'tipLink'); off.title = 'You can bring them back under Help';
   row.append(off); if (TIP.i) row.append(btn('tipBack', 'Back', () => { TIP.i--; tipDraw(true); })); if (!last) row.append(btn('tipSkip', 'Skip', () => { tipSeen(key); tipEnd(); })); row.append(btn('tipNext', last ? 'Done' : 'Next', () => { TIP.i++; tipDraw(true); }, 'primary'));
@@ -55,7 +55,7 @@ function tipSync() { // after a file was opened or the workspace changed; waits 
     tipDraw(false);
   }), 350);
 }
-{ let wait = 0; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(tipSafe(() => { if (typeof PG === 'object' && PG) pgUI(); if (TIP.on) tipDraw(false); }), 120); }); } // the card and the bar with Measure fit the new size
+{ let wait = 0; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(tipSafe(() => { if (typeof PG === 'object' && PG) pgUI(); if ($('#main').classList.contains('noR')) tipEnd(); else if (TIP.on) tipDraw(false); else tipSync(); }), 120); }); } // the card and the bar with Measure fit the new size
 function tipAgain() { store.set('tipsOff', false); store.set('tipsSeen', []); TIP.broken = false; tipEnd(); tipSync(); }
 (function () {
   const p = $('#helpFind'); if (!p) return; const b = znNew('button', '', 'Show the tips again'); b.id = 'tipHelp'; b.type = 'button'; b.title = 'Short tips in the settings panel, for each workspace';

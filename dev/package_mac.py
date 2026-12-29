@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(dir=dest.parent) as staging:
     app.mkdir()
     config=json.loads((root/'package.json').read_text())
     (app/'package.json').write_text(json.dumps({k:config[k] for k in ['name','productName','version','description','author','main']},indent=2))
-    for f in ['io.js','updates.js','proof.js','published.js','gelpage.js','gelbands.js','ZN_Viewer_2.8_Methods_and_References.txt','viewer.html','main.js','preload.js','plot_preload.js','plot.html','plot.js','ZN_Viewer.png','gel/GelFigure.html','gel/LICENSE.txt','gel/FONT_LICENSE.txt']:
+    for f in ['io.js','updates.js','proof.js','published.js','gelpage.js','gelbands.js','addon_web.js','mcp.js','ZN_Viewer_2.8_Methods_and_References.txt','viewer.html','main.js','preload.js','plot_preload.js','plot.html','plot.js','ZN_Viewer.png','gel/GelFigure.html','gel/LICENSE.txt','gel/FONT_LICENSE.txt']:
         (app/f).parent.mkdir(exist_ok=True)
         shutil.copyfile(root/f,app/f)
     shutil.copytree(root/'examples',app/'examples',ignore=shutil.ignore_patterns('*.py','.*'))

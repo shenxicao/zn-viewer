@@ -1,21 +1,22 @@
-# Add-ons offered in the app, one id per line. Each needs references and a test.
-colocalization
-region-statistics
-count-spots
-line-profile
-nuclear-cytoplasmic-ratio
-calcium-events
-object-shapes
-positive-cells
-kymograph
-frap-recovery
-sholl-analysis
-fiber-orientation
-response-speed
-region-correlation
-tell-stimuli-apart
-spike-analysis
-receptor-currents
-sharpen-stack
-remove-noise
-subtract-background
+# Add-ons offered in the app, one per line: id, field (see ZN_FIELDS in src/addon_core.js) and, when it is not our own, "community".
+# Each needs references and says how it was tested; one of the community needs a check() function that passes as well.
+colocalization intensity
+region-statistics intensity
+count-spots cells
+line-profile intensity
+nuclear-cytoplasmic-ratio cells
+calcium-events activity
+object-shapes shape
+positive-cells cells
+kymograph activity
+frap-recovery activity
+sholl-analysis shape
+fiber-orientation shape
+response-speed activity
+region-correlation activity
+tell-stimuli-apart activity
+spike-analysis recordings
+receptor-currents recordings
+sharpen-stack clean
+remove-noise clean
+subtract-background clean

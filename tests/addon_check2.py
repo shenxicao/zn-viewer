@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np, tifffile
 from scipy import ndimage as ndi, optimize, spatial
 from skimage import measure
-from skimage.filters import threshold_otsu
+from skimage.filters import threshold_li, threshold_otsu
 root = Path(__file__).resolve().parents[1]; out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); rng = np.random.default_rng(5)
 JS = """const fs=require('fs'),vm=require('vm');const {id,input:i}=JSON.parse(fs.readFileSync(process.argv[1]));i.pixels=i.pixels.map(p=>Array.isArray(p[0])?p.map(q=>Float64Array.from(q)):Float64Array.from(p));
 const r=vm.runInNewContext(fs.readFileSync(process.argv[2]+'/'+id+'.js','utf8')+';run(input)',{input:i,Error});console.log(JSON.stringify({tables:r.tables,used:r.used||[],notes:r.notes}))"""
@@ -45,7 +45,7 @@ def rows(lab, keep, I, u=.25):
         r.append([p.centroid[1] + .5, p.centroid[0] + .5, p.area, p.area * u * u, p.perimeter * u, 4 * np.pi * p.area / p.perimeter ** 2, ax[0] * u, ax[1] * u, ax[0] / ax[1], ang, spatial.distance.pdist(q).max() * u, p.area / hull.volume, p.intensity_mean, I[m].sum()])
     return r
 base = dict(ch=0, what='Brighter than a threshold', sigma=1, method='Otsu', level=0, small=20, large=0, holes=True, edge=True)
-for name, extra, on in [('bright, Otsu', {}, F > threshold_otsu(F)), ('with holes, edge objects kept', dict(holes=False, edge=False), F > threshold_otsu(F)), ('typed value', dict(method='Typed value', level=700), F > 700)]:
+for name, extra, on in [('bright, Otsu', {}, F > threshold_otsu(F)), ('with holes, edge objects kept', dict(holes=False, edge=False), F > threshold_otsu(F)), ('Li', dict(method='Li (lower, finds dim ones)'), F > threshold_li(F, tolerance=1e-7)), ('typed value', dict(method='Typed value', level=700), F > 700)]:
     q = {**base, **extra}; lab, keep = objects(on, q['edge'], q['holes']); want = np.array(rows(lab, keep, A)); r = run('object-shapes', [A], q); got = np.array([x[2:16] for x in r['tables'][1]['rows']], float)
     round_ = want[:, 8] < 1 + 1e-9; assert (np.isnan(got[:, 9]) == round_).all(); got[round_, 9] = want[round_, 9] # a round object has no direction
     d = abs(got[:, 9] - want[:, 9]); assert np.minimum(d, 180 - d).max() < 1e-6; got[:, 9] = want[:, 9] = 0; same('objects %s: %d with 14 values each' % (name, len(want)), got, want, 1e-8)
@@ -68,7 +68,6 @@ for cut in ('Typed value', 'Otsu between cells'):
 assert (sum(a), sum(b)) == (sum(p for p, _ in truth), sum(s for _, s in truth)); print('ok   all cells as made')
 r = run('positive-cells', nm, {**base, 'cells': 'The regions drawn or imported', 'two': False}, [('c%d' % k, lab == k, 0) for k in keep]); same('  the same cells as regions', [x[4] for x in r['tables'][1]['rows']], v[0])
 # nuclei that touch or overlap by a tenth of their diameter, of known number and position; a scale bar with a label over all channels
-from skimage.filters import threshold_li
 H, W = 700, 700; yy, xx = np.mgrid[:H, :W]; N = np.zeros((H, W)); at = []; pairs = 0
 for cy in range(45, H - 80, 62):
     for cx in range(50, W - 40, 75):
