@@ -6,11 +6,11 @@ This document is for manuscripts, theses and reviewer questions. The full techni
 
 ZN Viewer is custom laboratory software with no publication of its own, so cite it as software with its version number. Suggested wording:
 
-> Calcium imaging data were analysed with ZN Viewer v[version] (Cao S, Paredez A, and contributors; University of Washington; https://github.com/shenxicao/zn-viewer).
+> Calcium imaging data were analysed with ZN Viewer v[version] (Cao S, Paredez A, Laursen W, and contributors; University of Washington; https://github.com/shenxicao/zn-viewer).
 
 Reference list:
 
-> Cao S, Paredez A. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2026). https://doi.org/10.5281/zenodo.25735212
+> Cao S, Paredez A, Laursen W. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2026). https://doi.org/10.5281/zenodo.25735212
 
 Most journals also ask for the following:
 
