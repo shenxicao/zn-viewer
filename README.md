@@ -448,7 +448,7 @@ ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstan
 
 ## Citing
 
-This is not a published method. If it helped your work, cite the software with its version number: Cao S, Paredez A. *ZN Viewer: microscopy image viewer and fluorescence analysis.* The button **Cite this repository** on the right of this page gives it in other formats. See also [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md).
+This is not a published method. If it helped your work, cite the software with its version number: Cao S, Paredez A. *ZN Viewer: microscopy image viewer and fluorescence analysis.* https://doi.org/10.5281/zenodo.25735212 (this DOI stands for all versions; the page lists the one of each version, 2.8.8 is [10.5281/zenodo.25735213](https://doi.org/10.5281/zenodo.25735213)). The button **Cite this repository** on the right of this page gives it in other formats. See also [How to cite](docs/ZN_Viewer_2.8_Methods_Citation.md).
 
 ## For developers
 

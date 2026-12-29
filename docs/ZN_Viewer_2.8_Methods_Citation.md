@@ -10,11 +10,11 @@ ZN Viewer is custom laboratory software with no publication of its own, so cite 
 
 Reference list:
 
-> Cao S, Paredez A. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2026). https://github.com/shenxicao/zn-viewer
+> Cao S, Paredez A. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2026). https://doi.org/10.5281/zenodo.25735212
 
 Most journals also ask for the following:
 
-- **Code availability.** From version 2.8.8 each release is stored on Zenodo with its own DOI. Cite the DOI of the version you used. For an older version, name the version number and the address above.
+- **Code availability.** From version 2.8.8 each release is stored on Zenodo with its own DOI. The address https://doi.org/10.5281/zenodo.25735212 stands for all versions and lists them; version 2.8.8 is https://doi.org/10.5281/zenodo.25735213. Cite the DOI of the version you used. For an older version, name the version number and the address above.
 - **AI assistance.** The program code was written with the help of an AI model (Claude, Anthropic) under the direction of the Paredez and Laursen laboratories, which specified and tested its behaviour. Word this according to the journal's policy on AI-generated code.
 - **Processing disclosure.** List every step applied to published images, using sections 2 and 3 below.
 
