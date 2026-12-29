@@ -2,6 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+!function(w,d,s,u){
+  if(w.oaiq)return;
+  var q=function(){q.q.push(arguments)};
+  q.q=[];w.oaiq=q;
+  var j=d.createElement(s);j.async=1;j.src=u;
+  var f=d.getElementsByTagName(s)[0];
+  f.parentNode.insertBefore(j,f);
+}(window,document,"script",
+  "https://bzrcdn.openai.com/sdk/oaiq.min.js");
+oaiq("init",{pixelId:"MSiSmh3fFjn6mohC3r5dfU",debug:true});
+oaiq("measure", "page_viewed", { type: "contents" });
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ZN Viewer: open microscope images and measure them, free</title>
 <meta name="description" content="Free desktop program for biologists. Open Nikon ND2, Zeiss CZI, Leica LIF and TIFF files, measure calcium imaging (ΔF/F0), view confocal stacks in 3D, count cells and label gels. No coding, no account.">
