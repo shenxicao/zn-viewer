@@ -1,4 +1,5 @@
 # Makes the page of every language from index.html and lang/CODE.json: CODE.html, demo.CODE.js, clips.CODE.js.
+# The visit counter (oaiq) stays on the English page only.
 # python3 lang.py THIS_FOLDER          writes the pages; stops and names every sentence without a translation
 # python3 lang.py THIS_FOLDER --list   prints every sentence of the English page
 import sys,re,json,glob,os,hashlib
@@ -87,7 +88,7 @@ for c in codes:
         if k in P['page']: used.add(k); return P['page'][k]
         if k in P['same']: used.add(k); return k
         missing.append(k); return k
-    s=page(re.sub(SPAN,'<langs>',en),tr).replace('<langs>',links(c))
+    s=page(re.sub(SPAN,'<langs>',re.sub(r'<script>(?:(?!</script>).)*oaiq.*?</script>\n','',en,flags=re.S)),tr).replace('<langs>',links(c))
     s=s.replace('<html lang="en">','<html lang="'+P['html']+'">').replace('rel="canonical" href="'+SITE,'rel="canonical" href="'+SITE+c+'.html').replace('og:url" content="'+SITE,'og:url" content="'+SITE+c+'.html')
     old=[k for k in list(P['page'])+P['same'] if k not in used]; js={}
     for f in ('demo','clips'): js[f]=read(f+'.js')

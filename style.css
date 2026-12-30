@@ -167,3 +167,6 @@ footer p{color:var(--nsoft);font-size:15.5px}footer p+p{margin-top:12px}.foot{di
 @media(min-width:861px){.news .show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 48px;align-items:start;padding-bottom:26px}.news .show ul{grid-template-columns:1fr}}@media(max-width:860px){.news .show{display:flex;flex-direction:column}.news .show .cmp{order:-1;width:100%;max-width:520px;padding:4px 0 16px}}
 @media(min-width:861px){.ways{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.news{padding:6px 16px 16px}.news ul{grid-template-columns:1fr;gap:18px}.news summary span{display:block;margin-top:2px;font-size:16px}}
+/* the small notice for ZNViewer-VR */
+.vr{padding-block:clamp(26px,2.8vw,38px)}.vr .in{max-width:940px}.vr .pain{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,400px);grid-template-areas:"says film";grid-template-rows:none;align-items:center;gap:18px 44px}.vr .film{align-self:center}.vr h2{margin-top:4px}.says .tagline{margin:0;font-size:14.5px;color:#9fc1ff}
+@media(max-width:860px){.vr .pain{grid-template-columns:minmax(0,1fr);grid-template-areas:"says" "film"}}
