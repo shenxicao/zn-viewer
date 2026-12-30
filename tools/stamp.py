@@ -11,5 +11,8 @@ put('demo.js',['cells.js','cells.bin','frap.js','frap.bin','view3d.js','stack.bi
 put('index.html',['style.css','measure.js','demo.js','clips.js']+[f'clips/{n}.{k}' for n in ('open','stimuli','electro','fiji','folder','find','published','kras') for k in ('mp4','webp')]+[f'ba/{n}-{k}.webp' for n in ('deep','sharp','noise','drift','noisy','cells') for k in 'ab'],'"')
 for p,h in [('3d','3d'),('track','track'),('gel','gel'),('cells','cells'),('frap','frap'),('verify','verify')]:
     f=p+'/index.html'; s=open(d+f).read(); s,k=re.subn(r'\.\./(\?v=\w+)?#'+h,'../?v='+code('index.html')+'#'+h,s); assert k==2,p; open(d+f,'w').write(s)
+# "What is new" shows three versions: the newest open, two folded. Older ones leave the page and stay behind the link to all versions.
+s=open(d+'index.html').read(); s=s[s.index('id="new"'):]; s=s[:s.index('</section>')]; v=re.findall(r'<details( open)?>',s)
+if len(v)>3 or v[:1]!=[' open'] or ' open' in v[1:]: sys.exit('What is new: show three versions at most, only the newest open; take the oldest out')
 import subprocess
 sys.exit(subprocess.call([sys.executable,__file__.replace('stamp.py','lang.py'),sys.argv[1]])) # the pages in other languages follow the English one
