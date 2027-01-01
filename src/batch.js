@@ -86,9 +86,9 @@ async function xpFolder(src0, out0) {
       let base = stem;
       for (let j = 2; used.has(base.toLowerCase()); j++) base = stem + '_' + j;
       used.add(base.toLowerCase());
-      const names = [base + '_roi_raw.csv', base + '_roi_raw_processing.txt'];
+      const names = [base + '_roi_raw.csv', base + '_roi_raw.csv_record.txt'];
       try {
-        const identity = async () => [ZN_VERSION, p, rel, pos, await dvn.stat(p), await dvn.stat(side), exact, scope, store.get('fints', {}), store.get('tiffTime', {}), seqKey(p), names, ...(smp ? [smp.columns, smpTail(rel, pos)] : [])];
+        const identity = async () => [ZN_VERSION, pvOn(), p, rel, pos, await dvn.stat(p), await dvn.stat(side), exact, scope, store.get('fints', {}), store.get('tiffTime', {}), seqKey(p), names, ...(smp ? [smp.columns, smpTail(rel, pos)] : [])];
         const sig = await identity(), { key, done: ready } = await dvn.resume(out, sig, names);
         if (ready) {
           regions.set(side, await dvn.readRecord(side));
@@ -111,8 +111,8 @@ async function xpFolder(src0, out0) {
         const tail = smpTail(rel, pos), channels = xpChannels();
         await qcSaturation();
         xpCheck();
+        await pvRecord(dvn.join(out, names[0]), riRecord(names[0]) + '\r\nBatch channel IDs = ' + channels.map(w => w + 1).join(', ') + '\r\n', { data: pvMeasure(), elsewhere: 'all_record.txt' });
         await xpStream(dvn.wOpen(dvn.join(out, names[0])), id => xpLines(id, xpWideLines()));
-        await dvn.writeText(dvn.join(out, names[1]), riRecord(names[0]) + '\r\nBatch channel IDs = ' + channels.map(w => w + 1).join(', ') + '\r\n');
         await xpStream(dvn.partOpen(key, 'long'), async id => {
           for (const w of channels) await xpLines(id, tailed(xpLong(rel, w), tail));
         });
@@ -137,7 +137,9 @@ async function xpFolder(src0, out0) {
     if (!done.length) throw Error('No images exported. ' + skipped[0]);
     XP.label = 'Combining';
     const tables = [['all_roi_raw_long.csv', 'long', XP_LONG_HEAD], ['all_rois.csv', 'rois', XP_ROI_HEAD], ['all_responses.csv', 'responses', MATRIX_HEAD]];
-    const ids = [];
+    const ids = [], about = ['ZN Viewer ' + ZN_VERSION + ' - record of raw ROI curves for a folder', '', pvSaved(), 'Folder: ' + dvn.basename(src), 'Images: ' + done.length + ' exported, ' + skipped.length + ' skipped', ...skipped.map(t => '  skipped: ' + t), 'Resolution: ' + (exact ? 'full' : 'fast preview where the image is large'), 'Channels: ' + (scope === 'all' ? 'all' : scope), 'Sample table: ' + (smp ? smp.name + ' (' + smp.columns.join(', ') + ')' : 'none'), '', 'The settings of every image are in its own record (NAME_roi_raw.csv_record.txt). all_roi_raw_long.csv, all_rois.csv and all_responses.csv hold the tables of these images one below the other.', 'The image files were not changed.'].join('\r\n') + '\r\n';
+    const kept = await pvUsed('all', { root: src, files: regions, table: smp }), whole = { name: 'all', folder: true, data: null, previous: [], sources: [...new Set(raws)], ...kept, also: made.map(n => dvn.join(out, n)) };
+    await pvRecord(out, about, whole);
     try {
       for (const [name, kind, head] of tables) {
         const id = await dvn.wOpen(dvn.join(out, name));
@@ -153,14 +155,10 @@ async function xpFolder(src0, out0) {
       for (const id of ids) await dvn.wClose(id);
     } catch (e) {
       for (const id of ids) await dvn.tAbort(id).catch(() => {});
+      await dvn.recordEnd(out).catch(() => {});
       throw e;
     }
-    const noPrint = await pvMake([...tables.map(t => t[0]), ...made].map(n => dvn.join(out, n)), {
-      sources: [...new Set(raws)],
-      name: 'all',
-      quiet: true,
-      used: { root: src, files: regions, table: smp }
-    });
+    const noPrint = await dvn.recordEnd(out, pvAbout(about, whole)).then(() => '', e => 'Saved, but the record is not complete: ' + pvErr(e));
     XP.last = { done, skipped, reused, out, noPrint };
   } catch (e) { XP.last = { done, skipped, reused, out, cancelled: XP.cancel, error: e.message }; } finally {
     try {

@@ -2,9 +2,9 @@
 {
   "id": "calcium-events",
   "name": "Spontaneous calcium events",
-  "version": "1.1.1",
+  "version": "1.1.3",
   "api": 1,
-  "purpose": "Finds calcium events in the curve of each region without needing a stimulus, and gives their number, rate, amplitude, duration and area.",
+  "purpose": "Finds calcium events in the curve of each region without a stimulus: number, rate, amplitude, duration and area.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["spontaneous", "calcium", "event", "events", "transient", "transients", "frequency", "rate", "peak", "detect", "activity", "firing", "neuron", "amplitude", "duration"],
@@ -22,12 +22,12 @@
   "needs": { "pixels": "none", "traces": true, "channels": 1, "regions": 1 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
-    { "key": "window", "label": "Baseline window (s; frames if no times)", "type": "number", "default": 20, "min": 1, "max": 100000, "step": 1, "help": "F0 at each moment is the 8th percentile of the curve in this window around it. Make it several times longer than your longest event." },
+    { "key": "window", "label": "Baseline window (s; frames if no times)", "type": "number", "slider": [2,120], "more": true, "default": 20, "min": 1, "max": 100000, "step": 1, "help": "F0 at each moment is the 8th percentile of the curve in this window around it. Make it several times longer than your longest event." },
     { "key": "level", "label": "Sensitivity", "type": "choice", "options": ["Balanced (3 SD, 3 frames)", "Sensitive (3 SD, 2 frames)", "Strict (4 SD, 3 frames)", "Typed values"], "default": "Balanced (3 SD, 3 frames)", "help": "How far above the noise an event must rise, and for how many frames. Sensitive finds more weak events and marks more noise; Strict does the opposite. Use the same choice for all recordings you compare." },
-    { "key": "start", "label": "An event starts above (x noise SD)", "type": "number", "default": 3, "min": 1, "max": 50, "step": 0.5, "when": { "key": "level", "is": "Typed values" } },
-    { "key": "end", "label": "and ends below (x noise SD)", "type": "number", "default": 0.5, "min": 0, "max": 50, "step": 0.1, "when": { "key": "level", "is": "Typed values" } },
-    { "key": "frames", "label": "Shortest event (frames)", "type": "number", "default": 3, "min": 1, "max": 10000, "step": 1, "when": { "key": "level", "is": "Typed values" } },
-    { "key": "gap", "label": "A pause longer than this cuts the curve (frames)", "type": "number", "default": 3, "min": 1, "max": 10000, "step": 1, "help": "Missing frames or a break in the recording. No event is followed across a longer one, and that time is not part of the rate." },
+    { "key": "start", "label": "Event starts above (x noise SD)", "type": "number", "slider": [1,10], "ends": ["More events","Fewer events"], "default": 3, "min": 1, "max": 50, "step": 0.5, "when": { "key": "level", "is": "Typed values" } },
+    { "key": "end", "label": "Event ends below (x noise SD)", "type": "number", "slider": [0,5], "default": 0.5, "min": 0, "max": 50, "step": 0.1, "when": { "key": "level", "is": "Typed values" } },
+    { "key": "frames", "label": "Shortest event (frames)", "type": "number", "slider": [1,20], "default": 3, "min": 1, "max": 10000, "step": 1, "when": { "key": "level", "is": "Typed values" } },
+    { "key": "gap", "label": "Longest gap (frames)", "type": "number", "more": true, "default": 3, "min": 1, "max": 10000, "step": 1, "help": "Missing frames or a break in the recording. A longer one cuts the curve: no event is followed across it, and that time is not part of the rate." },
     { "key": "rest", "label": "Leave out stimulus and response times", "type": "check", "default": true, "help": "Nothing is counted during a stimulus or its response window, and that time is not part of the rate. An event that runs into a stimulus is cut there." }
   ]
 }
@@ -220,7 +220,7 @@ function run(input) {
   });
   const last = time[time.length - 1] - time[0], n = out.reduce((a, b) => a + b, 0);
   return {
-    used: [{ name: 'An event starts above (x noise SD)', value: q.start }, { name: 'and ends below (x noise SD)', value: q.end }, { name: 'Shortest event (frames)', value: q.frames }, { name: 'Usual time between frames (' + u + ')', value: dt }, { name: 'Frames left out for stimuli', value: n }],
+    used: [{ name: 'Event starts above (x noise SD)', value: q.start }, { name: 'Event ends below (x noise SD)', value: q.end }, { name: 'Shortest event (frames)', value: q.frames }, { name: 'Usual time between frames (' + u + ')', value: dt }, { name: 'Frames left out for stimuli', value: n }],
     notes: [total + ' events in ' + mine.length + (mine.length === 1 ? ' region' : ' regions') + '; ' + dips + ' negative events by the same rule. Real calcium events go up, so negative ones show how often noise or movement alone passes the threshold. If they are not rare, use a stricter setting or correct movement.', 'Method: F0 = 8th percentile in a sliding window; ΔF/F0 is set to zero at its median; noise SD = 1.4826 x median distance of the values below zero. In a region that is active most of the time the noise is overestimated and events are missed.', 'An event that begins before the last one has ended is counted as part of it. These are calcium events, not single spikes.', ...(cuts ? [cuts + ' events were cut by a stimulus, a gap or the end of the recording (column cut_by). They are counted but left out of the mean and median values, because their peak and end may be missing.'] : []), ...(late ? [late + ' times the curve was already high when a stretch began. The start was not seen, so this is not counted as an event.'] : []), ...(holes ? [holes + ' gaps longer than ' + q.gap + ' frames were found in the curves. No event is followed across them.'] : []), ...(last < 2 * q.window ? ['The recording is shorter than two baseline windows. Slow changes and events are hard to tell apart.'] : []), ...(sec ? [] : ['The file has no frame times, so times and rates are in frames.']), ...(mine.length > 12 ? ['Only the first 12 regions are plotted. The tables have all of them.'] : [])],
     tables: [{
       name: 'Summary',

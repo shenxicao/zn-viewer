@@ -2,9 +2,9 @@
 {
   "id": "tell-stimuli-apart",
   "name": "Tell two stimuli apart (ROC)",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "Can one response of a region tell which of two stimuli was given? Compares all trials of the two stimuli and gives the area under the ROC curve.",
+  "purpose": "Compares all trials of two stimuli, to see whether one response of a region tells them apart (area under the ROC curve).",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["ROC", "AUC", "discriminate", "discrimination", "distinguish", "tell", "apart", "selectivity", "selective", "tuning", "decode", "decoding", "stimulus", "stimuli", "odor", "compare", "trials", "preference"],
@@ -24,9 +24,9 @@
   "needs": { "pixels": "none", "traces": true, "channels": 1, "regions": 1 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
-    { "key": "value", "label": "Number for each trial", "type": "choice", "options": ["Mean of the response window", "Peak in the response window"], "default": "Mean of the response window", "help": "The mean is calmer with noisy curves. The peak is the largest change, up or down." },
+    { "key": "value", "label": "Value per trial", "type": "choice", "options": ["Mean of the response window", "Peak in the response window"], "default": "Mean of the response window", "help": "The mean is calmer with noisy curves. The peak is the largest change, up or down." },
     { "key": "conc", "label": "Concentrations are different stimuli", "type": "check", "default": true, "help": "Off: all trials with the same name are one stimulus." },
-    { "key": "least", "label": "Fewest trials of each stimulus", "type": "number", "default": 4, "min": 2, "max": 1000, "step": 1, "help": "With 3 trials each, p cannot be below 0.1, however clear the difference. With 4 it can reach 0.029." }
+    { "key": "least", "label": "Fewest trials of each stimulus", "type": "number", "more": true, "default": 4, "min": 2, "max": 1000, "step": 1, "help": "With 3 trials each, p cannot be below 0.1, however clear the difference. With 4 it can reach 0.029." }
   ]
 }
 */
@@ -157,7 +157,7 @@ function run(input) {
   }
   const Q = adjust(rows.map(r => r[9])), done = rows.filter(r => r[10] === 'ok').length, few = Q.filter(v => v <= 0.05).length;
   return {
-    used: [{ name: 'Number for each trial', value: q.value }, { name: 'Fewest trials of each stimulus', value: least }],
+    used: [{ name: 'Value per trial', value: q.value }, { name: 'Fewest trials of each stimulus', value: least }],
     notes: [
       done ? few + ' of ' + done + ' comparisons can be told apart (q up to 0.05). AUC 0.5 = like tossing a coin; 1 = stimulus 1 always gave the larger response; 0 = stimulus 2 always did.' : 'No comparison was made: every stimulus needs at least ' + least + ' trials in this recording. Trials in other files are not included.',
       'The two stimuli should alternate or come in random order. If one was always given first, bleaching or tiredness of the cells can look like a difference between stimuli.',

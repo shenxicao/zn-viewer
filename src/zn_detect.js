@@ -14,18 +14,30 @@
 // Pixel centers are at (x + 0.5, y + 0.5), so the disks contain the same pixels as the pipeline's masks.
 // 1.5: a hand-drawn detection area limits the search (blob scaling uses only pixels inside it), and the z-map or
 // ΔF/F map can be shown as a heat map over the image to tell responding sensilla from autofluorescent tissue.
-const SD = { busy: false, rUm: +store.get('sdR') || 6.5, thr: +store.get('sdThr') || 0.15, zThr: 4, last: null };
+const SD = { busy: false, cUm: 0, cHand: false, rUm: +store.get('sdR') || 6.5, thr: +store.get('sdThr') || 0.15, zThr: 4, last: null };
 // every way of searching keeps its own threshold and its own spacing
 const sdOwn = () => ({ act: 'actThr', corr: 'corrThr' })[SD.from] || 'thr';
+const SD_TOP = { thr: 0.8, actThr: 80, corrThr: 40 }; // the slider Fewer – More goes from this threshold down to 1/40 of it
 const sdGap = (from = SD.from) => from === 'corr' ? SD.corrGap : SD.gap;
 // how a region was found, as it is written in the tables. The maps find only cells that were active
 const SD_WAYS = ['bright spots', 'dark centers', 'response map', 'activity map', 'correlation map'], SD_ACTIVE = ['correlation map', 'response map', 'activity map'];
 const sdBy = (F, c) => F.fromAct ? ['activity map'] : F.fromCorr ? ['correlation map'] : F.fromMap ? ['response map'] : c.src === 'functional' ? ['response map'] : [F.dark ? 'dark centers' : 'bright spots', ...(c.src === 'anatomical' ? [] : ['response map'])];
 // Regions of the user's own (drawn, imported, drawn in ZEN, or found and then changed by hand) are kept by a new search, and are its examples: they say
-// how large a cell is and how clear it is in this recording. Files saved before 2.8.7 do not say where a region came from; S01, A01… were found.
+// how large a cell is in this recording. How clear one must be stays as set: bright examples would make the search miss the dim cells. Files saved before 2.8.7 do not say where a region came from; S01, A01… were found.
 const sdMine = r => !r.bg && (r.src ? !r.src.by.some(b => SD_WAYS.includes(b)) || /changed by hand/.test(riSource(r)) : !/^[SRAC]\d\d+$/.test(r.name));
-function sdForget() { // size and threshold taken from examples belong to those regions only
-  if (!SD.learned) return; SD.learned = false; if (!SD.rHand) SD.rUm = clamp(+store.get('sdR') || 6.5, 0.5, 30); if (!SD.thrHand) SD.thr = clamp(+store.get('sdThr') || 0.15, 0.01, 0.99);
+// Two sizes. rUm: the size of the search; blobs of 0.62 to 1.54 times it are found, and it also says how strongly the picture is smoothed. cUm: the radius
+// of the circles that are drawn and measured, 0 = as large as each blob. Glow makes a cell look larger than it is and a small search finds noise and doubles, so the
+// size of the user's own regions sets the circles. The search follows only when cells of that size would lie outside 0.4 to 1.5 times its own size.
+const sdCircle = um => SD.cUm > 0 ? SD.cUm : um;
+function sdAim() { if (SD.rHand || !(SD.cUm > 0)) return; const own = clamp(+store.get('sdR') || 6.5, 0.5, 30); SD.rUm = Math.round(10 * clamp(clamp(own, SD.cUm / 1.5, SD.cUm / 0.4), 0.5, 30)) / 10; }
+function sdCircleSet(v) { // by hand; 0: automatic. The found regions are changed at once, those changed by hand and the user's own stay
+  const r0 = SD.rUm, h = S.h, px = sdPx(h), auto = !(v > 0); SD.cHand = !auto; SD.cUm = auto ? 0 : Math.round(10 * clamp(v, 0.5, 30)) / 10; if (!auto) sdAim(); else if (!SD.rHand) SD.rUm = clamp(+store.get('sdR') || 6.5, 0.5, 30);
+  riAnalysisChanged(); if (auto || SD.rUm !== r0 || !(px > 0)) { sdAgain(); return; }
+  const list = RI.rois.filter(r => !r.bg && r.shape === 'ellipse' && !sdMine(r)); if (!list.length || SD.busy) { sdAgain(); return; }
+  for (const r of list) { r.rx = SD.cUm / px; r.ry = SD.cUm / (h.dy || h.dx || px); if (r.src?.at) { r.src.at[2] = r.rx; r.src.at[3] = r.ry; } } if (RI.provenance) RI.provenance.circle_radius_um = SD.cUm; if (SD.last) SD.last.cUm = SD.cUm; riChanged(); sdUI();
+}
+function sdForget() { // the size taken from examples belongs to those regions only
+  if (!SD.learned) return; SD.learned = false; if (!SD.cHand) SD.cUm = 0; if (!SD.rHand) SD.rUm = clamp(+store.get('sdR') || 6.5, 0.5, 30);
 }
 const sdLike = () => SD.like ? RI.rois.filter(sdMine) : [];
 function sdSize(r) { // radius of the circle with the same area, in image pixels
@@ -38,11 +50,6 @@ function sdHolds(r, x, y, grow = 1) { // is the image point (x, y) in the region
   if (r.shape !== 'poly') return Math.hypot(u / r.rx, v / r.ry) <= 1;
   let on = false; for (let i = 0, P = r.pts, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > v !== P[j][1] > v && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on;
   return on;
-}
-function sdBlobBest(img, nx, ny, minS, maxS, num, areas) { // how clear each example is: the highest response of the same search inside it
-  const top = areas.map(() => 0);
-  for (let i = 0; i < num; i++) { const s = minS + (maxS - minS) * i / (num - 1), L = sdLoG(img, nx, ny, s); areas.forEach((a, k) => { for (const p of a) top[k] = Math.max(top[k], -s * s * L[p]); }); }
-  return top;
 }
 const SD_ROOT2 = 1.414; // the pipeline's sigma -> radius factor
 
@@ -224,8 +231,8 @@ function sdBlobLog(img, nx, ny, minS, maxS, num, thr, overlap) {
 // CPU-bound filters run outside the renderer. Worker lifetime follows a single operation.
 const sdJobs=new Set();
 function sdCompute(name,...args){
-  const filters={sdGauss,sdBlobLog,sdBlobBest,sdPeaks2};
-  const code=['const clamp='+clamp+';','const sdGauss='+sdGauss+';',sdKernel,sdRefl,sdConv,sdLoG,sdMaxFilter2,sdSpacing,sdPeaks2,sdBlobLog,sdBlobBest,
+  const filters={sdGauss,sdBlobLog,sdPeaks2};
+  const code=['const clamp='+clamp+';','const sdGauss='+sdGauss+';',sdKernel,sdRefl,sdConv,sdLoG,sdMaxFilter2,sdSpacing,sdPeaks2,sdBlobLog,
     'self.onmessage=e=>{const v='+name+'(...e.data);self.postMessage(v,v.buffer?[v.buffer]:[])}'].join('\n');
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
@@ -277,6 +284,7 @@ function sdFrames(h) {
 }
 // Pixel size in µm: from the file, or typed by the user when the file holds none. It is never guessed.
 const sdPx = h => h.dx > 0 ? h.dx : SD.px || 0;
+const sdOneSpot = (n, s) => n === 1 ? s.replace(' spots', ' spot') : s;
 function sdPxKnown() {
   if (sdPx(S.h) > 0) return true;
   adGo('calcium', 'sdPxRow');
@@ -633,8 +641,8 @@ function sdInArea(x, y) {
 }
 
 // The search itself: changes nothing. look: 'bright' or 'dark' (used only when spots are searched in the baseline image)
-async function sdFind(M, look, from = SD.from, like = []) { // like: the user's regions, as examples of how clear a cell is
-  const { base, zmap, b: B, ox: OX, oy: OY, px, nx, ny } = M, rUm = SD.rUm, N = nx * ny; let thr = SD.thr;
+async function sdFind(M, look, from = SD.from) {
+  const { base, zmap, b: B, ox: OX, oy: OY, px, nx, ny } = M, rUm = SD.rUm, N = nx * ny, thr = SD.thr;
   $('#riStatus').textContent = 'Detecting spots… finding blobs';
   await new Promise(r => setTimeout(r));
   // the source map first: it may find margins without data
@@ -645,7 +653,7 @@ async function sdFind(M, look, from = SD.from, like = []) { // like: the user's 
   }
   const G = fromAct ? await sdActMaps('Detecting spots: whole-movie activity') : fromCorr ? await sdCorrMap('Detecting spots: correlation map') : M,
     peakMap = fromAct ? G.az : fromCorr ? G.corr : zmap,
-    peakThr = fromAct ? SD.actThr : fromCorr ? SD.corrThr : fromMap ? SD.zThr : SD.zThr / 2, valid = G.valid, cut = !!(SD.area || valid);
+    peakThr = fromAct ? SD.actThr : fromCorr ? SD.corrThr : fromMap ? SD.zThr : SD.zThr / 2, valid = G.valid, cut = !!(SD.area || valid); const tissue = await tsReady(), left = []; let gone = 0;
   // with a detection area, only pixels inside it count, also for scaling the blob image; so with margins, 2 px further in
   const inA = new Uint8Array(N);
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) inA[y * nx + x] = sdInArea(OX + (x + 0.5) * B, OY + (y + 0.5) * B) ? 1 : 0;
@@ -664,11 +672,6 @@ async function sdFind(M, look, from = SD.from, like = []) { // like: the user's 
   for (let i = 0; i < N; i++) hp[i] = inA[i] ? clamp(hp[i] / p995, dark ? -1 : 0, 1) : 0; // the bright rim of a dark center counts too
   // 2. blobs of 4 to 10 um radius in that image when r is 6.5 um; other radii in proportion
   const sizes = [4 * k0 / px / SD_ROOT2, 10 * k0 / px / SD_ROOT2, 6];
-  if (like.length && !fromMap && !dark && !SD.thrHand) { // threshold from the examples: a little below the clearness that 4 of 5 of them reach
-    const areas = like.map(r => { const R = Math.ceil(Math.max(r.rx, r.ry) / B) + 1, X = (r.cx - OX) / B, Y = (r.cy - OY) / B, a = []; for (let y = Math.max(0, Math.floor(Y - R)); y <= Math.min(ny - 1, Y + R); y++) for (let x = Math.max(0, Math.floor(X - R)); x <= Math.min(nx - 1, X + R); x++) if (sdHolds(r, OX + (x + 0.5) * B, OY + (y + 0.5) * B)) a.push(y * nx + x); return a; });
-    const top = (await sdCompute('sdBlobBest', hp, nx, ny, ...sizes, areas)).filter(v => v > 0).sort((a, b) => a - b), i = 0.2 * (top.length - 1), j = Math.floor(i);
-    if (top.length) SD.thr = thr = Math.round(1000 * clamp(0.9 * (top[j] + (i - j) * ((top[j + 1] ?? top[j]) - top[j])), 0.05, 0.8)) / 1000;
-  }
   const blobs = fromMap ? [] : await sdCompute('sdBlobLog', hp, nx, ny, ...sizes, thr, 0.3);
   // blob radius = sqrt(2) x its scale, kept within that range. A dark center is only the nucleus: the region is the whole cell, radius r
   const cands = blobs.filter(b => inA[b[0] * nx + b[1]] && (!dark || sdRim(hp, inA, nx, ny, b[1], b[0], rUm / px, thr))).map(b => ({
@@ -720,6 +723,8 @@ async function sdFind(M, look, from = SD.from, like = []) { // like: the user's 
       if (peakMap) zmax = Math.max(zmax, peakMap[y * nx + x]);
     }
     if (n < 5 || s / n <= 0) continue;
+    if (tsWasGone(OX + (c.x + 0.5) * B, OY + (c.y + 0.5) * B)) { gone++; continue; } // the user deleted it
+    if (tissue && !tsHas(OX + (c.x + 0.5) * B, OY + (c.y + 0.5) * B)) { left.push([OX + (c.x + 0.5) * B, OY + (c.y + 0.5) * B, c.rUm / px * B]); continue; } // in the drawn area, but not in the tissue found in it
     k++;
     out.push({
       name: (fromAct ? 'A' : fromCorr ? 'C' : fromMap ? 'R' : 'S') + String(k).padStart(2, '0'),
@@ -728,7 +733,7 @@ async function sdFind(M, look, from = SD.from, like = []) { // like: the user's 
       z: peakMap ? zmax : NaN
     });
   }
-  return { out, dark, fromMap, fromAct, fromCorr, peakThr };
+  return { out, dark, fromMap, fromAct, fromCorr, peakThr, tissue: tissue && { ...tissue, left_out: left.length }, left, gone };
 }
 
 async function sdDetect(again, turn = 0) { // again: the slider was moved, the regions found before are replaced without a question
@@ -741,7 +746,7 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
   const like = sdLike(), mine = SD.like ? RI.rois.filter(r => r.bg || sdMine(r)) : [];
   if (SD.learned && !like.length) { sdForget(); sdUI(); } // no examples any more: back to the user's settings
   if (like.length) SD.learned = true;
-  if (like.length && !SD.rHand && sdPx(h) > 0) { const s = like.map(sdSize).sort((a, b) => a - b), n = s.length; SD.rUm = Math.round(10 * clamp((s[n - 1 >> 1] + s[n >> 1]) / 2 * sdPx(h), 0.5, 30)) / 10; }
+  if (like.length && !SD.cHand && sdPx(h) > 0) { const s = like.map(sdSize).sort((a, b) => a - b), n = s.length; SD.cUm = Math.round(10 * clamp((s[n - 1 >> 1] + s[n >> 1]) / 2 * sdPx(h), 0.5, 30)) / 10; sdAim(); }
   const revision = SD.revision,
     rUm = SD.rUm,
     pxF = sdPx(h),
@@ -754,9 +759,9 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
   sdUI();
   showBusy(true);
   try {
-    const M = await sdMaps('Detecting spots'), B = M.b, OX = M.ox, OY = M.oy, F = await sdFind(M, SD.look, SD.from, like);
+    const M = await sdMaps('Detecting spots'), B = M.b, OX = M.ox, OY = M.oy, F = await sdFind(M, SD.look, SD.from);
     if (!F) return;
-    const thr = SD.thr, all = F.out; if (like.length) F.out = all.filter(o => { const x = OX + (o.c.x + 0.5) * B, y = OY + (o.c.y + 0.5) * B; return !like.some(r => sdHolds(r, x, y, 1.2) || Math.hypot(x - r.cx, y - r.cy) < rUm / pxF); }); // a cell that has a region already
+    TS.left = F.tissue ? F.left : []; const thr = SD.thr, all = F.out; if (like.length) F.out = all.filter(o => { const x = OX + (o.c.x + 0.5) * B, y = OY + (o.c.y + 0.5) * B; return !like.some(r => sdHolds(r, x, y, 1.2) || Math.hypot(x - r.cx, y - r.cy) < Math.min(rUm, sdCircle(rUm)) / pxF); }); // a cell that has a region already
     const { out, dark, fromMap, fromAct, fromCorr, peakThr } = F, k0 = rUm / 6.5;
     if (revision !== SD.revision || S.h !== h) return;
     if (my !== RI.token) { retry = turn < 3; return; } // the automatic measurement of the regions before began meanwhile: search again after it
@@ -772,8 +777,8 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
       shape: 'ellipse',
       cx: OX + (o.c.x + 0.5) * B,
       cy: OY + (o.c.y + 0.5) * B,
-      rx: o.c.rUm / pxF,
-      ry: o.c.rUm / ((h.dy || h.dx) > 0 ? h.dy || h.dx : pxF),
+      rx: sdCircle(o.c.rUm) / pxF,
+      ry: sdCircle(o.c.rUm) / ((h.dy || h.dx) > 0 ? h.dy || h.dx : pxF),
       ang: 0,
       pts: null,
       bg: false,
@@ -796,12 +801,14 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
       dim: out.filter(o => o.dim).map(o => o.name),
       best: best >= 0 ? out[best] : null,
       rUm,
+      cUm: SD.cUm,
       thr,
       src: riSrcText(),
       w,
       bN: M.bN,
       rN: M.rN,
       area: !!SD.area,
+      tissue: F.tissue,
       fromMap,
       fromAct,
       fromCorr,
@@ -814,12 +821,13 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
       map_sd: SD.population ? 'population' : 'sample',
       method: SD.from,
       radius_um: rUm,
-      pixel_um: h.dx > 0 ? undefined : pxF,
+      circle_radius_um: SD.cUm || undefined,
+      pixel_um: h.dx > 0 && !h.pxTyped ? undefined : pxF,
       threshold: thr,
       map_threshold: peakThr,
       cells_look: fromMap ? undefined : SD.look,
       spacing_radii: sdGap(),
-      examples: like.length ? { regions: like.length, size: SD.rHand ? undefined : 'median', threshold: SD.thrHand || fromMap || dark ? undefined : '0.9 x their 20th percentile' } : undefined,
+      examples: like.length ? { regions: like.length, size: SD.cHand ? undefined : 'median, for the circles' } : undefined,
       blob_radius_um: fromMap ? undefined : [+(4 * k0).toFixed(2), +(10 * k0).toFixed(2)],
       drift_corrected: !!RI.mc,
       whole_movie_average: M.whole || undefined,
@@ -831,6 +839,8 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
       pre: RI.pre,
       post: RI.post,
       area: SD.area,
+      tissue: F.tissue || undefined,
+      deleted_by_hand: F.gone || undefined,
       count: out.length,
       frames: [M.bN, M.rN]
     };
@@ -838,15 +848,15 @@ async function sdDetect(again, turn = 0) { // again: the slider was moved, the r
       name: o.name,
       x: OX + (o.c.x + 0.5) * B - 0.5,
       y: OY + (o.c.y + 0.5) * B - 0.5,
-      radius_um: +o.c.rUm.toFixed(2),
+      radius_um: +sdCircle(o.c.rUm).toFixed(2),
       source: o.c.src,
       dim: o.dim,
       z: o.z
     }));
     if (A.tool !== 'roi') annSetTool('roi');
     riChanged();
-    if (like.length) toastOk(`${out.length} more found. Your own regions are kept and served as examples (r ${rUm} µm). Check the new ones; if cells are missing, move the slider to More.`, 9000);
-    else toastOk((fromAct ? `Found ${out.length} active spots from the whole-movie activity map (exploration only)` : fromCorr ? `Found ${out.length} active spots from the correlation map (exploration only)` : fromMap ? `Found ${out.length} responding spots from the response map (exploration only)` : `Found ${out.length} spots`) + `${SD.area ? ' inside the detection area' : ''}` + (fromMap || !M.zmap ? '' : ` (${SD.last.fn} respond in the z-map)`) + (SD.last.best ? `; strongest response: ${SD.last.best.name}, plotted alone.` : '.'));
+    if (like.length) toastOk(`${out.length} more found. Your own regions are kept and served as examples (circles of r ${SD.cUm || rUm} µm). Check the new ones; if cells are missing, move Fewer – More under Auto detection settings.`, 9000);
+    else toastOk(sdOneSpot(out.length, (fromAct ? `Found ${out.length} active spots from the whole-movie activity map (exploration only)` : fromCorr ? `Found ${out.length} active spots from the correlation map (exploration only)` : fromMap ? `Found ${out.length} responding spots from the response map (exploration only)` : `Found ${out.length} spots`) + `${SD.area ? ' inside the detection area' : ''}` + (fromMap || !M.zmap ? '' : ` (${SD.last.fn} respond in the z-map)`) + (SD.last.best ? `; strongest response: ${SD.last.best.name}, plotted alone.` : '.')));
   } catch (e) {
     if (!/image changed/.test(e.message)) {
       console.error(e);
@@ -877,7 +887,7 @@ async function sdCompare() {
   finally { SD.busy = false; showBusy(false); sdUI(); riUI(); }
   if (SD.cmp && h.nt >= 20 && (h.nt * h.nw * h.planeBytes <= 400e6 || riStackOk())) await sdCmpCorr();
 }
-const sdCmpRings = (M, F) => F.out.map(o => ({ x: M.ox + (o.c.x + 0.5) * M.b, y: M.oy + (o.c.y + 0.5) * M.b, r: o.c.rUm / M.px * M.b, um: o.c.rUm, by: sdBy(F, o.c) }));
+const sdCmpRings = (M, F) => F.out.map(o => ({ x: M.ox + (o.c.x + 0.5) * M.b, y: M.oy + (o.c.y + 0.5) * M.b, r: sdCircle(o.c.rUm) / M.px * M.b, um: sdCircle(o.c.rUm), by: sdBy(F, o.c) }));
 // regions picked just before may still be being measured: wait for that. False when the comparison is gone meanwhile
 async function sdCmpFree(C) { while (C && SD.cmp === C && S.h === C.h && (RI.busy || PC.busy)) await new Promise(r => setTimeout(r, 100)); return !!C && SD.cmp === C && S.h === C.h && !SD.busy; }
 async function sdCmpCorr() { // the third result. The correlation map reads every time point, so in a big movie it waits for a click
@@ -923,8 +933,8 @@ async function sdMixUse(C) {
   const used = new Set(keep.map(r => r.name)), no = {}, name = o => { const c = { bright: 'S', dark: 'D', corr: 'C' }[o.key]; let s; do s = c + String(no[c] = (no[c] || 0) + 1).padStart(2, '0'); while (used.has(s)); used.add(s); return s; }, pxF = sdPx(h), ry = (h.dy || h.dx) > 0 ? h.dy || h.dx : pxF, slot = keep.reduce((m, r) => Math.max(m, r.slot + 1), 0);
   RI.picks.clear(); RI.rois = [...keep, ...fresh.map((o, i) => riSrc({ name: name(o), shape: 'ellipse', cx: o.x, cy: o.y, rx: o.um / pxF, ry: o.um / ry, ang: 0, pts: null, bg: false, slot: slot + i, track: null, fix: null }, ...o.by))]; RI.sel = null;
   if (RI.baseAuto) RI.base = riDefaultBase(h); const add = ['bright', 'dark', 'corr'].filter(k => all[k]).map(k => [k, all[k].added]);
-  SD.last = { mix: add, n: fresh.length, kept: keep.filter(r => !r.bg).length, rUm: SD.rUm, thr: SD.thr, corrThr: SD.corrThr, src: riSrcText(), w: clamp(RI.ch, 0, h.nw - 1), area: !!SD.area };
-  RI.provenance = { method: 'combined', order: add.map(a => a[0]), added: Object.fromEntries(add), kept: SD.last.kept, same_cell_within_um: SD.rUm, radius_um: SD.rUm, threshold: SD.thr, map_threshold: SD.corrThr, spacing_radii: { bright_and_dark: SD.gap, correlation_map: SD.corrGap }, drift_corrected: !!RI.mc, channel: SD.last.w + 1, source: riSrcText(), bin: C.M.b, area: SD.area, count: fresh.length };
+  SD.last = { mix: add, n: fresh.length, kept: keep.filter(r => !r.bg).length, rUm: SD.rUm, cUm: SD.cUm, thr: SD.thr, corrThr: SD.corrThr, src: riSrcText(), w: clamp(RI.ch, 0, h.nw - 1), area: !!SD.area };
+  RI.provenance = { method: 'combined', order: add.map(a => a[0]), added: Object.fromEntries(add), kept: SD.last.kept, same_cell_within_um: SD.rUm, radius_um: SD.rUm, circle_radius_um: SD.cUm || undefined, threshold: SD.thr, map_threshold: SD.corrThr, spacing_radii: { bright_and_dark: SD.gap, correlation_map: SD.corrGap }, drift_corrected: !!RI.mc, channel: SD.last.w + 1, source: riSrcText(), bin: C.M.b, area: SD.area, count: fresh.length };
   sdCmpOff(); if (A.tool !== 'roi') annSetTool('roi'); riChanged(); toastOk(`Added ${fresh.length} regions. Under Regions you can tick and delete them by where they were found.`);
 }
 function sdSrcUI() { // under Regions: tick all regions found in one way
@@ -932,7 +942,7 @@ function sdSrcUI() { // under Regions: tick all regions found in one way
   const row = $('#fromRow'), sel = $('#fromPick'); if (!row) return; row.hidden = by.size < 2 && !RI.picks?.size; if (row.hidden) return;
   znOptions(sel, [['', 'by where found…'], ...[...by].sort().map(([s, n]) => [s, 'Source: ' + s + ' (' + n + ')'])], ''); $('#fromDel').disabled = !RI.picks.size;
   sel.onchange = () => { const s = sel.value; if (!s) return; RI.picks.clear(); for (const r of RI.rois) if (!r.bg && riSource(r).replace(', changed by hand', '') === s) RI.picks.add(r); riUI(); riPlot(); draw(); };
-  $('#fromDel').onclick = () => { const P = RI.picks; if (!P.size) return; const n = P.size; RI.rois = RI.rois.filter(r => !P.has(r)); if (P.has(RI.sel)) RI.sel = null; if (RI.res) RI.res.rois = RI.res.rois.filter(x => !P.has(x.r)); P.clear(); if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(true); toastOk(`Deleted ${n} regions. Undo brings them back.`); };
+  $('#fromDel').onclick = () => { const P = RI.picks; if (!P.size) return; const n = P.size; P.forEach(tsGone); RI.rois = RI.rois.filter(r => !P.has(r)); if (P.has(RI.sel)) RI.sel = null; if (RI.res) RI.res.rois = RI.res.rois.filter(x => !P.has(x.r)); P.clear(); if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(true); toastOk(`Deleted ${n} regions. Undo brings them back.`); };
 }
 function sdCmpPlace(C) { // the part of the picture that is shown: where both searches found the most, each counted as a share of its own total
   const { M, two } = C, side = Math.min(M.nx * M.b, M.ny * M.b, Math.max(48, 13 * SD.rUm / M.px * M.b)), all = [...two.bright, ...two.dark]; let best = null, most = -1;
@@ -962,15 +972,16 @@ function sdCmpUI(off) {
   }
   if (!C.two.corr && S.h.nt >= 20) { const b = znNew('button', '', 'Add the correlation map'); b.id = 'sdCmpCorr'; b.title = 'Finds cells whose pixels rise together, also cells too dim to see. Reads the whole movie.'; b.onclick = sdCmpCorr; two.append(b); }
   const mix = sdMixUI(C);
-  box.replaceChildren(znNew('p', '', 'In which picture do the rings sit on your cells? Click that picture.'), two, ...(RI.mc ? [] : [znNew('p', 'znHint', 'Cells look blurred here? Correct the drift first, under Movement.')]), ...(mix ? [mix] : []), x);
+  box.replaceChildren(znNew('p', '', 'In which picture do the rings sit on your cells? Click that picture.'), two, ...(RI.mc ? [] : [znNew('p', 'znHint', 'Cells look blurred here? Correct the drift first.')]), ...(mix ? [mix] : []), x);
 }
-function sdNote() { // added to the ROI status line and to the processing record
+function sdNote() { const t = sdNoteFound(), c = SD.last?.cUm; return t && c ? t + ` Circles drawn with a radius of ${c} µm.` : t; } // added to the ROI status line and to the processing record
+function sdNoteFound() {
   const L = SD.last; if (!L) return '';
-  if (L.mix) return `Combined from several searches on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}: ${L.mix.map(([k, n]) => `${SD_MIX[k][0].toLowerCase()} added ${n}`).join(', ')}${L.kept ? `; ${L.kept} regions were there before` : ''}. Closer than ${L.rUm} µm counts as the same cell. Blob threshold ${L.thr}${L.mix.some(a => a[0] === 'corr') ? `, correlation map at least ${L.corrThr} robust SDs above the rest of the map. Regions found only by the correlation map are active by selection: not for responder rates` : ''}.`;
-  if (L.fromAct) return `Found from the whole-movie activity map only (exploration, not for responder rates): ${L.n} spots whose peak rise anywhere in the movie reaches z ≥ ${SD.actThr} on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}, radius ${L.rUm} µm.`;
-  if (L.fromCorr) return `Found from the correlation map only (exploration, not for responder rates): ${L.n} spots whose pixels change together, at least ${L.thrMap} robust SDs above the rest of the map, on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}, radius ${L.rUm} µm.`;
-  if (L.fromMap) return `Found from the response map only (exploration, not for responder rates): ${L.n} spots with z ≥ ${SD.zThr} on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}, radius ${L.rUm} µm.`;
-  return `Detected automatically: ${L.n} spots on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}, radius ${L.rUm} µm, blob threshold ${L.thr}` + (L.dark ? ', cells with dark centers' : '') + (L.whole ? ', in the average of the whole movie' : `; ${L.fn} with a response peak (z ≥ ${SD.zThr / 2})`) + (L.dim.length ? `; dim (ΔF/F0 unreliable): ${L.dim.join(', ')}` : '') + '.';
+  if (L.mix) return `Combined from several searches on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}${L.tissue ? tsText(L.tissue) : ''}: ${L.mix.map(([k, n]) => `${SD_MIX[k][0].toLowerCase()} added ${n}`).join(', ')}${L.kept ? `; ${L.kept} regions were there before` : ''}. Closer than ${L.rUm} µm counts as the same cell. Blob threshold ${L.thr}${L.mix.some(a => a[0] === 'corr') ? `, correlation map at least ${L.corrThr} robust SDs above the rest of the map. Regions found only by the correlation map are active by selection: not for responder rates` : ''}.`;
+  if (L.fromAct) return `Found from the whole-movie activity map only (exploration, not for responder rates): ${L.n} spots whose peak rise anywhere in the movie reaches z ≥ ${SD.actThr} on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}${L.tissue ? tsText(L.tissue) : ''}, radius ${L.rUm} µm.`;
+  if (L.fromCorr) return `Found from the correlation map only (exploration, not for responder rates): ${L.n} spots whose pixels change together, at least ${L.thrMap} robust SDs above the rest of the map, on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}${L.tissue ? tsText(L.tissue) : ''}, radius ${L.rUm} µm.`;
+  if (L.fromMap) return `Found from the response map only (exploration, not for responder rates): ${L.n} spots with z ≥ ${SD.zThr} on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}${L.tissue ? tsText(L.tissue) : ''}, radius ${L.rUm} µm.`;
+  return `Detected automatically: ${L.n} spots on ${L.src} (channel ${L.w + 1})${L.area ? ', inside a hand-drawn detection area' : ''}${L.tissue ? tsText(L.tissue) : ''}, radius ${L.rUm} µm, blob threshold ${L.thr}` + (L.dark ? ', cells with dark centers' : '') + (L.whole ? ', in the average of the whole movie' : `; ${L.fn} with a response peak (z ≥ ${SD.zThr / 2})`) + (L.dim.length ? `; dim (ΔF/F0 unreliable): ${L.dim.join(', ')}` : '') + '.';
 }
 
 /* ---------- detection area, drawn by hand on the image ---------- */
@@ -978,8 +989,8 @@ function sdAreaStart(e, p) { RI.act = { kind: 'area', pts: [[p.x, p.y]] }; stage
 function sdAreaMove(p) { const P = RI.act.pts, l = P[P.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) * S.view.scale >= 3) P.push([clamp(p.x, 0, S.h.nx), clamp(p.y, 0, S.h.ny)]); draw(); return true; }
 function sdAreaEnd() {
   const P = RI.act.pts; RI.act = null; SD.areaMode = false; let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1];
-  const [mx, my] = mcAt(S.t); if (P.length >= 3 && Math.abs(a) / 2 * S.view.scale ** 2 > 400) { SD.area = P.map(q => [Math.round((q[0] - mx) * 10) / 10, Math.round((q[1] - my) * 10) / 10]); riAreaChanged(); toastOk('Detection area set. "Find cells" now looks only inside it.'); }
-  else toast('That area was too small. Click "Draw area" and drag around the palp.');
+  const [mx, my] = mcAt(S.t); if (P.length >= 3 && Math.abs(a) / 2 * S.view.scale ** 2 > 400) { SD.area = P.map(q => [Math.round((q[0] - mx) * 10) / 10, Math.round((q[1] - my) * 10) / 10]); TS.off = 0; TS.left = []; const drift = MC.wait; MC.wait = false; if (drift) MC.where = 'area'; riAreaChanged(); toastOk('Detection area set. "Find cells" now looks only inside it.'); if (drift && RI.mc) mcAgain().then(sdAgain); else sdAgain(); }
+  else MC.wait = false, toast('That area was too small. Click "Draw area" and drag around the palp.');
   sdUI(); draw(); return true;
 }
 function sdPaint(g, k, tx, ty) { // screen only: the heat map under the ROIs, and the outline of the detection area
@@ -988,7 +999,7 @@ function sdPaint(g, k, tx, ty) { // screen only: the heat map under the ROIs, an
   if (SD.show) { const cv = sdMapCanvas(); if (cv) { g.save(); g.translate(mx * k, my * k); g.imageSmoothingEnabled = true; g.drawImage(cv, tx + cv.ox * k, ty + cv.oy * k, cv.width * cv.b * k, cv.height * cv.b * k); g.restore(); } }
   if (SD.cmp?.mix && SD.cmp.mixed && SD.cmp.h === S.h && !/^[a-z]/.test(SD.cmp.show)) { g.save(); g.translate(mx * k + tx, my * k + ty); g.lineWidth = 1.8; for (const p of SD.cmp.mixed) { if (p.own || SD.cmp.show && SD.cmp.show !== '+' + p.key) continue; g.strokeStyle = SD_MIX[p.key][1]; g.beginPath(); g.arc(p.x * k, p.y * k, p.r * k, 0, 7); g.stroke(); } g.restore(); }
   if (/^[a-z]/.test(SD.cmp?.show || '') && SD.cmp.h === S.h) { g.save(); g.translate(mx * k + tx, my * k + ty); g.lineWidth = 1.8; g.strokeStyle = '#ffb000'; for (const p of SD.cmp.two[SD.cmp.show]) { g.beginPath(); g.arc(p.x * k, p.y * k, p.r * k, 0, 7); g.stroke(); } g.restore(); }
-  const P = RI.act && RI.act.kind === 'area' ? RI.act.pts : SD.area; if (!P || P.length < 2) return;
+  tsPaint(g, k, tx, ty); const P = RI.act && RI.act.kind === 'area' ? RI.act.pts : SD.area; if (!P || P.length < 2) return;
   g.save(); if (P === SD.area) g.translate(mx * k, my * k); g.beginPath(); P.forEach((q, i) => i ? g.lineTo(q[0] * k + tx, q[1] * k + ty) : g.moveTo(q[0] * k + tx, q[1] * k + ty)); g.closePath();
   g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke(); g.setLineDash([7, 5]); g.lineWidth = 1.8; g.strokeStyle = '#ffd23f'; g.stroke(); g.setLineDash([]);
   g.font = annFont(12, 1); annOutlined(g, 'detection area', P[0][0] * k + tx + 4, P[0][1] * k + ty - 6, '#ffd23f', 1); g.restore();
@@ -1030,31 +1041,29 @@ function sdUI() {
   for (const e of document.querySelectorAll('[data-look]')) { const on = e.dataset.look === SD.look; e.classList.toggle('on', on); e.setAttribute('aria-pressed', String(on)); } $('#sdLookRow').style.display = multi && SD.from === 'both' ? '' : 'none'; $('#sdCmpRow').style.display = multi && ['both', 'corr'].includes(SD.from) ? '' : 'none'; sdCmpUI(b.disabled); $('#sdGap').value = String(sdGap()); $('#sdGapRow').style.display = multi ? '' : 'none';
   $('#sdRow').style.display = $('#sdRow4').style.display = $('#sdRow2').style.display = $('#sdRow3').style.display = multi ? '' : 'none';
   { const n = h ? RI.rois.filter(sdMine).length : 0; $('#sdLikeRow').hidden = !multi || !n; $('#sdLike').checked = SD.like; $('#sdLikeN').textContent = n > 1 ? `Like my ${n} regions, and keep them` : 'Like my region, and keep it'; }
-  $('#sdSlide').hidden = !multi || SD.from !== 'both'; if (document.activeElement !== $('#sdFew')) $('#sdFew').value = 100 * Math.log(0.8 / clamp(SD.thr, 0.02, 0.8)) / Math.log(40);
-  $('#sdPxRow').hidden = !multi || h.dx > 0; if (document.activeElement !== $('#sdPx')) $('#sdPx').value = SD.px || '';
+  $('#sdSlide').hidden = !multi || SD.from === 'map'; if (document.activeElement !== $('#sdFew')) { const top = SD_TOP[sdOwn()]; $('#sdFew').value = 100 * Math.log(top / clamp(SD[sdOwn()], top / 40, top)) / Math.log(40); }
+  if (document.activeElement !== $('#sdR')) $('#sdR').value = SD.rUm; $('#sdPxRow').hidden = !multi || h.dx > 0; if (document.activeElement !== $('#sdPx')) $('#sdPx').value = SD.px || '';
   $('#sdArea').textContent = SD.areaMode ? 'Drag on the image…' : SD.area ? 'Redraw area' : 'Draw area'; $('#sdArea').classList.toggle('on', SD.areaMode); $('#sdAreaClr').style.display = SD.area ? '' : 'none';
   $('#sdMap').checked = SD.show; $('#sdKind').value = SD.kind; $('#sdAlpha').value = Math.round(SD.alpha * 100);
   const rg = SD.show && h ? sdMapRange() : null; $('#sdLegend').style.display = rg ? '' : 'none'; if (rg) $('#sdLegend').innerHTML = `<span>${+rg[0].toFixed(1)}</span><i></i><span>${+rg[1].toFixed(rg[2] === 'z' ? 0 : 1)} ${rg[2]}</span>`;
-  if (typeof PG === 'object' && PG) pgCards();
+  tsUI(); if (typeof PG === 'object' && PG) pgCards();
 }
 (function () {
   if (!$('#sdDetect')) return;
   Object.assign(SD, { from: ['map', 'act', 'corr'].includes(store.get('sdFrom')) ? store.get('sdFrom') : 'both', act: null, corr: null, actThr: clamp(+store.get('sdActThr') || 8, 1, 100), corrThr: clamp(+store.get('sdCorrThr') || 4, 1, 100), corrGap: +store.get('sdCorrGap') === 2 ? 2 : 1.2, look: store.get('sdLook') === 'dark' ? 'dark' : 'bright', gap: +store.get('sdGap') === 1.2 ? 1.2 : 2, area: null, areaMode: false, show: store.get('sdShow') === true, kind: ['dff', 'az', 'adff', 'corr'].includes(store.get('sdKind')) ? store.get('sdKind') : 'z', alpha: clamp(+store.get('sdAlpha', 0.6) || 0.6, 0.1, 1), maps: null, mapCv: null });
-  { const row = znNew('div', 'pcrow'), l = znNew('label', 'chk'), c = znNew('input'), t = znNew('span'); row.id = 'sdLikeRow'; c.type = 'checkbox'; c.id = 'sdLike'; t.id = 'sdLikeN'; l.title = 'Cells are searched that are about as large and as clear as the regions you drew, imported or changed by hand. Three to five typical ones are enough; include a dim one. Your regions stay; only regions found by an earlier search are replaced. Off: the size and threshold under More options are used, and all regions are replaced.'; l.append(c, t); row.append(l); $('#sdCmpRow').before(row); c.onchange = () => { SD.like = c.checked; SD.thrHand = SD.rHand = false; if (!SD.like) { sdForget(); $('#sdR').value = SD.rUm; } sdUI(); }; }
+  { const row = znNew('div', 'pcrow'), l = znNew('label', 'chk'), c = znNew('input'), t = znNew('span'); row.id = 'sdLikeRow'; c.type = 'checkbox'; c.id = 'sdLike'; t.id = 'sdLikeN'; l.title = 'The circles get the size of the regions you drew, imported or changed by hand; three to five typical ones are enough. How clear a cell must be is set with Fewer – More. Your regions stay; only regions found by an earlier search are replaced. Off: the circles are as large as each spot, and all regions are replaced.'; l.append(c, t); row.append(l); $('#sdCmpRow').before(row); c.onchange = () => { SD.like = c.checked; SD.thrHand = SD.rHand = SD.cHand = false; if (!SD.like) { sdForget(); $('#sdR').value = SD.rUm; } sdUI(); }; }
   { const row = znNew('div', 'pcrow'), i = znNew('input'); row.id = 'sdSlide'; i.type = 'range'; i.id = 'sdFew'; i.min = 0; i.max = 100; i.step = 1; i.setAttribute('aria-label', 'Find fewer or more'); i.title = 'How clear a cell must be. Left: only the clearest. Right: weak ones too. When cells were found already, the search runs again as soon as you let go.'; row.append(znNew('span', '', 'Fewer'), i, znNew('span', '', 'More')); $('#sdCmpRow').before(row);
-    i.onchange = async () => { SD.thr = Math.round(1000 * 0.8 / 40 ** (i.value / 100)) / 1000; SD.thrHand = true; if (!sdLike().length) store.set('sdThr', SD.thr); i.blur(); riSave(); if (!RI.rois.some(r => !r.bg && !sdMine(r))) { sdUI(); return; }
-      const h = S.h, n = SD.waits = (SD.waits || 0) + 1; while (S.h === h && n === SD.waits && (SD.busy || RI.busy || PC.busy)) await new Promise(r => setTimeout(r, 100)); // after a measurement that is running
-      if (S.h === h && n === SD.waits) sdDetect(true); }; }
+    i.onchange = async () => { const own = sdOwn(), v = SD_TOP[own] / 40 ** (i.value / 100); SD[own] = own === 'thr' ? Math.round(1000 * v) / 1000 : Math.round(10 * Math.max(1, v)) / 10; if (own === 'thr') SD.thrHand = true; store.set('sd' + own[0].toUpperCase() + own.slice(1), SD[own]); i.blur(); sdAgain(); }; }
   SD.like = true; $('#sdDetect').onclick = () => sdDetect(); $('#sdFrom').onchange = e => { SD.from = e.target.value; store.set('sdFrom', SD.from); riSave(); sdUI(); };
   $('#sdR').value = SD.rUm; $('#sdThr').value = SD[sdOwn()];
-  $('#sdR').onchange = e => { const v = +e.target.value; if (v >= 0.5 && v <= 30) { SD.rUm = v; SD.rHand = true; store.set('sdR', v); riAnalysisChanged(); } e.target.value = SD.rUm; };
-  for (const e of document.querySelectorAll('[data-look]')) e.onclick = () => sdSetLook(e.dataset.look); $('#sdCmpGo').onclick = sdCompare;
+  $('#sdR').onchange = e => { const v = +e.target.value; if (v >= 0.5 && v <= 30) { SD.rUm = v; SD.rHand = true; store.set('sdR', v); riAnalysisChanged(); sdAgain(); } e.target.value = SD.rUm; };
+  for (const e of document.querySelectorAll('[data-look]')) e.onclick = () => { sdSetLook(e.dataset.look); sdAgain(); }; $('#sdCmpGo').onclick = sdCompare;
   $('#sdGap').onchange = e => { const c = SD.from === 'corr'; SD[c ? 'corrGap' : 'gap'] = +e.target.value; store.set(c ? 'sdCorrGap' : 'sdGap', sdGap()); riSave(); };
   $('#sdThr').onchange = e => { const v = +e.target.value, own = sdOwn(), map = own === 'actThr' || own === 'corrThr'; if (map ? v >= 1 && v <= 100 : v > 0 && v < 1) { SD[own] = v; if (own === 'thr') SD.thrHand = true; store.set('sd' + own[0].toUpperCase() + own.slice(1), v); riSave(); } e.target.value = SD[own]; };
-  $('#sdPx').onchange = e => { const v = +e.target.value; SD.px = v > 0 && v < 1000 ? v : 0; e.target.value = SD.px || ''; riAnalysisChanged(); };
+  $('#sdPx').onchange = e => { const v = +e.target.value; SD.px = v > 0 && v < 1000 ? v : 0; e.target.value = SD.px || ''; pxType(SD.px); sdUI(); };
   for (const id of ['#sdR', '#sdThr', '#sdPx']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
-  $('#sdArea').onclick = () => { SD.areaMode = !SD.areaMode; if (SD.areaMode) annSetTool('roi'); sdUI(); };
-  $('#sdAreaClr').onclick = () => { SD.area = null; riAreaChanged(); };
+  $('#sdArea').onclick = () => { MC.wait = false; SD.areaMode = !SD.areaMode; if (SD.areaMode) annSetTool('roi'); sdUI(); };
+  $('#sdAreaClr').onclick = () => { SD.area = null; TS.left = []; riAreaChanged(); sdAgain(); };
   $('#sdMap').onchange = e => sdShowMap(e.target.checked);
   $('#sdKind').onchange = e => { SD.kind = e.target.value; store.set('sdKind', SD.kind); SD.mapCv = null; if (SD.show) sdShowMap(true); else { sdUI(); draw(); } };
   $('#sdAlpha').oninput = e => { SD.alpha = +e.target.value / 100; store.set('sdAlpha', SD.alpha); SD.mapCv = null; draw(); };

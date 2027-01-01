@@ -11,7 +11,7 @@ function tipSets() { // workspace: [control, title, text]; a control that is not
       ['#znStim', 'Check the steps', 'Stimulus and F₀ are set here, background and trend below. No stimulus? Skip that one.'],
       ['#riMeasure', 'Measure', 'Draws the curve of every region under the image.'],
       ['#znExport', 'Save your results', 'Tables are saved together with the settings, so that you can repeat the analysis.'],
-      ['#bFind', 'Looking for something else?', 'Say what you want to do. Every function is listed here, with its source code.']],
+      ['#wsPlus', 'Looking for something else?', 'Say what you want to do. Every function is listed here, with its source code.']],
     '3d': [
       ['#v3Sw', 'Turn the stack', 'Drag the image to turn it, scroll to zoom. Slices goes back to single sections.'],
       ['#g3AFrow', 'Hide autofluorescence', 'For material that glows in two channels. Nothing in your file is changed.'],
@@ -22,7 +22,7 @@ function tipSets() { // workspace: [control, title, text]; a control that is not
       ['#trkGo', 'Follow it', 'The box moves and turns with the cell. Play the movie afterwards and check that it stayed on the same cell.'],
       ['#annTools', 'Count and measure', 'Count: click each cell. Measure: drag a line to get a distance.']],
     tool: [
-      ['#toolGo', 'Run this add-on', 'Choose the settings, run it, and save the table and the picture.'],
+      ['#adGo', 'Run this add-on', 'Choose the settings and run it. The results open under the image, where you can save the table and the picture.'],
       ['#toolSec [data-src]', 'See how it works', 'The method, how it was checked, and the code that runs.']]
   };
 }
@@ -34,7 +34,7 @@ function tipSeen(k) { store.set('tipsSeen', [...new Set([...(store.get('tipsSeen
 const tipTight = () => pgOn() && !$('#pgBar').hidden && pgRoom() < 440;
 function tipDraw(scroll) {
   let s; while ((s = TIP.step[TIP.i]) && (tipCan($(s[0])) && pgFor($(s[0])), !tipSee($(s[0])))) TIP.step.splice(TIP.i, 1);
-  if (!s) { tipSeen(TIP.on); tipEnd(); if (pgOn()) pgGo('regions'); return; }
+  if (!s) { tipSeen(TIP.on); tipEnd(); if (pgOn()) pgGo(PG.list[0]); return; }
   document.querySelectorAll('.znTipAt').forEach(e => e.classList.remove('znTipAt')); const at = $(s[0]); at.classList.add('znTipAt');
   let c = $('#znTip'); if (!c) { c = znNew('div'); c.id = 'znTip'; c.setAttribute('role', 'note'); c.setAttribute('aria-live', 'polite'); $('#right .znTop').append(c); }
   const tight = tipTight() && !!at.closest('#right') && !at.closest('#pgBar'), block = at.closest('#riSec > *') || at; if (tight) block.before(c); else if (!c.closest('.znTop')) $('#right .znTop').append(c); // a low window: the card stands above what it explains and scrolls with it

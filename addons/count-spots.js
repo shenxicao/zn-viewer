@@ -2,9 +2,9 @@
 {
   "id": "count-spots",
   "name": "Count spots",
-  "version": "1.1.1",
+  "version": "1.2.1",
   "api": 1,
-  "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
+  "purpose": "Finds and counts small bright dots such as puncta, vesicles or small nuclei, in the whole image and in each region.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["spots", "puncta", "dots", "count", "counting", "cells", "nuclei", "vesicles", "synapses", "FISH", "particles", "blob", "detect"],
@@ -21,8 +21,8 @@
   "needs": { "pixels": "frame", "channels": 1, "regions": 0 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
-    { "key": "size", "label": "Spot diameter (pixels)", "type": "number", "default": 6, "min": 2, "max": 100, "step": 0.5, "help": "About the width of a typical spot" },
-    { "key": "k", "label": "Threshold (x noise)", "type": "number", "default": 6, "min": 1, "max": 100, "step": 0.5, "help": "Raise it to find fewer, clearer spots. Noise is estimated from the filtered image (1.4826 x median absolute deviation)." }
+    { "key": "size", "label": "Spot diameter (pixels)", "type": "number", "default": 6, "min": 2, "max": 100, "step": 0.5, "slider": [2, 40], "draw": "diameter", "help": "About the width of a typical spot" },
+    { "key": "k", "label": "Threshold (x noise)", "type": "number", "default": 6, "min": 1, "max": 100, "step": 0.5, "slider": [2, 40], "ends": ["More spots", "Fewer spots"], "help": "Raise it to find fewer, clearer spots. Noise is estimated from the filtered image (1.4826 x median absolute deviation)." }
   ]
 }
 */

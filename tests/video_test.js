@@ -1,0 +1,83 @@
+// Ordinary videos: every frame has the right number and exactly the brightness that FFmpeg decodes; add-ons get them in batches.
+// node tests/video_test.js [app executable]   needs ffmpeg and ffprobe in the PATH, which make the videos and are the independent reader
+const { _electron: E } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+const R = path.join(__dirname, '..'), exe = process.argv[2], dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'znvid-'))), W = 320, H = 182, N = 90;
+let bad = 0; const ok = (n, v, d = '') => { console.log((v ? 'ok   ' : 'FAIL ') + n + (d ? '  ' + d : '')); if (!v) bad++; };
+const run = (c, a, o = {}) => { const r = spawnSync(c, a, { maxBuffer: 1e9, ...o }); if (r.status) throw Error(c + ' ' + a.join(' ') + '\n' + r.stderr); return r.stdout; };
+const ff = (...a) => run('ffmpeg', ['-v', 'error', '-y', ...a]), at = n => path.join(dir, n);
+// a moving picture whose frames all differ; the number of the frame is written as eight black or white squares in the top row
+function source(n, w, h, gray) {
+  const o = Buffer.alloc(n * w * h * 3); let i = 0;
+  for (let t = 0; t < n; t++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const bit = y < 24 && x < 8 * 24 ? (t >> Math.floor(x / 24)) & 1 : -1, dx = x - 60 - 2 * t, dy = y - 100, spot = dx * dx + dy * dy < 200;
+    const p = bit >= 0 ? [bit * 255, bit * 255, bit * 255] : spot ? [20, 20, 20] : [90 + x / 4, 200 - y / 2, 60 + ((x + y + 3 * t) >> 2) % 90]; if (gray) p[0] = p[2] = p[1];
+    o[i++] = p[0]; o[i++] = p[1]; o[i++] = p[2];
+  } return o;
+}
+const number = (a, w) => { let n = 0; for (let b = 0; b < 8; b++) if (a[12 * w + 24 * b + 12] > 128) n |= 1 << b; return n; };
+const CODE = `/* ZN-ADDON
+{"id":"t-frames","name":"Test frames","version":"1.0.0","api":1,"purpose":"test","needs":{"pixels":"frames","channels":1,"regions":0},"inputs":[{"key":"what","label":"What","type":"choice","options":["all","jump","much","wrong","color"],"default":"all"}]}
+*/
+async function run(i) { const w = i.image.width, num = a => { let n = 0; for (let b = 0; b < 8; b++) if (a[12 * w + 24 * b + 12] > 128) n |= 1 << b; return n; }, T = i.image.timePoints, rows = [], what = i.params.what;
+ if (what === 'much') await i.readFrames(0, 1e9); if (what === 'wrong') await i.readFrames(-1, 2);
+ if (what === 'jump') { for (const [f, c, step] of [[70, 3, 1], [5, 2, 1], [0, 100, 30], [T - 1, 5, 1], [T, 4, 1]]) rows.push([f, (await i.readFrames(f, c, { step })).map(num).join(' '), 0]); return { tables: [{ name: 'F', columns: ['first', 'got', 's'], rows }] }; }
+ if (what === 'color') { const a = [0, 1, 2].map(c => i.readFrames(3, 1, { channel: c })), [r, g, b] = (await Promise.all(a)).map(x => x[0]); return { tables: [{ name: 'F', columns: ['r', 'g', 'b'], rows: [[r[150 * w + 280], g[150 * w + 280], b[150 * w + 280]]] }] }; }
+ for (let t = 0; t < T; t += 16) { const f = await i.readFrames(t, 16); f.forEach((a, k) => rows.push([t + k, num(a), a.reduce((s, v) => s + v, 0)])); progress(t / T, 'x'); }
+ return { notes: [i.pixels.length + ' ' + i.time.unit + ' ' + i.time.values.length + ' ' + i.time.values[1] + ' ' + i.regions.length], tables: [{ name: 'F', columns: ['frame', 'number', 'sum'], rows }] }; }`;
+(async () => {
+  const raw = source(N, W, H), IN = ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', W + 'x' + H, '-r', '25', '-i', at('s.rgb')], LIM = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+  fs.writeFileSync(at('s.rgb'), raw); fs.writeFileSync(at('g.rgb'), source(N, W, H, true));
+  ff(...IN, '-f', 'lavfi', '-i', 'sine=d=3.6', ...LIM, '-c:v', 'libx264', '-bf', '3', '-g', '25', '-x264-params', 'open-gop=1', '-c:a', 'aac', at('h264.mp4'));
+  ff(...IN, ...LIM, '-c:v', 'libx264', '-bf', '0', '-g', '300', '-movflags', '+faststart', at('one key.m4v'));
+  ff(...IN, '-vf', "setpts='(N+floor(N/3))/25/TB',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", '-fps_mode', 'vfr', '-c:v', 'libx264', at('uneven.mov'));
+  ff('-display_rotation', '-90', '-i', at('h264.mp4'), '-c', 'copy', at('turned.mov'));
+  ff(...IN, ...LIM, '-c:v', 'libx264', '-bf', '3', '-g', '25', at('closed.mp4')); ff('-ss', '1.32', '-i', at('closed.mp4'), '-t', '1', '-c', 'copy', at('trimmed.mp4')); ff('-ss', '1.32', '-i', at('h264.mp4'), '-t', '1', '-c', 'copy', at('no start.mp4'));
+  ff(...IN, ...LIM, '-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'log-level=error:keyint=30', at('hevc.mov'));
+  ff(...IN, '-vf', 'format=yuv420p10le', '-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'log-level=error', at('ten bits.mov'));
+  ff(...IN, ...LIM, '-c:v', 'libvpx-vp9', '-g', '30', '-deadline', 'realtime', at('vp9.mp4'));
+  ff('-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', W + 'x' + H, '-r', '25', '-i', at('g.rgb'), ...LIM, '-c:v', 'libx264', at('gray.mp4'));
+  ff(...IN, '-c:v', 'rawvideo', '-pix_fmt', 'bgr24', at('plain.avi')); ff(...IN, '-c:v', 'rawvideo', '-pix_fmt', 'yuyv422', at('yuyv.avi')); ff('-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', W + 'x' + H, '-r', '25', '-i', at('g.rgb'), '-c:v', 'rawvideo', '-pix_fmt', 'gray', at('gray.avi'));
+  ff(...IN, '-c:v', 'mjpeg', '-q:v', '2', '-pix_fmt', 'yuvj420p', at('jpeg.avi')); ff(...IN, '-c:v', 'mjpeg', '-q:v', '2', '-pix_fmt', 'yuvj420p', at('jpeg.mov'));
+  ff(...IN, '-c:v', 'mpeg4', at('part2.mp4')); ff(...IN, '-c:v', 'prores_ks', at('prores.mov')); ff('-i', at('h264.mp4'), '-c', 'copy', '-movflags', 'frag_keyframe+empty_moov', at('pieces.mp4'));
+  fs.writeFileSync(at('cut.mp4'), fs.readFileSync(at('h264.mp4')).subarray(0, 20000)); fs.writeFileSync(at('text.mp4'), 'this is not a video at all'); for (const f of ['s.rgb', 'g.rgb']) fs.unlinkSync(at(f));
+  // what FFmpeg decodes: the brightness plane of every frame, as stored
+  const gold = (n, fmt) => { const b = run('ffmpeg', ['-v', 'error', '-noautorotate', '-i', at(n), '-map', '0:v', '-fps_mode', 'passthrough', '-f', 'rawvideo', ...(fmt ? ['-pix_fmt', fmt] : []), '-']), per = fmt === 'gray' || !fmt ? W * H : fmt === 'yuyv422' ? 2 * W * H : W * H + 2 * (W >> 1) * (H >> 1); return Array.from({ length: b.length / per }, (_, i) => b.subarray(i * per, (i + 1) * per)); };
+  const times = n => run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time', '-of', 'csv=p=0', at(n)]).toString().trim().split(/\s+/).map(parseFloat), full = v => Math.max(0, Math.min(255, Math.round((v - 16) * 255 / 219)));
+  const app = await E.launch({ executablePath: exe || require('electron'), args: [...(exe ? [] : [R]), '--no-sandbox', '--user-data-dir=' + dir + '/u', at('h264.mp4')] }), errs = [];
+  try {
+    const p = await app.firstWindow(); p.setDefaultTimeout(30000); p.on('pageerror', e => errs.push(e.message)); await p.waitForFunction(() => typeof S !== 'undefined' && S.planes?.[0]);
+    const open = async n => { await p.evaluate(() => { document.querySelector('#toast').textContent = ''; }); return p.evaluate(async f => { await nativeOpenPath(f); const t0 = Date.now(); await new Promise(r => setTimeout(r, 50)); while (S.openingNode && Date.now() - t0 < 25000) await new Promise(r => setTimeout(r, 30)); const h = S.h; return S.openNode?.src.path === f ? { nx: h.nx, ny: h.ny, nt: h.nt, nw: h.nw, info: h.info, t: Array.from(h.video.times), shown: !!S.planes?.[0] } : { error: document.querySelector('#toast').textContent }; }, at(n).replace(/\\/g, '/')); };
+    const gray = list => p.evaluate(async l => { const a = await S.h.readGray(l); let s = ''; for (const x of a) { for (let i = 0; i < x.length; i += 8192) s += String.fromCharCode(...x.subarray(i, i + 8192)); } return btoa(s); }, list).then(s => { const b = Buffer.from(s, 'base64'), k = b.length / list.length; return list.map((_, i) => b.subarray(i * k, (i + 1) * k)); });
+    const all = n => Array.from({ length: n }, (_, i) => i), worst = (a, b, f) => { let m = 0; for (let t = 0; t < b.length; t++) for (let i = 0; i < W * H; i++) { const d = Math.abs(a[t][i] - f(b[t][i])); if (d > m) m = d; } return m; };
+    let seen = {};
+    for (const [n, label] of [['h264.mp4', 'H.264 with B-frames and open groups, with sound'], ['one key.m4v', 'H.264 with one key frame'], ['uneven.mov', 'uneven frame times'], ['hevc.mov', 'HEVC'], ['vp9.mp4', 'VP9'], ['gray.mp4', 'a gray video']]) {
+      const h = await open(n); if (h.error) { if (/hevc/.test(n) && /cannot decode HEVC/.test(h.error)) ok(label + ': this computer has no decoder, and that is said', true); else ok(label, false, h.error); continue; }
+      const g = gold(n, 'yuv420p'), a = await gray(all(h.nt)), T = times(n); seen[n] = h;
+      ok(label + ': number of frames, order and size', h.nt === g.length && h.nx === W && h.ny === H && a.every((x, t) => number(x, W) === t), h.nt + ' frames');
+      ok(label + ': brightness as FFmpeg decodes it, in every pixel', worst(a, g, full) === 0, 'largest difference ' + worst(a, g, full)); ok(label + ': times', h.t.every((t, i) => Math.abs(t - (T[i] - T[0])) < 2e-3));
+    }
+    ok('gray is one channel, color three', seen['gray.mp4']?.nw === 1 && seen['h264.mp4']?.nw === 3); ok('uneven times are kept', Math.abs(seen['uneven.mov'].t[3] - 4 / 25) < 1e-3 && Math.abs(seen['uneven.mov'].t[2] - 2 / 25) < 1e-3);
+    await open('h264.mp4'); { const order = [89, 3, 24, 25, 26, 50, 49, 0, 77, 76, 75, 12]; ok('any frame in any order is the same picture', (await gray(order)).every((x, i) => number(x, W) === order[i])); const each = []; for (const n of [60, 7, 8, 88]) each.push(number((await gray([n]))[0], W)); ok('also one by one', each.join() === '60,7,8,88', each.join()); }
+    { const v = await p.evaluate(async () => { const out = []; const jobs = [5, 40, 6, 41, 7].map(t => readSections(S.h, [0, 1, 2].map(w => S.h.sec(w, 0, t))).then(a => a.map(x => x[150 * S.h.nx + 280]))); for (const j of jobs) out.push(await j); return out; }), want = [5, 40, 6, 41, 7].map(t => { const i = 3 * (t * W * H + 150 * W + 280); return [raw[i], raw[i + 1], raw[i + 2]]; }); ok('colors, also when several frames are asked for at the same time', v.every((c, i) => c.every((x, k) => Math.abs(x - want[i][k]) <= 9)), JSON.stringify(v[0]) + ' made from ' + JSON.stringify(want[0])); }
+    { const h = await open('turned.mov'), a = (await gray([33]))[0], g = gold('turned.mov', 'yuv420p')[33]; let d = 0; for (let y = 0; y < h.ny; y++) for (let x = 0; x < h.nx; x++) d = Math.max(d, Math.abs(a[y * h.nx + x] - full(g[(H - 1 - x) * W + y]))); ok('a video recorded on its side stands upright', h.nx === H && h.ny === W && d === 0, h.nx + ' x ' + h.ny + ', largest difference ' + d); }
+    { const h = await open('trimmed.mp4'), g = gold('trimmed.mp4', 'yuv420p').map(x => number(x, W)), a = await gray(all(h.nt)), n = a.map(x => number(x, W)); ok('only the trimmed part is shown', n[0] === 33 && n.join() === g.join(), h.nt + ' frames from ' + n[0] + '; FFmpeg gives ' + g.length); }
+    { const h = await open('ten bits.mov'); if (h.error) ok('HEVC with 10 bits: said clearly', /cannot decode HEVC/.test(h.error), h.error); else { const a = await gray(all(h.nt)); ok('HEVC with 10 bits', h.nt === N && a.every((x, t) => number(x, W) === t) && /more than 8 bits/.test(h.info)); } }
+    for (const [n, f, k] of [['yuyv.avi', 'yuyv422', b => full(b)], ['gray.avi', '', b => b]]) { const h = await open(n), a = await gray(all(h.nt)), g = gold(n, f); let m = 0; for (let t = 0; t < g.length; t++) for (let i = 0; i < W * H; i++) m = Math.max(m, Math.abs(a[t][i] - k(g[t][f ? 2 * i : i]))); ok(n + ' as stored', h.nt === N && m === 0 && a.every((x, t) => number(x, W) === t), 'largest difference ' + m); }
+    { const h = await open('plain.avi'), v = await p.evaluate(async () => { const a = await readSections(S.h, [0, 1, 2].map(w => S.h.sec(w, 0, 44))); return a.map(x => btoa(Array.from(x, c => String.fromCharCode(c)).join(''))); }), c = v.map(s => Buffer.from(s, 'base64')); let m = 0; for (let i = 0; i < W * H; i++) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(c[k][i] - raw[3 * (44 * W * H + i) + k])); ok('an AVI without compression gives the original values', h.nt === N && h.nw === 3 && m === 0); }
+    for (const n of ['jpeg.avi', 'jpeg.mov']) { const h = await open(n), a = await gray(all(h.nt)), g = gold(n, 'yuvj420p'); ok('Motion JPEG, ' + n, h.nt === N && a.every((x, t) => number(x, W) === t) && worst(a, g, v => v) <= 3, 'largest difference ' + worst(a, g, v => v)); }
+    for (const [n, re] of [['part2.mp4', /MPEG-4 Part 2.*Convert it/], ['prores.mov', /ProRes.*Convert it/], ['pieces.mp4', /in pieces/], ['cut.mp4', /interrupted|not complete/], ['no start.mp4', /does not begin with a complete picture/], ['text.mp4', /not an MP4/]]) { const h = await open(n); ok('a clear message: ' + n, re.test(h.error || ''), h.error || 'opened'); }
+    // the program itself: playing, regions over time, add-ons
+    await open('h264.mp4'); ok('the frame that is shown', await p.evaluate(async () => { S.t = 37; updateNavUI(); await refresh(); return S.planes[0][12 * S.h.nx + 12] > 128 && S.planes[0][12 * S.h.nx + 24 + 12] < 128 && S.planes[0][12 * S.h.nx + 60] > 128; }));
+    ok('the file is described', await p.evaluate(() => /H\.264/.test(document.querySelector('#info').textContent) && /25 per second/.test(document.querySelector('#info').textContent)), await p.evaluate(() => document.querySelector('#info').textContent.slice(0, 300)));
+    await p.evaluate(async c => { await adAdd(c, 'file'); }, CODE);
+    const addon = async (what, id = 't-frames') => { await p.evaluate(() => { document.querySelector('#znDialog')?.close(); }); await p.evaluate(id => adOpen(AD.list.find(a => a.meta.id === id)), id); await p.selectOption('.adPan [data-key=what]', what); await p.click('#adGo'); await p.waitForFunction(() => document.querySelector('#adDock:not(.busy) table, .adSay .stErr')); return p.evaluate(() => ({ err: document.querySelector('.adSay .stErr')?.textContent, note: document.querySelector('.adOut li')?.textContent, rows: Array.from(document.querySelectorAll('.adOut tbody tr'), r => Array.from(r.cells, c => c.textContent)) })); };
+    let r = await addon('all'); ok('an add-on gets every frame in batches', r.rows.length === N && r.rows.every((q, i) => +q[0] === i && +q[1] === i) && /^0 s 90 0\.04 0$/.test(r.note), r.err || r.note);
+    { const g = gold('h264.mp4', 'yuv420p'); ok('with exactly these values', r.rows.every((q, t) => { let s = 0; for (let i = 0; i < W * H; i++) s += full(g[t][i]); return +q[2] === s || Math.abs(+q[2] - s) / s < 1e-4; })); }
+    r = await addon('jump'); ok('by number, with steps, and nothing after the end', r.rows.map(q => q[1]).join('|') === '70 71 72|5 6|0 30 60|89|', r.err || r.rows.map(q => q[1]).join('|')); r = await addon('much'); ok('all frames of a short video fit into one call', !r.err || /at a time/.test(r.err), r.err);
+    r = await addon('wrong'); ok('a wrong number is explained', /whole numbers/.test(r.err || ''), r.err); r = await addon('color'); { const i = 3 * (3 * W * H + 150 * W + 280); ok('single colors', r.rows[0]?.every((v, k) => Math.abs(+v - raw[i + k]) <= 9), r.err || r.rows[0].join()); }
+    await p.evaluate(() => document.querySelector('#znDialog')?.close()); fs.copyFileSync(R + '/examples/cells_movie.tif', at('cells.tif')); await p.evaluate(f => nativeOpenPath(f), at('cells.tif')); await p.waitForFunction(() => S.openNode?.name === 'cells.tif' && S.planes?.[0] && !S.openingNode);
+    r = await addon('all'); { const s = await p.evaluate(async () => { const o = []; for (let t = 0; t < S.h.nt; t++) o.push(adUpright((await readSections(S.h, [S.h.sec(0, S.z, t)]))[0], S.h).reduce((a, b) => a + b, 0)); return o; }); ok('the same add-on works on a time-lapse of a microscope', r.rows.length === Math.min(200, s.length) && r.rows.every((q, t) => Math.abs(+q[2] - s[t]) <= 1e-4 * s[t]), r.err || s.length + ' frames'); }
+    { const f = await p.evaluate(async d => [(await abScan(d, false)).map(x => x.rel), (await abScan(d, false, true)).length], dir); ok('in a folder run, videos are only taken by add-ons for frames', f[0].join() === 'cells.tif' && f[1] > 15, JSON.stringify(f)); }
+    ok('no errors in the window', !errs.length, errs.join(' / '));
+  } finally { await app.close().catch(() => {}); fs.rmSync(dir, { recursive: true, force: true }); } console.log(bad ? bad + ' failed' : 'all right'); process.exitCode = bad ? 1 : 0;
+})().catch(e => { console.error('FAIL ' + e.stack.slice(0, 900)); fs.rmSync(dir, { recursive: true, force: true }); process.exitCode = 1; });

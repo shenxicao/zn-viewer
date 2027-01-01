@@ -40,14 +40,15 @@ contextBridge.exposeInMainWorld('dvn',{
   newWindow: (p, tile) => ipcRenderer.invoke('zn:newWindow', p || null, tile !== false),
   tileWindows: () => ipcRenderer.invoke('zn:tile'),
   gel:p=>ipcRenderer.invoke('zn:gel',p), gelOld:()=>ipcRenderer.invoke('zn:gelOld'), onGelSaved:cb=>ipcRenderer.on('zn:gelSaved',(_,m)=>cb(m)),
-  proof:(...a)=>ipcRenderer.invoke('zn:proof',...a),onProof:cb=>ipcRenderer.on('zn:proof-state',(_,m)=>cb(m)),
+  proof:(op,...a)=>ipcRenderer.invoke('zn:proof',op,...a).then(r=>op==='pick'||op==='pickdir'?r.map(one):op==='scan'?{...r,dirs:r.dirs.map(one),files:r.files.map(x=>({...x,path:one(x.path)}))}:op==='lost'?r.map(x=>({...x,path:one(x.path)})):r),onProof:cb=>ipcRenderer.on('zn:proof-state',(_,m)=>cb(m)),
   addonFiles:(...a)=>ipcRenderer.invoke('zn:addonFiles',...a),
   samples:()=>ipcRenderer.invoke('zn:samples').then(r=>({...r,dir:one(r.dir),pub:one(r.pub)})),sample:(f,fresh)=>ipcRenderer.invoke('zn:sample',f,fresh).then(one),published:f=>ipcRenderer.invoke('zn:published',f??null),onPublished:cb=>ipcRenderer.on('zn:publishedAt',(_,x)=>cb(x)),
   langNow:ipcRenderer.sendSync('zn:langNow')||null,lang:(op,id)=>ipcRenderer.invoke('zn:lang',op,id??null),
   update:(op,v)=>ipcRenderer.invoke('zn:update',op,v??null),setup:text=>ipcRenderer.invoke('zn:setup',text),setupNow:()=>ipcRenderer.sendSync('zn:setupNow'),
-  authorPage:u=>ipcRenderer.invoke('zn:authorPage',u),mcp:()=>ipcRenderer.invoke('zn:mcp'),addonLink:t=>ipcRenderer.invoke('zn:addonLink',t),addonData:(op,x)=>ipcRenderer.invoke('zn:addonData',op,x??null),onAddonData:cb=>ipcRenderer.on('zn:addonDataAt',(_,x)=>cb(x)),
+  authorPage:u=>ipcRenderer.invoke('zn:authorPage',u),mcp:()=>ipcRenderer.invoke('zn:mcp'),addonOpen:id=>ipcRenderer.invoke('zn:addonOpen',id??null),addonLink:t=>ipcRenderer.invoke('zn:addonLink',t),addonData:(op,x)=>ipcRenderer.invoke('zn:addonData',op,x??null),onAddonData:cb=>ipcRenderer.on('zn:addonDataAt',(_,x)=>cb(x)),
   source:n=>ipcRenderer.invoke('zn:source',n),
   dedicatedCard:on=>ipcRenderer.invoke('zn:gpu',!!on),addon:(id,own)=>ipcRenderer.invoke('zn:addon',id??null,own===true),web:url=>ipcRenderer.invoke('zn:web',url),
+  memory:+arg('--zn-memory=')||undefined, // from main.js: a sandboxed page on Linux may not ask, and an error here would stop everything after it
   windowCount: () => ipcRenderer.invoke('zn:windowCount'),
   pathForFile:f=>{const p=webUtils.getPathForFile(f);return p&&ipcRenderer.sendSync('zn:drop',p)?one(p):'';},
   readDir:p=>io('dir',p),stat:p=>io('stat',p),read:(...args)=>io('read',...args),
@@ -60,7 +61,8 @@ contextBridge.exposeInMainWorld('dvn',{
       if(!pending.has(file))remember(file,v);
     }));
   },
-  recent:()=>io("recent").then(one),rememberRoot:p=>io("remember",p),
+  figure:text=>io('figure',text??null),recent:()=>io("recent").then(one),rememberRoot:p=>io("remember",p),
+  mode:on=>io('mode',!!on),record:(p,o)=>io('record',p,o),recordEnd:(p,o)=>io('recordEnd',p,o??null),recordAdd:(p,line)=>io('recordAdd',p,line),copied:(v,o)=>io('copied',null,v,o),onPlotAsk:cb=>ipcRenderer.on('zn:plot-ask',(_,id)=>cb(id)),plotAbout:(id,o)=>ipcRenderer.send('zn:plot-about',id,o),
   flush,readText:p=>cache.get(p)??null,readRecord:p=>io('text',p),
   exists:p=>cache.get(p)!=null,remove:p=>save(p,null),
   writeText:(p,v)=>/\.(rois|scoring|3d)\.json$/i.test(p)?save(p,v):io('textWrite',p,v),

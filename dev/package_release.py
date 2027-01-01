@@ -3,21 +3,22 @@
   python3 dev/package_release.py OUTPUT_DIRECTORY
 
 Makes: macOS Apple-silicon and Intel .dmg, Windows installer (.exe) and portable .zip,
-Linux AppImage, .deb and .tar.gz, and SHA256SUMS.txt. The names hold no version, so that the links
+Linux AppImage (with the .zsync file for its updates), .deb and .tar.gz, and SHA256SUMS.txt. The names hold no version, so that the links
 releases/latest/download/NAME on the home page always give the newest one. GitHub adds the source archive.
-Needs: Node/npx (electron-builder 25 is fetched by npx), Homebrew `makensis` and `squashfs`
+Needs: Node/npx (electron-builder 25 is fetched by npx), Homebrew `makensis`, `squashfs` and `zsync`
 (electron-builder's own NSIS and fpm helpers are Intel-only and fail without Rosetta).
 None of the packages is code-signed with a paid certificate; macOS apps are signed ad hoc.
 """
 from pathlib import Path
 import hashlib, json, os, plistlib, re, shutil, subprocess, sys, tempfile, urllib.request
+import appimage
 
 root = Path(__file__).resolve().parents[1]
 if len(sys.argv) != 2: raise SystemExit(__doc__)
 out = Path(sys.argv[1]).resolve()
 if out.exists() and any(out.iterdir()): raise SystemExit(f'Output folder is not empty: {out}')
 out.mkdir(parents=True, exist_ok=True)
-for tool in ['npx', 'makensis', 'mksquashfs', 'hdiutil', 'codesign']:
+for tool in ['npx', 'makensis', 'mksquashfs', 'zsyncmake', 'hdiutil', 'codesign']:
     if not shutil.which(tool): raise SystemExit(f'Missing tool: {tool}')
 
 def run(*cmd, **kw):
@@ -29,10 +30,12 @@ run('node', 'tests/inherit_test.js', cwd=root); run('node', 'tests/update_test.j
 pkg = json.loads((root / 'package.json').read_text())
 v = pkg['version']; short = '.'.join(v.split('.')[:2]); credit = 'Paredez Lab and Laursen Lab, University of Washington'
 methods = f'ZN_Viewer_{short}_Methods_and_References.txt'
-files = ['io.js', 'updates.js', 'proof.js','published.js', 'gelpage.js', 'gelbands.js', 'addon_web.js', 'mcp.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
+files = ['io.js', 'updates.js', 'proof.js','record.js','published.js', 'gelpage.js', 'gelbands.js', 'addon_web.js', 'mcp.js', methods, 'viewer.html', 'main.js', 'preload.js', 'plot_preload.js', 'plot.html', 'plot.js', 'ZN_Viewer.png', 'gel/GelFigure.html', 'gel/LICENSE.txt', 'gel/FONT_LICENSE.txt']
 electron = json.loads((root / 'node_modules/electron/package.json').read_text())['version']
 work = Path(tempfile.mkdtemp(prefix='znrel-')); stage = work / 'app'; (stage / 'res').mkdir(parents=True); (stage / 'gel').mkdir()
-(stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix in ('.tif', '.json')]
+(stage / 'examples').mkdir(); files += ['examples/' + f.name for f in sorted((root / 'examples').iterdir()) if f.suffix != '.py' and not f.name.startswith('.')]  # as in package_mac.py: a sample may be a video too
+for s in json.loads((root / 'examples/samples.json').read_text()):
+    if f"examples/{s['file']}" not in files: raise SystemExit(f"Sample missing: {s['file']}")
 # add-ons and languages: a preview uses these, a release only when GitHub cannot be reached; as in package_mac.py
 for d in ['addons', 'lang']: (stage / d).mkdir(); files += [f'{d}/{f.name}' for f in sorted((root / d).iterdir()) if f.suffix in ('.js', '.json', '.md')]
 for f in files: shutil.copyfile(root / f, stage / f)
@@ -96,7 +99,7 @@ shutil.copyfile(stage / 'res/icon.png', appdir / 'zn-viewer.png'); os.symlink('z
 (appdir / 'zn-viewer.desktop').write_text('[Desktop Entry]\nName=ZN Viewer\nExec=zn-viewer %U\nTerminal=false\nType=Application\nIcon=zn-viewer\nStartupWMClass=ZN Viewer\nComment=Microscope image viewer and fluorescence analysis\nCategories=Science;\n')
 (appdir / 'AppRun').write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/zn-viewer" --no-sandbox "$@"\n'); (appdir / 'AppRun').chmod(0o755)
 run('mksquashfs', appdir, work / 'app.sqfs', '-root-owned', '-noappend', '-no-xattrs', '-comp', 'zstd', '-quiet', '-no-progress')
-ai = out / 'ZN-Viewer-Linux.AppImage'; ai.write_bytes(runtime.read_bytes() + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755)
+ai = out / appimage.NAME; ai.write_bytes(appimage.with_info(runtime.read_bytes()) + (work / 'app.sqfs').read_bytes()); ai.chmod(0o755); appimage.zsync(ai)
 run('npx', '-y', 'electron-builder@25.1.8', '--linux', 'tar.gz', '--arm64', cwd=stage, env=env)
 for f, g in [('win-x64.exe', 'Windows.exe'), ('win-x64.zip', 'Windows-no-install.zip'), ('linux-x64.tar.gz', 'Linux.tar.gz'), ('linux-arm64.tar.gz', 'Linux-ARM64.tar.gz')]: shutil.copyfile(dist / f'ZN-Viewer-{v}-{f}', out / f'ZN-Viewer-{g}')
 

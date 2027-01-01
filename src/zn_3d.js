@@ -34,7 +34,7 @@ function v3Prog(n) {
   const gl = V3.gl, each = f => Array.from({ length: n }, (_, i) => f(i)).join('');
   const fs = `#version 300 es
 precision highp float; precision highp sampler3D;
-${each(i => `uniform sampler3D v${i}; uniform sampler2D k${i}; uniform vec2 w${i}; uniform vec3 c${i}; uniform bool g${i};\n`)}uniform highp usampler3D st; uniform bool hasSt; uniform float ghost, bg; uniform bool nat; uniform vec3 pal[10];
+${each(i => `uniform sampler3D v${i}; uniform sampler2D k${i}; uniform vec2 w${i}; uniform vec3 c${i}; uniform bool g${i}; uniform float e${i};\n`)}uniform highp usampler3D st; uniform bool hasSt; uniform float ghost, bg; uniform bool nat; uniform vec3 pal[10];
 uniform mat3 inv; uniform vec3 size, vox; uniform vec2 res, pan, zr, zc; uniform float px, step_, cut, dens; uniform bool vol, shade, flip; uniform int axis;
 out vec4 o;
 vec3 tc(vec3 p) { vec3 t = p / size + .5; t.z = clamp(t.z, zc.x, zc.y); if (flip) t.y = 1. - t.y; return t; }
@@ -64,7 +64,7 @@ void main() {
     ${each(i => `float x${i} = texture(v${i}, t).r; if (g${i}) m${i} = max(m${i}, x${i} * texture(k${i}, t.xy).r); `)}if (s0 == 1u) continue;
     if (!vol) { ${each(i => `if (!g${i}) { m${i} = max(m${i}, x${i}); float v = (x${i} - w${i}.x) * w${i}.y; if (v > bn) { bn = v; tag = s0; } } `)}continue; }
     vec3 c = vec3(0.); float m = 0.;
-    ${each(i => `if (!g${i}) { float v = clamp((x${i} - w${i}.x) * w${i}.y, 0., 1.); c += v * c${i}; m = max(m, v); }`)}
+    ${each(i => `if (!g${i}) { float v = pow(clamp((x${i} - w${i}.x) * w${i}.y, 0., 1.), e${i}); c += v * c${i}; m = max(m, v); }`)}
     if (m <= 0.) continue; if (s0 > 2u) c = pal[s0 - 3u] * m; c /= sqrt(m);
     float al = 1. - exp(-dens * m * step_);
     if (shade) { vec3 g = vec3(sumv(p + vec3(vox.x, 0., 0.)) - sumv(p - vec3(vox.x, 0., 0.)), sumv(p + vec3(0., vox.y, 0.)) - sumv(p - vec3(0., vox.y, 0.)), sumv(p + vec3(0., 0., vox.z)) - sumv(p - vec3(0., 0., vox.z))) / vox;
@@ -74,7 +74,7 @@ void main() {
   if (nc > 1) { ${each(i => `M${i} += wt * max(m${i}, w${i}.x); `)}BN += wt * max(bn, 0.); if (wt > wb) { wb = wt; TG = tag; } }
   }
   if (nc > 1) { ${each(i => `m${i} = M${i}; `)}bn = BN; tag = TG; }
-  if (!vol) { ${each(i => `if (!g${i}) acc += clamp((m${i} - w${i}.x) * w${i}.y, 0., 1.) * c${i}; `)}if (tag > 2u) acc = pal[tag - 3u] * clamp(bn, 0., 1.); acc = min(acc, vec3(1.)); A = max(acc.r, max(acc.g, acc.b)); }
+  if (!vol) { ${each(i => `if (!g${i}) acc += pow(clamp((m${i} - w${i}.x) * w${i}.y, 0., 1.), e${i}) * c${i}; `)}if (tag > 2u) acc = pal[tag - 3u] * clamp(bn, 0., 1.); acc = min(acc, vec3(1.)); A = max(acc.r, max(acc.g, acc.b)); }
   vec3 back = vec3(bg);
   ${each(i => `if (g${i}) { float d = ghost * clamp((m${i} - w${i}.x) * w${i}.y, 0., 1.); if (nat) back *= 1. - d; else back += d * c${i}; } `)}acc += (1. - A) * min(back, vec3(1.));
   o = vec4(min(acc, vec3(1.)), 1.);
@@ -327,7 +327,8 @@ async function v3Render(W, H, view, coarse, alive) {
     gl.activeTexture(gl.TEXTURE0 + chs.length + 1 + i);
     gl.bindTexture(gl.TEXTURE_2D, V3.specks && v.mask || v3White(gl));
     gl.uniform2f(u['w' + i], c.min / v.scale, v.scale / Math.max(c.max - c.min, 1e-12));
-    gl.uniform3fv(u['c' + i], COLORS[c.color]);
+    gl.uniform1f(u['e' + i], c.gamma || 1);
+    gl.uniform3fv(u['c' + i], rgbOf(c.color));
     gl.uniform1i(u['g' + i], v3Trans(c) ? 1 : 0);
   });
   const cutOn = !!G3.tex;
@@ -395,7 +396,7 @@ function v3Marks(q, W, H, k, view) { // box, axes and scale bar; k = canvas pixe
   q.restore();
 }
 const v3View = k => ({ R: V3.R.slice(), um: 1 / (V3.zoom * k), px: V3.px, py: V3.py });
-const v3Key = () => JSON.stringify([V3.R, V3.zoom, V3.px, V3.py, V3.mode, V3.dens, V3.shade, V3.cut, V3.full, V3.drag, V3.tdStyle, V3.tds, V3.bgs, V3.specks, G3.rev, PC.z0, PC.z1, S.t, stage.clientWidth, stage.clientHeight, window.devicePixelRatio, v3Shown().map(c => [c.i, c.min, c.max, c.color, !!V3.vol?.ch[c.i]])]);
+const v3Key = () => JSON.stringify([V3.R, V3.zoom, V3.px, V3.py, V3.mode, V3.dens, V3.shade, V3.cut, V3.full, V3.drag, V3.tdStyle, V3.tds, V3.bgs, V3.specks, G3.rev, PC.z0, PC.z1, S.t, stage.clientWidth, stage.clientHeight, window.devicePixelRatio, v3Shown().map(c => [c.i, c.min, c.max, c.gamma, c.color, !!V3.vol?.ch[c.i]])]);
 function v3Draw(W, H, dpr) { // called by draw(): shows the last finished picture and starts a new one when something changed
   if (V3.front && V3.vol) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(V3.front, 0, 0, cv.width, cv.height); v3Marks(ctx, cv.width, cv.height, dpr, v3View(dpr)); if (G3.poly) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = '#ffe14a'; ctx.fillStyle = 'rgba(255,225,74,.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); G3.poly.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
   $('#stZoom').innerHTML = '<b>3D</b>' + (V3.vol ? ` &nbsp;${V3.vol.nx}×${V3.vol.ny}×${V3.vol.nz} voxels` : ''); if (V3.key !== v3Key()) v3Update();
@@ -413,7 +414,7 @@ async function v3Update() {
   finally { V3.busy = false; v3Msg(''); }
 }
 function v3Msg(m) { const e = $('#v3Msg'); e.textContent = m; e.hidden = !m; }
-function v3Swap() { for (const c of S.ch) { const w = V3.win[c.i], now = [c.min, c.max, c.dmin, c.dmax]; if (w.v) [c.min, c.max, c.dmin, c.dmax] = w.v; w.v = now; } syncSliders(); drawHist(); drawLuts(); } // 3D keeps its own display range
+function v3Swap() { for (const c of S.ch) { const w = V3.win[c.i], now = [c.min, c.max, c.dmin, c.dmax, c.gamma]; if (w.v) [c.min, c.max, c.dmin, c.dmax, c.gamma] = w.v; w.v = now; } syncSliders(); drawHist(); drawLuts(); } // 3D keeps its own display range
 function v3Open() {
   const h = S.h; if (!h || h.nz < 2 || V3.on || !imgData) return; try { v3GL(); } catch (e) { toast('3D view: ' + e.message, 7000); return; }
   if (V3.for !== h) { v3Free(); g3Reset(); V3.for = h; V3.win = S.ch.map(() => ({})); V3.skip = {}; if (S.ch.some(c => !v3Trans(c))) for (const c of S.ch) if (v3Trans(c)) V3.skip[c.i] = true; V3.R = v3I(); V3.zoom = 0; V3.cut = 0; V3.front = null; }
@@ -426,10 +427,10 @@ function v3Forget() { v3Close(); v3Free(); g3Reset(); V3.for = null; V3.front = 
 /* ---------- saving ---------- */
 function v3Record(what, W, H) {
   const v = V3.vol, d = v3Voxel(v.h), L = [`ZN Viewer ${ZN_VERSION}: ${what}`, 'Source image: ' + (S.openNode.path || S.openNode.name), v.h.nt > 1 ? 'Time point: ' + (S.t + 1) : '', `Picture: ${W} x ${H} pixels, orthographic projection`,
-    `Voxel size (x, y, z): ${d.map(x => +x.toFixed(4)).join(' x ')} µm` + (v.h.dz > 0 ? '' : ' (Z step not recorded in the file; assumed equal to the pixel size)'), v.bin > 1 ? `Averaged ${v.bin} x ${v.bin} pixels in x and y before rendering` : 'Full pixel resolution', `Sections: ${pcRangeStr(PC.z0, PC.z1)} of ${v.nz}`,
+    `Voxel size (x, y, z): ${d.map(x => +x.toFixed(4)).join(' x ')} µm` + pxNote(v.h) + (v.h.dz > 0 ? '' : ' (Z step not recorded in the file; assumed equal to the pixel size)'), v.bin > 1 ? `Averaged ${v.bin} x ${v.bin} pixels in x and y before rendering` : 'Full pixel resolution', `Sections: ${pcRangeStr(PC.z0, PC.z1)} of ${v.nz}`,
     V3.mode === 'max' ? 'Rendering: maximum intensity along each line of sight' : `Rendering: emission-absorption volume rendering, front to back; absorption ${+v3Density().toPrecision(3)} per µm at the display maximum; color divided by the square root of brightness` + (V3.shade ? '; gradient shading, light from the viewer' : ''),
     `Sampling: trilinear, every ${+v3Step().toFixed(4)} µm`, V3.cut ? `Front ${Math.round(V3.cut * 100)} % of the depth cut away` : '', 'Rotation (rows, volume to view; x right, y down, z away from the viewer): ' + V3.R.map(x => +x.toFixed(4)).join(', '),
-    'Channels (linear display scaling, minimum-maximum):', ...v3Shown().map(c => `  ${chanDesc(c, c.i)}: ${c.color}, ${c.min}-${c.max}` + (v3Trans(c) ? `; transmitted light, maximum along the line of sight at ${V3.tds[V3.tdStyle]} % strength behind the fluorescence, ${{ nat: 'drawn dark on the light background', inv: 'inverted (absorbing parts bright)', raw: 'as recorded' }[V3.tdStyle]}` + (V3.vol.ch[c.i]?.dark ? '; background removed (values are counts below a quadratic background fitted to each section)' : '') + (V3.specks && V3.vol.ch[c.i]?.mask ? '; loose specks hidden (dark patches smaller than 1/50 of the largest in the projection)' : '') : '')), `Picture background: ${V3.bgs[v3BgKey()]} % gray level (0 black, 100 white)`, ...g3Text(), ...(g3Active() ? ['Shown: ' + g3ViewText()] : []), '', 'For illustration only: do not measure intensities on this picture. The original image file was not changed.'];
+    'Channels (display scaling: minimum-maximum, in a straight line unless a gamma is given):', ...v3Shown().map(c => `  ${chanDesc(c, c.i)}: ${c.color}, ${c.min}-${c.max}` + (toneOf(c) ? ', gamma ' + c.gamma : '') + (v3Trans(c) ? `; transmitted light, maximum along the line of sight at ${V3.tds[V3.tdStyle]} % strength behind the fluorescence, ${{ nat: 'drawn dark on the light background', inv: 'inverted (absorbing parts bright)', raw: 'as recorded' }[V3.tdStyle]}` + (V3.vol.ch[c.i]?.dark ? '; background removed (values are counts below a quadratic background fitted to each section)' : '') + (V3.specks && V3.vol.ch[c.i]?.mask ? '; loose specks hidden (dark patches smaller than 1/50 of the largest in the projection)' : '') : '')), `Picture background: ${V3.bgs[v3BgKey()]} % gray level (0 black, 100 white)`, ...g3Text(), ...(g3Active() ? ['Shown: ' + g3ViewText()] : []), '', 'For illustration only: do not measure intensities on this picture. The original image file was not changed.'];
   return L.filter((x, i) => x || i > 12).join('\r\n') + '\r\n';
 }
 async function v3Shot(W, H, view, k) { if (!await v3Render(W, H, view, false)) throw new Error('the graphics card could not draw the picture'); const o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d'); q.drawImage(V3.gl.canvas, 0, 0); v3Marks(q, W, H, k, view); return o; }
@@ -442,17 +443,18 @@ async function v3Save(movie) { // movie: '' (picture), 'y' (turn left-right) or 
   V3.saving = true; PC.busy = true; PC.saving = dvn.basename(p); pcUI(); v3UI();
   try {
     while (V3.busy) await new Promise(r => setTimeout(r, 10)); if (!await v3Load()) throw new Error('the stack is not loaded');
+    const { inside } = await pvRecord(p, v3Record(movie ? `rotation movie, 360 degrees about the ${movie === 'y' ? 'vertical' : 'horizontal'} screen axis in ${N} frames at 30 frames per second (${mp4 ? 'MP4, H.264' : 'AVI, Motion-JPEG'}); the rotation below is the first frame` : '3D picture', W, H), { data: { view: pvView(), rotation: view.R, zoom: view.um, mode: V3.mode, density: V3.dens, shading: V3.shade, cut: V3.cut, objects: G3.lab ? g3Text() : null } });
     if (!movie) { const o = await v3Shot(W, H, view, k), b = await new Promise(r => o.toBlob(r, 'image/png')); await dvn.writeBytes(p, new Uint8Array(await b.arrayBuffer())); }
     else {
-      avi = mp4 ? await mp4Writer(p, W, H, 30) : await aviWriter(p, W, H, 30, true, N);
+      avi = mp4 ? await mp4Writer(p, W, H, 30, inside) : await aviWriter(p, W, H, 30, true, N);
       for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; const o = await v3Shot(W, H, { ...view, R: v3Mul(movie === 'y' ? v3Ry(a) : v3Rx(a), view.R) }, k); if (mp4) await avi.add(o); else { const b = await new Promise(r => o.toBlob(r, 'image/jpeg', 0.93)); await avi.add(new Uint8Array(await b.arrayBuffer())); } v3Msg(`Saving movie… ${Math.round(100 * (i + 1) / N)} %`); }
       await avi.finish(); avi = null;
     }
-    await dvn.writeText(p.slice(0, -4) + '_processing.txt', v3Record(movie ? `rotation movie, 360 degrees about the ${movie === 'y' ? 'vertical' : 'horizontal'} screen axis in ${N} frames at 30 frames per second (${mp4 ? 'MP4, H.264' : 'AVI, Motion-JPEG'}); the rotation below is the first frame` : '3D picture', W, H)); toastOk('Saved ' + dvn.basename(p), 4000); pvMake([p, pvBeside(p)]);
+    toastOk('Saved ' + dvn.basename(p), 4000);
   } catch (e) { console.error(e); if (avi) await avi.abort(); toast('Could not save: ' + e.message, 9000); }
   finally { V3.saving = false; PC.busy = false; PC.saving = ''; v3Msg(''); pcUI(); v3UI(); V3.key = ''; if (S.h) draw(); }
 }
-const v3Items = () => [['Save 3D picture (PNG)…', () => v3Save('')], ['Save rotation movie, left to right…', () => v3Save('y')], ['Save rotation movie, over the top…', () => v3Save('x')], ...(G3.lab && G3.objs.length ? [['Save table of 3D objects (CSV)…', () => g3Save('csv')], ['Save object labels (TIFF stack)…', () => g3Save('tif')]] : [])];
+const v3Items = () => [['Save 3D picture (PNG)…', () => v3Save('')], ['Save rotation movie, left to right…', () => v3Save('y')], ['Save rotation movie, over the top…', () => v3Save('x')], ...(G3.lab && G3.objs.length ? [['Save table of 3D objects…', () => g3Save('csv')], ['Save object labels (TIFF stack)…', () => g3Save('tif')]] : [])];
 
 /* ---------- controls ---------- */
 const v3UIbg = () => { $('#v3Bg').value = V3.bgs[v3BgKey()]; };
@@ -460,7 +462,7 @@ function v3UI() {
   wsHome();
   const b = $('#b3D'); if (!b) return; b.disabled = !S.h || S.h.nz < 2 || V3.saving; b.classList.toggle('on', V3.on); if (!V3.on) return;
   $('#v3Bar').inert = V3.saving; $('#v3Max').classList.toggle('on', V3.mode === 'max'); $('#v3Vol').classList.toggle('on', V3.mode === 'vol'); v3UIbg(); $('#v3VolOpt').hidden = V3.mode !== 'vol'; $('#v3TDOpt').hidden = !v3Shown().some(v3Trans); $('#v3TD').value = V3.tds[V3.tdStyle]; $('#v3TDStyle').value = V3.tdStyle; $('#v3Sp').checked = V3.specks; $('#v3SpL').hidden = V3.tdStyle === 'raw'; g3UI();
-  $('#v3Dens').value = V3.dens; $('#v3Shade').checked = V3.shade; $('#v3BoxOn').checked = V3.box; $('#v3Cut').value = V3.cut * 100; $('#v3Full').value = V3.full ? '1' : '0'; if (document.activeElement !== $('#v3Z')) $('#v3Z').value = pcRangeStr(PC.z0, PC.z1);
+  $('#v3Dens').value = V3.dens; $('#v3Shade').checked = V3.shade; $('#v3BoxOn').checked = V3.box; $('#v3Cut').value = V3.cut * 100; $('#v3Full').value = V3.full ? '1' : '0'; if (document.activeElement !== $('#v3Z')) $('#v3Z').value = pcRangeStr(PC.z0, PC.z1); pdSync();
   $('#v3Ch').replaceChildren(...S.ch.map(c => { const e = znNew('button', 'v3c' + (c.on && !V3.skip[c.i] ? ' on' : ''), c.label); e.style.setProperty('--c', css(c.color)); e.title = 'Show or hide this channel in 3D'; e.onclick = () => { if (!c.on) { c.on = true; delete V3.skip[c.i]; buildChannelUI(); refresh(); } else if (V3.skip[c.i]) delete V3.skip[c.i]; else V3.skip[c.i] = true; v3UI(); draw(); }; return e; }));
 }
 (function () {
@@ -484,6 +486,7 @@ function v3UI() {
   let calm = 0; const quick = () => { V3.drag = true; clearTimeout(calm); calm = setTimeout(() => { if (drag3) return; V3.drag = false; if (V3.on) draw(); }, 180); };
   $('#v3Dens').oninput = e => { V3.dens = +e.target.value; quick(); keep('v3Dens', V3.dens); }; $('#v3Cut').oninput = e => { V3.cut = e.target.value / 100; quick(); draw(); };
   $('#v3TD').oninput = e => { V3.tds[V3.tdStyle] = +e.target.value; quick(); keep('v3TDs', V3.tds); }; $('#v3Bg').oninput = e => { V3.bgs[v3BgKey()] = +e.target.value; quick(); keep('v3Bgs', V3.bgs); };
+  for (const id of ['#v3Dens', '#v3TD', '#v3Bg', '#v3Cut']) slNum($(id));
   $('#v3TDStyle').onchange = e => { const was = V3.tdStyle; V3.tdStyle = e.target.value; if ((was === 'raw') !== (V3.tdStyle === 'raw')) for (const c of S.ch) if (v3Trans(c)) { const v = V3.vol?.ch[c.i]; if (v) { V3.gl.deleteTexture(v.tex); delete V3.vol.ch[c.i]; } V3.win[c.i].set = false; } keep('v3TDStyle', V3.tdStyle); };
   $('#v3Shade').onchange = e => { V3.shade = e.target.checked; keep('v3Shade', V3.shade); }; $('#v3BoxOn').onchange = e => { V3.box = e.target.checked; keep('v3Box', V3.box); };
   $('#v3Full').onchange = e => { V3.full = e.target.value === '1'; v3UI(); draw(); };

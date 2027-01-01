@@ -4,9 +4,9 @@
   {
    "id": "colocalization",
    "name": "Two-channel colocalization",
-   "version": "1.1.1",
+   "version": "1.1.3",
    "api": 1,
-   "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
+   "purpose": "Compares two channels pixel by pixel: Pearson correlation and Manders overlap (M1, M2), in the whole image or each region.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -78,7 +78,8 @@
       "key": "method",
       "is": "Typed values"
      },
-     "default": 0
+     "default": 0,
+     "histogram": "a"
     },
     {
      "key": "tb",
@@ -89,18 +90,19 @@
       "key": "method",
       "is": "Typed values"
      },
-     "default": 0
+     "default": 0,
+     "histogram": "b"
     }
    ],
    "field": "intensity",
-   "sha256": "ae3bc9383cb2c5426322f35571cfd698c3b79f9e307c4f4d2f449dffe92c740d"
+   "sha256": "957fca31c117aab27e3af3198d1071d49eaa1bc8c6a0e5b3f374c270c1727941"
   },
   {
    "id": "region-statistics",
    "name": "Region statistics",
-   "version": "1.1.1",
+   "version": "1.1.2",
    "api": 1,
-   "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
+   "purpose": "Lists area, mean, median, SD, minimum, maximum and background-subtracted total of each region and channel.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -137,14 +139,14 @@
    },
    "inputs": [],
    "field": "intensity",
-   "sha256": "d194f056aa7801c46247e754cff95fb88834ac2c108cff0b94d735c6ff21056b"
+   "sha256": "c4489bd01a902a6eabd61d539e5fa1a43a8d96b88e51753238448ef67dc07fd6"
   },
   {
    "id": "count-spots",
    "name": "Count spots",
-   "version": "1.1.1",
+   "version": "1.2.1",
    "api": 1,
-   "purpose": "Find and count small bright dots such as puncta, vesicles or nuclei of similar size in the section shown, in the whole image and in each region.",
+   "purpose": "Finds and counts small bright dots such as puncta, vesicles or small nuclei, in the whole image and in each region.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -196,7 +198,12 @@
      "default": 6,
      "min": 2,
      "max": 100,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      2,
+      40
+     ],
+     "draw": "diameter"
     },
     {
      "key": "k",
@@ -206,18 +213,26 @@
      "default": 6,
      "min": 1,
      "max": 100,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      2,
+      40
+     ],
+     "ends": [
+      "More spots",
+      "Fewer spots"
+     ]
     }
    ],
    "field": "cells",
-   "sha256": "f218f4c5ffc0d8fe5d4b9728ad37bd2166e1bcb370a3a5dd169dc2be8449ef22"
+   "sha256": "7480f115c464e4cf80d5a34b919a57c89c609b4b9421c1717266378835a353b5"
   },
   {
    "id": "line-profile",
    "name": "Line profile",
-   "version": "1.0.1",
+   "version": "1.0.3",
    "api": 1,
-   "purpose": "Intensity along each line you drew with the Measure tool, for every channel, as a plot and a table. The line can be widened to average out noise.",
+   "purpose": "Plots the intensity of every channel along each line you drew, and lists it in a table.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -257,11 +272,15 @@
      "key": "width",
      "label": "Line width (pixels)",
      "type": "number",
-     "help": "Averages this many parallel lines, one pixel apart, centred on the line you drew",
+     "help": "Averages this many parallel lines, one pixel apart, centered on the line you drew",
      "default": 1,
      "min": 1,
      "max": 200,
-     "step": 1
+     "step": 1,
+     "slider": [
+      1,
+      40
+     ]
     },
     {
      "key": "scale",
@@ -272,17 +291,18 @@
     }
    ],
    "field": "intensity",
-   "sha256": "c1a27fe17b71425e06f8525602e24ddcbbaf2028d086abc7f40049e66c80096c"
+   "sha256": "73bcd8796c5910871714d231bab44a8e6b7696b2282c178db25cbb8fec2b079c"
   },
   {
    "id": "nuclear-cytoplasmic-ratio",
    "name": "Nuclear to cytoplasmic ratio",
-   "version": "1.2.0",
+   "version": "1.2.2",
    "api": 1,
-   "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio. Touching nuclei are divided, and a scale bar in the picture is ignored.",
+   "purpose": "Compares a channel inside each nucleus with a ring around it, to estimate the nuclear to cytoplasmic (N/C) ratio.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
+    "touching",
     "nuclear",
     "nucleus",
     "nuclei",
@@ -344,10 +364,15 @@
      "label": "Smoothing (pixels)",
      "type": "number",
      "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels.",
+     "more": true,
      "default": 1.5,
      "min": 0,
      "max": 20,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      0,
+      8
+     ]
     },
     {
      "key": "method",
@@ -370,33 +395,37 @@
       "key": "method",
       "is": "Typed value"
      },
-     "default": 500
+     "default": 500,
+     "histogram": "nuc"
     },
     {
      "key": "small",
-     "label": "Smallest nucleus (diameter, pixels)",
+     "label": "Smallest nucleus diameter (pixels)",
      "type": "number",
      "help": "Smaller objects are ignored",
      "default": 10,
      "min": 1,
      "max": 2000,
-     "step": 1
+     "step": 1,
+     "draw": "diameter"
     },
     {
      "key": "large",
-     "label": "Largest nucleus (diameter, pixels; 0 = any)",
+     "label": "Largest nucleus diameter (pixels, 0 = no limit)",
      "type": "number",
      "help": "Leaves out clumps of touching nuclei. No ring runs through them.",
      "default": 0,
      "min": 0,
      "max": 5000,
-     "step": 1
+     "step": 1,
+     "draw": "diameter"
     },
     {
      "key": "split",
      "label": "Divide touching nuclei",
      "type": "check",
      "help": "Cuts an object at its waist, where two dents of its outline face each other. Switch off to measure touching nuclei as one",
+     "more": true,
      "default": true
     },
     {
@@ -404,6 +433,7 @@
      "label": "Ignore a scale bar in the picture",
      "type": "check",
      "help": "A thin white line and its label, burned into the picture, would count as nuclei",
+     "more": true,
      "default": true
     },
     {
@@ -414,7 +444,11 @@
      "default": 2,
      "min": 0,
      "max": 30,
-     "step": 1
+     "step": 1,
+     "slider": [
+      0,
+      15
+     ]
     },
     {
      "key": "ring",
@@ -424,11 +458,15 @@
      "default": 5,
      "min": 1,
      "max": 50,
-     "step": 1
+     "step": 1,
+     "slider": [
+      1,
+      25
+     ]
     },
     {
      "key": "bg",
-     "label": "Background to subtract",
+     "label": "Background",
      "type": "choice",
      "help": "The ratio depends strongly on this. A region without cells is best.",
      "options": [
@@ -443,18 +481,19 @@
      "label": "Leave out nuclei cut by the image edge",
      "type": "check",
      "help": "",
+     "more": true,
      "default": true
     }
    ],
    "field": "cells",
-   "sha256": "fdd33f1657d247932a535fd2f43416b29708925f70f6b9f68effa8470e3e01bd"
+   "sha256": "33bf76e6ceaa667d25f58fb21ea599d13e5dabe02ae6ee208a9d38848fff0d9e"
   },
   {
    "id": "calcium-events",
    "name": "Spontaneous calcium events",
-   "version": "1.1.1",
+   "version": "1.1.3",
    "api": 1,
-   "purpose": "Finds calcium events in the curve of each region without needing a stimulus, and gives their number, rate, amplitude, duration and area.",
+   "purpose": "Finds calcium events in the curve of each region without a stimulus: number, rate, amplitude, duration and area.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -506,10 +545,15 @@
      "label": "Baseline window (s; frames if no times)",
      "type": "number",
      "help": "F0 at each moment is the 8th percentile of the curve in this window around it. Make it several times longer than your longest event.",
+     "more": true,
      "default": 20,
      "min": 1,
      "max": 100000,
-     "step": 1
+     "step": 1,
+     "slider": [
+      2,
+      120
+     ]
     },
     {
      "key": "level",
@@ -526,7 +570,7 @@
     },
     {
      "key": "start",
-     "label": "An event starts above (x noise SD)",
+     "label": "Event starts above (x noise SD)",
      "type": "number",
      "help": "",
      "when": {
@@ -536,11 +580,19 @@
      "default": 3,
      "min": 1,
      "max": 50,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      1,
+      10
+     ],
+     "ends": [
+      "More events",
+      "Fewer events"
+     ]
     },
     {
      "key": "end",
-     "label": "and ends below (x noise SD)",
+     "label": "Event ends below (x noise SD)",
      "type": "number",
      "help": "",
      "when": {
@@ -550,7 +602,11 @@
      "default": 0.5,
      "min": 0,
      "max": 50,
-     "step": 0.1
+     "step": 0.1,
+     "slider": [
+      0,
+      5
+     ]
     },
     {
      "key": "frames",
@@ -564,13 +620,18 @@
      "default": 3,
      "min": 1,
      "max": 10000,
-     "step": 1
+     "step": 1,
+     "slider": [
+      1,
+      20
+     ]
     },
     {
      "key": "gap",
-     "label": "A pause longer than this cuts the curve (frames)",
+     "label": "Longest gap (frames)",
      "type": "number",
-     "help": "Missing frames or a break in the recording. No event is followed across a longer one, and that time is not part of the rate.",
+     "help": "Missing frames or a break in the recording. A longer one cuts the curve: no event is followed across it, and that time is not part of the rate.",
+     "more": true,
      "default": 3,
      "min": 1,
      "max": 10000,
@@ -585,17 +646,20 @@
     }
    ],
    "field": "activity",
-   "sha256": "f57da3c7435e9ce8f77d35e1d957e49da7b1a6446b20b2a9508265860831155a"
+   "sha256": "2d303a85d1e998a89e579db239fe2914b89f80ab3f13e01526cfaa336b65f4f1"
   },
   {
    "id": "object-shapes",
    "name": "Count and measure objects",
-   "version": "1.2.0",
+   "version": "1.2.2",
    "api": 1,
-   "purpose": "Finds separate objects by a threshold, or takes your own regions, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Touching objects can be divided. A scale bar in the picture is ignored.",
+   "purpose": "Finds separate objects by a threshold, or takes your regions, and measures number, area, shape and brightness.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
+    "touching",
+    "stained area",
+    "area covered",
     "object",
     "objects",
     "count",
@@ -665,7 +729,7 @@
     },
     {
      "key": "what",
-     "label": "Objects are",
+     "label": "Objects",
      "type": "choice",
      "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ.",
      "options": [
@@ -680,10 +744,15 @@
      "label": "Smoothing (pixels)",
      "type": "number",
      "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels.",
+     "more": true,
      "default": 1,
      "min": 0,
      "max": 20,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      0,
+      8
+     ]
     },
     {
      "key": "method",
@@ -706,31 +775,35 @@
       "key": "method",
       "is": "Typed value"
      },
-     "default": 500
+     "default": 500,
+     "histogram": "ch"
     },
     {
      "key": "small",
-     "label": "Smallest object (pixels)",
+     "label": "Smallest object area (pixels)",
      "type": "number",
      "help": "",
      "default": 20,
      "min": 1,
-     "step": 1
+     "step": 1,
+     "draw": "area"
     },
     {
      "key": "large",
-     "label": "Largest object (pixels, 0 = no limit)",
+     "label": "Largest object area (pixels, 0 = no limit)",
      "type": "number",
      "help": "",
      "default": 0,
      "min": 0,
-     "step": 1
+     "step": 1,
+     "draw": "area"
     },
     {
      "key": "holes",
      "label": "Fill holes",
      "type": "check",
      "help": "",
+     "more": true,
      "default": true
     },
     {
@@ -749,6 +822,7 @@
       "key": "what",
       "is": "Brighter than a threshold"
      },
+     "more": true,
      "default": true
     },
     {
@@ -756,21 +830,26 @@
      "label": "Leave out objects cut by the image edge",
      "type": "check",
      "help": "Their size and shape are not known. Switch off to measure the area covered.",
+     "more": true,
      "default": true
     }
    ],
    "field": "shape",
-   "sha256": "806d65d832a93c611244f1850390f0e7fc38576d361a9b80c143f2c7304dfb76"
+   "sha256": "ef56a9b9bba38da7a6b2e32d923d487899004497c84984cee937b5c8a08685db"
   },
   {
    "id": "positive-cells",
    "name": "Percentage of positive cells",
-   "version": "1.2.0",
+   "version": "1.3.1",
    "api": 1,
-   "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain. Touching nuclei are divided, and a scale bar in the picture is ignored.",
+   "purpose": "Counts the cells that are positive for one or two markers, from the mean brightness of each cell and a cutoff.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
+    "touching",
+    "imagej",
+    "cellpose",
+    "stardist",
     "positive",
     "cells",
     "percentage",
@@ -822,7 +901,7 @@
    "inputs": [
     {
      "key": "cells",
-     "label": "Cells are",
+     "label": "Cells",
      "type": "choice",
      "help": "",
      "withoutRegions": "Nuclei found in a stain",
@@ -869,7 +948,8 @@
       "key": "find",
       "is": "Typed value"
      },
-     "default": 100
+     "default": 100,
+     "histogram": "nuc"
     },
     {
      "key": "sigma",
@@ -880,14 +960,19 @@
       "key": "cells",
       "is": "Nuclei found in a stain"
      },
+     "more": true,
      "default": 1.5,
      "min": 0,
      "max": 20,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      0,
+      8
+     ]
     },
     {
      "key": "small",
-     "label": "Smallest nucleus (pixels)",
+     "label": "Smallest nucleus area (pixels)",
      "type": "number",
      "help": "",
      "when": {
@@ -896,7 +981,8 @@
      },
      "default": 50,
      "min": 1,
-     "step": 1
+     "step": 1,
+     "draw": "area"
     },
     {
      "key": "split",
@@ -907,6 +993,7 @@
       "key": "cells",
       "is": "Nuclei found in a stain"
      },
+     "more": true,
      "default": true
     },
     {
@@ -918,6 +1005,7 @@
       "key": "cells",
       "is": "Nuclei found in a stain"
      },
+     "more": true,
      "default": true
     },
     {
@@ -949,7 +1037,11 @@
       "is": "Typed value"
      },
      "default": null,
-     "min": 0
+     "min": 0,
+     "histogram": {
+      "table": "Cells",
+      "column": "marker_minus_background"
+     }
     },
     {
      "key": "two",
@@ -979,13 +1071,18 @@
       "is": true
      },
      "default": null,
-     "min": 0
+     "min": 0,
+     "histogram": {
+      "table": "Cells",
+      "column": "second_minus_background"
+     }
     },
     {
      "key": "bg",
      "label": "Background",
      "type": "choice",
      "help": "",
+     "more": true,
      "options": [
       "Darkest 2% of the image",
       "Regions ticked bkg",
@@ -995,14 +1092,14 @@
     }
    ],
    "field": "cells",
-   "sha256": "9d8abc88b02c340631daa4c7d2608cfebce556441629186268e23cb3287e6bcb"
+   "sha256": "e4a5bb18842ad0c6f541535013f0375faca1b43a352b820fedaa6cd1f6e59506"
   },
   {
    "id": "kymograph",
    "name": "Kymograph",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "Intensity along a line you drew, at every time point, as one picture: position from left to right, time from top to bottom. Moving things become slanted lines.",
+   "purpose": "Shows the intensity along a line over time as one picture, in which moving things become slanted lines.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -1053,15 +1150,19 @@
      "key": "width",
      "label": "Line width (pixels)",
      "type": "number",
-     "help": "Uses this many parallel lines, one pixel apart, centred on the line you drew",
+     "help": "Uses this many parallel lines, one pixel apart, centered on the line you drew",
      "default": 3,
      "min": 1,
      "max": 200,
-     "step": 1
+     "step": 1,
+     "slider": [
+      1,
+      40
+     ]
     },
     {
      "key": "join",
-     "label": "Across the width take the",
+     "label": "Across the width",
      "type": "choice",
      "help": "Maximum shows small bright particles better; the mean is the choice for measuring brightness",
      "options": [
@@ -1086,14 +1187,14 @@
     }
    ],
    "field": "activity",
-   "sha256": "dd598e884d7592c6f100c8be64b22b1d8c7c49711cb080058c1732b0aadb28d1"
+   "sha256": "04acadb3c272d6d1db4acfaf86d700d78b083331406f6d6a9b57a22f4a944ce6"
   },
   {
    "id": "frap-recovery",
    "name": "FRAP recovery",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "Fits the recovery of fluorescence after photobleaching in each bleached region: half-time, mobile fraction and rate, corrected for background and for bleaching during imaging.",
+   "purpose": "Fits the recovery after photobleaching in each bleached region: half-time, mobile fraction and rate.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -1169,9 +1270,10 @@
     },
     {
      "key": "pre",
-     "label": "Images before bleaching to average (0 = all)",
+     "label": "Baseline images (0 = all)",
      "type": "number",
-     "help": "Leave out the first images if the brightness was not yet stable",
+     "help": "How many images just before bleaching are averaged. Leave out the first ones if the brightness was not yet stable",
+     "more": true,
      "default": 0,
      "min": 0,
      "step": 1
@@ -1181,15 +1283,16 @@
      "label": "Last image to fit (0 = all)",
      "type": "number",
      "help": "Counted from 1",
+     "more": true,
      "default": 0,
      "min": 0,
      "step": 1
     },
     {
      "key": "ref",
-     "label": "Correct bleaching during imaging",
+     "label": "Bleaching correction",
      "type": "choice",
-     "help": "Draw a region over the whole cell, or over an unbleached cell, and give it a name that begins with ref.",
+     "help": "Corrects for bleaching during imaging. Draw a region over the whole cell, or over an unbleached cell, and give it a name that begins with ref.",
      "options": [
       "With regions named ref...",
       "No"
@@ -1198,14 +1301,14 @@
     }
    ],
    "field": "activity",
-   "sha256": "59d7cc0a8b14634a05fe83c85da2fbb9db482db9b193089d48a7ef36ebccf7f6"
+   "sha256": "4a9647590b4c2599c53664431496e09d87de1e20a9678d2e37a3c2fa7184daad"
   },
   {
    "id": "sholl-analysis",
    "name": "Sholl analysis",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "How often the branches of a neuron, glial cell or other branching shape cross circles of growing size around the cell body. Draw a region on each cell body; its center is the center of the circles.",
+   "purpose": "Counts how often the branches of a cell cross circles of growing size around its cell body. Draw a region on each cell body first.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -1263,10 +1366,15 @@
      "label": "Smoothing (pixels)",
      "type": "number",
      "help": "Gaussian sigma, before the threshold",
+     "more": true,
      "default": 1,
      "min": 0,
      "max": 20,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      0,
+      8
+     ]
     },
     {
      "key": "method",
@@ -1288,7 +1396,8 @@
       "key": "method",
       "is": "Typed value"
      },
-     "default": 500
+     "default": 500,
+     "histogram": "ch"
     },
     {
      "key": "step",
@@ -1298,13 +1407,18 @@
      "default": 5,
      "min": 0.1,
      "max": 10000,
-     "step": 0.1
+     "step": 0.1,
+     "slider": [
+      1,
+      50
+     ]
     },
     {
      "key": "start",
-     "label": "First circle (0 = just outside the cell body)",
+     "label": "First circle (0 = outside the cell body)",
      "type": "number",
      "help": "",
+     "more": true,
      "default": 0,
      "min": 0,
      "step": 1
@@ -1314,6 +1428,7 @@
      "label": "Last circle (0 = up to the image edge)",
      "type": "number",
      "help": "",
+     "more": true,
      "default": 0,
      "min": 0,
      "step": 1
@@ -1323,21 +1438,24 @@
      "label": "Only what is connected to the cell body",
      "type": "check",
      "help": "Leaves out other cells and dirt, but also branches with a gap",
+     "more": true,
      "default": true
     }
    ],
    "field": "shape",
-   "sha256": "b4712a235fe44f229e157c921e1258bfd6e25488bd51ec6869d22c42dee12ff3"
+   "sha256": "8dee02ecea6328d5178ec74fa95b6184a64c72b6c76f5c008fb3503f9962a65d"
   },
   {
    "id": "fiber-orientation",
    "name": "Fiber direction and alignment",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "Main direction of fibers or stripes and how well they are aligned, for the whole image or each region. For actin, microtubules, collagen, muscle, plant walls, textiles or any striped texture.",
+   "purpose": "Measures the main direction of fibers or stripes and how well they are aligned, in the whole image or each region.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
+    "plant wall",
+    "textile",
     "fiber",
     "fibre",
     "fibers",
@@ -1397,7 +1515,11 @@
      "default": 1.5,
      "min": 0.5,
      "max": 50,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      0.5,
+      10
+     ]
     },
     {
      "key": "window",
@@ -1407,18 +1529,22 @@
      "default": 5,
      "min": 1,
      "max": 200,
-     "step": 1
+     "step": 1,
+     "slider": [
+      1,
+      50
+     ]
     }
    ],
    "field": "shape",
-   "sha256": "6bc8dafabfafb146e8d27fca00a2a0635e4e48b52073820437222828f7d4745a"
+   "sha256": "4d7541c137b17d4b053d921b40b5fb4126ed003202c17995e5ed34b281dc4cf6"
   },
   {
    "id": "response-speed",
    "name": "Speed of responses",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "How fast each region responds to each stimulus and how fast it returns: rise time from 10 to 90 %, time to half of the peak, half-decay time and width.",
+   "purpose": "Measures how fast each region responds to a stimulus and returns: rise time, half-decay time and width.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -1502,13 +1628,18 @@
      "default": 3,
      "min": 0,
      "max": 100,
-     "step": 0.5
+     "step": 0.5,
+     "slider": [
+      0,
+      10
+     ]
     },
     {
      "key": "least",
      "label": "Smallest peak (%)",
      "type": "number",
      "help": "The peak must pass this too. 0 switches it off.",
+     "more": true,
      "default": 0,
      "min": 0,
      "max": 100000,
@@ -1516,27 +1647,32 @@
     },
     {
      "key": "smooth",
-     "label": "Average over frames",
+     "label": "Smoothing (frames)",
      "type": "number",
      "help": "1 uses the curve as it is. 3 or 5 calms a noisy curve, but makes fast rises look slower.",
      "default": 1,
      "min": 1,
      "max": 101,
-     "step": 2
+     "step": 2,
+     "slider": [
+      1,
+      15
+     ]
     }
    ],
    "field": "activity",
-   "sha256": "98db29941aeb6c46523516bb6b130a6aad9d60b3e28046a10da69be9544788d2"
+   "sha256": "a19e1177a96cd18299edb94c6702951464f181b5a937eeaf65f4f0721bf8e8e1"
   },
   {
    "id": "region-correlation",
    "name": "Regions active together",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "Compares the curves of every two regions over time and shows which ones go up and down together, as a heat map and a table of Pearson correlations.",
+   "purpose": "Shows which regions go up and down together, as a heat map and a table of Pearson correlations.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
+    "curves",
     "correlation",
     "correlated",
     "synchrony",
@@ -1598,9 +1734,9 @@
     },
     {
      "key": "tail",
-     "label": "Also leave out after each response (s)",
+     "label": "Leave out after responses (s; frames if no times)",
      "type": "number",
-     "help": "Responses often fall slowly after the response window. What is left of them would make regions look correlated. Without frame times this is a number of frames.",
+     "help": "Responses often fall slowly after the response window. What is left of them would make regions look correlated.",
      "when": {
       "key": "part",
       "is": "Without stimuli and responses"
@@ -1608,7 +1744,11 @@
      "default": 10,
      "min": 0,
      "max": 100000,
-     "step": 1
+     "step": 1,
+     "slider": [
+      0,
+      60
+     ]
     },
     {
      "key": "drift",
@@ -1626,6 +1766,7 @@
      "label": "Smallest time shift (s; frames if no times)",
      "type": "number",
      "help": "For the chance level. Longer than one response lasts, so that a shifted curve no longer overlaps with itself.",
+     "more": true,
      "default": 10,
      "min": 0,
      "max": 100000,
@@ -1633,14 +1774,14 @@
     }
    ],
    "field": "activity",
-   "sha256": "5a6de2b253e2bdb0b358951f0a5c51ce2ed0660bbbb6a5eb81913b367e5ccaae"
+   "sha256": "980b37b695fdf3656259149d88dcdd816dd54ad4ec946d0aa2c991ee6e5da69f"
   },
   {
    "id": "tell-stimuli-apart",
    "name": "Tell two stimuli apart (ROC)",
-   "version": "1.0.0",
+   "version": "1.0.2",
    "api": 1,
-   "purpose": "Can one response of a region tell which of two stimuli was given? Compares all trials of the two stimuli and gives the area under the ROC curve.",
+   "purpose": "Compares all trials of two stimuli, to see whether one response of a region tells them apart (area under the ROC curve).",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -1694,7 +1835,7 @@
     },
     {
      "key": "value",
-     "label": "Number for each trial",
+     "label": "Value per trial",
      "type": "choice",
      "help": "The mean is calmer with noisy curves. The peak is the largest change, up or down.",
      "options": [
@@ -1715,6 +1856,7 @@
      "label": "Fewest trials of each stimulus",
      "type": "number",
      "help": "With 3 trials each, p cannot be below 0.1, however clear the difference. With 4 it can reach 0.029.",
+     "more": true,
      "default": 4,
      "min": 2,
      "max": 1000,
@@ -1722,14 +1864,14 @@
     }
    ],
    "field": "activity",
-   "sha256": "fbbc6797d60ae940d04296d003ce7e1f391232c284a9d492c3d8231e64379380"
+   "sha256": "067389b0775f23ad75fabcfd8b03d6fe20e9c8ebdb0f90eb36031140425951dc"
   },
   {
    "id": "spike-analysis",
    "name": "Spike analysis",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "api": 1,
-   "purpose": "Finds spikes in tip and other extracellular recordings, counts them after each stimulus, and gives rate, raster and comparison between concentrations or groups.",
+   "purpose": "Finds spikes in tip and other extracellular recordings, and compares their rate between stimuli, concentrations or groups.",
    "author": "ZN Viewer",
    "license": "MIT",
    "keywords": [
@@ -1787,7 +1929,7 @@
     },
     {
      "key": "low",
-     "label": "From (Hz)",
+     "label": "Lower limit (Hz)",
      "type": "number",
      "help": "Slower changes are removed. 100 Hz is usual for tip recordings",
      "when": {
@@ -1800,7 +1942,7 @@
     },
     {
      "key": "high",
-     "label": "To (Hz)",
+     "label": "Upper limit (Hz)",
      "type": "number",
      "help": "Faster noise is removed. 3000 Hz is usual for tip recordings",
      "when": {
@@ -1813,7 +1955,7 @@
     },
     {
      "key": "side",
-     "label": "Spikes point",
+     "label": "Spike direction",
      "type": "choice",
      "help": "The direction of the larger peak of a spike. It depends on how the electrodes are connected",
      "options": [
@@ -1836,7 +1978,7 @@
     },
     {
      "key": "k",
-     "label": "Times the noise",
+     "label": "Threshold value (x noise)",
      "type": "number",
      "help": "Higher: fewer, safer spikes. Usual values are 3 to 5",
      "when": {
@@ -1845,11 +1987,16 @@
      },
      "default": 4,
      "min": 1,
-     "max": 50
+     "max": 50,
+     "step": 0.1,
+     "slider": [
+      2,
+      10
+     ]
     },
     {
      "key": "level",
-     "label": "Size (unit of the trace)",
+     "label": "Threshold value (unit of the trace)",
      "type": "number",
      "help": "Distance from zero after the filter, without a sign",
      "when": {
@@ -1864,17 +2011,28 @@
      "label": "Shortest gap (ms)",
      "type": "number",
      "help": "Two peaks closer than this are one spike",
+     "more": true,
      "default": 1.5,
      "min": 0.1,
-     "max": 50
+     "max": 50,
+     "step": 0.1,
+     "slider": [
+      0.5,
+      10
+     ]
     },
     {
      "key": "skip",
-     "label": "Leave out at first (ms)",
+     "label": "Leave out at the start (ms)",
      "type": "number",
-     "help": "Touching the hair makes a contact artefact. Spikes in this time after the start are not counted",
+     "help": "Touching the hair makes a contact artifact. Spikes in this time after the start are not counted",
      "default": 30,
-     "min": 0
+     "min": 0,
+     "step": 1,
+     "slider": [
+      0,
+      200
+     ]
     },
     {
      "key": "dur",
@@ -1882,23 +2040,40 @@
      "type": "number",
      "help": "How long spikes are counted after that",
      "default": 2,
-     "min": 0.001
+     "min": 0.001,
+     "step": 0.1,
+     "slider": [
+      0.1,
+      10
+     ]
     },
     {
      "key": "pre",
      "label": "Time before (s)",
      "type": "number",
      "help": "Used for the rate before the stimulus. In a tip recording there is no signal before contact, so ignore it there",
+     "more": true,
      "default": 1,
-     "min": 0
+     "min": 0,
+     "step": 0.1,
+     "slider": [
+      0,
+      10
+     ]
     },
     {
      "key": "bin",
-     "label": "Rate in steps of (ms)",
+     "label": "Step of the rate plot (ms)",
      "type": "number",
      "help": "Width of a step in the plot of the rate over time",
+     "more": true,
      "default": 100,
-     "min": 1
+     "min": 1,
+     "step": 10,
+     "slider": [
+      10,
+      500
+     ]
     },
     {
      "key": "split",
@@ -1909,7 +2084,7 @@
     },
     {
      "key": "cut",
-     "label": "Large from (unit of the trace)",
+     "label": "Large spikes from (unit of the trace)",
      "type": "number",
      "help": "Choose it between the two hills in the plot of spike sizes",
      "when": {
@@ -1921,14 +2096,14 @@
     }
    ],
    "field": "recordings",
-   "sha256": "677a69f82bd4df8a3432809589d53c9f30a1f13f23f54cf83aa1b523ae0d0f56"
+   "sha256": "62975b26213f2bc2b60ca88089dd67f24f30bc4e6ce44caff32003dcd18615cc"
   },
   {
    "id": "receptor-currents",
    "name": "Receptor currents and dose-response",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "api": 1,
-   "purpose": "Measures the current each stimulus causes in an oocyte or cell (baseline, peak, time to peak, area) and fits a dose-response curve with EC50.",
+   "purpose": "Measures the current each stimulus causes in an oocyte or cell, and fits a dose-response curve with EC50.",
    "author": "ZN Viewer",
    "license": "MIT",
    "keywords": [
@@ -1959,7 +2134,7 @@
     "Baseline = mean of the trace in the chosen time just before each stimulus.",
     "Peak = the point furthest from the baseline, from the start of the stimulus to its end plus the chosen time, after a running mean. Response = peak - baseline.",
     "Area = sum of (trace - baseline) x time step over the same time.",
-    "Normalised response = response / response of the reference stimulus of the same cell.",
+    "Normalized response = response / response of the reference stimulus of the same cell.",
     "Dose-response: I = Imax / (1 + (EC50 / X)^n), least squares, fitted to each cell and to the means of the cells. n is the Hill coefficient.",
     "EC50 of several cells = mean of log10(EC50), as is usual for values that spread by factors."
    ],
@@ -1977,7 +2152,7 @@
    "inputs": [
     {
      "key": "side",
-     "label": "The current goes",
+     "label": "Current direction",
      "type": "choice",
      "help": "Inward currents point down when recorded at a negative voltage",
      "options": [
@@ -1992,27 +2167,42 @@
      "type": "number",
      "help": "This much time just before the stimulus is averaged",
      "default": 5,
-     "min": 0.001
+     "min": 0.001,
+     "step": 0.5,
+     "slider": [
+      0.5,
+      30
+     ]
     },
     {
      "key": "after",
-     "label": "Look on after the end (s)",
+     "label": "Time after the end (s)",
      "type": "number",
      "help": "Solutions arrive late: the peak may come after the end of the stimulus. It never reaches into the next stimulus",
      "default": 5,
-     "min": 0
+     "min": 0,
+     "step": 1,
+     "slider": [
+      0,
+      60
+     ]
     },
     {
      "key": "smooth",
-     "label": "Running mean (s)",
+     "label": "Smoothing (s, 0 = off)",
      "type": "number",
-     "help": "Smooths before the peak is read, so that noise does not make it larger. 0: off",
+     "help": "Running mean before the peak is read, so that noise does not make it larger",
      "default": 0.1,
-     "min": 0
+     "min": 0,
+     "step": 0.05,
+     "slider": [
+      0,
+      2
+     ]
     },
     {
      "key": "norm",
-     "label": "Normalise",
+     "label": "Normalize",
      "type": "choice",
      "help": "Cells express different amounts of receptor. Dividing by a reference in the same cell makes them comparable",
      "options": [
@@ -2024,7 +2214,7 @@
     },
     {
      "key": "ref",
-     "label": "The reference is number",
+     "label": "Number of the reference",
      "type": "number",
      "help": "1: the first stimulus of each cell, in the order of recordings and time",
      "when": {
@@ -2060,17 +2250,18 @@
     }
    ],
    "field": "recordings",
-   "sha256": "8310fb4e42e7f8554b834e38788c181e0804d998816e112f40f2800023870e23"
+   "sha256": "8e7dcef35c4dbfcc1c4b91d7336fee39d492869d1271e6ea2e3c72a8cc28fb6b"
   },
   {
    "id": "sharpen-stack",
    "name": "Sharpen a Z stack (deconvolution)",
-   "version": "0.1.0",
+   "version": "0.1.2",
    "api": 1,
-   "purpose": "Undo the blur of the microscope in a Z stack: Richardson-Lucy deconvolution with the blur calculated from your objective. Uses the graphics card when there is one.",
+   "purpose": "Removes the blur of the microscope from a Z stack, calculated from your objective (Richardson-Lucy deconvolution).",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
+    "undo",
     "deconvolution",
     "deconvolve",
     "deblur",
@@ -2141,6 +2332,7 @@
      "label": "Objective NA (0 = from the file)",
      "type": "number",
      "help": "Numerical aperture. It is engraved on the objective after the magnification: 63x/1.4 means 1.4.",
+     "more": true,
      "from": "objectiveNA",
      "default": 0,
      "min": 0,
@@ -2152,6 +2344,7 @@
      "label": "Immersion",
      "type": "choice",
      "help": "What is between the objective and the cover glass.",
+     "more": true,
      "from": "immersionIndex",
      "options": [
       "From the file",
@@ -2165,9 +2358,10 @@
     },
     {
      "key": "em",
-     "label": "Emission, nm (0 = from the file)",
+     "label": "Emission (nm, 0 = from the file)",
      "type": "number",
      "help": "Color of the light that is recorded: about 510 for GFP, 460 for DAPI, 580 for tdTomato.",
+     "more": true,
      "from": "emissionNm",
      "default": 0,
      "min": 0,
@@ -2182,13 +2376,22 @@
      "default": 50,
      "min": 1,
      "max": 200,
-     "step": 1
+     "step": 1,
+     "slider": [
+      1,
+      100
+     ],
+     "ends": [
+      "Softer",
+      "Sharper, more grain"
+     ]
     },
     {
      "key": "bg",
      "label": "Background",
      "type": "choice",
      "help": "The pixel value where there is no light. Automatic: the value that 1 % of the pixels lie below.",
+     "more": true,
      "options": [
       "Automatic",
       "Typed value"
@@ -2204,6 +2407,7 @@
       "key": "bg",
       "is": "Typed value"
      },
+     "more": true,
      "default": 0,
      "min": 0
     },
@@ -2212,6 +2416,7 @@
      "label": "Calculate with",
      "type": "choice",
      "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower.",
+     "more": true,
      "from": "graphicsCard",
      "options": [
       "Automatic",
@@ -2222,14 +2427,14 @@
     }
    ],
    "field": "clean",
-   "sha256": "db81b20b64873873bd036a43275ab003bade11b03baa8897174d4d30826b5a01"
+   "sha256": "9b9a1dfaaaf51a986ae1686b73dcac7406d09ac89d064231457ce6e946aae527"
   },
   {
    "id": "remove-noise",
    "name": "Remove noise (non-local means)",
-   "version": "0.1.0",
+   "version": "0.1.2",
    "api": 1,
-   "purpose": "Take the grain out of dim fluorescence images without blurring edges: every pixel becomes the average of places in the same image that look alike. Uses the graphics card when there is one.",
+   "purpose": "Removes the grain from dim fluorescence images without blurring edges, by averaging places that look alike.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -2289,7 +2494,15 @@
      "default": 1,
      "min": 0.2,
      "max": 3,
-     "step": 0.1
+     "step": 0.1,
+     "slider": [
+      0.2,
+      3
+     ],
+     "ends": [
+      "More detail",
+      "Smoother"
+     ]
     },
     {
      "key": "grain",
@@ -2307,6 +2520,7 @@
      "label": "Calculate with",
      "type": "choice",
      "help": "Automatic takes the graphics card when it can. The result is the same; the processor is slower.",
+     "more": true,
      "from": "graphicsCard",
      "options": [
       "Automatic",
@@ -2317,14 +2531,14 @@
     }
    ],
    "field": "clean",
-   "sha256": "b07d4c352ceadddff2e1d59d7f683d7eb838137629effca3bc8a08dd71a44bb1"
+   "sha256": "b6d2d86124180b1b68d95be7da628a341048f109ea902b1fe0a6a7ec775cf5d6"
   },
   {
    "id": "subtract-background",
    "name": "Subtract background (rolling ball)",
-   "version": "0.1.0",
+   "version": "0.1.2",
    "api": 1,
-   "purpose": "Remove haze and uneven illumination: a ball rolls below the brightness landscape of the image, and what it cannot reach is kept. Uses the graphics card when there is one.",
+   "purpose": "Removes haze and uneven illumination: a ball rolls below the brightness of the image, and what it cannot reach is kept.",
    "author": "ZN Viewer contributors",
    "license": "MIT",
    "keywords": [
@@ -2375,13 +2589,17 @@
     },
     {
      "key": "radius",
-     "label": "Radius, pixels",
+     "label": "Radius (pixels)",
      "type": "number",
      "help": "Larger than the radius of the largest thing you want to keep. If the middle of your cells turns dark, choose a larger radius.",
      "default": 50,
      "min": 2,
      "max": 500,
-     "step": 1
+     "step": 1,
+     "slider": [
+      2,
+      200
+     ]
     },
     {
      "key": "smooth",
@@ -2395,6 +2613,7 @@
      "label": "Calculate with",
      "type": "choice",
      "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower.",
+     "more": true,
      "from": "graphicsCard",
      "options": [
       "Automatic",
@@ -2405,7 +2624,268 @@
     }
    ],
    "field": "clean",
-   "sha256": "8a1b5ddd2878b0276f8d2fd9f9e6bea2afdb101fdf50285611753bd1c633d12b"
+   "sha256": "6b34dc2930cab2d969f5aca17783b369bb96eb655c623542d531b147cd559ec7"
+  },
+  {
+   "id": "animal-tracking",
+   "name": "Track moving animals",
+   "version": "0.4.2",
+   "api": 1,
+   "purpose": "Finds small animals in a video from a camera that does not move: where they sit, when they move, and the path of every movement.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "behaviour",
+    "video",
+    "tracking",
+    "insect",
+    "rodent",
+    "activity",
+    "time-lapse"
+   ],
+   "references": [
+    "Branson K, Robie AA, Bender J, Perona P, Dickinson MH (2009) High-throughput ethomics in large groups of Drosophila. Nature Methods 6:451-457, doi:10.1038/nmeth.1328."
+   ],
+   "method": [
+    "Background = the middle value of nine frames, one a second, around the current frame, or of 25 frames spread over the recording.",
+    "Moving animal = the difference to the background, minus its own local mean, above the contrast you set plus the local noise.",
+    "Path = detections joined from frame to frame by predicted position, within 0.8 animal lengths plus 0.9 times the current speed.",
+    "Resting animal = a shape that differs from the surface after a closing along four directions, which leaves out long lines such as edges and seams.",
+    "Camera check = the shift of each second against the first frame in nine parts of the picture; moved only where at least three parts agree and outnumber the parts that did not move."
+   ],
+   "tested": "Version 0.4.0 on 25 public videos with labels, length given. Flies, ants in a dish, worms, pigeons: 81 to 100 % of the animals found, 74 to 100 % of the marks right. Black mice: 72 to 82 % and 72 to 84 %, so with care. Not for ants on sand or soil, or white animals on white bedding.",
+   "checked": "computed",
+   "app": "2.8.9",
+   "cite": "Branson et al. (2009) Nature Methods, doi:10.1038/nmeth.1328",
+   "about": "The way of finding the animals follows that paper: a background made of the middle value of many frames, a threshold that follows each pixel's own variability, shapes made of touching pixels, and paths joined by where an animal was predicted to be. It is simpler in three ways, and none of them is small: no ellipse is fitted to an animal, animals that touch are not told apart, and an animal's identity is not kept from one movement to the next. The authors of that work are not involved in this add-on.",
+   "changes": "Since 0.3: the length of the animal is measured on the image and is needed; a preview on the frame shown; contrasts are sliders; all regions drawn are watched, not only the first; resting animals lighter than the ground are searched as light shapes, with a contrast of their own; videos larger than Full HD work; recordings with fewer than 3 frames a second are refused.",
+   "numbersSince": "0.4.1",
+   "field": "behavior",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frames",
+    "traces": false,
+    "channels": 1,
+    "regions": 0,
+    "lines": 0
+   },
+   "preview": true,
+   "inputs": [
+    {
+     "key": "animalLength",
+     "label": "Animal length (pixels)",
+     "type": "number",
+     "help": "Measure one animal on the image, from head to tail end. Every size and distance follows from it. Measure generously: too long costs little, too short loses animals.",
+     "default": null,
+     "min": 3,
+     "max": 2000,
+     "step": 1,
+     "draw": "diameter"
+    },
+    {
+     "key": "against",
+     "label": "The animal is",
+     "type": "choice",
+     "help": "\"Either\" searches for resting animals twice: slower, and more false ones. On bedding or sand, raise both contrasts at rest to about 35.",
+     "options": [
+      "Darker than the background",
+      "Lighter than the background",
+      "Either"
+     ],
+     "default": "Darker than the background"
+    },
+    {
+     "key": "darkness",
+     "label": "Contrast when moving (gray levels)",
+     "type": "number",
+     "help": "How much a moving animal differs from the background, above the noise measured at that place. Lower finds fainter animals and more false ones.",
+     "default": 6,
+     "min": 1,
+     "max": 60,
+     "step": 1,
+     "slider": [
+      2,
+      40
+     ],
+     "ends": [
+      "More animals",
+      "Fewer animals"
+     ]
+    },
+    {
+     "key": "resting",
+     "label": "Find resting animals",
+     "type": "check",
+     "help": "",
+     "default": true
+    },
+    {
+     "key": "restingContrast",
+     "label": "Contrast at rest (gray levels)",
+     "type": "number",
+     "help": "How much a resting animal is darker than the surface around it.",
+     "when": [
+      {
+       "key": "resting",
+       "is": true
+      },
+      {
+       "key": "against",
+       "is": [
+        "Darker than the background",
+        "Either"
+       ]
+      }
+     ],
+     "default": 22,
+     "min": 1,
+     "max": 120,
+     "step": 1,
+     "slider": [
+      5,
+      80
+     ],
+     "ends": [
+      "More animals",
+      "Fewer animals"
+     ]
+    },
+    {
+     "key": "restingLight",
+     "label": "Contrast at rest, light animals (gray levels)",
+     "type": "number",
+     "help": "How much a resting animal is lighter than the surface around it. On bedding or sand, raise it until the preview shows no marks on the floor. White animals on white bedding are not found reliably.",
+     "when": [
+      {
+       "key": "resting",
+       "is": true
+      },
+      {
+       "key": "against",
+       "is": [
+        "Lighter than the background",
+        "Either"
+       ]
+      }
+     ],
+     "default": 35,
+     "min": 1,
+     "max": 120,
+     "step": 1,
+     "slider": [
+      5,
+      80
+     ],
+     "ends": [
+      "More animals",
+      "Fewer animals"
+     ]
+    },
+    {
+     "key": "fromSecond",
+     "label": "First second",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "toSecond",
+     "label": "Last second (0 = end)",
+     "type": "number",
+     "help": "",
+     "default": 0,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "background",
+     "label": "Background from",
+     "type": "choice",
+     "help": "The whole recording also follows an animal that pauses, as long as it moves at some point. The seconds around follow changing light better and leave no ghost in a short clip. Chosen for you: the whole recording from 60 seconds up.",
+     "more": true,
+     "options": [
+      "Choose for me",
+      "The seconds around",
+      "The whole recording"
+     ],
+     "default": "Choose for me"
+    },
+    {
+     "key": "minArea",
+     "label": "Smallest area (pixels; 0 = from length)",
+     "type": "number",
+     "help": "",
+     "more": true,
+     "default": 0,
+     "min": 0,
+     "step": 1,
+     "draw": "area"
+    },
+    {
+     "key": "maxArea",
+     "label": "Largest area (pixels; 0 = from length)",
+     "type": "number",
+     "help": "",
+     "more": true,
+     "default": 0,
+     "min": 0,
+     "step": 1,
+     "draw": "area"
+    },
+    {
+     "key": "lineLength",
+     "label": "Ignore lines longer than (pixels; 0 = from length)",
+     "type": "number",
+     "help": "Edges, seams and wires are long; an animal is not.",
+     "when": {
+      "key": "resting",
+      "is": true
+     },
+     "more": true,
+     "default": 0,
+     "min": 0,
+     "max": 199,
+     "step": 1
+    },
+    {
+     "key": "thin",
+     "label": "Ignore long thin shapes",
+     "type": "check",
+     "help": "A tail or a wire can be found as a resting animal of its own. Switch this on for animals with a compact body, such as mice; it also loses a few of them. Leave it off for worms, fish and stick insects.",
+     "when": {
+      "key": "resting",
+      "is": true
+     },
+     "more": true,
+     "default": false
+    },
+    {
+     "key": "cameraShift",
+     "label": "Camera moved above (pixels)",
+     "type": "number",
+     "help": "",
+     "more": true,
+     "default": 2,
+     "min": 1,
+     "max": 50,
+     "step": 1,
+     "slider": [
+      1,
+      20
+     ]
+    },
+    {
+     "key": "picture",
+     "label": "Picture of all paths",
+     "type": "check",
+     "help": "",
+     "more": true,
+     "default": true
+    }
+   ],
+   "sha256": "d8372d1c2fcc37f3ec653f37d35537b5238040d0534c0e8d83f1b5907408d69a"
   }
  ],
  "withdrawn": []

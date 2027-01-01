@@ -2,9 +2,9 @@
 {
   "id": "spike-analysis",
   "name": "Spike analysis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
-  "purpose": "Finds spikes in tip and other extracellular recordings, counts them after each stimulus, and gives rate, raster and comparison between concentrations or groups.",
+  "purpose": "Finds spikes in tip and other extracellular recordings, and compares their rate between stimuli, concentrations or groups.",
   "author": "ZN Viewer",
   "license": "MIT",
   "keywords": ["spike", "spikes", "action potential", "firing rate", "raster", "psth", "tip recording", "sensillum", "single unit", "extracellular", "electrode", "count", "taste", "olfactory", "neuron"],
@@ -26,19 +26,19 @@
   "needs": { "pixels": "none", "recording": true },
   "inputs": [
     { "key": "filter", "label": "Filter", "type": "choice", "options": ["Band-pass", "Off"], "default": "Band-pass", "help": "Off: when the recording was already filtered" },
-    { "key": "low", "label": "From (Hz)", "type": "number", "default": 100, "min": 0.1, "max": 100000, "help": "Slower changes are removed. 100 Hz is usual for tip recordings", "when": { "key": "filter", "is": "Band-pass" } },
-    { "key": "high", "label": "To (Hz)", "type": "number", "default": 3000, "min": 1, "max": 100000, "help": "Faster noise is removed. 3000 Hz is usual for tip recordings", "when": { "key": "filter", "is": "Band-pass" } },
-    { "key": "side", "label": "Spikes point", "type": "choice", "options": ["Down", "Up", "Either way"], "default": "Down", "help": "The direction of the larger peak of a spike. It depends on how the electrodes are connected" },
+    { "key": "low", "label": "Lower limit (Hz)", "type": "number", "default": 100, "min": 0.1, "max": 100000, "help": "Slower changes are removed. 100 Hz is usual for tip recordings", "when": { "key": "filter", "is": "Band-pass" } },
+    { "key": "high", "label": "Upper limit (Hz)", "type": "number", "default": 3000, "min": 1, "max": 100000, "help": "Faster noise is removed. 3000 Hz is usual for tip recordings", "when": { "key": "filter", "is": "Band-pass" } },
+    { "key": "side", "label": "Spike direction", "type": "choice", "options": ["Down", "Up", "Either way"], "default": "Down", "help": "The direction of the larger peak of a spike. It depends on how the electrodes are connected" },
     { "key": "rule", "label": "Threshold", "type": "choice", "options": ["From the noise", "Typed"], "default": "From the noise", "help": "The dashed line. Tick After the filter to see it on the trace" },
-    { "key": "k", "label": "Times the noise", "type": "number", "default": 4, "min": 1, "max": 50, "help": "Higher: fewer, safer spikes. Usual values are 3 to 5", "when": { "key": "rule", "is": "From the noise" } },
-    { "key": "level", "label": "Size (unit of the trace)", "type": "number", "default": 0.5, "min": 0, "help": "Distance from zero after the filter, without a sign", "when": { "key": "rule", "is": "Typed" } },
-    { "key": "gap", "label": "Shortest gap (ms)", "type": "number", "default": 1.5, "min": 0.1, "max": 50, "help": "Two peaks closer than this are one spike" },
-    { "key": "skip", "label": "Leave out at first (ms)", "type": "number", "default": 30, "min": 0, "help": "Touching the hair makes a contact artefact. Spikes in this time after the start are not counted" },
-    { "key": "dur", "label": "Count for (s)", "type": "number", "default": 2, "min": 0.001, "help": "How long spikes are counted after that" },
-    { "key": "pre", "label": "Time before (s)", "type": "number", "default": 1, "min": 0, "help": "Used for the rate before the stimulus. In a tip recording there is no signal before contact, so ignore it there" },
-    { "key": "bin", "label": "Rate in steps of (ms)", "type": "number", "default": 100, "min": 1, "help": "Width of a step in the plot of the rate over time" },
+    { "key": "k", "label": "Threshold value (x noise)", "type": "number", "default": 4, "min": 1, "max": 50, "help": "Higher: fewer, safer spikes. Usual values are 3 to 5", "when": { "key": "rule", "is": "From the noise" }, "slider": [2, 10], "step": 0.1 },
+    { "key": "level", "label": "Threshold value (unit of the trace)", "type": "number", "default": 0.5, "min": 0, "help": "Distance from zero after the filter, without a sign", "when": { "key": "rule", "is": "Typed" } },
+    { "key": "gap", "label": "Shortest gap (ms)", "type": "number", "default": 1.5, "min": 0.1, "max": 50, "help": "Two peaks closer than this are one spike", "slider": [0.5, 10], "step": 0.1, "more": true },
+    { "key": "skip", "label": "Leave out at the start (ms)", "type": "number", "default": 30, "min": 0, "help": "Touching the hair makes a contact artifact. Spikes in this time after the start are not counted", "slider": [0, 200], "step": 1 },
+    { "key": "dur", "label": "Count for (s)", "type": "number", "default": 2, "min": 0.001, "help": "How long spikes are counted after that", "slider": [0.1, 10], "step": 0.1 },
+    { "key": "pre", "label": "Time before (s)", "type": "number", "slider": [0, 10], "step": 0.1, "default": 1, "min": 0, "help": "Used for the rate before the stimulus. In a tip recording there is no signal before contact, so ignore it there", "more": true },
+    { "key": "bin", "label": "Step of the rate plot (ms)", "type": "number", "default": 100, "min": 1, "help": "Width of a step in the plot of the rate over time", "slider": [10, 500], "step": 10, "more": true },
     { "key": "split", "label": "Count small and large apart", "type": "check", "default": false, "help": "When two neurons fire in one hair with spikes of different size" },
-    { "key": "cut", "label": "Large from (unit of the trace)", "type": "number", "default": 1, "min": 0, "help": "Choose it between the two hills in the plot of spike sizes", "when": { "key": "split", "is": true } }
+    { "key": "cut", "label": "Large spikes from (unit of the trace)", "type": "number", "default": 1, "min": 0, "help": "Choose it between the two hills in the plot of spike sizes", "when": { "key": "split", "is": true } }
   ]
 }
 */
@@ -214,8 +214,8 @@ function run(input) {
   }
 
   if (!trials.length) notes.push('No stimulus is marked, so spikes were counted over the whole trace. Mark the stimulus to count from its start.');
-  else notes.push('Counted from ' + P.skip + ' ms after the start of the stimulus, for ' + P.dur + ' s (the grey bar under each trace).');
-  if (artefact) notes.push(artefact + ' peaks in the first ' + P.skip + ' ms after a start were left out as possible contact artefacts.');
+  else notes.push('Counted from ' + P.skip + ' ms after the start of the stimulus, for ' + P.dur + ' s (the gray bar under each trace).');
+  if (artefact) notes.push(artefact + ' peaks in the first ' + P.skip + ' ms after a start were left out as possible contact artifacts.');
   if (short) notes.push(short + ' counts are shorter than asked, because the recording ended or the next stimulus began. The rate uses the time that was there.');
   if (noLow) notes.push('The upper limit of the filter is too high for the sampling speed of ' + noLow + ' traces, so only slow changes were removed there.');
   if (means.some(m => m.cells < 2) && counts.length > 1) notes.push('Means of a single cell have no SEM. Say which recordings belong to the same cell under "Cells, groups, concentrations".');

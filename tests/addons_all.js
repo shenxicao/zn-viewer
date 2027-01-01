@@ -8,7 +8,7 @@ const near = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs
 (async () => {
   let bad = 0; const todo = [...list], samples = JSON.parse(fs.readFileSync(root + '/examples/samples.json')), work = async () => {
     for (let a; a = todo.shift();) try {
-      const s = samples.find(s => s.addon === a.id && /\.tiff?$/.test(s.file)), r = await check({ file: root + '/addons/' + a.id + '.js', sample: s?.file, params: s?.settings }); if (!r.ok) throw Error(r.failed_at + ': ' + r.error);
+      const s = samples.find(s => s.addon === a.id && /\.(tiff?|mp4)$/.test(s.file)), r = await check({ file: root + '/addons/' + a.id + '.js', sample: s?.file, params: s?.settings }); if (!r.ok) throw Error(r.failed_at + ': ' + r.error);
       const now = r.result ? r.result.tables.map(t => only1({ name: t.name, columns: t.columns, number_of_rows: t.number_of_rows, rows: t.rows })) : null, was = known[a.id]; if (save && !(a.id in known)) known[a.id] = now; else if (was === undefined) throw Error('no numbers written down yet; use --save');
       else if (now && (now.length !== was.length || now.some((t, i) => t.name !== was[i].name || !near(t.columns, was[i].columns) || t.number_of_rows !== was[i].number_of_rows || !near(t.rows, was[i].rows)))) throw Error('other numbers than before');
       console.log('ok', a.id, a.version, 'check ' + (r.check?.length || 'none') + (now ? ', sample ' + r.sample.name : ''));

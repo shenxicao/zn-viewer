@@ -236,8 +236,8 @@ function rgParts(id, w, h) {
   return { lab, n };
 }
 const RG_MAX=5000;
-function rgMask(img) {
-  // what an image of numbers holds: {kind:'mask'|'label', dark, find(options)}
+function rgMask(img, as) {
+  // what an image of numbers holds: {kind:'mask'|'label', dark, find(options)}. as: the kind, when it is known and need not be guessed
   const { w, h, data, color } = img, ids = new Map(), count = [], vals = [], id = new Int32Array(w * h);
   for (let i = 0; i < id.length; i++) {
     const v = data[i];
@@ -254,15 +254,15 @@ function rgMask(img) {
   }
   if (vals.length < 2) throw Error('This mask is empty: every pixel has the value ' + vals[0] + '.');
   const back = ids.has(0) ? ids.get(0) : color ? count.indexOf(Math.max(...count)) : vals.length === 2 ? ids.get(Math.min(...vals)) : -1;
-  if (back < 0 && vals.length > 50) throw Error('This looks like an ordinary picture, not a mask or label image.');
+  if (!as && back < 0 && vals.length > 50) throw Error('This looks like an ordinary picture, not a mask or label image.');
   if (back < 0) throw Error('This image has no pixels with the value 0, which marks what lies outside the regions.');
-  const kind = vals.length === 2 ? 'mask' : 'label',
+  const kind = as || (vals.length === 2 ? 'mask' : 'label'),
     order = vals.map((v, k) => k).filter(k => k !== back).sort((a, b) => vals[a] - vals[b]),
     to = new Int32Array(vals.length);
   order.forEach((k, i) => to[k] = i + 1);
   for (let i = 0; i < id.length; i++) id[i] = to[id[i]];
   const parts = kind === 'label' ? rgParts(id, w, h).n : 0; // in a picture nearly every pixel is a patch of its own
-  if (parts > 4 * order.length + 50 || parts > 50 && id.length - count[back] < 3 * parts) throw Error('This looks like an ordinary picture, not a mask or label image. In a label image each cell has one number.');
+  if (!as && (parts > 4 * order.length + 50 || parts > 50 && id.length - count[back] < 3 * parts)) throw Error('This looks like an ordinary picture, not a mask or label image. In a label image each cell has one number.');
   let edge = 0, m = 0;
   for (let x = 0; x < w; x++) {
     m += 2;
@@ -293,6 +293,7 @@ function rgMask(img) {
     return {
       n: keep.length,
       small: n - keep.length,
+      largest: box.reduce((m, b) => Math.max(m, b[4]), 0),
       regions: () => {
         if (keep.length > RG_MAX) throw Error(keep.length + ' regions are more than ZN Viewer can handle (' + RG_MAX + '). Leave out small ones, or check that this is the right file.');
         return keep.map((v, i) => {

@@ -154,7 +154,7 @@ function mcShift(a, w, h, dx, dy, fill) {
 
 /* ---------- the app: reading the movie, the matching on several CPU cores, and what is kept ---------- */
 // RI.mc = { dx, dy, score, bad, t0, by, bg, ... }: the shifts of the open movie in pixels, 0 in time point t0; null when not corrected
-const MC = { hold: false };
+const MC = { hold: false, where: '', ch: null, max: 0, wait: false }; // where: 'all', 'area' or '' (automatic); ch: channel or null; max: largest shift in pixels, 0 = automatic; wait: an area is being drawn for the correction
 function mcServe(state, q) { // one job: in a worker, or here when workers are not available
   const pack = f => Int8Array.from(f, v => Math.round(v * 31)); // SD 1 becomes 31: plenty for matching, a quarter of the memory
   if (q.size) state.m = mcSetup(q.size[0], q.size[1], q.size[2]);
@@ -235,20 +235,32 @@ function mcUndo() {
   toastOk('Drift correction removed; the ROIs stay where they are drawn' + (back ? `, and ${back} ROI${back > 1 ? 's follow their cells' : ' follows its cell'} again.` : '.'));
   mcChanged();
 }
-async function riDriftCorrect() {
-  const h = S.h;
-  if (!h || h.nt < 2 || RI.busy || PC.busy) return;
-  if (riDrifted()) { mcUndo(); return; }
-  const w = clamp(+$('#riTrkCh').value || 0, 0, h.nw - 1), t0 = S.t, nt = h.nt, proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1, src = riSrcText();
-  // the whole picture, or the box around the detection area; pictures wider than 512 px are averaged b x b first
+// ---------- the settings: a change corrects again, from the pixels as recorded ----------
+const mcInArea = () => SD.area?.length > 2 && (MC.where ? MC.where === 'area' : RI.mc ? /, region \d/.test(RI.mc.by) : true);
+function mcField(h) { // the whole picture, or the box around the detection area; pictures wider than 512 px are averaged b x b first
   let X0 = 0, Y0 = 0, X1 = h.nx, Y1 = h.ny;
-  if (SD.area && SD.area.length > 2) {
+  if (mcInArea()) {
     const xs = SD.area.map(p => p[0]), ys = SD.area.map(p => p[1]), wide = (a, b, n) => { const c = (a + b) / 2, r = Math.max(32, (b - a) / 2 + 12); return [clamp(Math.floor(c - r), 0, n), clamp(Math.ceil(c + r), 0, n)]; };
     [X0, X1] = wide(Math.min(...xs), Math.max(...xs), h.nx); [Y0, Y1] = wide(Math.min(...ys), Math.max(...ys), h.ny);
   }
-  const b = Math.ceil(Math.max(X1 - X0, Y1 - Y0) / 512), fw = Math.floor(h.nx / b), fh = Math.floor(h.ny / b), ox = Math.floor(X0 / b), oy = Math.floor(Y0 / b), nx = Math.min(fw - ox, Math.floor((X1 - X0) / b)), ny = Math.min(fh - oy, Math.floor((Y1 - Y0) / b));
+  const b = Math.ceil(Math.max(X1 - X0, Y1 - Y0) / 512), fw = Math.floor(h.nx / b), fh = Math.floor(h.ny / b), ox = Math.floor(X0 / b), oy = Math.floor(Y0 / b), nx = Math.min(fw - ox, Math.floor((X1 - X0) / b)), ny = Math.min(fh - oy, Math.floor((Y1 - Y0) / b)), side = Math.min(nx, ny);
+  return { b, fw, fh, ox, oy, nx, ny, auto: Math.round(Math.max(10, 0.2 * side)), least: 8, most: Math.max(10, Math.round(0.4 * side)) }; // shifts in averaged pixels
+}
+const mcChan = h => clamp(MC.ch ?? (+$('#riTrkCh').value || 0), 0, h.nw - 1);
+async function mcAgain() {
+  mcUI(); if (!RI.mc) return; const h = S.h, n = MC.asked = (MC.asked || 0) + 1;
+  while (S.h === h && n === MC.asked && (RI.busy || PC.busy || SD.busy || TS.busy)) await new Promise(r => setTimeout(r, 100));
+  if (S.h === h && n === MC.asked && RI.mc) await riDriftCorrect(true);
+}
+function mcReset() { MC.hold = false; MC.where = ''; MC.ch = null; MC.max = 0; MC.wait = false; }
+async function riDriftCorrect(again) { // again: a setting was changed; the regions keep their places
+  const h = S.h;
+  if (!h || h.nt < 2 || RI.busy || PC.busy) return;
+  if (riDrifted() && again !== true) { mcUndo(); return; }
+  const w = mcChan(h), t0 = again === true && RI.mc ? RI.mc.t0 : S.t, nt = h.nt, proj = S.proj ? PC.mode : null, z = S.z, z0 = PC.z0, z1 = PC.z1, src = riSrcText();
+  const { b, fw, fh, ox, oy, nx, ny, auto, least, most } = mcField(h), inArea = mcInArea(), byHand = MC.max > 0;
   if (Math.min(nx, ny) < 24) { toast('This picture is too small to measure its movement.'); return; }
-  const max = Math.round(Math.max(10, 0.2 * Math.min(nx, ny))), st = riStackOk() && !RI.stack.fill ? RI.stack : null, pool = !st && !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
+  const max = byHand ? clamp(Math.round(MC.max / b), least, most) : auto, st = riStackOk() && !RI.stack.fill ? RI.stack : null, pool = !st && !proj && h.rawPlane && h.flipY !== true ? riPool() : null;
   let hot = [];
   const load = async t => {
     let f = null;
@@ -313,13 +325,15 @@ async function riDriftCorrect() {
     const bad = mcTrust(out, max, self);
     if (!bad) throw Error('no time point matches the average picture. Try another channel, or draw a detection area around a part with clear structures');
     const r2 = v => Math.round(v * 100) / 100, at = k => Float64Array.from(out, o => r2((o[k] - out[t0][k]) * b));
+    if (RI.mc) mcView(S.t, t0);
     RI.mc = {
-      dx: at('dx'), dy: at('dy'), score: Float32Array.from(out, o => r2(Math.max(0, o.score))), bad, t0, bg: !!$('#riDriftBg')?.checked,
-      by: `whole-field shift, ${chanDesc(S.ch[w], w)}, ${src}, ` + (SD.area ? `region ${nx * b} × ${ny * b} px` : 'whole picture') + (b > 1 ? `, ${b}×${b} pixels averaged` : '') + `, reference: average of ${n} time points, matched in 3 rounds` + (hot.length ? `, ${hot.length} hot pixel${hot.length > 1 ? 's' : ''} left out` : '') + (long ? ', long structure: less certain along it than across' : '')
+      ch: w, max: byHand ? max * b : 0, dx: at('dx'), dy: at('dy'), score: Float32Array.from(out, o => r2(Math.max(0, o.score))), bad, t0, bg: !!$('#riDriftBg')?.checked,
+      by: `whole-field shift, ${chanDesc(S.ch[w], w)}, ${src}, ` + (inArea ? `region ${nx * b} × ${ny * b} px` : 'whole picture') + (b > 1 ? `, ${b}×${b} pixels averaged` : '') + `, reference: average of ${n} time points, matched in 3 rounds` + (byHand ? `, largest shift ${max * b} px` : '') + (hot.length ? `, ${hot.length} hot pixel${hot.length > 1 ? 's' : ''} left out` : '') + (long ? ', long structure: less certain along it than across' : '')
     };
-    const mv = $('#znMove'); if (mv.classList.contains('fold')) { mv.classList.remove('fold'); mv.querySelector('h4').setAttribute('aria-expanded', 'true'); } // show the curve of the shift; not kept as a setting
+    mcView(t0, S.t);
+    if (bad.length) { const mv = $('#znMove'); if (mv.classList.contains('fold')) { mv.classList.remove('fold'); mv.querySelector('h4').setAttribute('aria-expanded', 'true'); } mcUI(); { const see = () => $('#mcRow').scrollIntoView({ block: 'nearest' }); see(); requestAnimationFrame(see); setTimeout(see, 60); } } // time points without a clear match: show the curve; not kept as a setting
     const g = mcRange(), big = Math.max(...RI.mc.dx.map((v, t) => Math.hypot(v, RI.mc.dy[t]))), own = RI.rois.filter(r => r.track).length;
-    toastOk((big < 0.5 ? 'The tissue hardly moves: ' : 'Drift corrected: ') + `${riFix1(g.x1 - g.x0)} px sideways and ${riFix1(g.y1 - g.y0)} px up and down.` + (long ? ' The picture is mostly one long structure: the shift along it is less certain than across it.' : '') + (bad.length ? ` No clear match at ${bad.length} time point${bad.length > 1 ? 's' : ''} (marked under the button).` : '') + (own ? ` Unchanged: ${own} ROI${own > 1 ? 's that follow their' : ' that follows its'} own cell.` : ''));
+    toastOk((big < 0.5 ? 'The tissue hardly moves: ' : 'Drift corrected: ') + `${riFix1(g.x1 - g.x0)} px sideways and ${riFix1(g.y1 - g.y0)} px up and down.` + (long ? ' The picture is mostly one long structure: the shift along it is less certain than across it.' : '') + (bad.length ? ` No clear match at ${bad.length} time point${bad.length > 1 ? 's' : ''} (red in the curve under Drift correction settings).` : '') + (own ? ` Unchanged: ${own} ROI${own > 1 ? 's that follow their' : ' that follows its'} own cell.` : ''));
     const match = Float32Array.from(RI.mc.score).sort()[nt >> 1];
     if (match < 0.3) toast('The cells are very dim here: a single time point looks little like the average picture, so these shifts can be wrong by several pixels. Look at the curve of the shift, or correct drift with a brighter channel.', 12000);
     else if (bad.length > nt / 5) toast(`Check this drift correction: ${bad.length} of ${nt} time points had no clear match. Try another channel, or draw a detection area around a part with clear structures.`, 10000);
@@ -335,12 +349,12 @@ async function riDriftCorrect() {
 /* ---------- saving, showing ---------- */
 function mcToFile() {
   const m = RI.mc; if (!m) return undefined;
-  return { method: m.by, zero_at_time_point: m.t0 + 1, moves_background_region: m.bg, dx_px: Array.from(m.dx), dy_px: Array.from(m.dy), match: Array.from(m.score, v => Math.round(v * 100) / 100), no_clear_match_at_time_points: m.bad.map(t => t + 1), use: 'A region without its own track is at (x + dx, y + dy) in every time point.' };
+  return { method: m.by, channel: m.ch >= 0 ? m.ch + 1 : undefined, largest_shift_px: m.max || undefined, zero_at_time_point: m.t0 + 1, moves_background_region: m.bg, dx_px: Array.from(m.dx), dy_px: Array.from(m.dy), match: Array.from(m.score, v => Math.round(v * 100) / 100), no_clear_match_at_time_points: m.bad.map(t => t + 1), use: 'A region without its own track is at (x + dx, y + dy) in every time point.' };
 }
 function mcFromFile(o, h) {
   const list = k => Array.isArray(o?.[k]) && o[k].length === h.nt && o[k].every(v => Number.isFinite(v)) ? o[k] : null, dx = list('dx_px'), dy = list('dy_px');
   if (!dx || !dy) return null;
-  return { dx: Float64Array.from(dx), dy: Float64Array.from(dy), score: Float32Array.from(list('match') || dx.map(() => 1)), bad: (Array.isArray(o.no_clear_match_at_time_points) ? o.no_clear_match_at_time_points : []).map(t => t - 1).filter(t => t >= 0 && t < h.nt), t0: clamp((+o.zero_at_time_point || 1) - 1, 0, h.nt - 1), bg: !!o.moves_background_region, by: String(o.method || '') };
+  return { ch: o.channel >= 1 && o.channel <= h.nw ? o.channel - 1 : undefined, max: +o.largest_shift_px > 0 ? +o.largest_shift_px : 0, dx: Float64Array.from(dx), dy: Float64Array.from(dy), score: Float32Array.from(list('match') || dx.map(() => 1)), bad: (Array.isArray(o.no_clear_match_at_time_points) ? o.no_clear_match_at_time_points : []).map(t => t - 1).filter(t => t >= 0 && t < h.nt), t0: clamp((+o.zero_at_time_point || 1) - 1, 0, h.nt - 1), bg: !!o.moves_background_region, by: String(o.method || '') };
 }
 function mcText() { // for the records and Methods
   const m = RI.mc; if (!m) return ''; const g = mcRange();
@@ -354,11 +368,30 @@ function mcSync() { // at every drawing: the time point may have changed
   const t = S.t, from = MC.t; MC.t = t; if (!RI.mc || from === t) return; if (from < S.h.nt) mcView(from, t); mcDraw();
 }
 function mcUI() {
-  const row = $('#mcRow'); if (!row) return; const m = RI.mc; row.style.display = m && S.h ? '' : 'none'; if (!m || !S.h) return;
-  $('#mcHold').checked = MC.hold;
+  const row = $('#mcRow'); if (!row) return; mcSetUI(); const m = RI.mc; row.style.display = m && S.h ? '' : 'none'; if (!m || !S.h) return;
+  $('#mcHold').checked = MC.hold; $('#riEdge').checked = !!RI.edge;
   const g = mcRange(), n = m.bad.length;
   $('#mcNote').textContent = `Moved ${riFix1(g.x1 - g.x0)} px in x, ${riFix1(g.y1 - g.y0)} px in y. ` + (n ? `No clear match at time point${n > 1 ? 's' : ''} ${m.bad.slice(0, 8).map(t => t + 1).join(', ')}${n > 8 ? '…' : ''} (red): the shift between the neighbors is used there.` : 'Every time point had a clear match.');
   mcDraw();
+}
+function mcSetUI() { // the settings above the curve
+  const h = S.h; if (!$('#mcSet') || !h || h.nt < 2) return; const area = mcInArea(), wait = RI.busy || PC.busy || SD.busy || TS.busy, F = mcField(h);
+  for (const b of document.querySelectorAll('[data-mc]')) { const on = !MC.wait && b.dataset.mc === (area ? 'area' : 'all'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = wait; }
+  document.querySelector('[data-mc=area]').textContent = MC.wait && SD.areaMode ? 'Drag on the image…' : SD.area ? 'Search area' : 'Draw area'; $('#mcRedraw').hidden = !area; $('#mcRedraw').disabled = wait;
+  const c = $('#mcCh'), sig = S.ch.map((q, i) => chanDesc(q, i)).join('|'); $('#mcChRow').hidden = h.nw < 2; if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.replaceChildren(...S.ch.map((q, i) => { const o = znNew('option', '', chanDesc(q, i)); o.value = i; return o; })); } if (document.activeElement !== c) c.value = mcChan(h); c.disabled = wait;
+  const r = $('#mcMax'); r.min = F.least * F.b; r.max = F.most * F.b; r.step = F.b; if (document.activeElement !== r) r.value = MC.max || F.auto * F.b; r.disabled = wait; const q = $('#mcMaxN'); q.min = r.min; q.max = r.max; q.step = r.step; q.disabled = wait; if (document.activeElement !== q) q.value = MC.max ? r.value : F.auto * F.b;
+}
+function mcBuild() { // called by zn_pages.js, when the page is laid out
+  const g = $('#znMove'), say = znNew('div', 'dim', 'Does it still move? Change a setting; the correction runs again. Regions keep their places.'), box = znNew('div'), one = znNew('details'); say.id = 'mcSay'; box.id = 'mcSet'; one.id = 'mcOne';
+  box.innerHTML = `<div class="pcrow"><span title="Where the shift is measured. Choose a part with clear structures that moves as one, without what moves by itself.">Measure in</span><div class="tsBy" role="group" aria-label="Measure in"><button type="button" data-mc="all">Whole picture</button><button type="button" data-mc="area" title="The box around the area you draw. It is the same area as under Auto detection settings."></button><button type="button" id="mcRedraw" title="Draw another area (Esc cancels)">Redraw</button></div></div>
+    <div class="pcrow" id="mcChRow"><span title="The channel in which the shift is measured. Pick the one with the clearest structures in every time point; the result is used for all channels.">Channel</span><select id="mcCh"></select></div>
+    <div class="pcrow" id="mcMaxRow"><span id="mcMaxName" title="How far the tissue may move from its average place. Smaller: false matches far away are ruled out. Larger: for tissue that moves a lot. Double-click: automatic.">Largest shift</span><input type="range" id="mcMax" aria-label="Largest shift" title="Double-click: automatic, one fifth of the shorter side"><input type="number" id="mcMaxN" aria-label="Largest shift, in pixels"><span>px</span></div>`;
+  g.querySelector('h4').after(say, box, $('#riDriftBgL'), $('#mcRow'), one); one.append(znNew('summary', '', 'Follow single cells instead'), $('#riFollowRow'), $('#riTrkOpt'));
+  const drawIt = () => { MC.wait = SD.areaMode = !SD.areaMode; if (SD.areaMode) annSetTool('roi'); sdUI(); mcUI(); };
+  for (const b of box.querySelectorAll('[data-mc]')) b.onclick = () => { if (b.dataset.mc === 'area' && !SD.area || SD.areaMode) { drawIt(); return; } MC.where = b.dataset.mc; mcAgain(); };
+  $('#mcRedraw').onclick = drawIt; $('#mcCh').onchange = e => { MC.ch = +e.target.value; e.target.blur(); mcAgain(); };
+  const r = $('#mcMax'); r.oninput = () => { MC.max = +r.value; $('#mcMaxN').value = r.value; }; r.onchange = () => { r.blur(); mcAgain(); }; r.ondblclick = $('#mcMaxName').ondblclick = () => { MC.max = 0; r.blur(); mcAgain(); };
+  $('#mcMaxN').onchange = e => { const q = e.target, v = +q.value; if (v > 0) MC.max = clamp(v, +q.min, +q.max); q.blur(); mcAgain(); };
 }
 function mcDraw() { // the shift curve: x blue, y orange, red where there was no clear match, a line at the time point shown
   const cv = $('#mcCv'), m = RI.mc; if (!cv || !m || !cv.clientWidth) return;
@@ -372,10 +405,11 @@ function mcDraw() { // the shift curve: x blue, y orange, red where there was no
   g.strokeStyle = css.getPropertyValue('--text') || '#ccc'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(S.t), 2); g.lineTo(X(S.t), H - 2); g.stroke();
 }
 (function () {
-  const cv = $('#mcCv'); if (!cv) return;
+  const cv = $('#mcCv'); if (!cv) return; new ResizeObserver(() => mcDraw()).observe(cv); // also when the settings are opened
   const go = e => { if (!RI.mc || !S.h) return; const q = cv.getBoundingClientRect(); setT(Math.round((e.clientX - q.left - 26) / (q.width - 30) * (S.h.nt - 1))); };
   cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); go(e); }; cv.onpointermove = e => { if (e.buttons & 1) go(e); };
   $('#mcHold').onchange = e => { if (e.target.checked) MC.hold = true; else { mcView(S.t, RI.mc ? RI.mc.t0 : S.t); MC.hold = false; } draw(); };
+  $('#riEdge').onchange = e => { RI.edge = e.target.checked; riChanged(); };
   $('#riDriftBg').onchange = e => { // a background region stays where it is in the time point shown
     if (!RI.mc) return; const bg = RI.rois.filter(r => r.bg && !r.track), at = bg.map(r => riPose(r, S.t)); RI.mc.bg = e.target.checked; bg.forEach((r, i) => riSetPose(r, S.t, at[i])); riChanged();
   };

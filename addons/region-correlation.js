@@ -2,12 +2,12 @@
 {
   "id": "region-correlation",
   "name": "Regions active together",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "Compares the curves of every two regions over time and shows which ones go up and down together, as a heat map and a table of Pearson correlations.",
+  "purpose": "Shows which regions go up and down together, as a heat map and a table of Pearson correlations.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": ["correlation", "correlated", "synchrony", "synchronous", "together", "coactive", "network", "functional", "connectivity", "pearson", "matrix", "heatmap", "similar", "regions", "cells", "population", "calcium"],
+  "keywords": ["curves", "correlation", "correlated", "synchrony", "synchronous", "together", "coactive", "network", "functional", "connectivity", "pearson", "matrix", "heatmap", "similar", "regions", "cells", "population", "calcium"],
   "references": [
     "Cohen MR, Kohn A (2011) Nat Neurosci 14:811-819 (measuring and interpreting correlations). doi:10.1038/nn.2842",
     "Harris KD (2020) bioRxiv 2020.11.29.402719 (why slow curves correlate by chance, and time shifts). doi:10.1101/2020.11.29.402719",
@@ -25,9 +25,9 @@
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
     { "key": "part", "label": "Frames used", "type": "choice", "options": ["Whole recording", "Without stimuli and responses", "Only stimuli and responses"], "default": "Whole recording", "help": "Regions that answer the same stimulus correlate even when they are not connected. Leave these times out to look at activity without a stimulus." },
-    { "key": "tail", "label": "Also leave out after each response (s)", "type": "number", "default": 10, "min": 0, "max": 100000, "step": 1, "when": { "key": "part", "is": "Without stimuli and responses" }, "help": "Responses often fall slowly after the response window. What is left of them would make regions look correlated. Without frame times this is a number of frames." },
+    { "key": "tail", "label": "Leave out after responses (s; frames if no times)", "type": "number", "slider": [0,60], "default": 10, "min": 0, "max": 100000, "step": 1, "when": { "key": "part", "is": "Without stimuli and responses" }, "help": "Responses often fall slowly after the response window. What is left of them would make regions look correlated." },
     { "key": "drift", "label": "Slow drift", "type": "choice", "options": ["Remove a straight line", "Leave as it is"], "default": "Remove a straight line", "help": "Bleaching lowers all regions together and would make them look correlated." },
-    { "key": "away", "label": "Smallest time shift (s; frames if no times)", "type": "number", "default": 10, "min": 0, "max": 100000, "step": 1, "help": "For the chance level. Longer than one response lasts, so that a shifted curve no longer overlaps with itself." }
+    { "key": "away", "label": "Smallest time shift (s; frames if no times)", "type": "number", "more": true, "default": 10, "min": 0, "max": 100000, "step": 1, "help": "For the chance level. Longer than one response lasts, so that a shifted curve no longer overlaps with itself." }
   ]
 }
 */
@@ -134,7 +134,7 @@ function run(input) {
     notes: [
       'Heat map: red = go up and down together (r = 1), white = unrelated (0), blue = opposite (-1), gray = no value. Regions are in the order of the table "Matrix", from the top and from the left.',
       chance ? few + ' of ' + rows.length + ' pairs differ from what time shifts give by chance (q up to 0.05). This level is approximate: it assumes that activity is alike throughout the recording. A shared stimulus that comes only once or twice breaks this assumption.' : 'The recording is too short for a chance level, so p and q are empty. Record longer or choose a smaller time shift.',
-      'Correlated does not mean connected. A shared stimulus, movement, focus changes, light from neighbouring regions and bleaching also make curves go together. Correct movement first and subtract the background.',
+      'Correlated does not mean connected. A shared stimulus, movement, focus changes, light from neighboring regions and bleaching also make curves go together. Correct movement first and subtract the background.',
       'Calcium signals last much longer than spikes, so this shows activity that is shared over seconds, not spikes at the same moment.',
       ...(n < pick.length ? [pick.length - n + ' frames were left out because a region has no value there.'] : []),
       ...(q.part === 'Without stimuli and responses' ? ['If responses last longer than the time left out after them, their slow end still makes regions look correlated. Look at the curves and leave out more if needed.'] : []),

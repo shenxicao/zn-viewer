@@ -11,7 +11,7 @@ function trackId(r){
 }
 function edSnap(){
   const rois=RI.rois.map(r=>riToFile(r,true)),sel=RI.sel?.name;
-  const key=JSON.stringify([rois,sel,RI.rois.map(trackId)]);
+  const gone=TS.gone.slice(),key=JSON.stringify([rois,sel,RI.rois.map(trackId),gone]);
   if(ED.cur?.key===key)return ED.cur;
   RI.rois.forEach((r,i)=>{
     if(!r.track)return;
@@ -20,7 +20,7 @@ function edSnap(){
     rois[i].followed=trackCopies.get(r.track).copy;
     if(r.trackPrev)rois[i].followed_before_drift_correction=riToFile(r).followed_before_drift_correction;
   });
-  return {key,rois,sel};
+  return {key,rois,sel,gone};
 }
 function edReset(){ED.undo=[];ED.redo=[];ED.aRedo=[];ED.cur=S.h?edSnap():null;edUI();}
 function edPush(event){
@@ -44,7 +44,7 @@ function edRecord(){
 }
 function edRestoreRois(s) {
   const h = S.h, o = s; ED.restoring = true;
-  try { RI.picks.clear(); RI.rois = o.rois.map(x => riFromFile(x, h)).filter(Boolean); RI.sel = RI.rois.find(r => r.name === o.sel) || null; if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(); }
+  try { RI.picks.clear(); RI.rois = o.rois.map(x => riFromFile(x, h)).filter(Boolean); TS.gone = o.gone.slice(); RI.sel = RI.rois.find(r => r.name === o.sel) || null; if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(); }
   finally { ED.restoring = false; } ED.cur = s;
 }
 function edUndo() {
@@ -87,24 +87,24 @@ document.addEventListener('keydown', e => { // capture phase: runs before the vi
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => { // the Mac menu bar's Edit and View items
   const t = edText(document.activeElement); if (gelOn() && (cmd === 'undo' || cmd === 'redo')) { gelSay({ cmd }); return; }
   if (cmd === 'undo') t ? document.execCommand('undo') : edUndo(); else if (cmd === 'redo') t ? document.execCommand('redo') : edRedo();
-  else if (cmd === 'duplicate') { if (RI.sel) edPaste(riToFile(RI.sel)); } else if (cmd === 'layout') lyOpen();
+  else if (cmd === 'duplicate') { if (RI.sel) edPaste(riToFile(RI.sel)); } else if (cmd === 'layout') lyOpen(); else if (cmd === 'look') lookOpen();
 });
 
 /* ================= the settings panel, as each person needs it (2.7) ================= */
 // A list of functions that can be shown or hidden one by one, for each task separately. Hiding only takes a control out of
 // sight: no setting, region or result changes. Functions that are changing the data right now are never hidden.
 const FN = [ // section, id, name, what it covers
-  ['riSec', 'draw', 'Draw regions', '#riSec > #riShapes'],
+  ['riSec', 'draw', 'Draw regions', '#riSec > #riShapes,#riSec > #drawHead'],
   ['riSec', 'files', 'Import and save regions', '#riSec > #rgRow'],
   ['riSec', 'labels', 'Outlines, names, live values', '.znLayers'],
   ['riSec', 'matrix', 'Response matrix', '#riSec #znMatrix'],
   ['riSec', 'trials', 'Average trials', '#riSec #znTrials'],
   ['riSec', 'move', 'Correct movement, follow cells', '#riSec > #znMove,#goDrift'],
-  ['riSec', 'detect', 'Find regions automatically', '#riSec > #znDetect,#goFind'],
+  ['riSec', 'detect', 'Auto detection', '#riSec > #znDetect,#goFind'],
   ['riSec', 'export', 'Export tables', '#riSec > #znExport'],
   ['dispSec', 'hist', 'Histogram', '#dispSec > #hist,#dispSec > .hlab,#dispSec > label:has(#logHist)'],
-  ['dispSec', 'sliders', 'Minimum, maximum, brightness, contrast sliders', '#dispSec > .sl'],
-  ['dispSec', 'numbers', 'Minimum and maximum as numbers', '#dispSec > .nums'],
+  ['dispSec', 'sliders', 'Minimum, maximum, brightness, contrast sliders', '#dispSec > .sl > input[type=range]'],
+  ['dispSec', 'numbers', 'Minimum and maximum as numbers', '#dispSec > .sl > input[type=number]'],
   ['dispSec', 'color', 'Channel color', '#dispSec > .colorsel:not(#bcMethodRow)'],
   ['dispSec', 'auto', 'Options for automatic scaling', '#dispSec > label:has(#lockDisp),#dispSec > label:has(#histStack)'],
   ['dispSec', 'fade', 'Correct photobleaching of the picture', '#dispSec > label:has(#bcOn:not(:checked))'],
@@ -121,7 +121,8 @@ const FN = [ // section, id, name, what it covers
   ['infoSec', 'log', 'Metadata', '#infoSec > #logBox'],
 ];
 const fnOff = new Set(), fnStyle = document.head.appendChild(document.createElement('style'));
-function fnApply() { fnStyle.textContent = FN.filter(f => fnOff.has(f[1])).map(f => f[3] + '{display:none!important}').join('\n'); }
+function fnApply() { $('#riSec').classList.toggle('noAct', fnOff.has('matrix') && fnOff.has('trials')); fnStyle.textContent = FN.filter(f => fnOff.has(f[1])).map(f => f[3] + '{display:none!important}').join('\n') + (fnOff.has('sliders') && fnOff.has('numbers') ? '\n#dispSec > .sl{display:none!important}' : ''); }
+function fnHidden(el) { const sec = el.closest('.sec'); return sec?.style.display === 'none' || FN.some(f => fnOff.has(f[1]) && f[3].split(/,(?=#)/).some(s => el.closest(s))); }
 function fnReveal(el) { // someone asked for a function that is hidden here: show it again and say so
   const sec = el.closest('.sec'); let name = ''; if (sec?.style.display === 'none') { sec.style.display = ''; name = sec.querySelector('h3').firstChild.textContent.trim(); }
   for (const f of FN) if (fnOff.has(f[1]) && f[3].split(/,(?=#)/).some(s => el.closest(s) || el.querySelector(s))) { fnOff.delete(f[1]); name = f[2]; }

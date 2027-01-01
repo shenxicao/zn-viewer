@@ -1,6 +1,7 @@
 # Third-party code included in ZN Viewer
 
 - **Zstandard 1.5.7 decoder**, Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License; full text at the top of `src/zstd_wasm.js`.
+- **jxrlib** (JPEG XR decoder, commit 1ef17dd), Copyright (c) Microsoft Corp. BSD 2-Clause License; full text at the top of `src/jxr_wasm.js`. From https://github.com/4creators/jxrlib, compiled by `dev/jxr/build.sh`.
 - **zstddec 0.3.4**, Copyright (c) Don McCurdy. MIT License, below.
 - **fzstd 0.1.1**, Copyright (c) 2020 Arjun Barrett. MIT License, below.
 - **GelFigure 2.0.3**, Copyright (c) 2026 poplarity and GelFigure contributors; Copyright (c) 2026 BiosickQiuence for modifications. MIT License, full text in `gel/LICENSE.txt`. Included unchanged as `gel/GelFigure.html`, from https://github.com/BiosickQiuence/GelFigure.

@@ -2,9 +2,9 @@
 {
   "id": "line-profile",
   "name": "Line profile",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "api": 1,
-  "purpose": "Intensity along each line you drew with the Measure tool, for every channel, as a plot and a table. The line can be widened to average out noise.",
+  "purpose": "Plots the intensity of every channel along each line you drew, and lists it in a table.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["line", "profile", "linescan", "scan", "plot", "along", "cross", "section", "intensity", "distance", "membrane", "gradient", "edge"],
@@ -17,7 +17,7 @@
   "checked": "independent",
   "needs": { "pixels": "frame", "channels": 1, "regions": 0, "lines": 1 },
   "inputs": [
-    { "key": "width", "label": "Line width (pixels)", "type": "number", "default": 1, "min": 1, "max": 200, "step": 1, "help": "Averages this many parallel lines, one pixel apart, centred on the line you drew" },
+    { "key": "width", "label": "Line width (pixels)", "type": "number", "slider": [1,40], "default": 1, "min": 1, "max": 200, "step": 1, "help": "Averages this many parallel lines, one pixel apart, centered on the line you drew" },
     { "key": "scale", "label": "Plot each channel from 0 to 1", "type": "check", "default": false, "help": "Changes only the plot, to compare shapes. The table keeps the measured values." }
   ]
 }

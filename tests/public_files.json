@@ -1,0 +1,810 @@
+[
+ {
+  "record": 23325144,
+  "name": "Feng_Transcription_Coacervation_SI_Fig04C.nd2",
+  "source": "https://zenodo.org/records/23325144",
+  "title": "Raw microscopy data for: \"Transcription-induced coacervation accelerates and sensitizes cell-free biosensing\"",
+  "creators": [
+   "Feng, Siyuan",
+   "Rasmussen, Rebecca",
+   "Garcia IV, Antonio",
+   "Clark, Lauren",
+   "Dildine, Garrett",
+   "Bly, Vanessa",
+   "Gaillard, Jean-François",
+   "Srivastava, Samanvaya",
+   "Lucks, Julius B."
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/23325144/files/Feng_Transcription_Coacervation_SI_Fig04C.nd2/content",
+  "bytes": 2240512,
+  "md5": "cdd12e93b73aa27cc54160ef79826b35",
+  "expected": {
+   "reader": "nd2 0.12.1",
+   "nx": 1024,
+   "ny": 1022,
+   "nz": 1,
+   "nt": 1,
+   "channels": 1,
+   "um_per_pixel": 0.164796,
+   "first_plane": [
+    [
+     1203,
+     6968,
+     1702434367
+    ]
+   ],
+   "planes": [
+    "c98196710361529a"
+   ]
+  }
+ },
+ {
+  "record": 20503086,
+  "name": "popcpopg2_AX_001.nd2",
+  "source": "https://zenodo.org/records/20503086",
+  "title": "TX-TL Reaction, Microscopy",
+  "creators": [
+   "Rajanya, Banerjee"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/20503086/files/popcpopg2_AX_001.nd2/content",
+  "bytes": 17002496,
+  "md5": "0abd813e7d6e749802f80f4f98335264",
+  "expected": {
+   "reader": "nd2 0.12.1",
+   "nx": 2048,
+   "ny": 2048,
+   "nz": 1,
+   "nt": 1,
+   "channels": 2,
+   "um_per_pixel": 0.075959,
+   "first_plane": [
+    [
+     0,
+     2227,
+     180740607
+    ],
+    [
+     177,
+     3060,
+     6992529223
+    ]
+   ],
+   "planes": [
+    "b6adb4252b180119",
+    "637a491c1dd69a67"
+   ]
+  }
+ },
+ {
+  "record": 24089867,
+  "name": "12 well_AR_4x.nd2",
+  "source": "https://zenodo.org/records/24089867",
+  "title": "Effects of size scaling on cellular dynamics and tissue patterning in tooth root organoids",
+  "creators": [
+   "Calabrese, Tia",
+   "Syed, Fatima",
+   "Rothermund, Kristi"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/24089867/files/12%20well_AR_4x.nd2/content",
+  "bytes": 17825792,
+  "md5": "b400aee406c60a8487f8a167f13cd77a",
+  "expected": {
+   "reader": "nd2 0.12.1",
+   "nx": 2880,
+   "ny": 2048,
+   "nz": 1,
+   "nt": 1,
+   "channels": 3,
+   "um_per_pixel": 0.857143,
+   "first_plane": [
+    [
+     51,
+     193,
+     1059218872
+    ],
+    [
+     24,
+     191,
+     1047323725
+    ],
+    [
+     23,
+     190,
+     1036131764
+    ]
+   ],
+   "planes": [
+    "7f6653fbfa0ee4aa",
+    "9294d16b5762e1ed",
+    "0c07379f58fb91c8"
+   ]
+  }
+ },
+ {
+  "record": 24363428,
+  "name": "ZC.nd2",
+  "source": "https://zenodo.org/records/24363428",
+  "title": "nd2 files documenting Bio-Formats PR https://github.com/ome/bioformats/pull/4511",
+  "creators": [
+   "Chiaruttini, Nicolas"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/24363428/files/ZC.nd2/content",
+  "bytes": 495616,
+  "md5": "108e4f8dc7a6591dfdd99edcac0a64da",
+  "expected": {
+   "reader": "nd2 0.12.1",
+   "nx": 32,
+   "ny": 32,
+   "nz": 2,
+   "nt": 1,
+   "channels": 2,
+   "um_per_pixel": 0.108333,
+   "first_plane": [
+    [
+     368,
+     619,
+     506123
+    ],
+    [
+     92,
+     158,
+     115663
+    ]
+   ],
+   "planes": [
+    "67e383db8c8ec529",
+    "87a22ca454194e39",
+    "9bf5e6da66421c0e",
+    "c0267f98ec23693c"
+   ]
+  }
+ },
+ {
+  "record": 15679243,
+  "name": "leadingstrand_noATP_001.nd2",
+  "source": "https://zenodo.org/records/15679243",
+  "title": "ATP is dispensable for E. coli DNA replication and eukaryotic helicase activity",
+  "creators": [
+   "Spenkelink, Lisanne"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/15679243/files/leadingstrand_noATP_001.nd2/content",
+  "bytes": 58388480,
+  "md5": "5a8d809fe5c6e0b5fb28b4bcd0225bad",
+  "expected": {
+   "reader": "nd2 0.12.1",
+   "nx": 512,
+   "ny": 512,
+   "nz": 1,
+   "nt": 55,
+   "channels": 2,
+   "um_per_pixel": 0.158425,
+   "first_plane": [
+    [
+     323,
+     3390,
+     127007250
+    ],
+    [
+     326,
+     6711,
+     154338613
+    ]
+   ],
+   "planes": [
+    "01d33e98dd5dd249",
+    "30112ea4e89c390b",
+    "ef39909446fb870f",
+    "51439821f9759d27",
+    "8474282d7218b4fe",
+    "2c0aaf37df0e9d26",
+    "a0bc55db589799f6",
+    "2b611128a78bfdaf",
+    "133dad21ce6b8d3e",
+    "63c70dd443646e67",
+    "937b4ffa061d299b",
+    "f4e2877113bedf46",
+    "f25308433cc90bec",
+    "faaef7d00888c278",
+    "04a1174bc5040c0d",
+    "b1806f60d84969be",
+    "d31395ff4bccf025",
+    "d798428dd3d12319",
+    "1b3e859a6b24fbe2",
+    "1f472508fa6c33d8",
+    "77f8994750bf070f",
+    "1e68baef5eb3954c",
+    "eb30e8124e76c0e1",
+    "2308ea3d238aba14",
+    "795a4cee1d019ccb",
+    "29aa329fbe1b7b12",
+    "2c4317b4c2552920",
+    "e5005e62241c552f",
+    "a3cef75431bef99f",
+    "c79287ca9445f700",
+    "c9affaed0bbb1915",
+    "8bb46cd25e6e4160",
+    "3bf8a9e38840cc27",
+    "35c2746a57129c84",
+    "8cf45949d86c9dfe",
+    "2688e5c074eb029d",
+    "7ba09dacad39c7ed",
+    "ce9184796fa370e2",
+    "61b94f906ddb4931",
+    "a2a75b65cf0329be",
+    "4dc39728cc379b4c",
+    "f75d5233997cf824",
+    "4e3f85f80b0fb091",
+    "3fbcaee80fee5853",
+    "68f5e3e9faab83f8",
+    "a90ac0628d21bb63",
+    "548ab255d70341e2",
+    "91f54baa651fc4cf",
+    "c7305f4737da4c27",
+    "993de044d0aa08f3",
+    "7c5d5620c8c41b44",
+    "b960032076106120",
+    "b2c3a2b9e5e1363f",
+    "91cef0185c0905cd",
+    "50e4392b04ec16b1",
+    "41cc2ed67ae26dc6",
+    "4c7dcd5d24706d38",
+    "badc17dc2b1de674",
+    "8aa68b312307895e",
+    "8ea0a4cf68d074fc",
+    "16cd9b17681785ad",
+    "6df329c44e2743eb",
+    "e7235fe75ca234df",
+    "962f42423e82afec",
+    "793a952910de4936",
+    "3f64f437ff7ada54",
+    "cf77701abe98aa37",
+    "d84e53ed5d60f23b",
+    "385f8e0d2af7a61a",
+    "b85c0371cface37f",
+    "a7c69500d46e94bf",
+    "41951193f9fc1c1a",
+    "a6d15235f82a2252",
+    "f9c3f92321bf0e1a",
+    "2a64b5f1cc1b7d66",
+    "d729b1a0bdd04d1c",
+    "94283df96e0f8df4",
+    "a0e4bb32973fa3ef",
+    "c64a3f74bd0c0828",
+    "9b5556a87a269d53",
+    "d5fd9f73c55b0549",
+    "48f4fdf212424c63",
+    "ed4c8178d34d8004",
+    "6d03a185cc7ca356",
+    "b0cf7481e0664878",
+    "07ea41156b2fdc7e",
+    "4b0006275b4ed862",
+    "da7a8a6b3a9aeaaa",
+    "f3a98001ad7a3ec2",
+    "860c2b04d108ff44",
+    "621b09dc126db58b",
+    "5b2dfeda9779bbe6",
+    "a604a31f00ffb7ac",
+    "9d876c3c798d7d96",
+    "0408532e934d6888",
+    "e2b4747ca742da55",
+    "ff50a266ae2c9787",
+    "2d629f3abd909a9f",
+    "8f74106995b99b41",
+    "2bcc2a273433772b",
+    "ed52f5005fd1bd30",
+    "a09dae873f51a125",
+    "0010419ed72d5889",
+    "47ebae1731c82063",
+    "465cb3650e55864c",
+    "bb45da3441b6f27c",
+    "390f7491930a2e05",
+    "e151f65798db775b",
+    "9d26b21f37df9734",
+    "45abb87f2fb63b3d"
+   ]
+  }
+ },
+ {
+  "record": 19688024,
+  "name": "20mM_Claurdan_DMSO_control.czi",
+  "source": "https://zenodo.org/records/19688024",
+  "title": "The Python script used to plot Laurdan-GP values from raw fluorescent images.",
+  "creators": [
+   "Li, Dazhi",
+   "Hao, Hongyan",
+   "De Camilli, Pietro",
+   "Reinisch, Karin"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/19688024/files/20mM_Claurdan_DMSO_control.czi/content",
+  "bytes": 977856,
+  "md5": "e29f9f6a447316ee53dc3f879dfa98db",
+  "expected": {
+   "reader": "czifile 2026.12.12",
+   "nx": 512,
+   "ny": 512,
+   "nz": 1,
+   "nt": 1,
+   "channels": 3,
+   "um_per_pixel": 0.105431,
+   "first_plane": [
+    [
+     37,
+     216,
+     28617106
+    ],
+    [
+     7,
+     145,
+     13907630
+    ],
+    [
+     0,
+     13,
+     3218
+    ]
+   ],
+   "planes": [
+    "1bc62929dec2ae89",
+    "e503c77cb4b3a09a",
+    "498c388275655fac"
+   ]
+  }
+ },
+ {
+  "record": 19890985,
+  "name": "Figure 4 B - LooPINS.czi",
+  "source": "https://zenodo.org/records/19890985",
+  "title": "Dataset underlying article: Submolecular modulation of PIEZO1 mechanotransduction with wireless tailor-made nanoswitches",
+  "creators": [
+   "Teixeira, Simão",
+   "Pardo, Alberto",
+   "Taboada, pablo",
+   "Bijonowski, Brent",
+   "Carvalho, Mariana",
+   "Nieder, Jana Berit",
+   "Wolleb, Maja",
+   "Snedeker, Jess",
+   "Gomes, Manuela",
+   "Domingues, Rui"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/19890985/files/Figure%204%20B%20-%20LooPINS.czi/content",
+  "bytes": 4921472,
+  "md5": "0383107e39f50e766eb1032afdba2db4",
+  "expected": {
+   "reader": "czifile 2026.12.12",
+   "nx": 1024,
+   "ny": 1024,
+   "nz": 1,
+   "nt": 1,
+   "channels": 3,
+   "um_per_pixel": 0.207161,
+   "first_plane": [
+    [
+     0,
+     48,
+     1881730
+    ],
+    [
+     0,
+     255,
+     5521721
+    ],
+    [
+     0,
+     206,
+     4221978
+    ]
+   ],
+   "planes": [
+    "192ec4c139a22275",
+    "295f47fc5ae685c3",
+    "db40573659bef43c"
+   ]
+  }
+ },
+ {
+  "record": 19047136,
+  "name": "xt-scan-lsm980.czi",
+  "source": "https://zenodo.org/records/19047136",
+  "title": "CZI file examples",
+  "creators": [
+   "Nicolas Chiaruttini"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/19047136/files/xt-scan-lsm980.czi/content",
+  "bytes": 1074112,
+  "md5": "ad6de1459c09caeed2eb5d405bd86610",
+  "expected": {
+   "reader": "czifile 2026.12.12",
+   "nx": 512,
+   "ny": 1,
+   "nz": 1,
+   "nt": 150,
+   "channels": 1,
+   "um_per_pixel": 0.207161,
+   "first_plane": [
+    [
+     0,
+     65,
+     475
+    ]
+   ],
+   "planes": [
+    "64da2ba081734087",
+    "a73d003fe79c0058",
+    "3f2b92b9962cf41e",
+    "d4118e2287c0d29a",
+    "82181886913beae2",
+    "35db7f5123d70e46",
+    "6fce4db0e8bec5a3",
+    "e104a0ff9b854ded",
+    "9ecd4a0bb7d4537a",
+    "0c467f29f0cbc5ea",
+    "ace946e83dc06fe4",
+    "719e11e9dc7f29a2",
+    "14f42748aeefc1fe",
+    "8e869e5294d0c919",
+    "2331084ff532a3cc",
+    "dde3f90388b40431",
+    "50202f8f92fcd80f",
+    "e675fc33d37ada51",
+    "d2f043c981865325",
+    "a88e037600402426",
+    "75fac3903fbed944",
+    "5e89a2b6c630fff4",
+    "3b1c6aeb7a02f2ed",
+    "8e128d6ad9398cae",
+    "c23a19d60a98c34d",
+    "710726553a018b84",
+    "0cc1d3bb66b40486",
+    "f95c5aa50604d77d",
+    "feb7d5d8800f211d",
+    "1dd1ab1eeb8da926",
+    "997369e577ebbb51",
+    "314b80c72fe42b7e",
+    "26e3da3cbe0546d9",
+    "f355ca7ffe0da462",
+    "d85f0904152ec166",
+    "2c7559221ff00d4b",
+    "296a9db2cdd2fffe",
+    "5f8aa845cd803e1b",
+    "d7e4db69ede632a3",
+    "15e9462f4ff38543",
+    "c5aa1a80a5c3da91",
+    "b044613f51fb8b09",
+    "c3b91b1e6d22e09e",
+    "062564e142f05778",
+    "65e866e38d84a3fd",
+    "82e29ee73e12d844",
+    "60151c501c0b9568",
+    "280cf49892fd438a",
+    "08e77e9021aecc68",
+    "2f5d59bbadabd36f",
+    "0c8bdd3228adae4a",
+    "e5ccac21ea08efda",
+    "acbdd8bfdf89b335",
+    "63cf8f9c5821b71a",
+    "703f93e5362201b1",
+    "a2ba6319664d4746",
+    "c740eb449e6a9a47",
+    "03c71c3243b91e72",
+    "ac7a75d85e605037",
+    "37f375c782ad6e36",
+    "f42ab85586410b57",
+    "9871466e185c227c",
+    "4b9e94a237d37fa0",
+    "105f5e1e2dfcf497",
+    "ab4b3b33318ae6f1",
+    "d22d56d653c2eb6e",
+    "942c6e31e570c279",
+    "7fa971b14dd65ac8",
+    "47ccce1d45eeb27a",
+    "5c99c34ba788e083",
+    "bcff77bbfb245625",
+    "23acc3a8a05863d9",
+    "8ee2902257dc18ce",
+    "0f49234ee1e3401b",
+    "6c73bc7630ab8dbd",
+    "693ad70909467862",
+    "aa393cf635080c04",
+    "781aad55645e9309",
+    "1d2b9405f9ddc239",
+    "de65aaa76b94f2f2",
+    "04bcf4fc2d97d671",
+    "36d479d7254a803b",
+    "c62c0a6a3abc3132",
+    "f77b41b49afa96c1",
+    "1709001b78bab4be",
+    "3378e55f68d835d4",
+    "5074fffb7fe4d0a3",
+    "89cc5e287151500e",
+    "b66cf21ee51ed1be",
+    "0e68fbf2c56b5f95",
+    "88c0c1b30c21a136",
+    "4648983b7af4c12b",
+    "52a9df1bff9404d4",
+    "5b0de08adef6c7ef",
+    "bda27477c804a8f4",
+    "42c305f09b6920c8",
+    "f8321c7989e720b9",
+    "ccb583c481a537a5",
+    "20a9415f944a4703",
+    "614cc91c68b48f2b",
+    "564d7ccf32be4009",
+    "ae5439336df49469",
+    "ddae2b7ab6446d14",
+    "ff7d6cc0b472966b",
+    "b12de94b1eedaebb",
+    "340f8586ff021857",
+    "ff2ed6dcb5cf6d6b",
+    "b452892ba258ec84",
+    "7d21323e0401a9bb",
+    "7abf82794f00c05e",
+    "6043ff415c526374",
+    "a1269bf2a742b5f3",
+    "1f1305edc3016e6a",
+    "5faa8a67af0bd68a",
+    "396682dbb235d983",
+    "6c3d7c024b83446f",
+    "18cbf172966ccc8c",
+    "17a4a71cb9904041",
+    "eaab2bff92097c52",
+    "57600a586a09c076",
+    "2484683e4a3f2517",
+    "3fa883ce5851849c",
+    "0d3ea7eecb2d6a72",
+    "c5ef5849e0a49a63",
+    "1c1ff18a318a0914",
+    "ad3910efe7bc1cbb",
+    "34ca02ed50eb9a9f",
+    "bf187722f1d3c85c",
+    "5868cc700b0a26c3",
+    "56f0bc40d28d4ab8",
+    "ee8cc2a6f7d74815",
+    "722e94bd042ebbac",
+    "d832e78c30984d37",
+    "37f062ab51067b36",
+    "1c44296f1aab9b5e",
+    "3ab33bbc88d67b74",
+    "7258ed20a957d875",
+    "382de8ad7fe00a34",
+    "784b006303acdfb0",
+    "143485700ee5208a",
+    "184ae36bc5e8d574",
+    "784905b42aa4d0ef",
+    "39af193177bc2108",
+    "fa70c7cd868310ee",
+    "6dc995ac88e8aba3",
+    "6fd4c3cea266adf0",
+    "294396ce2484961b",
+    "8d4a918bc3f2ddea",
+    "43923eb6d18d531a",
+    "02162a548171826a"
+   ]
+  }
+ },
+ {
+  "record": 23982854,
+  "name": "Source_Data_Figure_5g_scs2 atg13_1.czi",
+  "source": "https://zenodo.org/records/23982854",
+  "title": "Activation of the bridge-like lipid transfer protein Atg2 by Atg1-mediated phosphorylation (Source data Fig. 4E,F; Fig. 5)",
+  "creators": [
+   "Tulli, Susanna",
+   "Achleitner, Sonja"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/23982854/files/Source_Data_Figure_5g_scs2%20atg13_1.czi/content",
+  "bytes": 4301952,
+  "md5": "2367117b325588b6fa3003a32fe7525a",
+  "expected": {
+   "reader": "czifile 2026.12.12",
+   "nx": 1024,
+   "ny": 1024,
+   "nz": 1,
+   "nt": 1,
+   "channels": 2,
+   "um_per_pixel": 0.58157,
+   "first_plane": [
+    [
+     133,
+     54106,
+     1339788372
+    ],
+    [
+     1818,
+     20789,
+     9526842371
+    ]
+   ],
+   "planes": [
+    "05d5fd38fb7526e3",
+    "8940e7ae68527770"
+   ]
+  }
+ },
+ {
+  "record": 24732454,
+  "name": "20250630 02.czi",
+  "source": "https://zenodo.org/records/24732454",
+  "title": "Microcaeculus_roccatagliatai_Fluorescence_Stacks",
+  "creators": [
+   "Porta, Andrés"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/24732454/files/20250630%2002.czi/content",
+  "bytes": 15246272,
+  "md5": "33110de66250958883ea7580932f389b",
+  "expected": {
+   "reader": "czifile 2026.12.12",
+   "nx": 2752,
+   "ny": 2752,
+   "nz": 1,
+   "nt": 1,
+   "channels": 1,
+   "um_per_pixel": 0.193085,
+   "first_plane": [
+    [
+     124,
+     39990,
+     37511566214
+    ]
+   ],
+   "planes": [
+    "2f2a09342bad36b3"
+   ]
+  }
+ },
+ {
+  "record": 18174107,
+  "name": "confocal_NZ67_H+A_sl.lif",
+  "source": "https://zenodo.org/records/18174107",
+  "title": "Robust Polymer Hydrogels Improve Electric-Fish-Inspired Batteries",
+  "creators": [
+   "Zahnd, Nick",
+   "Das, Satyajit",
+   "Puguan, John Marc",
+   "Pierucci, Carolina",
+   "Mayer, Michael",
+   "Weder, Christoph"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/18174107/files/confocal_NZ67_H%2BA_sl.lif/content",
+  "bytes": 17012425,
+  "md5": "95a437931741fa3d1081e91a775d1a45",
+  "expected": {
+   "reader": "liffile 2026.12.12",
+   "nx": 512,
+   "ny": 512,
+   "nz": 1,
+   "nt": 1,
+   "channels": 3,
+   "um_per_pixel": 2.267869,
+   "first_plane": [
+    [
+     0,
+     10848,
+     85277145
+    ],
+    [
+     760,
+     22539,
+     2911179637
+    ],
+    [
+     0,
+     4027,
+     97239250
+    ]
+   ],
+   "planes": [
+    "37aa30f4fd152b5e",
+    "f5dedf996400feb9",
+    "02be088298d10677"
+   ]
+  }
+ },
+ {
+  "record": 15105505,
+  "name": "Figure5D.lif",
+  "source": "https://zenodo.org/records/15105505",
+  "title": "Confocal microscopy data associated with \"Aphid effectors suppress plant immunity via recruiting defence proteins to processing bodies\"",
+  "creators": [
+   "Liu, Qun",
+   "Neefjes, Anna C. M.",
+   "Kobylinska, Roksolana",
+   "Hogenhout, Saskia A."
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/15105505/files/Figure5D.lif/content",
+  "bytes": 27122176,
+  "md5": "dc018379c3d9827e6dac6f092f9ac814",
+  "expected": {
+   "reader": "liffile 2026.12.12",
+   "nx": 1024,
+   "ny": 1024,
+   "nz": 1,
+   "nt": 1,
+   "channels": 3,
+   "um_per_pixel": 0.110732,
+   "first_plane": [
+    [
+     0,
+     255,
+     942743
+    ],
+    [
+     1,
+     255,
+     109664630
+    ],
+    [
+     0,
+     255,
+     3913077
+    ]
+   ],
+   "planes": [
+    "970f0c40d1e2d7bf",
+    "adb17a0b8dacded1",
+    "73ee39b3bc385eb8"
+   ]
+  }
+ },
+ {
+  "record": 25316947,
+  "name": "161.lif",
+  "source": "https://zenodo.org/records/25316947",
+  "title": "CA3 Optogenetics",
+  "creators": [
+   "Fuchs"
+  ],
+  "license": "cc-by-4.0",
+  "url": "https://zenodo.org/api/records/25316947/files/161.lif/content",
+  "bytes": 23140973,
+  "md5": "c169af0ea7dbce84c2e9ff95297216b1",
+  "expected": {
+   "reader": "liffile 2026.12.12",
+   "nx": 1600,
+   "ny": 1200,
+   "nz": 1,
+   "nt": 1,
+   "channels": 4,
+   "um_per_pixel": 0.628572,
+   "first_plane": [
+    [
+     2,
+     82,
+     46993470
+    ],
+    [
+     5,
+     255,
+     127384746
+    ],
+    [
+     33,
+     255,
+     229385532
+    ],
+    [
+     0,
+     166,
+     4655855
+    ]
+   ],
+   "planes": [
+    "9e8d758e8cd51110",
+    "2d34a7c1246ac184",
+    "4d45108023d339ff",
+    "59fe8eb0ffe5d4ff"
+   ]
+  }
+ }
+]

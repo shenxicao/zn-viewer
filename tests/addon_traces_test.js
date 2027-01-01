@@ -14,7 +14,7 @@ const ids = ['response-speed', 'region-correlation', 'tell-stimuli-apart'];
   try {
     await p.waitForFunction(() => typeof S !== 'undefined' && S.h && RI.rois.length === 5); await p.setViewportSize({ width: 1440, height: 1000 });
     for (const id of ids) await p.evaluate(async c => { await adAdd(c, 'list'); }, fs.readFileSync(root + '/addons/' + id + '.js', 'utf8'));
-    await p.evaluate(id => adOpen(AD.list.find(a => a.meta.id === id)), ids[0]); await p.click('#adGo'); await p.waitForFunction(() => /at least one stimulus/.test(document.body.textContent)); ok('without a stimulus it says what to do', true); await p.click('#adX');
+    await p.evaluate(id => adOpen(AD.list.find(a => a.meta.id === id)), ids[0]); await p.click('#adGo'); await p.waitForFunction(() => /at least one stimulus/.test(document.body.textContent)); ok('without a stimulus it says what to do', true);
     await p.evaluate(csv => stimSet(znParseStimuli(csv, pcFileTimes(S.h)?.t, S.h.nt)), fs.readFileSync(process.argv[2] + '/traces.csv', 'utf8'));
     const s = await out('response-speed'), m = Object.fromEntries(s.t[0].rows.map(r => [r[0] + r[1], r])); console.log('  ', s.unit, JSON.stringify(s.t[0].rows.map(r => r.map(v => typeof v === 'number' ? +v.toFixed(2) : v))));
     ok('times are in seconds', s.unit === 's'); ok('eight lines, background left out', s.t[0].rows.length === 8); ok('half-decay of 2 s and 4 s', ['one', 'two', 'three'].every(k => Math.abs(m[k + 'a'][8] - 2) < .1) && Math.abs(m.slowa[8] - 4) < .2); ok('rise from 10 to 90 % of a 1 s ramp', Math.abs(m.threea[5] - .8) < .25);

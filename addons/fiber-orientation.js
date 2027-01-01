@@ -2,12 +2,12 @@
 {
   "id": "fiber-orientation",
   "name": "Fiber direction and alignment",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "Main direction of fibers or stripes and how well they are aligned, for the whole image or each region. For actin, microtubules, collagen, muscle, plant walls, textiles or any striped texture.",
+  "purpose": "Measures the main direction of fibers or stripes and how well they are aligned, in the whole image or each region.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": [
+  "keywords": ["plant wall", "textile", 
     "fiber",
     "fibre",
     "fibers",
@@ -50,8 +50,8 @@
   },
   "inputs": [
     {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
-    {"key": "sigma", "label": "Fine scale (pixels)", "type": "number", "default": 1.5, "min": 0.5, "max": 50, "step": 0.5, "help": "Gaussian sigma of the smoothing before slopes are measured. About half the thickness of a fiber."},
-    {"key": "window", "label": "Neighborhood (pixels)", "type": "number", "default": 5, "min": 1, "max": 200, "step": 1, "help": "Gaussian sigma over which the local direction is averaged, for the histogram and the picture. Does not change the summary."}
+    {"key": "sigma", "label": "Fine scale (pixels)", "type": "number", "slider": [0.5,10], "default": 1.5, "min": 0.5, "max": 50, "step": 0.5, "help": "Gaussian sigma of the smoothing before slopes are measured. About half the thickness of a fiber."},
+    {"key": "window", "label": "Neighborhood (pixels)", "type": "number", "slider": [1,50], "default": 5, "min": 1, "max": 200, "step": 1, "help": "Gaussian sigma over which the local direction is averaged, for the histogram and the picture. Does not change the summary."}
   ]
 }
 */

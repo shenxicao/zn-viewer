@@ -2,9 +2,9 @@
 {
   "id": "region-statistics",
   "name": "Region statistics",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "api": 1,
-  "purpose": "A table for the image shown, one row per region and channel: area, mean, median, SD, minimum, maximum and background-subtracted total. Works on single still images.",
+  "purpose": "Lists area, mean, median, SD, minimum, maximum and background-subtracted total of each region and channel.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["still image", "single image", "measure", "mean", "median", "standard deviation", "integrated density", "CTCF", "area", "staining", "immunofluorescence", "intensity", "table"],

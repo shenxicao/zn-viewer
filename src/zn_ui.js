@@ -5,6 +5,11 @@ function znNew(tag,cls,txt) {
   if(txt!=null) n.textContent=txt;
   return n;
 }
+function slNum(r) { // a number field beside a slider that had none; both change the same setting
+  const n = znNew('input', 'slN'); n.type = 'number'; n.setAttribute('aria-label', r.getAttribute('aria-label') || r.closest('label')?.title || r.id); const sync = () => { n.min = r.min; n.max = r.max; n.step = r.step; n.disabled = r.disabled; if (document.activeElement !== n) n.value = r.value; };
+  n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') n.blur(); }; n.onchange = e => { e.stopPropagation(); if (n.value !== '') { r.value = n.value; for (const t of ['input', 'change']) r.dispatchEvent(new Event(t, { bubbles: true })); } n.value = r.value; };
+  r.addEventListener('input', sync); r.after(n); PD_SLIDES.push(sync); sync(); return n;
+}
 function znOptions(el,list,value) {
   const key=JSON.stringify(list);
   if(el.dataset.key!==key) {
@@ -17,30 +22,6 @@ function znWorkbench() {
   const sec=$('#riSec'), right=$('#right');
   document.addEventListener('keydown',e=>{if(XP.busy) e.stopImmediatePropagation();},true);
   if(!store.get('layout')) right.prepend(sec);
-  lookPanel();
-  const nav=znNew('div','znNav'), headH=()=>right.querySelector('.znTop')?.offsetHeight||86; // the part of the panel that stays on top
-  for(const [label,id,tip] of [['Regions','riSec','Draw, measure and compare regions'],['Display','dispSec','Adjust colors and brightness'],['Export','znExport','Save tables and raw curves'],['Tools','pcSec','Projection, cropping and scoring'],['Look','lookSec','Theme, accent color, sizes of text, curves and ROI labels']]) {
-    const b=znNew('button','',label); b.title=tip; b.dataset.section=id;
-    b.onclick=()=>{
-      const el=document.getElementById(id), area=el.closest('.sec');
-      if(area.style.display==='none') {area.style.display='';lySave();wsUI();}
-      right.scrollTop+=el.getBoundingClientRect().top-right.getBoundingClientRect().top-headH();
-    };
-    nav.append(b);
-  }
-  right.prepend(nav);
-  const current=()=>{
-    const y=right.getBoundingClientRect().top+headH()+16;
-    let active=[...nav.children].find(b=>!b.hidden)?.dataset.section,dist=-Infinity;
-    for(const b of nav.children) {
-      const el=document.getElementById(b.dataset.section), r=el.getBoundingClientRect();
-      if(r.height && r.top<=y && r.top>dist) {dist=r.top; active=el.id;}
-    }
-    if(right.scrollTop+right.clientHeight>=right.scrollHeight-4) for(const b of nav.children){const el=document.getElementById(b.dataset.section);if(el?.getBoundingClientRect().height) active=el.id;}
-    for(const b of nav.children) b.classList.toggle('on',b.dataset.section===active);
-  };
-  right.addEventListener('scroll',current);
-  requestAnimationFrame(current);
   const old=$('#riMeasure').parentElement, raw=$('#xpOne').parentElement;
   const add=(html)=>{const n=znNew('div'); n.innerHTML=html;return n.firstElementChild};
   const group=(name,id)=>{
@@ -56,9 +37,9 @@ function znWorkbench() {
   actions.prepend($('#riMeasure'));actions.append($('#riPlotBtn'));
   sec.append(head,$('#riShapes'),$('#rgRow'),layers,actions,$('#riStatus'));
   const regions=group('Region list','znRegions');
-  const move=group('Movement','znMove');
+  const move=group('Drift correction settings','znMove');
   move.append($('#riFollowRow'),$('#mcRow'),$('#riTrkOpt')); $('#riFollowRow').prepend($('#riDrift'),$('#riDriftBgL'));
-  const detect=group('Find regions automatically','znDetect');
+  const detect=group('Auto detection settings','znDetect');
   detect.append($('#sdPxRow'),$('#sdRow4'),$('#sdLookRow'),$('#sdCmpRow'),$('#sdLikeRow'),$('#sdSlide'),$('#sdRow'),$('#sdGapRow'),$('#sdRow2'),$('#sdRow3'),$('#sdLegend'));
   const measurement=group('Stimulus & F₀','znStim');
   measurement.append(add('<div class="pcrow" id="znChannelRow"><span>Measure</span><select id="znChannel" title="Use this channel for detection, maps and the response matrix"></select></div>'),
@@ -71,7 +52,7 @@ function znWorkbench() {
   $('#stimMark').onclick=()=>{stimMarking(!RI.marking);znPopClose();znLayoutUI();}; $('#stimTab').onclick=()=>{znPopClose();stimTable();};
   detect.append(add('<div class="pcrow" id="znWindowRow"><span>Map window</span><select id="znWindow" title="Pool separate windows, isolate an event, or include the gaps as in earlier versions"></select></div>'));
   measurement.append(
-    add('<div class="pcrow" id="znDur"><span>Before</span><input id="znPre" type="number" min="0.01" max="600" step="0.5" title="Rest before each onset for local F₀"><span>After</span><input id="znPost" type="number" min="0" max="600" step="0.5" title="Extend each window up to the next stimulus"><span id="znUnit">s</span></div>'),
+    add('<div id="znDur"><div class="pcrow"><span>Before</span><input id="znPre" type="number" min="0.01" max="600" step="0.5" title="Rest before each onset for local F₀"><span id="znUnit0">s</span></div><div class="pcrow"><span>After</span><input id="znPost" type="number" min="0" max="600" step="0.5" title="Extend each window up to the next stimulus"><span id="znUnit">s</span></div></div>'),
     add('<div id="znFrames" class="znHint"></div>'),add('<div class="pcrow" id="znF0Row"><span>F₀ from</span><select id="znF0" title="Before each stimulus: every stimulus gets its own F₀, the mean of the rest just before it (length set by Before). One window: a single F₀ for the whole recording."><option value="first">One window</option><option value="each">Before each stimulus</option></select></div>'),$('#riBaseRow'));
   $('#riBaseRow').append(add('<button id="baseAuto" title="Reset the trace baseline to the interval before the first stimulus">Auto</button>'));
   $('#riBaseRow span').textContent='Trace F₀';
@@ -82,9 +63,9 @@ function znWorkbench() {
     $('#riBgRow'),$('#riDetrendRow'),add('<div class="pcrow" id="znMTRow"><label title="Apply the trend correction to the response table too"><input type="checkbox" id="znMatrixTrend"> Also correct the response table</label></div>'));
   $('#riBgRow').hidden=true;
   const resp=group('Responses','znResp');
-  resp.append(add('<div class="pcrow" id="znDelayRow"><span>Delay</span><input id="znDelay" type="number" min="0" max="600" step="0.5" title="Time for the stimulus to reach the tissue. Moves the response window later and counts onset times from there."><span id="znDelayU">s after onset</span></div>'),
+  resp.append(add('<div class="pcrow" id="znDelayRow"><span>Delay after onset</span><input id="znDelay" type="number" min="0" max="600" step="0.5" title="Time for the stimulus to reach the tissue. Moves the response window later and counts onset times from there."><span id="znDelayU">s</span></div>'),
     add('<div class="pcrow"><span>Mark</span><select id="znMark" title="Mark a response when the curve stays beyond the threshold. Shown as dashed lines on the plot, and as a column in the response table."><option value="off">Off</option><option value="up">Increases</option><option value="down">Decreases</option><option value="both">Both</option></select></div>'),
-    add('<div class="pcrow" id="znThrRow"><span>Threshold</span><input id="znFloor" title="Smallest change that counts, in percent" type="number" min="0" step="any"><span>% and</span><input id="znSigma" type="number" min="0.1" step="0.1" title="Multiple of the baseline SD. The larger of the two is used."><span>× SD</span></div>'),
+    add('<div id="znThrRow"><div class="pcrow"><span>Threshold</span><input id="znFloor" title="Smallest change that counts, in percent" type="number" min="0" step="any"><span>%</span></div><div class="pcrow"><span>and at least</span><input id="znSigma" type="number" min="0.1" step="0.1" title="Multiple of the baseline SD. The larger of the two is used."><span>× SD</span></div></div>'),
     add('<div class="pcrow" id="znHoldRow"><span>For at least</span><input id="znHold" title="How long the curve must stay beyond the threshold" type="number" min="0.01" step="any"><select id="znRule" title="Frames in a row, or seconds (needs recorded times)"><option value="frames">frames</option><option value="seconds">seconds</option><option value="legacy">1.15 rule</option></select></div>'),
     add('<button id="znCtl" title="Applies the same rule to times without a stimulus and compares how often it is met. Nothing is changed.">Check on times without a stimulus…</button>'));
   $('#znCtl').onclick=()=>{znPopClose();ctlOpen();};
@@ -92,11 +73,12 @@ function znWorkbench() {
   const qc=group('Data check','znQC'); qc.append(znNew('ul','qcList'),znNew('div','znHint','Hints only. Nothing is changed or left out.'));
   const save=group('Export','znExport');
   save.append(add('<div class="pcrow"><span>Resolution</span><select id="xpQuality" title="Full resolution reads original pixels. Fast uses the current preview when available."><option value="fast">Fast · preview</option><option value="full">Full resolution</option></select></div>'),old,raw);
-  const more=add('<details id="xpMore"><summary title="Raw curves, channels in the tables, sample table, fingerprints and Verify">More</summary></details>'); save.append(more); // the less common ones, all still here
+  const more=add('<details id="xpMore"><summary title="Raw curves, channels in the tables, sample table, records and Verify">More</summary></details>'); save.append(more); // the less common ones, all still here
   old.append($('#xpAll')); more.append(raw);
   raw.append(add('<button id="znSummary" title="Save one row for every ROI and stimulus event, with peak, area and latency">Responses…</button>'));
   regions.append($('#riClear')); $('#riClear').classList.add('znClear');
-  $('#riCsv').textContent='Intensity CSV…'; $('#riCopy').textContent='Copy table'; $('#xpOne').textContent='Raw CSV…';
+  $('#riCsv').textContent='Intensity table…'; $('#riCopy').textContent='Copy table'; $('#xpOne').textContent='Raw table…';
+  $('#riCopy').after(add('<button id="riCopyAll" title="Copies the table with all settings below it, so they stay together in the sheet">Copy with settings</button>')); $('#riCopyAll').onclick=()=>riCopy(true);
   $('#riBgRow label').lastChild.textContent=' Subtract';
   $('#riBgMode').options[0].text='Background ROI'; $('#riBgMode').options[1].text='Frame percentile 2';
   $('#sdDetect').textContent='Find cells';
@@ -110,7 +92,7 @@ function znWorkbench() {
   $('#znInfo').onclick=()=>toast($('#riNote').textContent || 'Measure a region to see trace details.',6500);
   $('#znInfo').onpointerenter=()=>$('#znInfo').title=$('#riNote').textContent || 'Trace processing details';
   $('#welcome h2').textContent='ZN Viewer '+ZN_VERSION;
-  $('#welcome h2 + div').textContent='CZI  ·  ND2  ·  TIFF  ·  DV';
+  $('#welcome h2 + div').textContent='CZI  ·  ND2  ·  LIF  ·  DV  ·  TIFF  ·  MP4';
   $('#welcome .kbd').textContent='Or drop an image or folder here';
   RI.labels=store.get('roiNames',true)!==false;
   $('#roiNames').checked=RI.labels;
@@ -160,7 +142,7 @@ function znUpdate() {
   $('#znMatrix').disabled=$('#znSummary').disabled=$('#znCtl').disabled=!enabled;
   $('#znMatrix').title=enabled?'Compare all regions by stimulus event':!n?'Draw or detect a region first':!events.length?'Choose a recorded stimulus with active frames':'Wait for measurement to finish';
   $('#znWindowRow').hidden=$('#znDur').hidden=$('#znFrames').hidden=!events.length;
-  $('#znMove').hidden=!time; if(RI.sel?.fix && $('#znMove').classList.contains('fold')) znFold($('#znMove'),false);
+  $('#znMove').hidden=!time; if(RI.sel?.fix){ if($('#znMove').classList.contains('fold')) znFold($('#znMove'),false); if($('#mcOne')) $('#mcOne').open=true; }
   $('#riFollow').style.display=n?'':'none';
   $('#riOnly').checked=!!RI.picks?.size || RI.only;
   $('#resetPicks').textContent=RI.picks?.size?'Clear '+RI.picks.size:'Show all';
@@ -169,13 +151,13 @@ function znUpdate() {
     if(h.rest) znOptions($('#znRest'),h.settings.map(n=>[n,n]),h.rest);
     if(events.length) {
       znOptions($('#znWindow'),[['each','Separate windows'],['continuous','Continuous · legacy'],...events.map((e,i)=>[i,(i+1)+' · '+riSetShort(e.name)+'  T'+(e.a+1)+'–'+(e.b+1)])],RI.window);
-      $('#znUnit').textContent=pcFileTimes(h)?'s':'frames'; $('#znPre').value=RI.pre;$('#znPost').value=RI.post;
+      $('#znUnit0').textContent=$('#znUnit').textContent=pcFileTimes(h)?'s':'frames'; $('#znPre').value=RI.pre;$('#znPost').value=RI.post;
       const {bIdx,rIdx}=sdFrames(h);
       $('#znFrames').textContent=rIdx.length?events.length+' event'+(events.length===1?'':'s')+'   ·   '+bIdx.length+' baseline / '+rIdx.length+' response frames':'No resting baseline for this event';
     }
     $('#znBg').value=RI.bgSub?RI.bgMode:'off';$('#znBgHint').hidden=!(n&&RI.bgSub&&RI.bgMode==='roi'&&!RI.rois.some(r=>r.bg));
     znOptions($('#znRef'),[[-1,'Off'],...S.ch.map((c,i)=>[i,chanDesc(c,i)]).filter(([i])=>i!==RI.ch||i===RI.ref)],RI.ref);$('#znRefRow').hidden=!(h.nw>1);
-    $('#znMTRow').hidden=!RI.detrend;$('#znDelay').value=RI.delay;$('#znDelayU').textContent=(pcFileTimes(h)?'s':'frames')+' after onset';$('#znMark').value=RI.mark;
+    $('#znMTRow').hidden=!RI.detrend;$('#znDelay').value=RI.delay;$('#znDelayU').textContent=pcFileTimes(h)?'s':'frames';$('#znMark').value=RI.mark;
     $('#znThrRow').hidden=$('#znHoldRow').hidden=RI.mark==='off';
     $('#znF0Row').hidden=!events.length;$('#znF0').value=RI.f0Mode;
     // the single window still sets the linear and legacy trend corrections
@@ -222,17 +204,16 @@ async function znSaveMatrix() {
   const csv='\uFEFF'+xpChannels().flatMap((w,i)=>riMatrixCSV(file.name,i===0,w)).join('\r\n')+'\r\n';
   const record=riRecord(name)+'Channels = '+xpChannels().map(w=>w+1).join(', ')+'\r\nLocal F0 is the mean of the corrected trace during available rest before each event. Signed AUC uses trapezoids from onset to the last included frame. Latency follows the onset settings above. Blank cells indicate unavailable values. The map selector does not filter this table.\r\n';
   if(!NATIVE) {const a=znNew('a');a.download=name;a.href=URL.createObjectURL(new Blob([csv]));a.click();return;}
-  const p=await dvn.saveDialog({title:'Save stimulus responses',defaultPath:dvn.join(dvn.dirname(file.src.path),name),filters:[{name:'CSV',extensions:['csv']}]});
-  if(!p) return;
-  const path=/\.csv$/i.test(p)?p:p+'.csv';
-  try{await dvn.writeText(path,csv);await dvn.writeText(path.slice(0,-4)+'_processing.txt',record.replace(name,dvn.basename(path)));toastOk('Responses saved');pvMake([path,pvBeside(path)]);}
+  const data=pvMeasure(),path=await pvTablePath('Save stimulus responses',dvn.join(dvn.dirname(file.src.path),name));
+  if(!path) return;
+  try{await pvRecord(path,record.replace(name,dvn.basename(path)),{data});await dvn.writeText(path,csv);toastOk('Responses saved');}
   catch(e){toast(e.message);}
 }
 async function znMatrixOpen() {
   if(!await xpReady() || !riSignal() || $('#znDialog')) return;
   const {events,rows}=riMatrix(), dlg=znNew('dialog'); dlg.id='znDialog';
   const unit=RI.res.times?'s':'frames', labels=[['peak','Peak ΔF/F₀ (%)'],['trough','Lowest ΔF/F₀ (%)'],['mean','Mean ΔF/F₀ (%)'],['auc','Signed AUC (% · '+unit+')'],['delay','Latency ('+unit+')'],['tPeak','Time to peak ('+unit+')'],['f0','Local F₀']];
-  dlg.innerHTML='<header><h2>Response matrix</h2><select title="Choose a response metric"></select><button id="matrixCtl" title="Applies the same rule to times without a stimulus and compares how often it is met. Nothing is changed.">Response check…</button><button id="matrixSave" class="primary" title="Export all metrics at the chosen resolution">Save CSV…</button><button id="matrixClose" title="Close matrix (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><footer></footer>';
+  dlg.innerHTML='<header><h2>Response matrix</h2><select title="Choose a response metric"></select><button id="matrixCtl" title="Applies the same rule to times without a stimulus and compares how often it is met. Nothing is changed.">Response check…</button><button id="matrixSave" class="primary" title="Export all metrics at the chosen resolution">Save table…</button><button id="matrixClose" title="Close matrix (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><footer></footer>';
   document.body.append(dlg);
   const select=dlg.querySelector('select'), table=dlg.querySelector('table');
   znOptions(select,labels,'peak');
@@ -275,8 +256,9 @@ function znTips() {
     riMeasure:'Recalculate every region on the current Z section or projection.',riCsv:'Save intensities and corrected traces, plus processing details.',xpOne:'Save uncorrected means for all regions and channels.',xpAll:'Export every saved position in this folder and its subfolders.',
     riSig:'Choose the signal that defines stimulus events.',riMetric:'Choose raw, corrected, ΔF/F₀ or a two-channel ratio.',riDetrend:'Correct a linear trend fitted through the end of the trace baseline.',riSigPick:'Select signal lanes or show numeric values.',riBgMode:'Subtract marked regions or the full-frame second percentile.',riFollow:'Track the selected region through time.',riReadout:'Show current values on the image only.',riShow:'Show or hide region outlines.',riOnly:'Use only the selected region, or show all.',riSigStrip:'Show the stimulus lanes below the traces.',riClear:'Remove every region on this position. Undo with ⌘Z.',riBase:'Set the trace baseline by frame number, e.g. 1–20.',bLayout:'Choose which panels to show and reorder them.',bHelp:'Open the full reference and shortcut list.',sdArea:'Drag around the part of the image to analyze.',riUnfollow:'Stop tracking or cancel the current correction.',bFile:'Open files and export data.',riPlotBtn:'Show or hide the trace panel.',sdR:'Detection radius in micrometers.',sdThr:'Lower the threshold to detect dimmer regions.'
   };
-  const assign=el=>{
-    const text=tips[el.id] || el.title || el.closest('label')?.title || el.getAttribute('aria-label') || (el.tagName==='BUTTON'?el.textContent.trim():'');
+  const assign=(el,later)=>{ // later: the page may be in another language by now. The tooltip is made from the English text, so that it can go back to English
+    const attr=(x,a)=>later?langEnAttr(x,a):x?.getAttribute(a);
+    const text=tips[el.id] || el.title || attr(el.closest('label'),'title') || attr(el,'aria-label') || (el.tagName==='BUTTON'?(later?langEn(el):el.textContent).trim():'');
     if(!text) return;
     if(!el.title || tips[el.id]) el.title=text;
     if(el.title.length>125 && el.matches('button,select,input')) {
@@ -289,12 +271,13 @@ function znTips() {
   // Native tooltips follow the OS hover delay and work in modal dialogs too.
   document.addEventListener('pointerover',e=>{
     const el=e.target.closest('button,select,input');
-    if(el && !el.title) assign(el);
+    if(el && !el.title) assign(el,true);
   },true);
 }
 znWorkbench();znTraceHover();znTips();
 
 
+const PLOT_TEXTS = ['Overlaid: all curves on one axis. Stacked: one row per ROI on a common scale. Heat map: one row per ROI, color = value.', 'Overlaid', 'Stacked', 'Heat map', 'Zoom', 'Zoom in along the time axis', 'Show the entire recording', 'Fit', 'Keep this vertical range when panning and zooming (overlaid view)', 'Lock Y', 'Scroll to zoom, drag to pan, click to jump to a frame', 'Pan through the recording', 'Copy the visible graph and legend as PNG', 'Copy', 'Save this view as a PNG image', 'Save editable vector curves with the current scales']; // the texts of plot.html; the app sends their translations
 function znPublishPlot() {
   if(RI.publishPending) return;
   RI.publishPending=requestAnimationFrame(()=>{
@@ -307,7 +290,7 @@ function znPublishPlot() {
     const look={bg:v('--bg','#11161d'),panel:v('--panel','#1a222d'),text:v('--text','#e1e9f1'),muted:v('--muted','#aabbce'),line:v('--line','#303b48'),btn:v('--panel2','#253143'),accent:v('--accent','#77c4ff'),stim:v('--accent','#70b6ff'),cursor:v('--text','#ffffff'),lineWidth:LOOK.line};
     dvn.plotData(!d?null:{
       title:S.openNode.name+'  ·  Ch '+(RI.ch+1)+'  ·  '+RI_METRIC[d.metric],
-      units:d.xLabel,t:S.t, X:Array.from(d.X),events:riEvents().map(e=>[e.a,e.b,riSetShort(e.name)]),metric:d.metric,view:RI.view||'overlay',look,
+      words:Object.fromEntries(PLOT_TEXTS.map(s=>[s,tr(s)]).filter(x=>x[1])),units:d.xLabel,t:S.t, X:Array.from(d.X),events:riEvents().map(e=>[e.a,e.b,riSetShort(e.name)]),metric:d.metric,view:RI.view||'overlay',look,
       series:series.map(s=>({name:s.r.name,color:riColor(s.r),values:Array.from(s.v)}))
     });
   });
@@ -355,6 +338,7 @@ function znSettingsInit(add,measurement,save){
   },180);
 }
 function znSettingsUI(){
+  pdSync();
   $('#znBleach').value=riMode();$('#znMatrixTrend').checked=RI.matrixTrend;
   $('#znSD').value=SD.population?'population':'sample';
   const c=RI.latency;

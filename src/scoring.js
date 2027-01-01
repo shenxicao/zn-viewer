@@ -326,8 +326,7 @@ const csvCell = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ?
 const csvText = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 async function annCopyCounts() {
   if (!S.h) return; const c = annCounts(), names = Object.keys(c), total = names.reduce((s, n) => s + c[n], 0);
-  const txt = ['Image', ...names, 'Total'].join('\t') + '\n' + [S.openNode.name, ...names.map(n => c[n]), total].join('\t');
-  try { await navigator.clipboard.writeText(txt); toastOk('Counts copied — paste into Excel.'); } catch (e) { toast('Copy failed: ' + e.message); }
+  try { await pvCopyTable([['Image', ...names, 'Total'], [S.openNode.name, ...names.map(n => c[n]), total]], ['ZN Viewer ' + ZN_VERSION + ' - cells counted by hand', '', pvSaved(), ...pvSource(), 'Marks: ' + JSON.stringify(A.marks.filter(m => m.type === 'cell'))].join('\r\n')); toastOk('Counts copied — paste into Excel.'); } catch (e) { toast('Copy failed: ' + e.message); }
 }
 async function annFolderCsv() {
   if (!NATIVE || !S.root || !S.root.src.path) { toast('Open a folder first.'); return; }
@@ -357,10 +356,9 @@ async function annFolderCsv() {
     }
     counts.push([folder, j.image, j.scored_by, (j.saved || '').replace('T', ' ').slice(0, 16), cells, ...cats.map(n => c[n] || 0), el, tx, ln]);
   }
-  let p = await dvn.saveDialog({ title: 'Save scoring table', defaultPath: dvn.join(root, (dvn.basename(root) || 'folder') + '_scoring_counts.csv'), filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
-  if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
-  const p2 = /_counts\.csv$/i.test(p) ? p.replace(/_counts\.csv$/i, '_marks.csv') : p.replace(/\.csv$/i, '_marks.csv');
-  try { await dvn.writeText(p, csvText(counts)); await dvn.writeText(p2, csvText(marks)); toastOk(`Saved ${recs.length} scored image${recs.length === 1 ? '' : 's'}: ${dvn.basename(p)} and ${dvn.basename(p2)}`); dvn.showItem(p); pvMake([p, p2], { sources: [...new Set(recs.flatMap(r => r.from))] }); }
+  const p = await pvTablePath('Save scoring table', dvn.join(root, (dvn.basename(root) || 'folder') + '_scoring_counts.csv')); if (!p) return;
+  const p2 = p.replace(/(_counts)?(\.\w+)$/i, '_marks$2'), text = ['ZN Viewer ' + ZN_VERSION + ' - record of scoring tables for a folder', '', pvSaved(), 'Folder: ' + dvn.basename(root) + ' (with subfolders)', 'Images: ' + recs.length, 'Categories: ' + (cats.join(', ') || 'none'), '', 'The marks were set by hand and saved beside each image (.scoring.json). The first table counts them for each image, the second lists every mark: positions in pixels from the top left, and in um where the pixel size is known.', ...recs.map(r => '  ' + (r.folder === '.' ? '' : r.folder + '/') + r.j.image + ': ' + r.j.marks.length + ' marks' + (r.j.scored_by ? ', scored by ' + r.j.scored_by : '') + (r.j.saved ? ', ' + r.j.saved : '')), '', 'The image files were not changed.'].join('\r\n') + '\r\n';
+  try { await pvRecord([p, p2], text, { sources: [...new Set(recs.flatMap(r => r.from))], data: null, previous: [] }); await dvn.writeText(p, csvText(counts)); await dvn.writeText(p2, csvText(marks)); toastOk(`Saved ${recs.length} scored image${recs.length === 1 ? '' : 's'}: ${dvn.basename(p)} and ${dvn.basename(p2)}`); dvn.showItem(p); }
   catch (e) { toast('Could not save the table (is it open in Excel?): ' + e.message, 8000); }
 }
 /* ---------- wiring ---------- */

@@ -29,10 +29,10 @@ function riSettings() {
     stimulus:sig ? {id:sig.id,name:sig.name}:null, rest:h.rest || null,
     baseline_auto:RI.baseAuto, baseline:riBaseText(), f0_mode:RI.f0Mode, window:RI.window, pre:RI.pre, post:RI.post, response_delay:RI.delay, mark_responses:RI.mark, control_wait:RI.ctlWait??undefined,
     reference_channel:RI.ref>=0?RI.ref+1:null, reference_label:RI.ref>=0?S.ch[RI.ref]?.label:undefined,
-    detection:{method:SD.from,radius:SD.rUm,threshold:SD.thr,cells_look:SD.look,spacing_radii:SD.gap,correlation_spacing_radii:SD.corrGap,activity_threshold:SD.actThr,correlation_threshold:SD.corrThr,typed_pixel_um:h.dx>0?undefined:SD.px||undefined}, last_detection:RI.provenance,
-    subtract_background:RI.bgSub, background_method:RI.bgMode==='p2'?'percentile2':'roi',
+    detection:{method:SD.from,radius:SD.rUm,circle_radius:SD.cUm||'automatic',threshold:SD.thr,set_by_hand:[SD.rHand&&'radius',SD.thrHand&&'threshold',SD.cHand&&'circle'].filter(Boolean).join(' ')||undefined,cells_look:SD.look,spacing_radii:SD.gap,tissue_by:SD.area&&TS.by!=='auto'?TS.by:undefined,tissue_steps_of_2:SD.area&&TS.off||undefined,correlation_spacing_radii:SD.corrGap,activity_threshold:SD.actThr,correlation_threshold:SD.corrThr,typed_pixel_um:h.pxTyped?h.dx:h.dx>0?undefined:SD.px||undefined}, last_detection:RI.provenance,
+    edge_pixels:RI.edge?'by the part inside':undefined, subtract_background:RI.bgSub, background_method:RI.bgMode==='p2'?'percentile2':'roi',
     remove_bleaching_trend:RI.detrend, bleach:riMode(), latency:RI.latency, matrix_trend:RI.matrixTrend,
-    map_variance:SD.population?'population':'sample', detection_area:SD.area || undefined,
+    map_variance:SD.population?'population':'sample', detection_area:SD.area || undefined, deleted_spots:TS.gone.length?TS.gone:undefined,
     preview_bin:riBig(h) ? riBinFor(h) || 1 : 1, measured_bin:RI.stale?null:RI.res?.bin,
     signal_codes:sig?.multi ? [sig.rest,...sig.multi] : undefined,
     stimulus_names:Object.keys(RI.names).length?RI.names:undefined,
@@ -44,7 +44,7 @@ function riRestoreSettings(st,h) {
   znDefaults(old);
   RI.bleach=['legacy','linear','exp','rest','off'].includes(st.bleach)?st.bleach:st.remove_bleaching_trend?'legacy':'off';
   RI.detrend=RI.bleach!=='off';
-  RI.matrixTrend=st.matrix_trend??old;
+  RI.matrixTrend=st.matrix_trend??old; RI.edge=st.edge_pixels==='by the part inside';
   SD.population=old||st.map_variance==='population';
   const c=st.latency;
   if(c)RI.latency={frames:clamp(Math.round(+c.frames||2),1,100),sigma:clamp(+c.sigma||3,0.1,100),floor:clamp(+c.floor||0,0,1e6),seconds:clamp(+c.seconds||0,0,600),legacy:!!c.legacy};
@@ -82,9 +82,13 @@ function riRestoreSettings(st,h) {
   const d=st.detection;
   if(d) {
     SD.rUm=clamp(+d.radius||6.5,0.5,30); SD.thr=clamp(+d.threshold||0.15,0.01,0.99);
+    SD.rHand=/radius/.test(d.set_by_hand); SD.thrHand=/threshold/.test(d.set_by_hand); SD.cHand=/circle/.test(d.set_by_hand); SD.cUm=+d.circle_radius>0?clamp(+d.circle_radius,0.5,30):0;
+    SD.learned=SD.cUm>0&&!SD.cHand;
+    const x=d.circle_radius==null&&st.last_detection?.examples; // before 2.8.9 the examples also set the search and the threshold: that size is the one of the circles now
+    if(x?.size==='median'&&!SD.rHand){SD.cUm=SD.rUm;SD.rUm=clamp(+store.get('sdR')||6.5,0.5,30);sdAim();SD.learned=true;} if(x?.threshold&&!SD.thrHand) SD.thr=clamp(+store.get('sdThr')||0.15,0.01,0.99);
     if(['both','map','act','corr'].includes(d.method)) SD.from=d.method;
     SD.look=d.cells_look==='dark'?'dark':'bright'; SD.gap=+d.spacing_radii===1.2?1.2:2; SD.actThr=clamp(+d.activity_threshold||8,1,100); SD.corrThr=clamp(+d.correlation_threshold||4,1,100); SD.corrGap=+d.correlation_spacing_radii===2?2:1.2;
-    SD.px=clamp(+d.typed_pixel_um||0,0,1000);
+    SD.px=clamp(+d.typed_pixel_um||0,0,1000); if(SD.px>0&&!(h.dx>0)){h.dx=h.dy=SD.px;h.pxTyped=true;fillInfo();}
   }
   $('#sdR').value=SD.rUm; $('#sdThr').value=SD[sdOwn()];
 }

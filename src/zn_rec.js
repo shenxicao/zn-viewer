@@ -19,7 +19,7 @@ async function recPick(add) {
   }
 }
 async function recOpen(files, add) { // files: anything with name, size and slice()
-  if (!recOn()) { if (!wsShown('rec')) wsShow('rec', true); wsPick('rec'); }
+  if (!recOn()) { wsPick('rec'); }
   const bad = [], got = [], token = REC.token = {}; showBusy(true); recSay('Opening…');
   for (const f of files) try {
     if (add && REC.files.some(o => o.path && o.path === f.path)) continue;
@@ -88,7 +88,7 @@ function recLow(y) { // smallest and largest value of every 64 samples, so that 
   for (let k = 0, i = 0; k < n; k++) { let a = Infinity, b = -Infinity; for (const e = Math.min(y.length, i + 64); i < e; i++) { const v = y[i]; if (v < a) a = v; if (v > b) b = v; } lo[k] = a; hi[k] = b; } return { lo, hi };
 }
 function recSpan(list) { const known = list.filter(x => !x.unknown); if (known.length) list = known; let a = Infinity, b = -Infinity; for (const x of list) { a = Math.min(a, x.t.t0); b = Math.max(b, x.t.t0 + (x.t.n - 1) / x.rate); } return b > a ? [a, b] : [0, 1]; }
-function recRange(list) { // limits of the value axis: everything, but an artefact that would make the rest much smaller (3.6 times) is cut off
+function recRange(list) { // limits of the value axis: everything, but an artifact that would make the rest much smaller (3.6 times) is cut off
   const lo = [], hi = []; let least = Infinity, most = -Infinity; for (const x of list) { const L = recSeen(x)?.low; if (L) { const st = Math.ceil(L.lo.length / 4000); for (let i = 0; i < L.lo.length; i++) if (L.hi[i] >= L.lo[i]) { if (L.lo[i] < least) least = L.lo[i]; if (L.hi[i] > most) most = L.hi[i]; if (i % st) continue; lo.push(L.lo[i]); hi.push(L.hi[i]); } } }
   if (!lo.length) return [0, 1]; lo.sort((a, b) => a - b); hi.sort((a, b) => a - b); const p = Math.floor(lo.length * 0.005); let a = lo[p], b = hi[hi.length - 1 - p]; const span = b - a; if (b - least <= 3.6 * span) a = least; if (most - a <= 3.6 * span) b = most; const w = (b - a || Math.abs(b) || 1) * 0.12; a -= w; b += w; return [a, b];
 }
@@ -264,20 +264,26 @@ function recLabels() { // one line for every sweep; several lines copied from a 
 
 /* ---------- analysis by an add-on ---------- */
 function recAnalysis(field, btn) {
-  const box = znNew('div'), have = recAddons(), shop = adShop().filter(m => m.needs.recording && !have.some(a => a.meta.id === m.id)), sel = znNew('select'); sel.id = 'recAn'; sel.setAttribute('aria-label', 'Analysis');
+  const box = znNew('div', 'adPan'), have = recAddons(), shop = adShop().filter(m => m.needs.recording && !have.some(a => a.meta.id === m.id)), sel = znNew('select'); sel.id = 'recAn'; sel.setAttribute('aria-label', 'Analysis');
   sel.append(new Option('Only look at the traces', '')); for (const a of have) sel.append(new Option(a.meta.name, a.meta.id)); for (const m of shop) sel.append(new Option(m.name + ' (get)', '+' + m.id)); sel.value = have.some(a => a.meta.id === REC.an) ? REC.an : ''; box.append(sel);
   sel.onchange = async () => { const v = sel.value; sel.blur(); if (v[0] === '+') { sel.disabled = true; try { await adInstall(v.slice(1)); await recUse(v.slice(1)); } catch (e) { toast(adErr(e), 9000); recPanel(); } } else recUse(v); };
   const a = have.find(a => a.meta.id === REC.an); if (!a) { box.append(znNew('p', 'toolText', 'Choose an analysis. It runs on every trace shown and follows your settings.')); return box; }
-  const m = a.meta, names = recNames(), p = REC.params[m.id] ||= { ...store.get('recSet:' + m.id, {}) }; box.append(znNew('p', 'toolText', m.purpose));
-  const lab = (text, tip, n) => { const l = znNew('label', 'adRow recSet'); l.title = tip; l.append(znNew('span', '', text), n); return l; };
-  if (names.length > 1) { const s = znNew('select'); s.id = 'recAnCh'; s.setAttribute('translate', 'no'); for (const n of names) s.append(new Option(n, n)); const all = new Option('All channels shown', '*'); all.setAttribute('translate', 'yes'); s.append(all); if (REC.ch !== '*' && !names.includes(REC.ch)) REC.ch = names[0]; s.value = REC.ch; s.onchange = () => { REC.ch = s.value; s.blur(); recPanel(); recSoon(); }; box.append(lab('Channel', 'Which signal is analysed', s)); }
+  const m = a.meta, names = recNames(), p = REC.params[m.id] ||= { ...store.get('recSet:' + m.id, {}) }; const top = znNew('div', 'adHead'), tag = znNew('span', 'adTag', m.version); tag.title = adSource[a.source]; top.append(adBadge(a), tag); box.append(top, znNew('p', 'toolText', m.purpose)); const form = znNew('div', 'adForm'), fold = znNew('details', 'adMore'); let folded = 0; box.append(form);
+  const lab = (name, tip, n, cls) => { const l = znNew('label', 'adRow ' + cls); l.title = tip; l.append(name, n); return l; }, unit = recTraces().find(x => REC.ch === '*' || names.length < 2 || x.label === REC.ch)?.c.unit;
+  if (names.length > 1) { const s = znNew('select'); s.id = 'recAnCh'; s.setAttribute('translate', 'no'); for (const n of names) s.append(new Option(n, n)); const all = new Option('All channels shown', '*'); all.setAttribute('translate', 'yes'); s.append(all); if (REC.ch !== '*' && !names.includes(REC.ch)) REC.ch = names[0]; s.value = REC.ch; s.onchange = () => { REC.ch = s.value; s.blur(); recPanel(); recSoon(); }; form.append(lab(znNew('span', '', 'Channel'), 'Which signal is analysed', s, 'channel')); }
   for (const i of m.inputs) { if (!(i.key in p)) p[i.key] = i.default; if (!adShown(i, p)) continue; let n; const put = v => { p[i.key] = v; store.set('recSet:' + m.id, p); n.blur(); recPanel(); recSoon(); };
     if (i.type === 'choice') { n = znNew('select'); n.append(...i.options.map(o => new Option(o, o))); n.value = i.options.includes(p[i.key]) ? p[i.key] : i.default; n.onchange = () => put(n.value); } else if (i.type === 'check') { n = znNew('input'); n.type = 'checkbox'; n.checked = !!p[i.key]; n.onchange = () => put(n.checked); }
-    else n = field(p[i.key], i.help, v => { const x = recNum1(v); put(x === '' ? i.default : clamp(x, i.min ?? -Infinity, i.max ?? Infinity)); }); n.dataset.key = i.key; box.append(lab(i.label, i.help, n)); }
-  const row = znNew('div', 'btns'); row.append(btn('Usual settings', 'Back to the settings the analysis starts with', () => { REC.params[m.id] = {}; store.set('recSet:' + m.id, {}); recPanel(); recSoon(); }), srcButton(a)); box.append(row, adBadge(a)); return box;
+    else n = field(p[i.key], i.help, v => { const x = recNum1(v); put(x === '' ? i.default : clamp(x, i.min ?? -Infinity, i.max ?? Infinity)); }); n.dataset.key = i.key; const [name, zero] = adName1(i, { unit, times: true }), row = lab(name, i.help, n, i.type); (i.more ? fold : form).append(row); if (i.more) folded++;
+    if (i.type === 'number' && i.slider) { // the result follows while it is dragged
+      const r = znNew('input'), d = znNew('div', 'adSlide'); r.type = 'range'; [r.min, r.max] = i.slider; r.step = i.step || (i.slider[1] - i.slider[0]) / 200; r.value = p[i.key]; r.dataset.slide = i.key; r.setAttribute('aria-label', i.label); d.append(r); if (i.ends) { const e = znNew('div', 'adEnds'); e.append(...i.ends.map(t => znNew('small', '', t))); d.append(e); } row.append(d); row.classList.add('slid');
+      r.oninput = () => { p[i.key] = +(+r.value).toPrecision(6); n.value = p[i.key]; recSoon(); }; r.onchange = () => put(p[i.key]);
+    }
+    if (i.type === 'number') { name.title = 'Double-click to set it back'; name.ondblclick = e => { e.preventDefault(); put(i.default); }; } if (zero) row.append(zero); }
+  if (folded) { fold.prepend(znNew('summary', '', 'More settings (' + folded + ')')); fold.open = !!REC.more; fold.ontoggle = () => { REC.more = fold.open; }; form.append(fold); }
+  const row = znNew('div', 'btns'); row.append(btn('Reset settings', 'Puts the settings of this add-on back to its starting values', () => { REC.params[m.id] = {}; store.set('recSet:' + m.id, {}); recPanel(); recSoon(); })); const code = znNew('div', 'btns adBtns'); code.append(srcButton(a)); box.append(row, adAbout(m), code); return box;
 }
 async function recUse(id) { // chosen in the list, or from Find a function
-  if (!recOn()) { if (!wsShown('rec')) wsShow('rec', true); wsPick('rec'); } REC.an = id || null; REC.marks = null; REC.shown = null; REC.asUsed = false; if (!id) recResult(null); recPanel(); recDraw(); recSoon();
+  if (!recOn()) { wsPick('rec'); } REC.an = id || null; REC.marks = null; REC.shown = null; REC.asUsed = false; if (!id) recResult(null); recPanel(); recDraw(); recSoon();
 }
 function recSoon() { clearTimeout(REC.timer); REC.job?.stop(); if (REC.an) REC.timer = setTimeout(recRun, 180); }
 function recInput(params) {
@@ -291,7 +297,7 @@ async function recRun() {
   recSay('Working…'); const job = REC.job = adRun(a, input); REC.wait = job;
   try {
     const r = await job; if (REC.wait !== job) return; REC.shown = new Map(r.traces.map(t => [list[t.trace]?.key, { y: t.y, low: recLow(t.y) }])); REC.marks = new Map(); for (const m of r.marks) { const k = list[m.trace]?.key; if (k) REC.marks.set(k, [...(REC.marks.get(k) || []), m]); }
-    $('#recUsedL').hidden = !r.traces.length; if (!r.traces.length) REC.asUsed = false; $('#recUsed').checked = REC.asUsed; REC.range = null; recSay(''); recResult(r, '', a, recRecord(a, input, r)); recDraw(); REC.last = r;
+    $('#recUsedL').hidden = !r.traces.length; if (!r.traces.length) REC.asUsed = false; $('#recUsed').checked = REC.asUsed; REC.range = null; recSay(''); r.setup = { params, recordings: input.recording.traces.map(({ y, ...t }) => ({ ...t, samples: y.length })) }; recResult(r, '', a, recRecord(a, input, r)); recDraw(); REC.last = r;
   } catch (e) { if (REC.wait === job && e.message !== 'Stopped') { recSay(''); say(e.message); } }
 }
 function recResult(r, text, a, rec) { const out = $('#recOut'), had = out.scrollTop; out.hidden = !r && !text; $('#recGrip').hidden = out.hidden; if (r) { const two = [znNew('div'), znNew('div')]; out.replaceChildren(...two); if (r.plots.length) adShow(two[0], a, { ...r, tables: [], images: [], notes: [] }, rec); adShow(two[1], a, { ...r, plots: [] }, rec); two[0].hidden = !r.plots.length; out.scrollTop = had; } else out.replaceChildren(...(text ? [znNew('p', 'toolText', text)] : [])); }
@@ -307,7 +313,7 @@ function recRecord(a, input, r) {
 /* ---------- simulated recordings with a known answer ---------- */
 function recNoise(seed) { let s = seed >>> 0, spare = null; const u = () => { s = s + 0x6D2B79F5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return { u, n: () => { if (spare != null) { const v = spare; spare = null; return v; } const r = Math.sqrt(-2 * Math.log(1 - u())), a = 2 * Math.PI * u(); spare = r * Math.sin(a); return r * Math.cos(a); } }; }
 const REC_SAMPLES = {
-  tip: { name: 'Tip recording (simulated)', an: 'spike-analysis', what: 'Four contacts with rising sugar concentration, with a contact artefact and a slow drift', answer: 'Spikes after the first 30 ms, within 2 s: 10, 24, 48 and 80 at 1, 10, 100 and 1000 mM.', make() {
+  tip: { name: 'Tip recording (simulated)', an: 'spike-analysis', what: 'Four contacts with rising sugar concentration, with a contact artifact and a slow drift', answer: 'Spikes after the first 30 ms, within 2 s: 10, 24, 48 and 80 at 1, 10, 100 and 1000 mM.', make() {
     const rate = 10000, out = [], add = [[1, 10], [10, 24], [100, 48], [1000, 80]]; add.forEach(([conc, n], i) => { const R = recNoise(11 + i), N = rate * 3, y = new Float32Array(N), on = 0.5; for (let k = 0; k < N; k++) { const t = k / rate; y[k] = 0.05 * R.n() + 0.15 * Math.sin(2 * Math.PI * 1.3 * t) + (t >= on ? 6 * Math.exp(-(t - on) / 0.004) : 0); }
       for (let q = 0; q < n; q++) { const at = on + 0.05 + (q + 0.25 + 0.4 * R.u()) * 1.93 / n, c = Math.round(at * rate); for (let k = -15; k < 30; k++) { const s = k / rate * 1000; y[c + k] += -1.0 * Math.exp(-s * s / 0.08) + 0.4 * Math.exp(-((s - 0.7) ** 2) / 0.2); } }
       out.push({ name: 'simulated_sugar_' + conc + '_mM', conc, rate, y, unit: 'mV', ch: 'Tip electrode', stims: i ? [] : [[on, 2.6, 'Sugar', '']] }); }); return out; } },

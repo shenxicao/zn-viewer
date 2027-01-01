@@ -2,12 +2,12 @@
 {
   "id": "positive-cells",
   "name": "Percentage of positive cells",
-  "version": "1.2.0",
+  "version": "1.3.1",
   "api": 1,
-  "purpose": "Counts how many cells are positive for a marker, or for two markers, from the mean brightness of each cell and a cutoff. Cells are your regions (drawn, or imported from Cellpose, StarDist or ImageJ) or nuclei found in a stain. Touching nuclei are divided, and a scale bar in the picture is ignored.",
+  "purpose": "Counts the cells that are positive for one or two markers, from the mean brightness of each cell and a cutoff.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": [
+  "keywords": ["touching", "imagej", "cellpose", "stardist", 
     "positive",
     "cells",
     "percentage",
@@ -54,21 +54,21 @@
     "regions": 0
   },
   "inputs": [
-    {"key": "cells", "label": "Cells are", "type": "choice", "options": ["The regions drawn or imported", "Nuclei found in a stain"], "default": "The regions drawn or imported", "withoutRegions": "Nuclei found in a stain"},
+    {"key": "cells", "label": "Cells", "type": "choice", "options": ["The regions drawn or imported", "Nuclei found in a stain"], "default": "The regions drawn or imported", "withoutRegions": "Nuclei found in a stain"},
     {"key": "nuc", "label": "Nuclear stain", "type": "channel", "default": 0, "guess": "nuclei", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
     {"key": "find", "label": "Threshold for nuclei", "type": "choice", "options": ["Otsu", "Li (lower, finds dim nuclei)", "Typed value"], "default": "Otsu", "help": "How bright a nucleus must be. Take Li when dim nuclei are missed. A message tells you when that may be so", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
-    {"key": "nuclevel", "label": "Threshold value for nuclei", "type": "number", "default": 100, "help": "Only for Typed value above", "when": {"key": "find", "is": "Typed value"}},
-    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1.5, "min": 0, "max": 20, "step": 0.5, "help": "Used only to find the nuclei", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
-    {"key": "small", "label": "Smallest nucleus (pixels)", "type": "number", "default": 50, "min": 1, "step": 1, "when": {"key": "cells", "is": "Nuclei found in a stain"}},
-    {"key": "split", "label": "Divide touching nuclei", "type": "check", "default": true, "help": "Cuts an object at its waist, where two dents of its outline face each other. The cuts are drawn in the picture. Switch off to count touching nuclei as one", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
-    {"key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "default": true, "help": "A thin white line and its label, burned into the picture, would count as cells", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
+    {"key": "nuclevel", "label": "Threshold value for nuclei", "type": "number", "default": 100, "histogram": "nuc", "help": "Only for Typed value above", "when": {"key": "find", "is": "Typed value"}},
+    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1.5, "min": 0, "max": 20, "step": 0.5, "more": true, "help": "Used only to find the nuclei", "when": {"key": "cells", "is": "Nuclei found in a stain"}, "slider": [0, 8]},
+    {"key": "small", "label": "Smallest nucleus area (pixels)", "type": "number", "default": 50, "min": 1, "step": 1, "draw": "area", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
+    {"key": "split", "label": "Divide touching nuclei", "type": "check", "default": true, "more": true, "help": "Cuts an object at its waist, where two dents of its outline face each other. The cuts are drawn in the picture. Switch off to count touching nuclei as one", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
+    {"key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "default": true, "more": true, "help": "A thin white line and its label, burned into the picture, would count as cells", "when": {"key": "cells", "is": "Nuclei found in a stain"}},
     {"key": "a", "label": "Marker", "type": "channel", "default": 0, "guess": "marker"},
     {"key": "cut", "label": "Cutoff", "type": "choice", "options": ["Typed value", "Otsu between cells"], "default": "Typed value", "help": "A cell is positive when its mean minus the background is above the cutoff. Best: take the value from a control without the antibody or the marker and type it for all images. Otsu always makes two groups, even when all cells are alike."},
-    {"key": "level", "label": "Cutoff for the marker", "type": "number", "default": null, "min": 0, "help": "Take it from an image of a control without the antibody or the marker. Mean of the cell minus the background, in raw pixel values", "when": {"key": "cut", "is": "Typed value"}},
+    {"key": "level", "label": "Cutoff for the marker", "type": "number", "default": null, "min": 0, "histogram": {"table": "Cells", "column": "marker_minus_background"}, "help": "Take it from an image of a control without the antibody or the marker. Mean of the cell minus the background, in raw pixel values", "when": {"key": "cut", "is": "Typed value"}},
     {"key": "two", "label": "Compare with a second marker", "type": "check", "default": false, "help": ""},
     {"key": "b", "label": "Second marker", "type": "channel", "default": 1, "when": {"key": "two", "is": true}},
-    {"key": "level2", "label": "Cutoff for the second marker", "type": "number", "default": null, "min": 0, "help": "Used when the cutoff is typed. Take it from a control image", "when": {"key": "two", "is": true}},
-    {"key": "bg", "label": "Background", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image"}
+    {"key": "level2", "label": "Cutoff for the second marker", "type": "number", "default": null, "min": 0, "histogram": {"table": "Cells", "column": "second_minus_background"}, "help": "Used when the cutoff is typed. Take it from a control image", "when": {"key": "two", "is": true}},
+    {"key": "bg", "label": "Background", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image", "more": true}
   ]
 }
 */
@@ -370,7 +370,8 @@ function run(input) {
     bkg = input.regions.filter(r => r.background && r.pixels.length);
   let cells, cut = 0, tiny = 0, joined = 0, made = 0, dim = 0, odd = [];
   const bar = !own && q.bar !== false ? scaleBar(w, h, input.pixels) : { found: [] };
-  if (q.cut === 'Typed value' && !(q.level > 0 && (!q.two || q.level2 > 0))) throw Error('Type a cutoff for the marker' + (q.two ? ' and for the second marker' : '') + '. Run this add-on on a control image without the antibody or the marker first (any cutoff will do): the table Cells lists the value of every cell. Take a cutoff above most of them.');
+  // without a cutoff the cells are measured but not divided: this shows where a control image lies
+  const open = q.cut === 'Typed value' && !(q.level > 0 && (!q.two || q.level2 > 0));
   if (q.two && !(q.b < input.pixels.length)) throw Error('This image has no second channel to compare with.');
   if (q.two && q.a === q.b) throw Error('Choose two different markers.');
   if (q.bg === 'Regions ticked bkg' && !bkg.length) throw Error('There is no region ticked bkg. Draw one without cells, or choose another background.');
@@ -433,9 +434,9 @@ function run(input) {
   cells.forEach((k, j) => { for (const i of k.px) number[i] = j + 1; });
   cells.forEach((k, j) => {
     const s = new Set(k.px),
-      a = A.pos[j],
+      a = !open && A.pos[j],
       b = B?.pos[j],
-      c = a && b ? [255, 210, 0] : a ? [0, 230, 110] : b ? [255, 70, 220] : [90, 130, 255];
+      c = open ? [0, 200, 255] : a && b ? [255, 210, 0] : a ? [0, 230, 110] : b ? [255, 70, 220] : [90, 130, 255];
     for (const i of k.px) {
       const x = i % w;
       if (!x || x === w - 1 || !s.has(i - 1) || !s.has(i + 1) || !s.has(i - w) || !s.has(i + w)) paint(i, c);
@@ -462,7 +463,7 @@ function run(input) {
       xLabel: 'Cell',
       yLabel: 'Mean minus background',
       kind: 'line',
-      series: [{ name: 'cells', x: rank, y: order.map(i => A.v[i]) }, { name: 'cutoff', x: [1, n], y: [A.limit, A.limit] }]
+      series: [{ name: 'cells', x: rank, y: order.map(i => A.v[i]) }, ...(open ? [] : [{ name: 'cutoff', x: [1, n], y: [A.limit, A.limit] }])]
     }];
   const left = [tiny && tiny + ' too small', cut && cut + ' cut by the image edge'].filter(Boolean),
     more = [];
@@ -470,6 +471,26 @@ function run(input) {
   if (joined) more.push(q.split === false ? 'Look at the picture: ' + joined + ' of the objects look like touching nuclei and are counted as one each. Tick Divide touching nuclei to count them apart.' : 'Divided: ' + joined + (joined === 1 ? ' object' : ' objects') + ' into ' + made + ' nuclei. The cuts are white in the picture. Untick Divide touching nuclei to count each object as one.');
   if (odd.length && q.split !== false) more.push('Look at the picture: ' + odd.length + (odd.length === 1 ? ' object has' : ' objects have') + ' an uneven shape, framed in orange. This can be nuclei that touch, a nucleus found only in part, or dirt.');
   if (bar.found.length) more.push('A scale bar was found in the picture and ignored, at ' + bar.found.map(f => f.along === 'x' ? 'x ' + f.i + ' to ' + f.e + ', y ' + f.j0 : 'x ' + f.j0 + ', y ' + f.i + ' to ' + f.e).join('; ') + '. Export images without a scale bar when you want to measure them.');
+  const cellTable = () => ({
+    name: 'Cells',
+    columns: ['cell', 'x_px', 'y_px', 'pixels', 'marker_minus_background', 'marker_positive', ...(B ? ['second_minus_background', 'second_positive'] : [])],
+    rows: cells.map((k, i) => {
+      let x = 0, y = 0;
+      for (const p of k.px) {
+        x += p % w;
+        y += Math.floor(p / w);
+      }
+      return [k.name, x / k.px.length + 0.5, y / k.px.length + 0.5, k.px.length, A.v[i], open ? '' : A.pos[i] ? 'yes' : 'no', ...(B ? [B.v[i], open ? '' : B.pos[i] ? 'yes' : 'no'] : [])];
+    })
+  });
+  // a value left empty would be compared as 0
+  if (open) return {
+    used: used.filter(u => !u.name.startsWith('Cutoff')),
+    plots,
+    notes: [n + ' cells measured. ' + (q.two ? 'A cutoff is still empty' : 'The cutoff is still empty') + ', so no cell is called positive.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''), 'Take the cutoff from a control image without the antibody or the marker: open it, run this add-on, and choose a cutoff above most of its cells. Then use the same cutoff for all images.', ...more],
+    tables: [cellTable()],
+    images: [{ name: 'Cells', width: w, height: h, data }]
+  };
   return {
     used,
     plots,
@@ -478,18 +499,7 @@ function run(input) {
       name: 'Summary',
       columns: ['group', 'cells', 'of', 'percent'],
       rows: sum.map(([g, k]) => [g, k, n, pct(k)])
-    }, {
-      name: 'Cells',
-      columns: ['cell', 'x_px', 'y_px', 'pixels', 'marker_minus_background', 'marker_positive', ...(B ? ['second_minus_background', 'second_positive'] : [])],
-      rows: cells.map((k, i) => {
-        let x = 0, y = 0;
-        for (const p of k.px) {
-          x += p % w;
-          y += Math.floor(p / w);
-        }
-        return [k.name, x / k.px.length + 0.5, y / k.px.length + 0.5, k.px.length, A.v[i], A.pos[i] ? 'yes' : 'no', ...(B ? [B.v[i], B.pos[i] ? 'yes' : 'no'] : [])];
-      })
-    }],
+    }, cellTable()],
     images: [{ name: 'Positive and negative cells', width: w, height: h, data }]
   };
 }

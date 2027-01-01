@@ -2,17 +2,26 @@
 const PNGO = { k: [1, 2, 3, 4, 6, 8].includes(+store.get('pngScale', 1)) ? +store.get('pngScale', 1) : 1, smooth: store.get('pngSmooth', false) === true };
 function pngRegion(whole) { const h = S.h, r = !whole && PC.crop ? (pcRectAt(S.t) || PC.crop) : null; return { r, w: r ? r.w : h.nx, h: r ? r.h : h.ny }; }
 function pngK(whole) { const g = pngRegion(whole); let k = PNGO.k; while (k > 1 && (g.w * k > 16000 || g.h * k > 16000 || g.w * k * g.h * k > 1e8)) k--; return k; } // keep the picture a size programs can open
+const PNG_MAX = 2.6e8; // pixels of one canvas
+function viewBlob(whole) { // the picture as PNG, or a message why there is none
+  return new Promise((ok, no) => { try { viewCanvas(whole).toBlob(b => b ? ok(b) : no(Error('This image is too large for one picture. Draw a crop box around the part you need, then save the crop box.')), 'image/png'); } catch (e) { no(e); } });
+}
 function viewCanvas(whole, kk) {
   // picture of the current composite with scale bar (if enabled) and the scoring marks. One picture pixel per image pixel at size 1;
   // larger sizes repeat (or smooth) the image pixels and draw the marks, text and scale bar finely.
   // When there is a crop box: just the box (turned as the box is turned) unless the whole image is asked for.
+  const huge = (w, h) => w * h > PNG_MAX || Math.max(w, h) > 32000, area = pngRegion(whole); if (huge(area.w, area.h)) throw new Error('This image is too large for one picture. Draw a crop box around the part you need, then save the crop box.'); // a larger canvas stays black without a word
+  if (PN.on && !V3.on) return pnPicture(kk || pngK(whole), pngRegion(whole).r);
   const h = S.h, reg = pngRegion(whole), r = reg.r, k = kk || pngK(whole), W = reg.w * k, H = reg.h * k;
   const o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d');
   q.fillStyle = '#000'; q.fillRect(0, 0, W, H);
   const exact = !r || (r.ang % 90 === 0 && Number.isInteger(r.cx - r.w / 2) && Number.isInteger(r.cy - r.h / 2));
   q.imageSmoothingEnabled = !exact || (k > 1 && PNGO.smooth); q.imageSmoothingQuality = 'high';
-  q.scale(k, k); if (r) { q.translate(r.w / 2, r.h / 2); q.rotate(-r.ang * Math.PI / 180); q.translate(-r.cx, -r.cy); }
-  if (quick.on) recomposite(true); q.drawImage(off, 0, 0); annDrawExport(q); q.setTransform(1, 0, 0, 1, 0, 0);
+  q.scale(k, k); const part = r && huge(h.nx, h.ny); if (part) { // only the box is composed, because the whole does not fit into a canvas
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = r.w; c.height = r.h; const im = g.createImageData(r.w, r.h); pnCompose(h, r, S.ch.filter(c => c.on).map(c => c.i), w => S.planes[w], im.data); g.putImageData(im, 0, 0); q.drawImage(c, 0, 0);
+  }
+  if (r) { q.translate(r.w / 2, r.h / 2); q.rotate(-r.ang * Math.PI / 180); q.translate(-r.cx, -r.cy); }
+  if (!part) { if (quick.on) recomposite(true); q.drawImage(off, 0, 0); } annDrawExport(q); q.setTransform(1, 0, 0, 1, 0, 0);
   if (S.scaleBar && h.dx > 0) { const um = niceBar(h.dx, reg.w * 0.18), len = um / h.dx * k, bh = Math.max(3, Math.round(H / 170)); barRect(q, Math.round(W - len - W * 0.04), Math.round(H - H * 0.04 - bh), Math.round(len), bh, Math.max(1, Math.round(bh / 4))); }
   return o;
 }
@@ -30,7 +39,7 @@ function pngDialog(whole) { // choose the size, then save or copy
   $('#pngDlg').style.display = 'flex'; $('#pngOk').focus();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pngDlg').style.display !== 'none') { $('#pngDlg').style.display = 'none'; e.stopPropagation(); } }, true);
-function savePng(whole) { if (!S.h) return; pngWhole = whole === true; viewCanvas(pngWhole).toBlob(b => { if (NATIVE) return nativeSavePng(b); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = exportName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); }
+function savePng(whole) { if (!S.h) return; pngWhole = whole === true; const text = NATIVE ? pvPicture(pngWhole) : ''; viewBlob(pngWhole).then(b => { if (NATIVE) return nativeSavePng(b, text); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = exportName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }).catch(e => toast(e.message, 9000)); }
 $('#bSave').onclick = e => { // one button for every way of saving
   if (!S.h) return; if (V3.on) { const r = e.currentTarget.getBoundingClientRect(); ctxMenuOpen(v3Items(), r.left, r.bottom + 2); e.stopPropagation(); return; } const items = [], nat = NATIVE && S.openNode && S.openNode.src.path && !PC.busy;
   if (nat) items.push(['Save composite Z stack (TIFF)…', () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) })], ['Save as TIFF (more options)…', () => pcExportDialog()], ['Save movie…', () => mvDialog()]);
@@ -41,7 +50,7 @@ $('#bSave').onclick = e => { // one button for every way of saving
 $('#bCopy').onclick = () => copyPic(false);
 function copyPic(whole) {
   if (!S.h) return;
-  viewCanvas(whole === true).toBlob(async b => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toastOk('Image copied — paste into PowerPoint, Word, etc.'); } catch (e) { toast('Copy failed: ' + e.message); } }, 'image/png');
+  const text = NATIVE ? pvPicture(whole === true) : ''; viewBlob(whole === true).then(async b => { try { if (NATIVE) await pvCopied(new Uint8Array(await b.arrayBuffer()), text); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toastOk('Image copied — paste into PowerPoint, Word, etc.'); } catch (e) { toast('Copy failed: ' + e.message); } }).catch(e => toast(e.message, 9000));
 }
 function toastOk(m,ms=2500) {toast(m,ms);const t=$('#toast');t.style.background='#1d3b24';t.style.borderColor='#4a8';}
 
@@ -57,12 +66,19 @@ if (MAC) (function () { // say things the Mac way: Command instead of Ctrl, Find
   const ex = document.querySelector('#fileMenu [data-m=exit] span'); if (ex) ex.textContent = 'Quit ZN Viewer';
   document.querySelectorAll('#fileMenu kbd').forEach(k => { if (k.textContent === 'F5') k.textContent = '⌘R'; if (k.textContent === 'F1') k.textContent = '⌘/'; });
 })();
+const READ_MAX = 2 ** 28; // one request to the file system; a plane of a very large image is read in several
+async function nativeRead(p, a, len, most = READ_MAX) {
+  if (len <= most) return len ? dvn.read(p, a, len) : new ArrayBuffer(0);
+  const out = new Uint8Array(len); let n = 0;
+  while (n < len) { const b = new Uint8Array(await dvn.read(p, a + n, Math.min(most, len - n))); if (!b.length) break; out.set(b, n); n += b.length; }
+  return n === len ? out.buffer : out.buffer.slice(0, n);
+}
 function makeNativeFile(p, st) {
   return {
     native: true, path: p, name: dvn.basename(p), size: st.size, lastModified: st.mtime,
     slice(a, b) {
       a = a || 0; b = Math.min(b == null ? st.size : b, st.size); const len = Math.max(0, b - a);
-      return { arrayBuffer: () => len ? dvn.read(p, a, len) : Promise.resolve(new ArrayBuffer(0)), text: async () => new TextDecoder().decode(len ? await dvn.read(p, a, len) : new ArrayBuffer(0)) };
+      return { arrayBuffer: () => nativeRead(p, a, len), text: async () => new TextDecoder().decode(len ? await dvn.read(p, a, len) : new ArrayBuffer(0)) };
     },
   };
 }
@@ -106,11 +122,12 @@ async function nativeRefresh() {
     if (cur && cur.src.path) { const n = (S.root.children || []).find(k => k.src.path === cur.src.path); if (n) { S.openNode = n; A.node = n; renderTree(); const ri = S.rows.indexOf(n); if (ri >= 0) selectRow(ri); updateNavUI(); } }
   } catch (e) { toast('Could not read folder: ' + e.message); }
 }
-async function nativeSavePng(blob) {
+async function nativeSavePng(blob, text = pvPicture()) {
+  const data = { view: pvView() };
   const dir = S.openNode && S.openNode.src.path ? dvn.dirname(S.openNode.src.path) : '';
   let p = await dvn.saveDialog({ title: 'Save picture', defaultPath: dir ? dvn.join(dir, exportName()) : exportName(), filters: [{ name: 'PNG image', extensions: ['png'] }] });
   if (!p) return; if (!/\.png$/i.test(p)) p += '.png';
-  try { await dvn.writeBytes(p, new Uint8Array(await blob.arrayBuffer())); toastOk('Saved ' + dvn.basename(p)); pvMake([p], { view: pvView() }); } catch (e) { toast('Could not save: ' + e.message); }
+  try { await pvRecord(p, text, { data }); await dvn.writeBytes(p, new Uint8Array(await blob.arrayBuffer())); toastOk('Saved ' + dvn.basename(p)); } catch (e) { toast('Could not save: ' + e.message); }
 }
 
 

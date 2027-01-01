@@ -17,7 +17,7 @@ async function mp4Config(w, h, fps) {
   }
   return null;
 }
-async function mp4Writer(path, w, h, fps) {
+async function mp4Writer(path, w, h, fps, about) {
   // H.264 in an MP4 file: every frame is given as a canvas
   const cfg = await mp4Config(w, h, fps);
   if (!cfg) throw new Error(`this computer cannot make an MP4 of ${w} × ${h} pixels; choose AVI`);
@@ -90,7 +90,7 @@ async function mp4Writer(path, w, h, fps) {
         },
         at = start + 16;
       const stbl = box('stbl', full('stsd', 0, U32(1), avc1), full('stts', 0, U32(1), U32(n), U32(1000)), full('stss', 0, U32(keys.length), flat(keys)), full('stsc', 0, U32(1), U32(1), U32(n), U32(1)), full('stsz', 0, U32(0), U32(n), flat(sizes)), full('stco', 0, U32(1), U32(at)));
-      const moov = box('moov', full('mvhd', 0, zero(8), U32(1000), U32(ms), U32(65536), U16(256), zero(10), unit, zero(24), U32(2)), box('trak', full('tkhd', 3, zero(8), U32(1), zero(4), U32(ms), zero(16), unit, U32(w * 65536), U32(h * 65536)), box('mdia', full('mdhd', 0, zero(8), U32(scale), U32(dur), U16(21956), U16(0)), full('hdlr', 0, zero(4), S4('vide'), zero(12), S4('Video'), [0]), box('minf', full('vmhd', 1, zero(8)), box('dinf', full('dref', 0, U32(1), full('url ', 1))), stbl))));
+      const moov = box('moov', full('mvhd', 0, zero(8), U32(1000), U32(ms), U32(65536), U16(256), zero(10), unit, zero(24), U32(2)), box('trak', full('tkhd', 3, zero(8), U32(1), zero(4), U32(ms), zero(16), unit, U32(w * 65536), U32(h * 65536)), box('mdia', full('mdhd', 0, zero(8), U32(scale), U32(dur), U16(21956), U16(0)), full('hdlr', 0, zero(4), S4('vide'), zero(12), S4('Video'), [0]), box('minf', full('vmhd', 1, zero(8)), box('dinf', full('dref', 0, U32(1), full('url ', 1))), stbl))), ...(about ? [box('udta', full('meta', 0, full('hdlr', 0, zero(4), S4('mdir'), S4('appl'), zero(8), [0]), box('ilst', box('\xa9cmt', box('data', U32(1), U32(0), S4(about))))))] : []));
       await dvn.wWrite(id, new Uint8Array(moov), pos);
       await dvn.wWrite(id, new Uint8Array(mdat(pos - start)), start);
       await dvn.wClose(id);
@@ -235,7 +235,7 @@ function mvAutoBar(h, r) { // a round length up to 40% of the frame width — th
 function mvUI() {
   const h = S.h; if (!h) return;
   const axis = $('#mvAxis').value, c = PC.crop, r = c || pcFullRect(h), k = +$('#mvZoom').value || 1, n = axis === 't' ? PC.t1 - PC.t0 + 1 : PC.z1 - PC.z0 + 1;
-  $('#mvTRow').style.display = axis === 't' ? '' : 'none'; if (document.activeElement !== $('#mvTR')) $('#mvTR').value = pcRangeStr(PC.t0, PC.t1); $('#mvTN').textContent = 'of ' + h.nt;
+  $('#mvTRow').style.display = axis === 't' ? '' : 'none'; if (document.activeElement !== $('#mvTR')) $('#mvTR').value = pcRangeStr(PC.t0, PC.t1); $('#mvTN').textContent = 'of ' + h.nt; pdSync();
   $('#mvRegion').textContent = (c ? `Crop box, ${c.w} × ${c.h} px` + (PC.track && !PC.fix ? ', following the cell (held still)' : c.ang ? `, turned ${c.ang}°` : '') : `Whole frame, ${h.nx} × ${h.ny} px`) + (k > 1 ? ` → ${r.w * k} × ${r.h * k} px` : '') + (PN.on ? `, as ${PN.panels.length} side-by-side panels` : '');
   $('#mvView').textContent = axis === 't' ? `${n} time point${n === 1 ? '' : 's'}, showing ${S.proj ? pcProjName().toLowerCase() : 'section Z ' + (S.z + 1)}` : `Z sections ${pcRangeText()} (${n} frames)` + (h.nt > 1 ? ` at time point ${S.t + 1}` : '');
   $('#mvStampRow').style.display = axis === 't' ? '' : 'none';
@@ -295,7 +295,8 @@ async function mvExport(opt) {
     toast('None of the panels has a channel that is switched on.');
     return;
   }
-  const pw = r.w * k, W = np * pw + gapM * (np - 1) + 1 & ~1, H = r.h * k + 1 & ~1;
+  const cols = np < 5 ? np : Math.ceil(Math.sqrt(np)), rows = Math.ceil(np / cols); // up to four in a row, more in a block
+  const pw = r.w * k, W = cols * pw + gapM * (cols - 1) + 1 & ~1, H = rows * r.h * k + gapM * (rows - 1) + 1 & ~1;
   if (opt.mp4 && !(await mp4Config(W, H, opt.fps))) {
     opt = { ...opt, mp4: false, jpeg: true };
     toast(`${W} × ${H} pixels is too large for MP4, so this movie is saved as AVI. A crop box makes it smaller.`, 7000);
@@ -327,12 +328,29 @@ async function mvExport(opt) {
     cv.width = W;
     cv.height = H;
     const g = cv.getContext('2d', { willReadFrequently: !opt.jpeg && !opt.mp4 });
-    avi = opt.mp4 ? await mp4Writer(p, W, H, opt.fps) : await aviWriter(p, W, H, opt.fps, opt.jpeg, frames.length);
-    const ws = chans.map(c => c.i), fs = Math.max(12, Math.round(H / 24)), pad = Math.max(6, Math.round(H / 40));
     // scale bar: a round length no longer than a quarter of the frame
     let barUm = 0;
     if (opt.bar !== 'none' && h.dx > 0) { if (opt.barUm > 0) barUm = opt.barUm;
     else barUm = mvAutoBar(h, r); }
+    // a plain-text record of exactly how this movie was made, for methods sections and reviewers
+    const ft = pcFileTimes(h), L = [];
+    L.push('ZN Viewer ' + ZN_VERSION + ' - record of a movie', '', 'Movie:  ' + dvn.basename(p), 'Saved:  ' + new Date().toString().replace(/ \(.*$/, ''), 'Source: ' + node.name + `  (${h.nx} x ${h.ny} px, ${h.nz} Z sections, ${h.nt} time points, ${h.nw} channels` + (h.dx > 0 ? `; pixel size ${+h.dx.toFixed(4)} um${pxNote(h)}` : '') + (ft ? `; one frame about every ${+ft.step.toFixed(2)} s` : '') + ')', '');
+    L.push('Frames: ' + (opt.axis === 't' ? `time points ${frames[0].t + 1}-${frames[frames.length - 1].t + 1} (${frames.length} frames), showing ` + (h.nz < 2 ? 'the single section' : proj ? `${proj === 'avg' ? 'average' : 'maximum'}-intensity projection of Z sections ${z0 + 1}-${z1 + 1}` : `Z section ${zc + 1}`) : `Z sections ${z0 + 1}-${z1 + 1} (${frames.length} frames)` + (h.nt > 1 ? ` at time point ${tc + 1}` : '')));
+    L.push('Region: ' + (cropped ? `crop box ${r.w} x ${r.h} px` + (tracked ? `, following a cell: rigid registration (translation and rotation) by template matching` + (PC.track.by ? ' on ' + PC.track.by : '') + `, bilinear interpolation; box placed at time point ${tc + 1} at x ${r1(r.cx)}, y ${r1(r.cy)}, turned ${r.ang} degrees` : `, center x ${r1(r.cx)}, y ${r1(r.cy)}, turned ${r.ang} degrees` + (r.ang % 90 ? ' (bilinear interpolation)' : ' (pixels copied exactly)')) : `whole frame, ${r.w} x ${r.h} px`));
+    L.push('Channels (display scaling: minimum-maximum mapped to 0-255, in a straight line unless a gamma is given):');
+    for (const c of chans) L.push(`  ${chanDesc(c, c.i)}: ${c.color}, ${c.min}-${c.max}` + (toneOf(c) ? ', gamma ' + c.gamma : ''));
+    if (np > 1) {
+      L.push(`Panels, left to right${rows > 1 ? ', then down' : ''} (${np}):`);
+      panels.forEach((pn, i) => L.push(`  ${i + 1}: ${pnChans(pn).map(c => c.label).join(' + ')}` + (PN.gray && pnChans(pn).length === 1 ? ' (shown in gray)' : '')));
+    }
+    L.push('Photobleaching correction: ' + (BC.on && h.nt > 1 && BC.cur ? bcMethodName() + (BC.cur.f ? ' (signal at the last time point multiplied by ' + chans.map(c => `${BC.cur.f[c.i][h.nt - 1].toFixed(2)} for ${c.label}`).join(', ') + ')' : '') : 'none'));
+    L.push('Enlargement: ' + (k > 1 ? k + 'x, ' + (PC.smooth ? 'linear interpolation (smoothed)' : 'pixels repeated (not smoothed)') : 'none (original pixels)'));
+    L.push(`Frame size: ${W} x ${H} px.  Speed: ${opt.fps} frames per second.`);
+    L.push('Time stamp: ' + (opt.axis === 't' && opt.times ? 'elapsed time from the first time point of the file' + (ft ? ' (' + ft.src + ')' : ` (${opt.stamp} s between frames, typed by the user)`) : 'none') + '.  Scale bar: ' + (barUm ? barUm + ' um' : 'none') + '.');
+    L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.8_Methods_and_References.txt in the ZN_Viewer folder.');
+    const { inside } = await pvRecord(p, L.join('\r\n') + '\r\n', { data: { view: pvView(), movie: { ...opt, times: undefined } } });
+    avi = opt.mp4 ? await mp4Writer(p, W, H, opt.fps, inside) : await aviWriter(p, W, H, opt.fps, opt.jpeg, frames.length);
+    const ws = chans.map(c => c.i), fs = Math.max(12, Math.round(r.h * k / 24)), pad = Math.max(6, Math.round(r.h * k / 40));
     for (let i = 0; i < frames.length; i++) {
       const { t, z } = frames[i];
       let planes;
@@ -361,8 +379,8 @@ async function mvExport(opt) {
         // one panel per choice of channels, side by side
         pnCompose(h, rt, pn, w => byCh[w], im.data);
         sg.putImageData(im, 0, 0);
-        g.drawImage(small, pi * (pw + gapM), 0, pw, r.h * k);
-        if (np > 1 && PN.labels) text(pnLabel(pn), pi * (pw + gapM) + pad, r.h * k - pad, 'left');
+        const px = pi % cols * (pw + gapM), py = Math.floor(pi / cols) * (r.h * k + gapM); g.drawImage(small, px, py, pw, r.h * k);
+        if (np > 1 && PN.labels) text(pnLabel(pn), px + pad, py + r.h * k - pad, 'left');
       });
       if (opt.axis === 't' && opt.times) {
         const fz = Math.max(10, Math.round(fs * PL.stampSize / 20));
@@ -378,9 +396,9 @@ async function mvExport(opt) {
       }
       if (barUm) {
         const bw = barUm / h.dx * k,
-          bh = Math.max(2, Math.round(H / 110)),
-          bx = (np - 1) * (pw + gapM) + pw - pad - bw,
-          by = r.h * k - pad - bh;
+          bh = Math.max(2, Math.round(r.h * k / 110)),
+          bx = (np - 1) % cols * (pw + gapM) + pw - pad - bw,
+          by = (rows - 1) * (r.h * k + gapM) + r.h * k - pad - bh;
         g.fillStyle = 'rgba(0,0,0,.6)';
         g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
         g.fillStyle = '#fff';
@@ -408,26 +426,6 @@ async function mvExport(opt) {
     }
     await avi.finish();
     avi = null;
-    try {
-      // a plain-text record of exactly how this movie was made, for methods sections and reviewers
-      const ft = pcFileTimes(h), L = [];
-      L.push('ZN Viewer ' + ZN_VERSION + ' - processing record', '', 'Movie:  ' + dvn.basename(p), 'Saved:  ' + new Date().toString().replace(/ \(.*$/, ''), 'Source: ' + node.name + `  (${h.nx} x ${h.ny} px, ${h.nz} Z sections, ${h.nt} time points, ${h.nw} channels` + (h.dx > 0 ? `; pixel size ${+h.dx.toFixed(4)} um` : '') + (ft ? `; one frame about every ${+ft.step.toFixed(2)} s` : '') + ')', '');
-      L.push('Frames: ' + (opt.axis === 't' ? `time points ${frames[0].t + 1}-${frames[frames.length - 1].t + 1} (${frames.length} frames), showing ` + (h.nz < 2 ? 'the single section' : proj ? `${proj === 'avg' ? 'average' : 'maximum'}-intensity projection of Z sections ${z0 + 1}-${z1 + 1}` : `Z section ${zc + 1}`) : `Z sections ${z0 + 1}-${z1 + 1} (${frames.length} frames)` + (h.nt > 1 ? ` at time point ${tc + 1}` : '')));
-      L.push('Region: ' + (cropped ? `crop box ${r.w} x ${r.h} px` + (tracked ? `, following a cell: rigid registration (translation and rotation) by template matching` + (PC.track.by ? ' on ' + PC.track.by : '') + `, bilinear interpolation; box placed at time point ${tc + 1} at x ${r1(r.cx)}, y ${r1(r.cy)}, turned ${r.ang} degrees` : `, center x ${r1(r.cx)}, y ${r1(r.cy)}, turned ${r.ang} degrees` + (r.ang % 90 ? ' (bilinear interpolation)' : ' (pixels copied exactly)')) : `whole frame, ${r.w} x ${r.h} px`));
-      L.push('Channels (linear display scaling, minimum-maximum mapped to 0-255):');
-      for (const c of chans) L.push(`  ${chanDesc(c, c.i)}: ${c.color}, ${c.min}-${c.max}`);
-      if (np > 1) {
-        L.push(`Panels, left to right (${np}):`);
-        panels.forEach((pn, i) => L.push(`  ${i + 1}: ${pnChans(pn).map(c => c.label).join(' + ')}` + (PN.gray && pnChans(pn).length === 1 ? ' (shown in gray)' : '')));
-      }
-      L.push('Photobleaching correction: ' + (BC.on && h.nt > 1 && BC.cur ? bcMethodName() + (BC.cur.f ? ' (signal at the last time point multiplied by ' + chans.map(c => `${BC.cur.f[c.i][h.nt - 1].toFixed(2)} for ${c.label}`).join(', ') + ')' : '') : 'none'));
-      L.push('Enlargement: ' + (k > 1 ? k + 'x, ' + (PC.smooth ? 'linear interpolation (smoothed)' : 'pixels repeated (not smoothed)') : 'none (original pixels)'));
-      L.push(`Frame size: ${W} x ${H} px.  Speed: ${opt.fps} frames per second.`);
-      L.push('Time stamp: ' + (opt.axis === 't' && opt.times ? 'elapsed time from the first time point of the file' + (ft ? ' (' + ft.src + ')' : ` (${opt.stamp} s between frames, typed by the user)`) : 'none') + '.  Scale bar: ' + (barUm ? barUm + ' um' : 'none') + '.');
-      L.push('Format: ' + (opt.mp4 ? 'MP4, H.264 (lossy; color stored at half resolution, 4:2:0)' : 'AVI, ' + (opt.jpeg ? 'Motion-JPEG, quality 0.93 (lossy)' : 'uncompressed 24-bit')), '', 'The original image file was not changed. How each step works, with references:', 'ZN_Viewer_2.8_Methods_and_References.txt in the ZN_Viewer folder.');
-      await dvn.writeText(p.replace(/\.(avi|mp4)$/i, '') + '_processing.txt', L.join('\r\n') + '\r\n');
-      pvMake([p, pvBeside(p)]);
-    } catch (e) { console.error(e); }
     toastOk(`Saved ${dvn.basename(p)} (${frames.length} frames)`);
     if (S.root && S.root.src.path === dvn.dirname(p)) await nativeRefresh();
   } catch (e) {

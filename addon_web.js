@@ -1,7 +1,7 @@
 // Add-ons from the network (main process). Nothing here runs by itself: the user asks for a list, an add-on, a link or a large file.
 // Every answer is only text or data. An add-on is shown and run by the page, in a closed worker; what is downloaded is never started here.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const LIST = 'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/', CODE = 400000, INDEX = 4e6;
+const LIST = 'https://raw.githubusercontent.com/shenxicao/zn-viewer/main/addons/', OPEN = 'https://raw.githubusercontent.com/shenxicao/zn-viewer/community/', CODE = 400000, INDEX = 4e6;
 const ID = /^[a-z0-9][a-z0-9-]{1,40}$/, SHA = /^[0-9a-f]{64}$/, PART = /^[\w.-]{1,100}$/;
 const HOSTS = ['github.com', 'raw.githubusercontent.com', 'huggingface.co', 'zenodo.org']; // where large files of an add-on may come from
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -51,6 +51,12 @@ class AddonWeb {
     if (this.bundled) try { return { ...await own(), preview: true }; } catch { /* a preview brings add-ons that are not on the list yet; anything else is read below */ }
     try { const b = await this.get(this.base + name, id == null ? INDEX : CODE); return { text: b.toString('utf8'), sha256: sha(b) }; }
     catch (e) { try { return await own(); } catch { throw e; } }
+  }
+  // the list "Community, not reviewed" (id null) or one add-on of it: on a branch of its own, never part of the program
+  async open(id) {
+    if (id != null && !ID.test(id)) throw Error('Unknown add-on');
+    try { const b = await this.get(OPEN + (id == null ? 'community.json' : id + '.js'), id == null ? INDEX : CODE, { missing: 'none' }); return { text: b.toString('utf8'), sha256: sha(b) }; }
+    catch (e) { if (e.message !== 'none') throw e; if (id == null) return { text: '{"addons":[]}', sha256: '' }; throw Error('This add-on is not on the list any more'); }
   }
   // the add-ons at a pasted address: [{ text, sha256, link }]
   async link(text) {

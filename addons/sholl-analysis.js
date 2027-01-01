@@ -2,9 +2,9 @@
 {
   "id": "sholl-analysis",
   "name": "Sholl analysis",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "How often the branches of a neuron, glial cell or other branching shape cross circles of growing size around the cell body. Draw a region on each cell body; its center is the center of the circles.",
+  "purpose": "Counts how often the branches of a cell cross circles of growing size around its cell body. Draw a region on each cell body first.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": [
@@ -48,13 +48,13 @@
   },
   "inputs": [
     {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
-    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, before the threshold"},
+    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "slider": [0,8], "more": true, "default": 1, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, before the threshold"},
     {"key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Typed value"], "default": "Otsu", "help": "Otsu often misses thin, dim branches. Look at the picture and type a lower value if needed; use the same one for all cells you compare."},
-    {"key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": {"key": "method", "is": "Typed value"}},
-    {"key": "step", "label": "Step between circles (um; pixels if no scale)", "type": "number", "default": 5, "min": 0.1, "max": 10000, "step": 0.1},
-    {"key": "start", "label": "First circle (0 = just outside the cell body)", "type": "number", "default": 0, "min": 0, "step": 1},
-    {"key": "end", "label": "Last circle (0 = up to the image edge)", "type": "number", "default": 0, "min": 0, "step": 1},
-    {"key": "joined", "label": "Only what is connected to the cell body", "type": "check", "default": true, "help": "Leaves out other cells and dirt, but also branches with a gap"}
+    {"key": "level", "label": "Threshold value", "type": "number", "histogram": "ch", "default": 500, "when": {"key": "method", "is": "Typed value"}},
+    {"key": "step", "label": "Step between circles (um; pixels if no scale)", "type": "number", "slider": [1,50], "default": 5, "min": 0.1, "max": 10000, "step": 0.1},
+    {"key": "start", "label": "First circle (0 = outside the cell body)", "type": "number", "more": true, "default": 0, "min": 0, "step": 1},
+    {"key": "end", "label": "Last circle (0 = up to the image edge)", "type": "number", "more": true, "default": 0, "min": 0, "step": 1},
+    {"key": "joined", "label": "Only what is connected to the cell body", "type": "check", "more": true, "default": true, "help": "Leaves out other cells and dirt, but also branches with a gap"}
   ]
 }
 */

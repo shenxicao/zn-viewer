@@ -2,9 +2,9 @@
 {
   "id": "subtract-background",
   "name": "Subtract background (rolling ball)",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "api": 1,
-  "purpose": "Remove haze and uneven illumination: a ball rolls below the brightness landscape of the image, and what it cannot reach is kept. Uses the graphics card when there is one.",
+  "purpose": "Removes haze and uneven illumination: a ball rolls below the brightness of the image, and what it cannot reach is kept.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["background", "subtract", "rolling ball", "haze", "uneven", "illumination", "shading", "flatten", "flat", "baseline", "imagej", "fiji", "gpu", "movie", "time-lapse", "stack"],
@@ -23,9 +23,9 @@
   "needs": { "pixels": "series", "channels": 1, "regions": 0 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
-    { "key": "radius", "label": "Radius, pixels", "type": "number", "default": 50, "min": 2, "max": 500, "step": 1, "help": "Larger than the radius of the largest thing you want to keep. If the middle of your cells turns dark, choose a larger radius." },
+    { "key": "radius", "label": "Radius (pixels)", "type": "number", "slider": [2,200], "default": 50, "min": 2, "max": 500, "step": 1, "help": "Larger than the radius of the largest thing you want to keep. If the middle of your cells turns dark, choose a larger radius." },
     { "key": "smooth", "label": "Average 3 x 3 pixels to find the background", "type": "check", "default": true, "help": "Recommended for ordinary, noisy images. The result itself is not smoothed." },
-    { "key": "unit", "label": "Calculate with", "type": "choice", "from": "graphicsCard", "options": ["Automatic", "Graphics card", "Processor"], "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower." }
+    { "key": "unit", "label": "Calculate with", "type": "choice", "more": true, "from": "graphicsCard", "options": ["Automatic", "Graphics card", "Processor"], "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower." }
   ]
 }
 */

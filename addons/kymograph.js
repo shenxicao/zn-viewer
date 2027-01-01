@@ -2,9 +2,9 @@
 {
   "id": "kymograph",
   "name": "Kymograph",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "Intensity along a line you drew, at every time point, as one picture: position from left to right, time from top to bottom. Moving things become slanted lines.",
+  "purpose": "Shows the intensity along a line over time as one picture, in which moving things become slanted lines.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": [
@@ -43,8 +43,8 @@
   },
   "inputs": [
     {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
-    {"key": "width", "label": "Line width (pixels)", "type": "number", "default": 3, "min": 1, "max": 200, "step": 1, "help": "Uses this many parallel lines, one pixel apart, centred on the line you drew"},
-    {"key": "join", "label": "Across the width take the", "type": "choice", "options": ["Mean", "Maximum"], "default": "Mean", "help": "Maximum shows small bright particles better; the mean is the choice for measuring brightness"},
+    {"key": "width", "label": "Line width (pixels)", "type": "number", "slider": [1,40], "default": 3, "min": 1, "max": 200, "step": 1, "help": "Uses this many parallel lines, one pixel apart, centered on the line you drew"},
+    {"key": "join", "label": "Across the width", "type": "choice", "options": ["Mean", "Maximum"], "default": "Mean", "help": "Maximum shows small bright particles better; the mean is the choice for measuring brightness"},
     {"key": "level", "label": "Remove the still background from the picture", "type": "check", "default": false, "help": "Subtracts the median over time at each position, so that moving things stand out. The table keeps the measured values."},
     {"key": "speed", "label": "Speed of the brightest spot", "type": "check", "default": false, "help": "Follows the brightest position in each time point and fits a straight line. Only for one bright thing moving at a steady speed."}
   ]

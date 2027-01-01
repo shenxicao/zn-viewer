@@ -1,14 +1,15 @@
 /* ================= TIFF / PNG / JPEG readers ================= */
-const DV_EXT = /\.(dv|r3d)$/i, TIFF_EXT = /\.(tif|tiff|btf|tf8)$/i, RASTER_EXT = /\.(png|jpe?g|bmp|gif|webp)$/i;
+const DV_EXT = /\.(dv|r3d)$/i, TIFF_EXT = /\.(tif|tiff|btf|tf8)$/i, RASTER_EXT = /\.(png|jpe?g|bmp|gif|webp)$/i, VIDEO_EXT = /\.(mp4|m4v|mov|avi)$/i;
 const TEXT_EXT = /\.(log|txt|csv|md|xml|json|ini|cfg|ijm|py|m)$/i;
-const cannotOpen = n => /\.(avi|mp4|mov|m4v|mkv|webm|wmv|mpe?g)$/i.test(n) ? n + ' is a video file, which ZN Viewer cannot open. In Fiji, open it with File > Import > Movie or AVI, save it with File > Save As > Tiff, and open that file here.' : n + ' is not an image ZN Viewer can open.';
-const isImage = n => DV_EXT.test(n) || TIFF_EXT.test(n) || RASTER_EXT.test(n) || /\.(czi|nd2|lif)$/i.test(n);
-const fileType = n => /\.czi$/i.test(n) ? 'czi' : /\.nd2$/i.test(n) ? 'nd2' : /\.lif$/i.test(n) ? 'lif' : DV_EXT.test(n) ? 'dv' : TIFF_EXT.test(n) ? 'tiff' : RASTER_EXT.test(n) ? 'raster' : TEXT_EXT.test(n) ? 'text' : 'other';
+const cannotOpen = n => /\.(mkv|webm|wmv|mpe?g|flv|3gp)$/i.test(n) ? n + ' is a kind of video ZN Viewer cannot open. It opens MP4, MOV and AVI. ' + vidNote : n + ' is not an image ZN Viewer can open.';
+const isImage = n => DV_EXT.test(n) || TIFF_EXT.test(n) || RASTER_EXT.test(n) || VIDEO_EXT.test(n) || /\.(czi|nd2|lif)$/i.test(n);
+const fileType = n => /\.czi$/i.test(n) ? 'czi' : /\.nd2$/i.test(n) ? 'nd2' : /\.lif$/i.test(n) ? 'lif' : DV_EXT.test(n) ? 'dv' : TIFF_EXT.test(n) ? 'tiff' : RASTER_EXT.test(n) ? 'raster' : VIDEO_EXT.test(n) ? 'video' : TEXT_EXT.test(n) ? 'text' : 'other';
 
 async function openImage(file) {
   const t = fileType(file.name);
   if (t === 'tiff') return tiffAxis(await seqOpen(await openTIFF(file)));
   if (t === 'raster') return tiffAxis(await seqOpen(await openRaster(file)));
+  if (t === 'video') return openVideo(file);
   // sniff: a TIFF saved with an odd extension
   const m = new Uint8Array(await readBytes(file, 0, 10));
   if (t === 'czi' || znAscii(m, 0, 10) === 'ZISRAWFILE') return openCZI(file);
@@ -236,7 +237,7 @@ function omeRead(xml) { // sizes, scales, channels, times and the place of every
   const ord = (a('DimensionOrder') || '').toUpperCase().replace(/[XY]/g, ''); if (ord.length === 3) o.order = ord.split('');
   for (const [k, d] of [['X', 'dx'], ['Y', 'dy'], ['Z', 'dz']]) { const v = +a('PhysicalSize' + k); if (v > 0) o[d] = v * (UNIT_UM(a('PhysicalSize' + k + 'Unit') || 'µm') || 1); }
   if (+a('TimeIncrement') > 0) o.fint = +a('TimeIncrement') * SEC_PER(a('TimeIncrementUnit'));
-  o.ch = all(pix, 'Channel').map(c => { const n = c.getAttribute('Color'), v = (+n) >>> 0; return { w: Math.round(+c.getAttribute('EmissionWavelength') || 0), name: c.getAttribute('Name') || '', spp: +c.getAttribute('SamplesPerPixel') || 1, color: n == null || n === '' || n === '-1' ? null : nearestColor(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255) }; });
+  o.ch = all(pix, 'Channel').map(c => { const n = c.getAttribute('Color'), v = (+n) >>> 0; return { w: Math.round(+c.getAttribute('EmissionWavelength') || 0), name: c.getAttribute('Name') || '', spp: +c.getAttribute('SamplesPerPixel') || 1, color: n == null || n === '' || n === '-1' ? null : exactColor(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255) }; });
   const times = new Float64Array(o.nt).fill(NaN);
   for (const p of all(pix, 'Plane')) { if (+p.getAttribute('TheC') || +p.getAttribute('TheZ')) continue; const t = +p.getAttribute('TheT'), d = p.getAttribute('DeltaT'); if (d != null && d !== '' && t < o.nt) times[t] = +d * SEC_PER(p.getAttribute('DeltaTUnit')); }
   if (times.every(Number.isFinite)) o.times = times;
@@ -282,7 +283,7 @@ async function openTIFF(file) {
       const meta = parseIJMeta(md, bc, le);
       if (meta.info) info = meta.info; ijRois = meta.rois || null;
       if (meta.ranges && meta.ranges.length >= 2 * nc && nc > 1) { ranges = []; for (let i = 0; i < nc; i++) ranges.push([meta.ranges[2 * i], meta.ranges[2 * i + 1]]); }
-      if (meta.luts && meta.luts.length === nc) colors = meta.luts.map(l => l.length >= 768 ? nearestColor(l[255], l[511], l[767]) : 'Gray');
+      if (meta.luts && meta.luts.length === nc) colors = meta.luts.map(l => l.length >= 768 ? exactColor(l[255], l[511], l[767]) || 'Gray' : 'Gray');
     }
     // wavelengths recorded by Bio-Formats when a DV file was imported into Fiji
     const wl = []; for (const m of info.matchAll(/Wavelength (\d+) \(in nm\)\s*=\s*(-?[\d.]+)/g)) wl[+m[1] - 1] = Math.round(+m[2]);
@@ -361,6 +362,7 @@ async function openTIFF(file) {
     h.colors[i] = rgb ? seq[i % 3] : colors ? colors[i % colors.length] : w ? null : dyeColor(nm) || (h.nw === 1 ? 'Gray' : seq[i % 7]);
     h.mm[i] = L.bits === 8 ? [0, 255] : [NaN, NaN];
   }
+  if (fmt.startsWith('ImageJ') && nsamp === 1) znImageRead(h, info, desc); else h.recordId = znRecordId(desc); // names, times and processing steps of an image made here
   h.ranges = ranges;
   if (plan && folder && file.native) h.setFiles = [...new Set(plan.filter(p => p && p.file).map(p => p.file))].filter(n => folder.has(n) && n !== file.name).map(n => dvn.join(dvn.dirname(file.path), n));
   if (plan && folder) { h.set = plan.filter(p => p && p.file).length; if (/_Cycle\d+_/.test(file.name)) await prairieRead(h, folder, plan, stride, t => { times = t; }).catch(e => console.warn(e)); }

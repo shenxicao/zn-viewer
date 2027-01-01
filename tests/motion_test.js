@@ -5,9 +5,9 @@ let bad = 0; const check = (n, ok, d = '') => { console.log((ok ? 'ok ' : 'FAIL 
 const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 const score = (P, th = 3.5) => { const left = P.slice(); let k = 0; for (const c of T.cells) { let b = -1, bd = th; left.forEach((p, i) => { const e = Math.hypot(p[0] - c[0], p[1] - c[1]); if (e < bd) { bd = e; b = i; } }); if (b >= 0) { left.splice(b, 1); k++; } } return { recall: k / T.cells.length, precision: P.length ? k / P.length : 0, n: P.length }; };
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zn-motion-')); for (const f of ['motion.tif', 'margins.tif', 'badframes.tif']) fs.copyFileSync(path.join(D, f), path.join(dir, f)); fs.writeFileSync(path.join(dir, 'clip.avi'), 'RIFF');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zn-motion-')); for (const f of ['motion.tif', 'margins.tif', 'badframes.tif']) fs.copyFileSync(path.join(D, f), path.join(dir, f)); fs.writeFileSync(path.join(dir, 'clip.mkv'), 'RIFF');
   const open = async f => { const app = await electron.launch({ executablePath: exe || require('electron'), args: [...(exe ? [] : [path.resolve(__dirname, '..')]), '--user-data-dir=' + dir + '/set', path.join(dir, f)] }), p = await app.firstWindow(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); }); // errors the program caught and showed as a message count too
-    p.on('dialog', d => d.accept().catch(() => {})); if (!/avi$/.test(f)) await p.waitForFunction(() => typeof S !== 'undefined' && S.h && S.planes?.[0]); return { app, p }; };
+    p.on('dialog', d => d.accept().catch(() => {})); if (!/mkv$/.test(f)) await p.waitForFunction(() => typeof S !== 'undefined' && S.h && S.planes?.[0]); return { app, p }; };
   const idle = p => p.waitForFunction(() => !RI.busy && !PC.busy && !SD.busy && (RI.rois.length ? RI.res && !RI.stale : true));
   let { app, p } = await open('motion.tif');
   try {
@@ -27,6 +27,9 @@ const score = (P, th = 3.5) => { const left = P.slice(); let k = 0; for (const c
     check('it is measured where it is, on the original pixels', await p.evaluate(async () => { for (const t of [0, 60, 125, 299]) { const [a] = await readSections(S.h, [S.h.sec(0, S.z, t)]), px = riPixels(RI.rois[0], riPose(RI.rois[0], t), S.h); let s = 0; for (const i of px) s += a[i]; if (Math.abs(s / px.length - RI.res.rois[0].F[0][t]) > 1e-9) return false; } return true; }));
     check('it can be moved by one pixel in every time point', await p.evaluate(() => { const a = [0, 200].map(t => riPose(RI.rois[0], t).cx); RI.sel = RI.rois[0]; edNudge(1, 0); const b = [0, 200].map(t => riPose(RI.rois[0], t).cx); edNudge(-1, 0); return b.every((v, i) => Math.abs(v - a[i] - 1) < 1e-9); })); await idle(p);
     check('a background region stays, unless asked', await p.evaluate(() => { const r = riNew('rect'); Object.assign(r, { cx: 30, cy: 30, rx: 5, ry: 5, bg: true, name: 'Background' }); RI.rois.push(r); riChanged(); const still = [0, 299].every(t => riPose(r, t).cx === 30), box = document.querySelector('#riDriftBg'); setT(299); box.checked = true; box.dispatchEvent(new Event('change')); const moves = riPose(r, 299).cx === 30 && Math.abs(riPose(r, 0).cx - 30 + RI.mc.dx[299]) < 1e-9; box.checked = false; box.dispatchEvent(new Event('change')); return still && moves && riPose(r, 0).cx === 30; })); await idle(p);
+    check('edge pixels by the part inside: area and noise', await p.evaluate(async () => { const r = RI.rois[0], h = S.h, idle = async () => { while (RI.busy || RI.stale) await new Promise(q => setTimeout(q, 50)); }, was = riCount(riPx(r, { cx: 100, cy: 100, ang: 0 }, h).length); RI.edge = true;
+      const n = [0, .2, .4, .6, .8].map(d => riPx(r, { cx: 100 + d, cy: 100 + d / 2, ang: 0 }, h).length / 16), ramp = d => { const p = riPx(r, { cx: 100 + d, cy: 100, ang: 0 }, h); return p.reduce((s, i) => s + i % h.nx + .5, 0) / p.length; }, area = Math.PI * r.rx * r.ry, even = [0, .25, .5, .75].every(d => Math.abs(ramp(d) - 100 - d) < .03);
+      riChanged(); await idle(); const rec = riRecord('x.csv'); RI.edge = false; riChanged(); await idle(); return even && n.every(v => Math.abs(v / area - 1) < .02) && /by the part of it that lies inside/.test(rec) && /each counted once/.test(riRecord('x.csv')); }));
     check('table and record name the shift', await p.evaluate(() => { const t = riTable(), r = riRecord('x.csv'); return t.head.includes('tissue shift x (px)') && /Drift correction: whole-field shift/.test(r) && /201, 202, 203/.test(r); }));
     await p.evaluate(() => { document.querySelector('#mcHold').click(); setT(0); }); await p.waitForTimeout(200);
     check('hold still: the cell stays in place on the screen', await p.evaluate(async () => { const w = t => { const o = riPose(RI.rois[0], t); return [S.view.ox + o.cx * S.view.scale, S.view.oy + o.cy * S.view.scale]; }; setT(10); await new Promise(r => setTimeout(r, 300)); const a = w(10); setT(290); await new Promise(r => setTimeout(r, 300)); const b = w(290); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01; }));
@@ -63,8 +66,8 @@ const score = (P, th = 3.5) => { const left = P.slice(); let k = 0; for (const c
     check('no spot in the outermost pixels', [...bad.c, ...bad.a, ...usual.c, ...usual.a].every(([x, y]) => x > 3 && y > 3 && x < 253 && y < 221));
     check('frames that are mostly margin are left out', bad.v > 0.97 * usual.v && both(usual.d, bad.d) > 0.9 && both(usual.c, bad.c) > 0.9 && both(bad.c, usual.c) > 0.9 && bad.a.length <= usual.a.length + 2, `searched ${bad.v} of ${usual.v} px; dark ${bad.d.length} of ${usual.d.length}, correlation ${bad.c.length} of ${usual.c.length}, activity ${bad.a.length} of ${usual.a.length}`);
     check('no page errors', !p.errs.length, p.errs.join(' / '));
-    await app.close(); ({ app, p } = await open('clip.avi')); await p.waitForTimeout(1500);
-    const said = await p.evaluate(() => document.querySelector('#toast').textContent); check('a video file gets an answer', /clip\.avi.*video.*Fiji/.test(said), said);
+    await app.close(); ({ app, p } = await open('clip.mkv')); await p.waitForTimeout(1500);
+    const said = await p.evaluate(() => document.querySelector('#toast').textContent); check('a video file gets an answer', /clip\.mkv.*video.*MP4/.test(said), said);
   } finally { await app.close().catch(() => {}); fs.rmSync(dir, { recursive: true, force: true }); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

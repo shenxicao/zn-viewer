@@ -2,9 +2,9 @@
 {
   "id": "response-speed",
   "name": "Speed of responses",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "How fast each region responds to each stimulus and how fast it returns: rise time from 10 to 90 %, time to half of the peak, half-decay time and width.",
+  "purpose": "Measures how fast each region responds to a stimulus and returns: rise time, half-decay time and width.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["speed", "kinetics", "rise", "time", "decay", "half", "half-life", "recovery", "fast", "slow", "tau", "duration", "width", "FWHM", "response", "stimulus", "calcium", "tonic", "phasic", "adaptation"],
@@ -25,9 +25,9 @@
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
     { "key": "by", "label": "Measure", "type": "choice", "options": ["Each trial", "Mean curve of each stimulus"], "default": "Each trial", "help": "With noisy curves the peak of a single trial is often a spike of noise. The mean of repeated trials is calmer and keeps the speed, if all trials respond alike." },
     { "key": "way", "label": "Response", "type": "choice", "options": ["Increase", "Decrease", "Whichever is larger"], "default": "Increase" },
-    { "key": "sd", "label": "Smallest peak (x baseline SD)", "type": "number", "default": 3, "min": 0, "max": 100, "step": 0.5, "help": "No times are given for weaker responses, because noise has no speed." },
-    { "key": "least", "label": "Smallest peak (%)", "type": "number", "default": 0, "min": 0, "max": 100000, "step": 1, "help": "The peak must pass this too. 0 switches it off." },
-    { "key": "smooth", "label": "Average over frames", "type": "number", "default": 1, "min": 1, "max": 101, "step": 2, "help": "1 uses the curve as it is. 3 or 5 calms a noisy curve, but makes fast rises look slower." }
+    { "key": "sd", "label": "Smallest peak (x baseline SD)", "type": "number", "slider": [0,10], "default": 3, "min": 0, "max": 100, "step": 0.5, "help": "No times are given for weaker responses, because noise has no speed." },
+    { "key": "least", "label": "Smallest peak (%)", "type": "number", "more": true, "default": 0, "min": 0, "max": 100000, "step": 1, "help": "The peak must pass this too. 0 switches it off." },
+    { "key": "smooth", "label": "Smoothing (frames)", "type": "number", "slider": [1,15], "default": 1, "min": 1, "max": 101, "step": 2, "help": "1 uses the curve as it is. 3 or 5 calms a noisy curve, but makes fast rises look slower." }
   ]
 }
 */
@@ -41,7 +41,7 @@ function spread(v) {
   const m = mean(v);
   return v.length > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)) : NaN;
 }
-// Mean of n neighbouring frames, fewer at the ends. Missing values stay missing.
+// Mean of n neighboring frames, fewer at the ends. Missing values stay missing.
 function smooth(F, n) {
   const h = n - 1 >> 1;
   if (!h) return F;

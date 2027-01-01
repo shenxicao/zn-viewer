@@ -126,7 +126,9 @@ function render(){
   geometry={a,b,x,y,top,bottom,left,right,W,H,lo,hi,view};
   cursor();
 }
+const fixed=[...document.querySelectorAll('header *,footer *,canvas')].flatMap(e=>[...(e.title?[[e.title,t=>e.title=t]]:[]),...[...e.childNodes].filter(n=>n.nodeType===3&&/[A-Za-z]{2}/.test(n.nodeValue)&&n.parentElement.matches('option,label,button')).map(n=>[n.nodeValue,t=>n.nodeValue=t])]); // the texts of this window
 window.graph.receive(d=>{
+  if(d?.words)for(const [s,put] of fixed)put(d.words[s]||s); // what is drawn, and with it every saved graph, stays English
   if(d?.title!==data?.title){zoomVal=1;zoom.value=1;pan.value=0;hover=-1;locked=null;$('#lock').checked=false;}
   if(d&&!viewChosen&&d.view)viewSel.value=d.view; // follows the main window until a view is picked here
   data=d;render();
@@ -202,7 +204,7 @@ function exportView(format){
 for(const format of ['png','svg','copy'])$('#'+format).onclick=async e=>{
   if(!geometry)return;
   const btn=e.currentTarget,old=btn.textContent;
-  try{btn.disabled=true;if(await window.graph.save(format,exportView(format)))btn.textContent='✓';}
+  try{btn.disabled=true;if(await window.graph.save(format,exportView(format),'Shown in the window: '+viewSel.selectedOptions[0].textContent+', '+data.units+' '+(+data.X[geometry.a].toFixed(4))+' to '+(+data.X[geometry.b].toFixed(4))+(locked?', vertical range kept':'')+'; curves: '+data.series.map(s=>s.name).join(', ')))btn.textContent='✓';}
   catch(err){$('footer span').textContent=err.message;}
   finally{setTimeout(()=>{btn.textContent=old;btn.disabled=false;},900);}
 };

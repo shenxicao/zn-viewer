@@ -9,21 +9,21 @@ function gelSay(m, move) {
   GF.frame?.contentWindow?.postMessage(m, '*', move || []);
 }
 function gelOpen() { // from Find a function
-  if (!wsShown('gel')) wsShow('gel', true); wsPick('gel'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
+  wsPick('gel'); if ($('#main').classList.contains('noR')) $('#bRightPanel').click();
 }
 function gelBands() { // the third view of the gel page; see gelbands.js
   gelOpen(); if (GF.ready) gelSay({ cmd: 'bands' }); else GF.bands = true;
 }
-function gelWords() { // the band view shows its texts in the language of the program; the rest of the page is in English
-  if (GF.words && GF.lang !== LANG.pack) { GF.lang = LANG.pack; gelSay({ words: Object.fromEntries(GF.words.map(s => [s, tr(s)]).filter(x => x[1])) }); }
+function gelWords() { // the band view shows its texts in the language of the program; GelFigure itself speaks English and Chinese
+  if (GF.words && GF.lang !== LANG.pack) { GF.lang = LANG.pack; gelSay({ lang: /^zh/.test(LANG.pack?.id || '') ? 'zh' : 'en', words: Object.fromEntries(GF.words.map(s => [s, tr(s)]).filter(x => x[1])) }); }
 }
 function gelPlace() { // over the image and the settings panel; the row of tabs stays on top
   if (!gelOn() || !GF.frame) return; const m = $('#main').getBoundingClientRect(), c = $('#center').getBoundingClientRect(), noR = $('#main').classList.contains('noR'), w = m.right - c.left, k = Math.min(1, w / 960), f = GF.frame.style;
   f.left = c.left - m.left + 'px'; f.top = 0; f.width = w / k + 'px'; f.height = m.height / k + 'px'; f.transform = k < 1 ? `scale(${k})` : '';
   if (!GF.ready) return; gelWords(); const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), look = { '--zFont': getComputedStyle(document.body).fontFamily, '--znR': (noR ? 0 : $('#right').getBoundingClientRect().width / k) + 'px', '--znT': (noR ? 0 : ($('#right .znTop').getBoundingClientRect().bottom - m.top) / k) + 'px' };
   for (const [a, b] of [['Bg', 'bg'], ['Panel', 'panel'], ['Panel2', 'panel2'], ['Line', 'line'], ['Text', 'text'], ['Muted', 'muted'], ['Hover', 'hover'], ['Accent', 'accent'], ['AccentSoft', 'accent-soft'], ['AccentLine', 'accent-line']]) look['--z' + a] = v('--' + b);
-  look['--zStage'] = LOOK.theme === 'light' ? '#2a2f37' : v('--bg');
-  const key = JSON.stringify([look, LOOK.theme, noR]); if (key !== GF.look) { GF.look = key; gelSay({ look, dark: LOOK.theme !== 'light', noR }); }
+  look['--zStage'] = lookTheme() === 'light' ? '#2a2f37' : v('--bg');
+  const key = JSON.stringify([look, lookTheme(), noR]); if (key !== GF.look) { GF.look = key; gelSay({ look, dark: lookTheme() !== 'light', noR }); }
 }
 async function gelSync() {
   // shows or hides the page, and hands over the open picture
@@ -70,8 +70,8 @@ if (NATIVE) {
   addEventListener('message', async e => {
     if (!GF.frame || e.source !== GF.frame.contentWindow) return; const m = e.data?.gel; if (!m || typeof m !== 'object') return;
     if (m.ready) { GF.ready = true; GF.look = ''; gelPlace(); if (GF.bands) { GF.bands = false; gelSay({ cmd: 'bands' }); } if (!store.get('gelMoved')) try { const old = await dvn.gelOld(); if (old.length) gelSay({ old }); else store.set('gelMoved', true); } catch (x) { console.warn(x); } gelSync(); }
-    if (Array.isArray(m.words)) { GF.words = m.words.filter(s => typeof s === 'string'); GF.lang = null; gelWords(); }
-    if (typeof m.which === 'string') GF.asked?.get(m.which)?.(m.file || null);
+    if (Array.isArray(m.words)) { GF.words = [...new Set([...(GF.words || []), ...m.words.filter(s => typeof s === 'string')])]; GF.lang = null; gelWords(); }
+    if (typeof m.which === 'string') GF.asked?.get(m.which)?.(m.file ? { ...m.file, state: m.state } : null);
     if (m.moved) store.set('gelMoved', true);
     if ('image' in m) { GF.image = String(m.image); document.body.classList.toggle('gelHas', gelOn() && !!GF.image); }
     if (m.restored) toastOk('Your earlier work on this gel is open again.'); if (m.error) { GF.path = null; toast(String(m.error).slice(0, 300)); }
@@ -79,11 +79,13 @@ if (NATIVE) {
     if (typeof m.key === 'string') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, ctrlKey: !!m.ctrl, metaKey: !!m.meta, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
   });
   GF.asked = new Map(); GF.from = new Map();
-  dvn.onGelSaved(async m => { // a figure is being saved: which picture is it from? Then its fingerprints go beside it, as with every export
+  dvn.onGelSaved(async m => { // a figure is being saved: which picture is it from? Then its record goes beside it, as with every export
     if (!m.done) { GF.from.set(m.id, m.batch ? null : new Promise(yes => { GF.asked.set(m.id, yes); gelSay({ which: m.id }); setTimeout(yes, 5000, null); })); return; } // the ZIP of a batch lists its own pictures
-    const f = await GF.from.get(m.id); GF.from.delete(m.id); GF.asked.delete(m.id); if (!pvOn()) return;
-    try { await dvn.proof('gel', m.id, f && { ...f, path: GF.path && dvn.basename(GF.path) === f.name ? GF.path : null }, { program: 'ZN Viewer ' + ZN_VERSION }); }
-    catch (e) { toast('Saved, but without fingerprints: ' + pvErr(e), 8000); }
+    const f = await GF.from.get(m.id); GF.from.delete(m.id); GF.asked.delete(m.id);
+    try {
+      const path = f && GF.path && dvn.basename(GF.path) === f.name ? GF.path : null, state = typeof f?.state === 'string' ? f.state.slice(0, 400000) : '';
+      await dvn.proof('gel', m.id, { ...pvAbout(['ZN Viewer ' + ZN_VERSION + ' - record of a gel or blot figure', '', pvSaved(), 'Made with: GelFigure 2.0.3 (BiosickQiuence and poplarity, MIT License)', 'Picture: ' + (f ? f.name : 'several, in batch mode; the ZIP lists them'), ...(state ? ['Settings: ' + state] : []), '', 'The original picture was not changed.'].join('\r\n') + '\r\n', { sources: [], previous: [], data: null }), given: f ? [{ file: path || f.name, size: f.size, sha256: f.sha256 }] : [] });
+    } catch (e) { toast('Saved, but without a record: ' + pvErr(e), 8000); }
   });
   window.addEventListener('keydown', e => { // the image behind the gel must not react to keys
     if (!gelOn() || e.target.closest?.('input,textarea,select,dialog,#lyDlg,#tree')) return; const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();

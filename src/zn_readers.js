@@ -12,8 +12,19 @@ function znShort(name, i, wave) { // a channel name that fits on the narrow chan
   return s.length <= 7 ? s : wave > 0 ? String(wave) : s.slice(0, 6) + '…';
 }
 function znTransmitted(name) { return /\b(dic|tl|bf|brightfield|bright field|phase|ph[1-3]|pol|tpmt|t-pmt|trans|td)\b/i.test(String(name || '').replace(/[-_]/g, ' ')); }
+// A file with several images lists them under its name, because a chooser in the toolbar alone was overlooked.
+function znPosRows() {
+  const h = S.h, tree = $('#tree'), old = tree.querySelector('.posBox'), at = tree.querySelector('.row.open-file'), top = old?.scrollTop; old?.remove(); if (!at || !h || !(h.np > 1 || h.posMissing?.length) || S.openingNode && S.openingNode !== S.openNode) return;
+  const box = znNew('div', 'posBox'); box.style.paddingLeft = parseFloat(at.style.paddingLeft) + 16 + 'px'; if (h.np > 1) box.append(znNew('div', 'posHead', h.np + ' images in this file'));
+  if (h.np > 1) for (let p = 0; p < h.np; p++) {
+    const r = znNew('div', 'posRow' + (p === h.pos ? ' on' : '')), n = znNew('span', 'pn', h.posNames?.[p] || (h.posWord || 'Position') + ' ' + (p + 1)), s = h.posSize?.[p] || ''; r.dataset.p = p; n.translate = false; r.title = n.textContent + (s ? '\n' + s : ''); r.append(n);
+    if (s) { const q = znNew('span', 'ps', s.replace(/^[^,]*, /, '')); q.translate = false; r.append(q); } box.append(r);
+  }
+  for (const m of h.posMissing || []) { const r = znNew('div', 'posNo', 'Not shown: '), n = znNew('span', '', m); n.translate = false; r.title = m; r.append(n); box.append(r); } // part of the file that cannot be read is named, not passed over
+  at.after(box); if (top) box.scrollTop = top; const on = box.querySelector('.on'); if (on && (on.offsetTop < box.scrollTop + box.offsetTop || on.offsetTop + on.offsetHeight > box.scrollTop + box.offsetTop + box.clientHeight)) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2;
+}
 function znPosUI() { // the position / scene chooser on the toolbar
-  const h = S.h, wrap = $('#posWrap'); if (!wrap) return;
+  const h = S.h, wrap = $('#posWrap'); if (!wrap) return; znPosRows();
   const on = !!h && h.np > 1; wrap.style.display = on ? '' : 'none'; if (!on) return;
   const sel = $('#posSel'), sig = h.np + '|' + (h.posNames || []).join('|');
   if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = ''; for (let p = 0; p < h.np; p++) { const o = document.createElement('option'); o.value = p; o.textContent = (h.posWord || 'Position') + ' ' + (p + 1) + (h.posNames && h.posNames[p] ? ' · ' + h.posNames[p] : ''); sel.appendChild(o); } }
@@ -21,14 +32,15 @@ function znPosUI() { // the position / scene chooser on the toolbar
 }
 async function znSetPos(p) { // show another scene / XY position of the open file
   const h = S.h; if (!h || !(h.np > 1) || PC.saving || PC.busy) return; p = clamp(p, 0, h.np - 1); if (p === h.pos) return;
-  if (h.ownDims) return openNode(S.openNode, p);
+  if (h.ownDims) { await openNode(S.openNode, p); znPosUI(); return; } // back to the shown one when it could not be opened
   v3Forget(); stopPlay(); const nx = h.nx, ny = h.ny;
   const ticket=++openToken;
   if(NATIVE&&S.openNode.src.path)await dvn.prepare(S.openNode.src.path+(p?'.pos'+(p+1):''));
   if(ticket!==openToken||S.h!==h)return;
-  h.setPos(p); delete h._times; cacheClear(); imgData = null;
+  const was = h.pos; h.setPos(p); const big = tooLarge(h); if (big) { h.setPos(was); znPosUI(); toast(big, 15000); return; }
+  delete h._times; cacheClear(); imgData = null;
   annLoad(S.openNode); pcReset(h); bcReset(); if (typeof riLoad === 'function') riLoad(S.openNode);
-  for (const c of S.ch) if (!$('#lockDisp').checked) c.needAuto = true;
+  for (const c of S.ch) if (!$('#lockDisp').checked && !fileRange(c, h)) c.needAuto = true;
   if (h.nx !== nx || h.ny !== ny) needFit = true;
   pnReset(); updateNavUI(); fillInfo(); znPosUI(); await refresh(); if (ticket === openToken) wsShow3D();
 }
@@ -84,12 +96,12 @@ async function openCZI(file) {
   const chans = []; chType.forEach((t, c) => { const n = CZI_PX[t][2]; for (let k = 0; k < n; k++) chans.push({ c, k: n === 3 ? 2 - k : 0, rgb: n === 3 ? 'RGB'[k] : '' }); });
   const nw = chans.length, nz = zL.length, nt = tL.length, np = sL.length;
   const comps = [...new Set(ents.filter(e => !e.pyr).map(e => e.comp))];
-  for (const c of comps) if (![0, 5, 6].includes(c)) throw new Error('This CZI file is stored with ' + (CZI_COMP[c] || 'compression type ' + c) + ' compression, which ZN Viewer cannot read. In ZEN, save a copy with compression set to "None" or "Zstd" (File > Save As, or Export > CZI).');
+  for (const c of comps) if (![0, 4, 5, 6].includes(c)) throw new Error('This CZI file is stored with ' + (CZI_COMP[c] || 'compression type ' + c) + ' compression, which ZN Viewer cannot read. In ZEN, save a copy with compression set to "None" or "Zstd" (File > Save As, or Export > CZI).');
 
   const h = {
     file, kind: 'czi', fmt: 'Zeiss CZI', le: true, px, mode: pxKey, nw, nz, nt, np, pos: 0, posWord: 'Scene', flipY: false, truncated: false,
     nx: 1, ny: 1, dx: 0, dy: 0, dz: 0, fint: 0, info: '', waves: [], labels: [], names: [], colors: [], mm: [], ranges: null,
-    compName: comps.some(c => c) ? 'Zstd' : 'none', posNames: [], extra: [],
+    compName: comps.includes(4) ? 'JPEG XR' : comps.some(c => c) ? 'Zstd' : 'none', posNames: [], extra: [],
   };
   h.setPos = p => { h.pos = p; const b = scenes[p]; h.nx = b.x1 - b.x0; h.ny = b.y1 - b.y0; h.planeBytes = h.nx * h.ny * px.bytes; };
   h.setPos(0);
@@ -101,7 +113,8 @@ async function openCZI(file) {
     const sv = new DataView(sb.buffer), metaSize = sv.getInt32(32, true), dataSize = znI64(sv, 40);
     let raw = await rd(e.pos + 32 + Math.max(256, 16 + e.len) + metaSize, dataSize);
     if (raw.length < dataSize) throw new Error('The file is truncated (incomplete acquisition?).');
-    if (e.comp === 5) raw = zstd(raw);
+    if (e.comp === 4) { const [bps, , ns] = CZI_PX[e.type]; raw = jxr(raw, bps, ns, e.w, e.h); }
+    else if (e.comp === 5) raw = zstd(raw);
     else if (e.comp === 6) {
       const hs = raw[0]; let hilo = false; if (hs === 3 && raw[1] === 1) hilo = (raw[2] & 1) === 1; else if (hs !== 1) throw new Error('Unknown Zstd header in the CZI file.');
       raw = zstd(raw.subarray(hs), hilo);
@@ -132,7 +145,7 @@ async function openCZI(file) {
   h.rawPlane = async sec => { // ZN 1.10: the stored bytes of a plane kept as one full-size sub-block, for decoding in a worker; null otherwise
     let s = sec; const w = s % nw; s = (s - w) / nw; const z = s % nz; s = (s - z) / nz; const t = s % nt, p = (s - t) / nt, ch = chans[w];
     const list = planes.get(p + ',' + t + ',' + z + ',' + ch.c), b = scenes[p], W = b.x1 - b.x0, H = b.y1 - b.y0, [bps, , ns] = CZI_PX[chType[ch.c]];
-    if (!list || list.length !== 1 || ns !== 1) return null; const e = list[0]; if (e.w !== W || e.h !== H || ![0, 5, 6].includes(e.comp)) return null;
+    if (!list || list.length !== 1 || ns !== 1) return null; const e = list[0]; if (e.w !== W || e.h !== H || ![0, 4, 5, 6].includes(e.comp)) return null;
     const sb = await rd(e.pos, 48); if (znAscii(sb, 0, 16) !== 'ZISRAWSUBBLOCK') throw new Error('The CZI file is damaged (bad sub-block).');
     const sv = new DataView(sb.buffer), metaSize = sv.getInt32(32, true), dataSize = znI64(sv, 40), raw = await rd(e.pos + 32 + Math.max(256, 16 + e.len) + metaSize, dataSize);
     if (raw.length < dataSize) throw new Error('The file is truncated (incomplete acquisition?).');
@@ -168,14 +181,19 @@ async function openCZI(file) {
     if (!h.dy) h.dy = h.dx;
     const dimCh = path(root, 'Information/Image/Dimensions/Channels'), dsCh = path(root, 'DisplaySetting/Channels');
     const dc = dimCh ? [...dimCh.children].filter(c => c.tagName === 'Channel') : [], ds = dsCh ? [...dsCh.children].filter(c => c.tagName === 'Channel') : [];
+    h.ranges = []; h.gammas = [];
     chans.forEach((ch, i) => {
       const m = dc[ch.c], d = ds[ch.c], name = (m && (m.getAttribute('Name') || txt(m, 'Fluor'))) || (d && d.getAttribute('Name')) || '';
       const em = m ? Math.round(+txt(m, 'EmissionWavelength') || 0) : 0, ex = m ? Math.round(+txt(m, 'ExcitationWavelength') || 0) : 0;
       const tl = znTransmitted(name) || !!(m && /transmitted/i.test([txt(m,'IlluminationType'),txt(m,'ContrastMethod')].join(' ')));
       h.names[i] = ch.rgb ? (name ? name + ' ' : '') + ch.rgb : name; h.waves[i] = ch.rgb || tl ? 0 : em;
       h.labels[i] = ch.rgb ? ch.rgb : znShort(name, i, h.waves[i]);
-      const col = (m && txt(m, 'Color')) || (d && txt(d, 'Color')) || '', cm = col.match(/^#(?:[0-9a-f]{2})?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-      h.colors[i] = ch.rgb ? { R: 'Red', G: 'Green', B: 'Blue' }[ch.rgb] : tl ? 'Gray' : cm ? nearestColor(parseInt(cm[1], 16), parseInt(cm[2], 16), parseInt(cm[3], 16)) : null;
+      const col = (d && txt(d, 'Color')) || (m && txt(m, 'Color')) || '', cm = col.match(/^#(?:[0-9a-f]{2})?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+      h.colors[i] = ch.rgb ? { R: 'Red', G: 'Green', B: 'Blue' }[ch.rgb] : tl ? 'Gray' : cm ? exactColor(parseInt(cm[1], 16), parseInt(cm[2], 16), parseInt(cm[3], 16)) : null;
+      // brightness as set in ZEN: Low and High are parts of the full range of the pixel type, Gamma is the power the brightness is raised to
+      const full = pxKey === 2 ? 0 : CZI_PX[chType[ch.c]][0] === 2 ? 65535 : 255, lo = d ? txt(d, 'Low') : '', hi = d ? txt(d, 'High') : '', gm = d ? +txt(d, 'Gamma') : 0, curve = d && /^spline$/i.test(txt(d, 'Mode'));
+      h.ranges[i] = full && (lo || hi) && +(hi || 1) > +(lo || 0) ? [Math.round(+(lo || 0) * full), Math.max(Math.round(+(hi || 1) * full), Math.round(+(lo || 0) * full) + 1)] : null; h.gammas[i] = gm > 0 && !curve ? gm : 1;
+      if (curve && h.ranges[i]) lines.push('ZEN shows ' + (name || 'channel ' + (i + 1)) + ' with a curve drawn by hand. Here its minimum and maximum are used with a straight line.');
       h.extra[i] = [ex ? 'ex ' + ex : '', m && +txt(m, 'ExposureTime') > 0 ? 'exp ' + (+txt(m, 'ExposureTime') / 1e6 >= 1000 ? (+txt(m, 'ExposureTime') / 1e9).toFixed(2) + ' s' : (+txt(m, 'ExposureTime') / 1e6).toFixed(0) + ' ms') : ''].filter(Boolean).join(' · ');
     });
     const obj = path(root, 'Information/Instrument/Objectives/Objective');
@@ -406,7 +424,7 @@ async function openND2(file) {
     h.names[i] = ch.rgb ? (name ? name + ' ' : '') + ch.rgb : name; h.waves[i] = ch.rgb || trans ? 0 : Math.round(em);
     h.labels[i] = ch.rgb || (name ? znShort(name, i, h.waves[i]) : nw > 1 ? 'C' + (i + 1) : 'Gray');
     const c = pl.uiColor, known = c != null && !ch.rgb && !trans && (c & 0xFFFFFF) !== 0xFFFFFF;
-    h.colors[i] = ch.rgb ? { R: 'Red', G: 'Green', B: 'Blue' }[ch.rgb] : trans ? 'Gray' : known ? nearestColor(c & 255, (c >> 8) & 255, (c >> 16) & 255) : (h.waves[i] ? null : nw === 1 ? 'Gray' : ['Green', 'Red', 'Blue', 'Gray', 'Cyan', 'Magenta', 'Yellow'][i % 7]);
+    h.colors[i] = ch.rgb ? { R: 'Red', G: 'Green', B: 'Blue' }[ch.rgb] : trans ? 'Gray' : known ? exactColor(c & 255, (c >> 8) & 255, (c >> 16) & 255) : (h.waves[i] ? null : nw === 1 ? 'Gray' : ['Green', 'Red', 'Blue', 'Gray', 'Cyan', 'Magenta', 'Yellow'][i % 7]);
     h.mm[i] = pxKey === 0 ? [0, 255] : [NaN, NaN]; h.extra[i] = '';
   });
   // frame times (milliseconds, one per frame)

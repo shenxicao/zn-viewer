@@ -1,13 +1,13 @@
-/* ================= side-by-side panels: up to four views of the same region, each with its own choice of channels ================= */
-const PN = { on: false, panels: [], sig: '', gray: !!store.get('pnGray', false), labels: store.get('pnLabels', true) !== false };
-function pnDefaults() { // each channel alone, then a merge of the fluorescence channels (as many as fit in four panels)
-  const all = S.ch.map(c => c.i), fluo = S.ch.filter(c => !(c.w < 0)).map(c => c.i), p = all.slice(0, 4).map(i => [i]);
-  if (all.length > 1 && p.length < 4) p.push(fluo.length > 1 ? fluo : all);
+/* ================= side-by-side panels: views of the same region, each with its own choice of channels ================= */
+const PN = { on: false, panels: [], max: 16, view: null, sig: '', gray: !!store.get('pnGray', false), labels: store.get('pnLabels', true) !== false };
+function pnDefaults() { // each channel alone, then a merge of the fluorescence channels
+  const all = S.ch.map(c => c.i), fluo = S.ch.filter(c => !(c.w < 0)).map(c => c.i), p = all.slice(0, PN.max - 1).map(i => [i]);
+  if (all.length > 1) p.push(fluo.length > 1 ? fluo : all);
   return p;
 }
 function pnReset() { // called when an image opens: keep the panels if the channels are the same as before
   const sig = S.ch.map(c => c.label).join('|');
-  if (sig !== PN.sig || !PN.panels.length) { PN.sig = sig; PN.panels = pnDefaults(); }
+  if (sig !== PN.sig || !PN.panels.length) { PN.sig = sig; PN.panels = pnDefaults(); } PN.view = null;
   if (S.ch.length < 2) PN.on = false;
   pnUI();
 }
@@ -29,12 +29,12 @@ function pnCompose(h, r, panel, getPlane, data) {
   for (let j = 3; j < data.length; j += 4) data[j] = 255;
 }
 function pnGrid(n, w, h, W, H, gap) { // rows and columns that show the panels largest in a W × H window
-  let best = null; for (let rows = 1; rows <= Math.min(2, n); rows++) { const cols = Math.ceil(n / rows), k = Math.min((W - gap * (cols - 1)) / (cols * w), (H - gap * (rows - 1)) / (rows * h)); if (!best || k > best.k * 1.02) best = { rows, cols, k }; }
+  let best = null; for (let rows = 1; rows <= n; rows++) { const cols = Math.ceil(n / rows), k = Math.min((W - gap * (cols - 1)) / (cols * w), (H - gap * (rows - 1)) / (rows * h)); if (!best || k > best.k * 1.02) best = { rows, cols, k }; }
   return best;
 }
 function pnUI() {
   if (!$('#pnSec')) return; const h = S.h, ok = !!h && S.ch.length > 1;
-  $('#pnOn').checked = PN.on; $('#pnOn').disabled = !ok; $('#pnGray').checked = PN.gray; $('#pnLabels').checked = PN.labels;
+  $('#pnOn').checked = PN.on; $('#pnOn').disabled = !ok; $('#bSplit').classList.toggle('on', PN.on); $('#bSplit').disabled = !ok; $('#pnGray').checked = PN.gray; $('#pnLabels').checked = PN.labels;
   $('#pnBody').style.display = PN.on && ok ? '' : 'none';
   const box = $('#pnRows'); box.innerHTML = '';
   if (!ok) return;
@@ -50,14 +50,14 @@ function pnUI() {
     const x = document.createElement('button'); x.textContent = '×'; x.className = 'pnX'; x.title = 'Remove this panel'; x.disabled = PN.panels.length < 2; x.onclick = () => { PN.panels.splice(pi, 1); pnUI(); draw(); }; row.appendChild(x);
     box.appendChild(row);
   });
-  $('#pnAdd').disabled = PN.panels.length >= 4;
+  $('#pnAdd').disabled = PN.panels.length >= PN.max;
 }
 (function () {
-  $('#pnOn').onchange = e => { PN.on = e.target.checked && !!S.h && S.ch.length > 1; PC.lockZoom = null; pnUI(); pcUI(); if (S.h) draw(); };
+  $('#pnOn').onchange = e => pnSet(e.target.checked);
   $('#pnGray').onchange = e => { PN.gray = e.target.checked; store.set('pnGray', PN.gray); if (S.h) draw(); };
   $('#pnLabels').onchange = e => { PN.labels = e.target.checked; store.set('pnLabels', PN.labels); if (S.h) draw(); };
-  $('#pnAdd').onclick = () => { if (PN.panels.length < 4) { PN.panels.push(S.ch.filter(c => c.on).map(c => c.i)); PC.lockZoom = null; pnUI(); draw(); } };
-  $('#pnDef').onclick = () => { PN.panels = pnDefaults(); PC.lockZoom = null; pnUI(); draw(); };
+  $('#pnAdd').onclick = () => { if (PN.panels.length < PN.max) { PN.panels.push(S.ch.filter(c => c.on).map(c => c.i)); PN.view = null; pnUI(); draw(); } };
+  $('#pnDef').onclick = () => { PN.panels = pnDefaults(); PN.view = null; pnUI(); draw(); };
   pnUI();
 })();
 

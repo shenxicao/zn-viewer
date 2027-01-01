@@ -2,9 +2,9 @@
 {
   "id": "colocalization",
   "name": "Two-channel colocalization",
-  "version": "1.1.1",
+  "version": "1.1.3",
   "api": 1,
-  "purpose": "Compare two channels pixel by pixel in the section shown: Pearson correlation and Manders overlap (M1, M2), for the whole image or for each region.",
+  "purpose": "Compares two channels pixel by pixel: Pearson correlation and Manders overlap (M1, M2), in the whole image or each region.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["colocalization", "colocalisation", "overlap", "pearson", "manders", "correlation", "two channels", "compare channels", "coexpression", "double labeling", "red green", "signals"],
@@ -25,8 +25,8 @@
     { "key": "a", "label": "Channel A", "type": "channel", "default": 0 },
     { "key": "b", "label": "Channel B", "type": "channel", "default": 1 },
     { "key": "method", "label": "Thresholds", "type": "choice", "options": ["Otsu", "Typed values"], "help": "Pixels above the threshold count as labeled. Otsu is calculated from the whole image, once per channel." },
-    { "key": "ta", "label": "Threshold A", "type": "number", "default": 0, "when": { "key": "method", "is": "Typed values" } },
-    { "key": "tb", "label": "Threshold B", "type": "number", "default": 0, "when": { "key": "method", "is": "Typed values" } }
+    { "key": "ta", "label": "Threshold A", "type": "number", "histogram": "a", "default": 0, "when": { "key": "method", "is": "Typed values" } },
+    { "key": "tb", "label": "Threshold B", "type": "number", "histogram": "b", "default": 0, "when": { "key": "method", "is": "Typed values" } }
   ]
 }
 */
@@ -114,7 +114,7 @@ function run(input) {
   const ca = input.image.channels[a].name, cb = input.image.channels[b].name;
   return {
     used: [{ name: 'Threshold A (' + ca + ')', value: ta }, { name: 'Threshold B (' + cb + ')', value: tb }],
-    notes: ['A = ' + ca + ', threshold ' + +ta.toPrecision(6) + '. B = ' + cb + ', threshold ' + +tb.toPrecision(6) + '.', 'Pearson uses every pixel, without thresholds. M1 is the share of the A intensity that lies where B is above its threshold; M2 the reverse. Both count only pixels above their own threshold.', 'Overlap in one section does not show that molecules interact. Bleed-through between channels and saturated pixels raise these numbers.'],
+    notes: ['A = ' + ca + ', threshold ' + +ta.toPrecision(6) + '. B = ' + cb + ', threshold ' + +tb.toPrecision(6) + '.', 'Picture: magenta = A above its threshold, green = B, white = both.', 'Pearson uses every pixel, without thresholds. M1 is the share of the A intensity that lies where B is above its threshold; M2 the reverse. Both count only pixels above their own threshold.', 'Overlap in one section does not show that molecules interact. Bleed-through between channels and saturated pixels raise these numbers.'],
     tables: [{
       name: 'Colocalization',
       columns: ['region', 'pixels', 'pearson_r', 'M1', 'M2', 'both_above_threshold_pct'],
@@ -127,7 +127,7 @@ function run(input) {
       kind: 'points',
       series: [{ name: 'pixels', x, y }]
     }],
-    images: [{ name: 'Above threshold: A magenta, B green, both white', width, height, data }]
+    images: [{ name: 'Pixels above the thresholds', width, height, data }]
   };
 }
 // Two 4 x 4 images small enough to work out by hand.

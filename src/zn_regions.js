@@ -121,21 +121,39 @@ async function rgImport(files) {
   body.append(znNew('b', '', file), znNew('div', 'rgWhat', got.what + '.')); const count = znNew('div', 'rgN'); body.append(count);
   const row = (html) => { const l = znNew('label', 'chk'); l.innerHTML = html; body.append(l); return l.querySelector('input'); };
   const dark = got.kind === 'mask' ? row('<input type="checkbox" id="rgDark"> The regions are the darker pixels') : null; if (dark) dark.checked = got.dark;
-  const min = mask ? row('Leave out regions smaller than <input type="number" id="rgMin" min="1" step="1" value="1"> pixels') : null;
+  const min = mask ? row('Leave out regions smaller than <input type="number" id="rgMin" min="1" step="1" value="1"> pixels') : null, topPx = mask ? Math.max(2, got.find({ dark: got.dark, min: 1 }).largest) : 2;
+  let slide = null; if (min) { slide = znNew('input', 'pdSl'); slide.type = 'range'; slide.id = 'rgMinS'; slide.min = 0; slide.max = 100; slide.value = 0; slide.setAttribute('aria-label', 'Smallest region in pixels'); min.closest('label').after(slide); }
+  const toPx = v => Math.round(topPx ** (v / 100)), toV = p => 100 * Math.log(Math.max(1, p)) / Math.log(topPx); // even steps for small and large ones
   let add = null; if (had) { row(`<input type="radio" name="rgHow" id="rgAdd" checked> Add to the ${had} on this image`); add = body.querySelector('#rgAdd'); row('<input type="radio" name="rgHow" id="rgRep"> Replace them'); }
   for (const n of got.notes) body.append(znNew('p', 'rgNote', n));
-  const go = znNew('button', 'primary', 'Import'), ui = () => { now = got.find({ dark: dark?.checked, min: Math.max(1, Math.round(+min?.value || 1)) }); count.textContent = now.n + (now.n === 1 ? ' region' : ' regions') + (now.small ? ', ' + now.small + ' left out as too small' : ''); go.disabled = !now.n; }; go.id = 'rgGo'; foot.append(go);
-  if (dark) dark.onchange = ui; if (min) min.oninput = ui; ui();
+  const go = znNew('button', 'primary', 'Import'), ui = () => { now = got.find({ dark: dark?.checked, min: Math.max(1, Math.round(+min?.value || 1)) }); count.textContent = now.n + (now.n === 1 ? ' region' : ' regions') + (now.small ? ', ' + now.small + ' left out as too small' : ''); go.disabled = !now.n; show(); }; let wait = 0; const lines = (g, v) => { if (!lines.l) return; g.lineWidth = 1.5; g.strokeStyle = '#ffd200'; g.beginPath(); for (const p of lines.l) { p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](v.ox + q[0] * v.scale, v.oy + q[1] * v.scale)); g.closePath(); } g.stroke(); };
+  const show = () => { if (!mask) return; clearTimeout(wait); wait = setTimeout(() => { if (!dlg.isConnected || S.h !== h) return; try { lines.l = now.n > 5000 ? null : now.regions().filter(o => o.points).map(o => o.points.map(q => Array.isArray(q) ? q : [q.x, q.y])); } catch { lines.l = null; } AT.show = lines; draw(); }, 60); }; dlg.addEventListener('close', () => { if (AT.show === lines) { AT.show = null; draw(); } }); go.id = 'rgGo'; foot.append(go);
+  if (dark) dark.onchange = ui; if (min) min.oninput = () => { if (slide) slide.value = toV(+min.value || 1); ui(); }; if (slide) slide.oninput = () => { min.value = toPx(+slide.value); ui(); }; ui();
   go.onclick = () => {
     if (!rgReady() || S.h !== h || S.openNode !== node) { dlg.close(); return; }
     try {
-      const list = now.regions(), keep = add && !add.checked ? [] : RI.rois.slice(), names = znUnique([...keep.map(r => r.name), ...list.map(o => o.name)]).slice(keep.length), used = new Set(keep.filter(r => !r.bg).map(r => r.slot)); let slot = 0;
-      const made = list.map((o, i) => { while (used.has(slot)) slot++; const r = riFromFile({ ...o, name: names[i], color_slot: slot, background: !mask && /^(background|bkg|bg)$/i.test(o.name), imported_from: file + (names[i] === o.name ? '' : ', ' + o.name) }, h); if (r && !r.bg) used.add(slot); return r; }).filter(Boolean);
-      if (!keep.length) RI.res = null; RI.picks.clear(); RI.rois = [...keep, ...made.map(mcSettle)]; RI.sel = null; RI.show = true; dlg.close(); const hide = RI.rois.length > 100 && RI.labels !== false; if (hide) { RI.labels = false; $('#roiNames').checked = false; } const bg = made.filter(r => r.bg).length;
-      riChanged(); toastOk('Imported ' + made.length + (made.length === 1 ? ' region' : ' regions') + (bg ? '; "' + made.find(r => r.bg).name + '" is used as the background' : '') + '. ' + (hide ? 'Names are hidden on the image, because there are so many. ' : '') + (MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes it.', 5000);
-    } catch (e) { body.querySelector('.stErr')?.remove(); body.append(znNew('p', 'stErr', e.message)); }
+      const list = now.regions(); dlg.close(); rgUse(list, { replace: add && !add.checked, from: file, mask });
+    } catch (e) { if (!dlg.isConnected) { toast(e.message); return; } body.querySelector('.stErr')?.remove(); body.append(znNew('p', 'stErr', e.message)); }
   };
   dlg.showModal(); go.focus();
+}
+function rgUse(list, { replace, from, mask, verb = 'Imported' }) { // puts regions that were read or calculated on the image
+      const h = S.h, keep = replace ? [] : RI.rois.slice(), names = znUnique([...keep.map(r => r.name), ...list.map(o => o.name)]).slice(keep.length), used = new Set(keep.filter(r => !r.bg).map(r => r.slot)); let slot = 0;
+      const made = list.map((o, i) => { while (used.has(slot)) slot++; const r = riFromFile({ ...o, name: names[i], color_slot: slot, background: !mask && /^(background|bkg|bg)$/i.test(o.name), imported_from: from + (names[i] === o.name ? '' : ', ' + o.name) }, h); if (r && !r.bg) used.add(slot); return r; }).filter(Boolean);
+      if (!keep.length) RI.res = null; RI.picks.clear(); RI.rois = [...keep, ...made.map(mcSettle)]; RI.sel = null; RI.show = true; const hide = RI.rois.length > 100 && RI.labels !== false; if (hide) { RI.labels = false; $('#roiNames').checked = false; } const bg = made.filter(r => r.bg).length;
+      riChanged(); toastOk(verb + ' ' + made.length + (made.length === 1 ? ' region' : ' regions') + (bg ? '; "' + made.find(r => r.bg).name + '" is used as the background' : '') + '. ' + (hide ? 'Names are hidden on the image, because there are so many. ' : '') + (MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes it.', 5000); return made.length;
+}
+// Regions that an add-on hands back: a label image, a mask or outlines. Returns [{name, shape, ...}] as they are stored.
+function rgFromAddon(r, h) {
+  const out = [], L = r.labels; if (L) {
+    const k = h.nx / L.width; if (k !== h.ny / L.height || !Number.isInteger(k)) throw Error(`The add-on returned regions for ${L.width} × ${L.height} pixels, but the image has ${h.nx} × ${h.ny}.`);
+    let d = L.data; if (k > 1) { d = new Int32Array(h.nx * h.ny); for (let y = 0, i = 0; y < h.ny; y++) for (let x = 0, o = Math.floor(y / k) * L.width; x < h.nx; x++) d[i++] = L.data[o + Math.floor(x / k)]; }
+    let any = false, all = true; for (const v of d) if (v) any = true; else all = false; // nothing found is an answer, not a mistake
+    if (any && all) throw Error('The regions of the add-on cover the whole image. Pixels outside the regions must be 0.');
+    if (any) rgMask({ w: h.nx, h: h.ny, data: d }, L.separate ? 'mask' : 'label').find({ min: 1 }).regions().forEach(o => { const n = +/\d+$/.exec(o.name)[0]; out.push({ ...o, name: L.names[n - 1] || L.name + ' ' + n }); });
+  }
+  r.outlines?.forEach((o, i) => { const x = o.points.map(p => p[0]), y = o.points.map(p => p[1]); out.push({ name: o.name || 'Region ' + (i + 1), shape: 'freehand', x: (Math.min(...x) + Math.max(...x)) / 2, y: (Math.min(...y) + Math.max(...y)) / 2, points: o.points }); });
+  if (out.length > RG_MAX) throw Error(out.length + ' regions are more than ZN Viewer can handle (' + RG_MAX + ').'); return out;
 }
 /* ---------- save ---------- */
 function rgOut(kind) {
@@ -225,11 +243,11 @@ async function rgSave(kind) {
     if (!p) return;
     if (!p.toLowerCase().endsWith(ext)) p += ext;
     if (p === src) throw Error('that is the recording itself. Choose another name');
-    const made = [p];
+    const names = p.slice(0, -4) + '_names.csv', { inside: record } = await pvRecord(kind === 'label' ? [p, names] : p, ['ZN Viewer ' + ZN_VERSION + ' - record of saved regions', '', pvSaved(), ...pvSource(), '', 'Saved as: ' + { roi: 'ImageJ ROI set', label: 'label image, 16-bit: the pixels of region 1 have the value 1, of region 2 the value 2, and so on (0 = none)', mask: 'mask, 8-bit: 255 inside a region, 0 outside' }[kind], 'Regions: ' + o.n, ...o.notes.map(t => 'Note: ' + t), 'Pixels of a region: those whose centers lie inside.', '', ...RI.rois.map(r => '  ' + r.name + ', ' + riSource(r) + ': ' + JSON.stringify(riToFile(r, true))), '', 'The image file was not changed.'].join('\r\n') + '\r\n', { sources: [src, ...(h.setFiles || [])], data: pvMeasure() });
     if (kind === 'roi') await dvn.writeBytes(p, o.data);
     else {
       const data = new Uint8Array(o.plane.buffer),
-        hdr = tiffHeader({
+        hdr = tiffHeader({ record,
           w: h.nx,
           h: h.ny,
           bytes: kind === 'mask' ? 1 : 2,
@@ -249,13 +267,10 @@ async function rgSave(kind) {
       await dvn.tDone(fd, p + '.partial', p, hdr.length + data.length);
       fd = null;
       if (kind === 'label') {
-        const c = p.slice(0, -4) + '_names.csv';
-        await dvn.writeText(c, '\uFEFF' + o.table);
-        made.push(c);
+        await dvn.writeText(names, '\uFEFF' + o.table);
       }
     }
     toastOk('Saved ' + o.n + (o.n === 1 ? ' region' : ' regions') + ' as ' + dvn.basename(p) + (o.notes.length ? ': ' + o.notes.join('; ') : '') + '.', o.notes.length ? 9000 : 4000);
-    pvMake(made, { sources: [src] });
   } catch (e) {
     if (fd) dvn.tAbort(fd);
     toast('Could not save the regions: ' + (e.message || e), 9000);

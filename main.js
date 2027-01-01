@@ -1,5 +1,5 @@
 // ZN Viewer — main process. Opens one window showing viewer.html. (DV Viewer's main process plus macOS behavior.)
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, session, protocol } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, session, protocol, nativeTheme } = require('electron');
 const gel=require('./gelpage');
 // Driven by a test program (Playwright starts the app with this switch): a test saves into a temporary folder and deletes it, so nothing is shown in
 // Finder, File Explorer or another program. A test that looks at these calls puts its own function in their place.
@@ -20,20 +20,22 @@ function access(e) {
   return scope;
 }
 ipcMain.handle('zn:io',(e,...args)=>access(e).run(...args));
-ipcMain.on('zn:drop',(e,p)=>{try{access(e).grant(p);e.returnValue=true;}catch{e.returnValue=false;}});
-ipcMain.handle('zn:log',async(e,line)=>{
-  access(e);
+ipcMain.on('zn:drop',async(e,p)=>{try{e.returnValue=await access(e).allow(p);}catch{e.returnValue=false;}});
+ipcMain.handle('zn:log',(e,line)=>{access(e);return log(line);});
+async function log(line){
   const file=path.join(app.getPath('userData'),'save.log');
   if((await fs.promises.stat(file).catch(()=>null))?.size>300000)await fs.promises.rename(file,file+'.old');
   await fs.promises.appendFile(file,new Date().toISOString()+' '+String(line).slice(0,2000)+'\n');
-});
-const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp|abf|atf|wcp|edr|smr|dat|ibw|pxp|axgd|axgx|rhd|nwb)$/i, VIDEO_EXT = /\.(avi|mp4|mov|m4v|mkv|webm|wmv|mpe?g)$/i; // videos cannot be opened; the window says so
+}
+const note=line=>log('v'+app.getVersion()+' '+line).catch(()=>{});
+const IMG_EXT = /\.(czi|nd2|lif|dv|r3d|tif|tiff|btf|tf8|png|jpe?g|bmp|gif|webp|abf|atf|wcp|edr|smr|dat|ibw|pxp|axgd|axgx|rhd|nwb)$/i, VIDEO_EXT = /\.(avi|mp4|mov|m4v|mkv|webm|wmv|mpe?g)$/i; // MP4, MOV and AVI open; for the others the window says what to do
 const MAC = process.platform === 'darwin' || process.env.ZN_TEST_MAC === '1'; // the second form lets the Mac menu and wording be exercised in tests on other systems
-function fileFromArgv(argv) {
+async function fileFromArgv(argv, cwd = process.cwd()) { // cwd: the folder in which it was typed
   for (const a of argv.slice(1)) {
     if (!a || a.startsWith('-')) continue;
-    try { if ((IMG_EXT.test(a) || VIDEO_EXT.test(a)) && fs.statSync(a).isFile()) return path.resolve(a); } catch (e) { }
-    try { if (fs.statSync(a).isDirectory() && a !== '.' && !/[\\/]resources[\\/]app$/i.test(path.resolve(a)) && path.resolve(a) !== app.getAppPath()) return path.resolve(a); } catch (e) { }
+    const p = path.resolve(cwd, a), st = await fs.promises.stat(p).catch(() => null); if (!st) continue;
+    if (st.isFile() && (IMG_EXT.test(a) || VIDEO_EXT.test(a))) return p;
+    if (st.isDirectory() && a !== '.' && !/[\\/]resources[\\/]app$/i.test(p) && p !== app.getAppPath()) return p;
   }
   return null;
 }
@@ -53,18 +55,20 @@ function tileWindows(ref) {
 }
 function createWindow(openPath, tile, ref, hidden) {
   const win = new BrowserWindow({
-    width: 1500, height: 950, show: false, backgroundColor: '#121417',
+    width: 1500, height: 950, show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#121417' : '#eceef1',
     icon: path.join(__dirname, MAC ? 'ZN_Viewer.png' : 'ZN_Viewer.ico'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: !hidden, additionalArguments: ['--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: !hidden, additionalArguments: ['--zn-memory='+require('os').totalmem(),'--zn-user='+encodeURIComponent(require('os').userInfo().username),...(openPath?['--zn-open='+encodeURIComponent(openPath)]:[])] },
   });
-  const scope=new Scope(app.getPath('userData')),wc=win.webContents; scopes.set(wc,scope);
-  if(openPath)try{scope.grant(openPath);}catch{}
+  const scope=new Scope(app.getPath('userData'),proofStore()),wc=win.webContents; scopes.set(wc,scope);
+  if(openPath)scope.allow(openPath);
   win.on('close',e=>{ // reading a very large raw file can take minutes
     if(!proofs?.left||proofs.leave||viewers().length>1)return;
-    const n=dialog.showMessageBoxSync(win,{type:'question',buttons:[T('Keep open'),T('Close anyway')],defaultId:0,cancelId:0,noLink:true,message:T('ZN Viewer is still reading a raw file for its fingerprint.'),detail:T('If you close now, the record beside your results will have no fingerprint of the raw file. The results themselves are saved.')});
+    const n=dialog.showMessageBoxSync(win,{type:'question',buttons:[T('Keep open'),T('Close anyway')],defaultId:0,cancelId:0,noLink:true,message:T('ZN Viewer is still reading a raw file for its hash.'),detail:T('If you close now, the record beside your results will have no hash of the raw file. The results themselves are saved.')});
     if(n===0)e.preventDefault();else proofs.leave=true;
   });
-  win.once('closed',()=>{scope.dispose();scopes.delete(wc);});
+  win.once('closed',()=>{scope.dispose();scopes.delete(wc);share();});
+  win.on('unresponsive',()=>note('a window does not answer; windows open: '+viewers().length));
+  wc.on('did-finish-load',share);
   if (!hidden) win.once('ready-to-show', () => { if (tile) { win.show(); tileWindows(ref); } else { win.maximize(); win.show(); } });
   win.loadFile(updates().start()); // viewer.html of this version, or of a quick update (updates.js)
   // never navigate away from the viewer or open new windows
@@ -79,18 +83,30 @@ function createWindow(openPath, tile, ref, hidden) {
   return win;
 }
 
-app.on('render-process-gone', (e, wc, d) => { console.error('ZN: window process gone:', d.reason, d.exitCode); });
+// Images kept in memory for quick stepping: all windows together at most a fifth of the memory of the computer
+function share(){
+  const all=viewers().filter(w=>!w.isDestroyed()),most=Math.round(Math.max(100e6,Math.min(600e6,require('os').totalmem()*.2/Math.max(1,all.length))));
+  for(const w of all)if(!w.webContents.isCrashed())w.webContents.send('zn:menu','keep:'+most);
+}
+// The process of one window ended, often for lack of memory. Without this the window would stay there, empty, and look frozen.
+app.on('render-process-gone', async (e, wc, d) => {
+  console.error('ZN: window process gone:', d.reason, d.exitCode); const win = BrowserWindow.fromWebContents(wc); if (d.reason === 'clean-exit' || !win || !scopes.has(wc)) return;
+  note('a window stopped: ' + d.reason + ' ' + d.exitCode + '; windows open: ' + viewers().length);
+  const r = await dialog.showMessageBox(win, { type: 'warning', buttons: [T('Open it again'), T('Close this window')], defaultId: 0, cancelId: 1, noLink: true, message: T('This window stopped working.'), detail: T(d.reason === 'oom' ? 'The computer ran out of memory for it. Close other windows or programs before you go on.' : 'The other windows are not affected.') + ' ' + T('Your image files were not changed, and regions that were saved beside them are still there.') });
+  if (win.isDestroyed()) return; if (r.response === 0) wc.reload(); else win.destroy();
+});
+app.on('child-process-gone', (e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') note('a helper process stopped: ' + [d.type, d.name, d.reason, d.exitCode].filter(x => x != null && x !== '').join(' ')); });
 ipcMain.handle('zn:openDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const o = { title: T(opts.title || 'Open'), properties: opts.folder ? ['openDirectory'] : opts.many ? ['openFile', 'multiSelections'] : ['openFile'] };
   if (opts.defaultPath) o.defaultPath = path.normalize(opts.defaultPath); // Windows dialogs want '\\'
   if (Array.isArray(opts.recordings)) o.filters = [{ name: T('Electrode recordings'), extensions: opts.recordings.map(String) }, { name: T('All files'), extensions: ['*'] }];
   else if (!opts.folder) o.filters = [
-    { name: T('Images (Zeiss CZI, Nikon ND2, Leica LIF, DV, TIFF, PNG, JPEG)'), extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp'] },
+    { name: T('Images and videos (CZI, ND2, LIF, DV, TIFF, PNG, JPEG, MP4, MOV, AVI)'), extensions: ['czi', 'nd2', 'lif', 'dv', 'r3d', 'tif', 'tiff', 'png', 'jpg', 'jpeg', 'bmp', 'gif', 'btf', 'tf8', 'webp', 'mp4', 'm4v', 'mov', 'avi'] },
     { name: T('All files'), extensions: ['*'] }];
   const r = await dialog.showOpenDialog(win, o);
   if(r.canceled||!r.filePaths.length)return null;
-  for(const p of r.filePaths)access(e).grant(p);return opts.many?r.filePaths:r.filePaths[0];
+  for(const p of r.filePaths)await access(e).allow(p);return opts.many?r.filePaths:r.filePaths[0];
 });
 ipcMain.handle('zn:saveDialog', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
@@ -104,6 +120,7 @@ let addonNet=null;
 const addonWeb=()=>addonNet||=new (require('./addon_web').AddonWeb)({dir:path.join(app.getPath('userData'),'addon-files'),root:__dirname,bundled:app.isPackaged&&app.getVersion().includes('-'),base:!app.isPackaged&&process.env.ZN_ADDON_BASE||'',web:!app.isPackaged&&process.env.ZN_WEB_BASE||'',fetch:(u,o)=>require('electron').net.fetch(u,o)});
 ipcMain.handle('zn:addon',(e,id,mine)=>{access(e);return addonWeb().listed(id,mine);});
 ipcMain.handle('zn:mcp',e=>{access(e);return require('./mcp').config({exe:process.execPath,appImage:process.env.APPIMAGE,data:app.getPath('userData')});});
+ipcMain.handle('zn:addonOpen',(e,id)=>{access(e);return addonWeb().open(id);});
 ipcMain.handle('zn:addonLink',(e,text)=>{access(e);return addonWeb().link(text);});
 ipcMain.handle('zn:addonData',async(e,op,x)=>{
   access(e);const w=addonWeb();
@@ -189,10 +206,10 @@ ipcMain.handle('zn:addonFiles',async(e,op,name,text,was)=>{
   if(op==='export'){if(!/\.js$/i.test(name))throw Error('The file name must end in .js');await atomic(await scope.exportTo(name),body());return true;}
   throw Error('Unknown request');
 });
-// Fingerprints of raw files and results (proof.js). The page names only files it may already use; what a record names is
+// Records of exports and the hashes of raw files and results (record.js, proof.js). The page names only files it may already use; what a record names is
 // opened here, read only to compare it, and the page gets no path and no content.
 const {Proofs}=require('./proof');let proofs=null;
-const proofStore=()=>proofs||=new Proofs(path.join(app.getPath('userData'),'fingerprints.json'),atomic,m=>{for(const w of viewers())if(!w.isDestroyed())w.webContents.send('zn:proof-state',m);});
+const proofStore=()=>proofs||=new Proofs(path.join(app.getPath('userData'),'fingerprints.json'),atomic,m=>{for(const w of viewers())if(!w.isDestroyed())w.webContents.send('zn:proof-state',m);},path.join(app.getPath('userData'),'Records'));
 // Example images, in the app's own data folder so that regions can be stored beside them: computed samples, copied from the
 // app, and published images, which are read from the archive of their authors only when the user asks for one (published.js).
 const SAMPLES=path.join(__dirname,'examples'),exampleDirs={syn:()=>path.join(app.getPath('userData'),'Samples (synthetic)'),pub:()=>path.join(app.getPath('userData'),'Published examples')};
@@ -213,7 +230,7 @@ ipcMain.handle('zn:sample',async(e,file,fresh)=>{
   const scope=access(e),x=(await examples()).find(x=>x.file===file);if(!x)throw Error('Unknown sample');
   const to=await examplePath(x),st=await there(to),from=path.join(SAMPLES,file);if(x.pub&&!st)throw Error('This example is not on this computer yet');
   if(fresh||!x.pub&&(!st||st.size!==(await fs.promises.stat(from)).size)){if(!x.pub)await fs.promises.copyFile(from,to);await exampleRecords(x,to);}
-  scope.grant(to);return to;
+  await scope.allow(to);return to;
 });
 // The page names an example; the address comes from examples/published.json in the app. Nothing about the user or their files is sent.
 let publishedStop=null;
@@ -227,38 +244,36 @@ ipcMain.handle('zn:published',async(e,file)=>{
   }catch(err){throw Error(stop.signal.aborted?'Stopped':err.message);}
   finally{publishedStop=null;}
 });
-ipcMain.handle('zn:source',(e,n)=>{access(e);return fs.promises.readFile(path.join(__dirname,n==='gelbands.js'?n:'proof.js'),'utf8');}); // shown to the user, as it runs
+ipcMain.handle('zn:source',(e,n)=>{access(e);return fs.promises.readFile(path.join(__dirname,['gelbands.js','record.js'].includes(n)?n:'proof.js'),'utf8');}); // shown to the user, as it runs
 ipcMain.handle('zn:proof',async(e,op,...a)=>{
   const scope=access(e),P=proofStore(),win=BrowserWindow.fromWebContents(e.sender),tell=(n,size)=>{if(!e.sender.isDestroyed())e.sender.send('zn:proof-state',{check:true,done:n,size});};
-  if(op==='make'){
-    const [outputs,sources,info,name,more={}]=a,given=more.inputs||[],copies=(more.copies||[]).map(c=>({name:c.name,data:typeof c.data==='string'?c.data:Buffer.from(c.data)})),code=more.code??null;if(!Array.isArray(outputs)||!outputs.length||!Array.isArray(sources)||name&&!/^[\w.-]{1,80}$/.test(name)||JSON.stringify(info).length>1e5)throw Error('Invalid record');
-    if(!Array.isArray(given)||given.length>2e5||!given.every(g=>typeof g?.file==='string'&&/^[0-9a-f]{64}$/.test(g.sha256)&&Number.isSafeInteger(g.size))||!copies.every(c=>/^[\w.-]{1,80}_(regions_used\.json|sample_table_used\.(csv|tsv|txt))$/.test(c.name))||code!==null&&(typeof code!=='string'||code.length>400000))throw Error('Invalid record');
-    const out=[],src=[];for(const p of outputs)out.push(await scope.resolve(p,'save'));for(const p of sources)src.push(await scope.resolve(p));
-    if(out.some(p=>path.dirname(p)!==path.dirname(out[0])))throw Error('Results must be in one folder');
-    const {program,addon,view}=info;const inputs=[];for(const g of given)inputs.push({file:path.isAbsolute(g.file)?await scope.resolve(g.file):path.basename(g.file),size:g.size,sha256:g.sha256});
-    return P.make(out,src,{program,addon,view},name,[],{inputs,copies,code});
+  if(op==='gel'){ // a figure that was just saved from the gel page: its record is made at once, and goes into the file where the format has a place for it
+    const [id,o]=a,file=gelSaved.get(id);gelSaved.delete(id);if(!file||file.wc!==e.sender)throw Error('Invalid record');
+    return scope.own(file.path,await fs.promises.readFile(file.path),o);
   }
-  if(op==='gel'){ // a figure that was just saved from the gel page; it tells which picture it was made from
-    const [id,from,info]=a,file=gelSaved.get(id);gelSaved.delete(id);if(!file||file.wc!==e.sender||from&&(typeof from.name!=='string'||!/^[0-9a-f]{64}$/.test(from.sha256)||!Number.isSafeInteger(from.size)))throw Error('Invalid record');
-    let raw=from&&path.basename(from.name);if(from?.path)raw=await scope.resolve(from.path);
-    return P.make([file.path],[],{program:String(info.program).slice(0,80)},path.basename(file.path),from?[{file:raw,size:from.size,sha256:from.sha256}]:[]);
-  }
+  if(op==='seen')return P.seen(await scope.resolve(a[0]));if(op==='history')return P.size();if(op==='clear')return P.clear();
   if(op==='stop')return P.stop();if(op==='halt')return P.halt();if(op==='close')return P.close(a[0]);
-  if(op==='open'){
-    const r=await dialog.showOpenDialog(win,{title:T('Choose a fingerprint record or one of the results'),properties:['openFile'],filters:[{name:T('Records and results'),extensions:['json','csv','txt','png','svg','tif','tiff','avi','mp4','pptx','zip','pdf']},{name:T('All files'),extensions:['*']}]});
-    return r.canceled||!r.filePaths.length?null:P.open(r.filePaths[0],[...scope.roots]);
+  const who=e.sender.id,places=()=>[...scope.roots];
+  if(op==='pick'){ // raw files, results and records, any number
+    const r=await dialog.showOpenDialog(win,{title:T('Choose raw files, exported files or records'),properties:['openFile','multiSelections'],filters:[{name:T('All files'),extensions:['*']}]});
+    if(r.canceled)return [];for(const p of r.filePaths)await scope.allow(p);return r.filePaths;
   }
-  if(op==='check')return P.check(a[0],a[1],null,tell);
-  if(op==='find'){const r=await dialog.showOpenDialog(win,{title:T('Find the file'),properties:['openFile']});return r.canceled||!r.filePaths.length?null:P.check(a[0],a[1],r.filePaths[0],tell);}
+  if(op==='pickdir'){const r=await dialog.showOpenDialog(win,{title:T('Choose a folder to check'),properties:['openDirectory','multiSelections']});if(r.canceled)return [];for(const p of r.filePaths)await scope.allow(p);return r.filePaths;}
+  if(op==='scan'){const l=[];for(const p of a[0])l.push(await scope.resolve(p));return P.scan(l,who);}if(op==='lost'){const l=[];for(const p of a[0])l.push(await scope.resolve(p));return P.lost(who,l);}
+  if(op==='take')return P.take(await scope.resolve(a[0]),tell,who,a[1]===true);if(op==='look')return P.look(await scope.resolve(a[0]),places(),who);if(op==='again')return P.forget(who);
+  if(op==='pasted')return P.pasted(typeof a[0]==='string'?a[0].slice(0,5e7):Buffer.from(a[0]),places(),who);
+  if(op==='check')return P.check(a[0],a[1],null,tell,who);
+  if(op==='find'){const r=await dialog.showOpenDialog(win,{title:T('Find the file'),properties:['openFile']});return r.canceled||!r.filePaths.length?null:P.check(a[0],a[1],r.filePaths[0],tell,who);}
   throw Error('Unknown operation');
 });
+const again=args=>app.relaunch({args,...(process.env.APPIMAGE?{execPath:process.env.APPIMAGE}:{})}); // start again when this process has ended
 // New versions: updates.js. The page names a version, never an address.
 let updater=null;
 const updates=()=>updater||=new (require('./updates').Updates)({dir:path.join(app.getPath('userData'),'updates'),root:__dirname,version:app.getVersion(),electron:process.versions.electron,base:(!app.isPackaged||app.getVersion().includes('-'))&&process.env.ZN_UPDATE_BASE||'', /* only for tests, never in a release */fetch:(u,o)=>require('electron').net.fetch(u,o)});
 ipcMain.handle('zn:update',async(e,op,v)=>{
   access(e);const u=updates();
   if(op==='started')return u.started();if(op==='state')return u.state();if(op==='check')return u.check();if(op==='quick')return u.quick(v);if(op==='use')return u.use(v??null);
-  if(op==='restart'){const p=typeof v==='string'&&v?await access(e).resolve(v):null;app.relaunch({args:[...process.argv.slice(1).filter(a=>a.startsWith('-')||path.resolve(a)===app.getAppPath()),...(p?[p]:[])],...(process.env.APPIMAGE?{execPath:process.env.APPIMAGE}:{})});app.quit();return true;}
+  if(op==='restart'){const p=typeof v==='string'&&v?await access(e).resolve(v):null;again([...process.argv.slice(1).filter(a=>a.startsWith('-')||path.resolve(a)===app.getAppPath()),...(p?[p]:[])]);app.quit();return true;}
   throw Error('Unknown request');
 });
 // A plain copy of what the user set up: add-ons that were pasted or read from a file, tabs, settings. The browser storage of the page
@@ -327,7 +342,7 @@ function noDictionary(){ // before the first window: on Windows and Linux the br
 }
 // For mcp.js: run one add-on on a sample in a window nobody sees, write down what came out, and leave.
 async function checkRun(job){
-  app.dock?.hide();noDictionary();const j=JSON.parse(fs.readFileSync(job,'utf8')),file=fileFromArgv(process.argv);let r;
+  app.dock?.hide();noDictionary();const j=JSON.parse(fs.readFileSync(job,'utf8')),file=await fileFromArgv(process.argv);let r;
   try{const w=createWindow(file,false,null,true);await new Promise(f=>w.webContents.once('did-finish-load',f));r=await w.webContents.executeJavaScript('adHeadless('+JSON.stringify({code:j.code,params:j.params,run:j.run})+')');}
   catch(e){r={ok:false,error:e.message};}
   fs.writeFileSync(j.out,JSON.stringify(r));app.exit(0);
@@ -335,24 +350,39 @@ async function checkRun(job){
 const checkJob=app.commandLine.getSwitchValue('zn-check');
 if(app.commandLine.hasSwitch('zn-mcp')){app.dock?.hide();require('./mcp').serve().then(()=>app.exit(0));}
 else if(checkJob){if(!app.commandLine.hasSwitch('user-data-dir'))app.exit(2);else app.whenReady().then(()=>checkRun(checkJob));}
-else if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', (e, argv) => { if (app.isReady()) createWindow(fileFromArgv(argv), true, viewers()[0]); });
-  app.whenReady().then(() => {
+  // The program that is running may be just closing. Then nobody opens the file of this start, so it asks again up to three times, and takes over if the
+  // other one has gone (by starting afresh: after a refusal this process never becomes ready). The number lets a running program see that it was asked twice.
+  const me = { start: require('crypto').randomUUID() }, mine = startMark(me.start), taken = () => { try { fs.unlinkSync(mine); return true; } catch { return false; } }; // the running program leaves this mark when it has opened the file: nothing is left to do here
+  const ask = waits => setTimeout(() => { if (taken()) app.exit(0); else if (app.requestSingleInstanceLock(me)) { app.releaseSingleInstanceLock(); again(process.argv.slice(1)); app.exit(0); } else if (waits.length > 1) ask(waits.slice(1)); else app.quit(); }, waits[0]);
+  if (app.requestSingleInstanceLock(me)) begin(); else ask([1500, 2000, 3500]); // closing can take seconds on a busy computer
+}
+function startMark(id) { return path.join(app.getPath('userData'), 'start-' + id); }
+function begin() {
+  const seen = new Set(), wait = []; let up = false; // starts that came before the first window was there: several files opened at once
+  let ends = false; app.on('before-quit', () => { ends = true; });
+  const more = async ([argv, cwd, id]) => {
+    const w = createWindow(await fileFromArgv(argv, cwd), true, viewers()[0]), mark = () => { if (/^[0-9a-f-]{36}$/.test(id || '')) try { fs.writeFileSync(startMark(id), ''); } catch { } };
+    if (ends) w.webContents.once('did-finish-load', mark); else mark(); // while the program ends, a window may never come up
+  };
+  for (const n of fs.existsSync(app.getPath('userData')) ? fs.readdirSync(app.getPath('userData')) : []) if (/^start-[0-9a-f-]{36}$/.test(n)) try { const q = path.join(app.getPath('userData'), n); if (Date.now() - fs.statSync(q).mtimeMs > 6e4) fs.unlinkSync(q); } catch { } // left by a start that was stopped
+  app.on('second-instance', (e, argv, cwd, d) => { if (d?.start) { if (seen.has(d.start)) return; seen.add(d.start); } if (up) more([argv, cwd, d?.start]); else wait.push([argv, cwd, d?.start]); });
+  app.whenReady().then(async () => {
     noDictionary();
     gelReady();
     Menu.setApplicationMenu(MAC ? macMenu() : null);
-    createWindow(pendingOpen || fileFromArgv(process.argv)); pendingOpen = null;
+    const file = pendingOpen || await fileFromArgv(process.argv); pendingOpen = null; createWindow(file); up = true; for (const w of wait) await more(w);
   });
 }
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => app.releaseSingleInstanceLock()); // from here on a new start is a program of its own
 // macOS: a file dropped on the Dock icon, or opened with "Open With > ZN Viewer"
 let pendingOpen = null;
 app.on('open-file', (e, p) => {
   e.preventDefault();
   if (!app.isReady()) { pendingOpen = p; return; }
   const wins = viewers();
-  if (wins.length === 1 && !wins[0].isDestroyed()) { scopes.get(wins[0].webContents).grant(p); wins[0].webContents.send('zn:menu', 'openPath:' + p); wins[0].focus(); } else createWindow(p, wins.length > 0, wins[0]);
+  if (wins.length === 1 && !wins[0].isDestroyed()) { scopes.get(wins[0].webContents).allow(p); wins[0].webContents.send('zn:menu', 'openPath:' + p); wins[0].focus(); } else createWindow(p, wins.length > 0, wins[0]);
 });
 app.on('activate', () => { if (app.isReady() && !viewers().length) createWindow(null); });
 // macOS expects a menu bar; without the Edit menu, Command-C/V/X/A would not work in text boxes.
@@ -361,9 +391,9 @@ function macMenu() {
   const send = cmd => () => { const w = viewers().find(w=>w.isFocused()) || viewers()[0]; if (w) w.webContents.send('zn:menu', cmd); else if (cmd === 'newwin') createWindow(null); };
   return Menu.buildFromTemplate([
     { label: app.name, submenu: [{ role: 'about' }, { label: T('Check for Updates…'), click: send('update') }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
-    { label: T('File'), submenu: [{ label: T('Open Image…'), accelerator: 'Cmd+O', click: send('open') }, { label: T('Open Folder…'), accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: T('Verify Results…'), click: send('verify') }, { type: 'separator' }, { label: T('New Window'), accelerator: 'Cmd+N', click: send('newwin') }, { label: T('Tile Windows Side by Side'), click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
+    { label: T('File'), submenu: [{ label: T('Open Image…'), accelerator: 'Cmd+O', click: send('open') }, { label: T('Open Folder…'), accelerator: 'Shift+Cmd+O', click: send('folder') }, { type: 'separator' }, { label: T('Hash Check…'), click: send('verify') }, { type: 'separator' }, { label: T('New Window'), accelerator: 'Cmd+N', click: send('newwin') }, { label: T('Tile Windows Side by Side'), click: send('tile') }, { type: 'separator' }, { role: 'close' }] },
     { label: T('Edit'), submenu: [{ label: T('Undo'), accelerator: 'Cmd+Z', click: send('undo') }, { label: T('Redo'), accelerator: 'Shift+Cmd+Z', click: send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { label: T('Duplicate ROI'), accelerator: 'Cmd+D', click: send('duplicate') }, { role: 'selectAll' }] },
-    { label: T('View'), submenu: [{ label: T('Layout…'), click: send('layout') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
+    { label: T('View'), submenu: [{ label: T('Layout…'), click: send('layout') }, { label: T('Appearance…'), click: send('look') }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
     { label: T('Window'), submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] },
     { label: T('Help'), submenu: [{ label: T('ZN Viewer Help'), accelerator: 'Cmd+/', click: send('help') }] },
   ]);
@@ -371,7 +401,7 @@ function macMenu() {
 
 // Gel figures: GelFigure (gel/, MIT, not changed) inside the main window; see gelpage.js.
 const GEL_TYPES=/\.(?:tiff?|png|jpe?g|bmp)$/i,GEL_WEB=/^https:\/\/github\.com\/BiosickQiuence\/GelFigure(?:[/?#][\w./?=&%+-]*)?$/;
-const gelSaved=new Map(); // figures just saved from the gel page, until their fingerprint record is made
+const gelSaved=new Map(); // figures just saved from the gel page, until their record is made
 function gelReady(){
   protocol.handle(gel.SCHEME,gel.serve);
   session.defaultSession.on('will-download',(e,item,wc)=>{
@@ -429,17 +459,22 @@ ipcMain.on('zn:seek',(event,t)=>{
 });
 
 
-ipcMain.handle('zn:graph-export',async(e,format,data)=>{
+ipcMain.handle('zn:graph-export',async(e,format,data,shown)=>{
   const win=[...graphs.values()].find(w=>w.webContents===e.sender);
   if(!win||!['svg','png','copy'].includes(format)||typeof data!=='string')throw Error('Invalid graph');
   const svg=format==='svg',ext=svg?'svg':'png';
   if(svg?!data.startsWith('<svg '):!data.startsWith('data:image/png;base64,'))throw Error('Invalid image');
   const bytes=svg?Buffer.from(data):Buffer.from(data.split(',')[1],'base64');
+  // The viewer window knows the settings of this plot
+  const source=[...graphs].find(([,w])=>w===win)[0],scope=scopes.get(source),about=await new Promise((yes,no)=>{const id=require('crypto').randomUUID(),t=setTimeout(()=>{graphAsks.delete(id);no(Error('The settings of this plot could not be read'));},8000);graphAsks.set(id,{source,yes:v=>{clearTimeout(t);yes(v);}});source.send('zn:plot-ask',id);});
+  if(typeof shown==='string'&&shown.length<20000&&typeof about?.text==='string')about.text+=shown+'\r\n';
   if(format==='copy'){
-    const {clipboard,nativeImage}=require('electron');
+    const {clipboard,nativeImage}=require('electron');await scope.run('copied',null,bytes,about);
     clipboard.writeImage(nativeImage.createFromBuffer(bytes));return true;
   }
   const r=await dialog.showSaveDialog(win,{defaultPath:'Traces.'+ext,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});
   if(r.canceled)return false;
-  await atomic(r.filePath.toLowerCase().endsWith('.'+ext)?r.filePath:r.filePath+'.'+ext,bytes);return true;
+  await scope.own(r.filePath.toLowerCase().endsWith('.'+ext)?r.filePath:r.filePath+'.'+ext,bytes,about);return true;
 });
+const graphAsks=new Map();
+ipcMain.on('zn:plot-about',(e,id,o)=>{const q=graphAsks.get(id);if(q?.source===e.sender){graphAsks.delete(id);q.yes(o);}});

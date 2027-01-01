@@ -2,12 +2,12 @@
 {
   "id": "object-shapes",
   "name": "Count and measure objects",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "api": 1,
-  "purpose": "Finds separate objects by a threshold, or takes your own regions, and gives number, area, area covered, length, width, roundness and brightness. For cells, nuclei, colonies, seeds, droplets, particles or stained area. Touching objects can be divided. A scale bar in the picture is ignored.",
+  "purpose": "Finds separate objects by a threshold, or takes your regions, and measures number, area, shape and brightness.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": [
+  "keywords": ["touching", "stained area", "area covered", 
     "object",
     "objects",
     "count",
@@ -66,16 +66,16 @@
   },
   "inputs": [
     {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
-    {"key": "what", "label": "Objects are", "type": "choice", "options": ["Brighter than a threshold", "Darker than a threshold", "The regions drawn or imported"], "default": "Brighter than a threshold", "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ."},
-    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels."},
+    {"key": "what", "label": "Objects", "type": "choice", "options": ["Brighter than a threshold", "Darker than a threshold", "The regions drawn or imported"], "default": "Brighter than a threshold", "help": "Darker suits stained tissue or colonies on a white background. Regions can come from Cellpose, StarDist or ImageJ."},
+    {"key": "sigma", "label": "Smoothing (pixels)", "type": "number", "slider": [0,8], "more": true, "default": 1, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the objects. Brightness is measured in the raw pixels."},
     {"key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Li (lower, finds dim ones)", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Li gives a lower one: take it when dim ones are missed, and check that no background is included. Type a value to use the same one for all images you compare."},
-    {"key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": {"key": "method", "is": "Typed value"}},
-    {"key": "small", "label": "Smallest object (pixels)", "type": "number", "default": 20, "min": 1, "step": 1},
-    {"key": "large", "label": "Largest object (pixels, 0 = no limit)", "type": "number", "default": 0, "min": 0, "step": 1},
-    {"key": "holes", "label": "Fill holes", "type": "check", "default": true, "help": ""},
+    {"key": "level", "label": "Threshold value", "type": "number", "histogram": "ch", "default": 500, "when": {"key": "method", "is": "Typed value"}},
+    {"key": "small", "label": "Smallest object area (pixels)", "type": "number", "draw": "area", "default": 20, "min": 1, "step": 1},
+    {"key": "large", "label": "Largest object area (pixels, 0 = no limit)", "type": "number", "draw": "area", "default": 0, "min": 0, "step": 1},
+    {"key": "holes", "label": "Fill holes", "type": "check", "more": true, "default": true, "help": ""},
     {"key": "split", "label": "Divide touching objects", "type": "check", "default": false, "help": "For round objects such as nuclei, seeds or colonies: cuts an object at its waist, where two dents of its outline face each other. Leave it off for branched or irregular objects"},
-    {"key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "default": true, "help": "A thin white line and its label, burned into the picture, would count as an object", "when": {"key": "what", "is": "Brighter than a threshold"}},
-    {"key": "edge", "label": "Leave out objects cut by the image edge", "type": "check", "default": true, "help": "Their size and shape are not known. Switch off to measure the area covered."}
+    {"key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "more": true, "default": true, "help": "A thin white line and its label, burned into the picture, would count as an object", "when": {"key": "what", "is": "Brighter than a threshold"}},
+    {"key": "edge", "label": "Leave out objects cut by the image edge", "type": "check", "more": true, "default": true, "help": "Their size and shape are not known. Switch off to measure the area covered."}
   ]
 }
 */

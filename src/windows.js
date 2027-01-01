@@ -29,7 +29,7 @@ function mwNew() { if (NATIVE && dvn.newWindow) dvn.newWindow(S.root && S.root.s
 const mwChan = typeof BroadcastChannel === 'function' ? new BroadcastChannel('zn-viewer') : null;
 function mwSendScale() {
   if (!S.h || !mwChan) return;
-  mwChan.postMessage({ t: 'scale', ch: S.ch.map(c => ({ key: c.key, min: c.min, max: c.max, color: c.color })) });
+  mwChan.postMessage({ t: 'scale', ch: S.ch.map(c => ({ key: c.key, min: c.min, max: c.max, gamma: c.gamma, color: c.color })) });
   toastOk('Display scaling sent to the other ZN Viewer windows.');
 }
 if (mwChan) mwChan.onmessage = e => {
@@ -37,20 +37,20 @@ if (mwChan) mwChan.onmessage = e => {
   let n = 0;
   S.ch.forEach((c, i) => {
     const src = d.ch.find(x => x.key === c.key) || (d.ch.length === S.ch.length ? d.ch[i] : null); if (!src || !(src.max > src.min)) return;
-    c.min = src.min; c.max = src.max; if (COLORS[src.color]) c.color = src.color; n++;
+    c.min = src.min; c.max = src.max; c.gamma = src.gamma > 0 ? src.gamma : 1; c.fromFile = false; if (isColor(src.color)) c.color = src.color; n++;
   });
   if (!n) { toast('Scaling from the other window was not applied: no matching channels.'); return; }
-  $('#colorSel').value = S.ch[S.selCh].color; syncSliders(); updateChannelStyles(); recomposite(); drawHist(); drawLuts();
+  colorUI(); syncSliders(); updateChannelStyles(); recomposite(); drawHist(); drawLuts();
   toastOk('Display scaling matched to the other window.');
 };
 $('#bSyncScale').onclick = mwSendScale;
 
 /* ================= File menu, Help, channel color menu ================= */
-function setChColor(i, color) {
-  const c = S.ch[i]; if (!c || !COLORS[color]) return; c.color = color;
-  const saved = store.get('colors', {}); saved[c.key] = c.color; if (c.w) saved[c.w] = c.color; store.set('colors', saved);
-  if (i === S.selCh) $('#colorSel').value = color;
-  updateChannelStyles(); recomposite(); drawHist(); drawLuts();
+function setChColor(i, color, trying) {
+  const c = S.ch[i]; if (!c || !isColor(color)) return; c.color = color;
+  const saved = store.get('colors', {}); saved[c.key] = c.color; if (c.w) saved[c.w] = c.color; if (!trying) store.set('colors', saved);
+  if (i === S.selCh) colorUI();
+  updateChannelStyles(); if (PN.on) pnUI(); recomposite(); drawHist(); drawLuts();
 }
 function chMenuOpen(i, x, y) {
   const c = S.ch[i], m = $('#chMenu'); if (!c) return; m.innerHTML = '';
@@ -61,6 +61,8 @@ function chMenuOpen(i, x, y) {
     if (name === c.color) { const t = document.createElement('span'); t.className = 'tick'; t.textContent = '✓'; b.appendChild(t); }
     b.onclick = () => { m.style.display = 'none'; setChColor(i, name); }; m.appendChild(b);
   }
+  { const b = document.createElement('button'); b.textContent = 'Another color…'; b.onclick = () => { m.style.display = 'none'; selectCh(i); const p = $('#colorPick'); if (p.showPicker) { try { p.showPicker(); return; } catch (e) { } } p.click(); }; m.appendChild(b); }
+  const own = S.h?.colors?.[i]; if (own && own !== c.color) { const b = document.createElement('button'), sw = document.createElement('span'), tx = document.createElement('span'); sw.className = 'sw'; sw.style.background = css(own); tx.textContent = 'Color stored in the file'; b.append(sw, tx); b.onclick = () => { m.style.display = 'none'; setChColor(i, own); const s = store.get('colors', {}); delete s[c.key]; if (c.w) delete s[c.w]; store.set('colors', s); }; m.appendChild(b); }
   m.appendChild(document.createElement('hr'));
   const solo = document.createElement('button'); solo.textContent = 'Show only this channel'; solo.onclick = () => { m.style.display = 'none'; soloCh(i); }; m.appendChild(solo);
   const all = document.createElement('button'); all.textContent = 'Show all channels'; all.onclick = () => { m.style.display = 'none'; S.ch.forEach(k => k.on = true); updateChannelStyles(); refresh(); }; m.appendChild(all);
@@ -100,7 +102,7 @@ function chMenuOpen(i, x, y) {
     movie: () => mvDialog(), tiff: () => pcExportDialog(), comp: () => pcExport({ what: 'stack', bits: '16', merge: true, sep: 'none', colors: S.ch.map(c => c.color) }), png: () => pngDialog(), copy: () => $('#bCopy').click(),
     csv: () => annFolderCsv(), counts: () => annCopyCounts(), ricsv: () => riSaveCsv(), rgin: () => rgPick(), rgout: () => RI.rois.length ? rgSaveOpen() : toast('There are no regions on this image yet.'), xpone: () => xpOne(), xpall: () => xpFolder(),
     newwin: () => mwNew(), tile: () => dvn.tileWindows(), syncscale: () => mwSendScale(),
-    verify: () => pvVerify(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), update: () => upOpen(), exit: () => window.close(),
+    verify: () => hcGo(), show: () => dvn.showItem(S.openNode.src.path), refresh: () => nativeRefresh(), help: helpOpen, lang: () => langOpen(), look: () => lookOpen(), update: () => upOpen(), exit: () => window.close(),
   };
   menu.querySelectorAll('button').forEach(b => b.onclick = () => { close(); act[b.dataset.m](); });
   const more = on => { $('#fmMoreList').hidden = !on; $('#fmMore').setAttribute('aria-expanded', String(on)); $('#fmMore kbd').textContent = on ? '▾' : '▸'; };
@@ -109,9 +111,10 @@ function chMenuOpen(i, x, y) {
 
 if (NATIVE && dvn.onMenu) dvn.onMenu(cmd => {
   if (cmd === 'open') nativePickFile(); else if (cmd === 'folder') nativePickFolder(); else if (cmd === 'help') $('#bHelp').click(); else if (cmd === 'newwin') mwNew(); else if (cmd === 'tile') dvn.tileWindows();
-  else if (cmd === 'verify') pvVerify();
+  else if (cmd === 'verify') hcGo();
   else if (cmd === 'update') upOpen();
   else if (typeof cmd === 'string' && cmd.startsWith('openPath:')) nativeOpenPath(cmd.slice(9));
+  else if (typeof cmd === 'string' && cmd.startsWith('keep:')) { const n = +cmd.slice(5); if (n > 0) cache.max = n; }
 });
 /* ================= keyboard ================= */
 document.addEventListener('keydown', e => {
@@ -129,11 +132,12 @@ document.addEventListener('keydown', e => {
   if (tag === 'select' || e.target.closest('dialog')) return;
   if (tag === 'input' && e.target.type === 'range' && /^Arrow|^Page|^Home$|^End$/.test(k)) e.preventDefault();
   if (annKey(e)) { e.preventDefault(); return; }
-  if (/^[1-5]$/.test(k)) toggleCh(+k - 1);
+  if (/^[1-9]$/.test(k)) toggleCh(+k - 1);
   else if (k === 'ArrowUp') setZ(S.z - 1);
   else if (k === 'ArrowDown') setZ(S.z + 1);
   else if (k === 'ArrowLeft') setT(S.t - 1);
   else if (k === 'ArrowRight') setT(S.t + 1);
+  else if (e.shiftKey && (k === 'PageUp' || k === 'PageDown') && S.h.np > 1) znSetPos(S.h.pos + (k === 'PageUp' ? -1 : 1));
   else if (k === 'PageUp') stepFile(-1);
   else if (k === 'PageDown') stepFile(1);
   else if (k === 'p' || k === 'P') $('#bProj').click();
@@ -142,6 +146,7 @@ document.addEventListener('keydown', e => {
   else if (k === '-' || k === '_') zoomCenter(1 / 1.5);
   else if (k === 'a' || k === 'A') autoAll();
   else if (k === 'b' || k === 'B') $('#bScale').click();
+  else if (k === 'd' || k === 'D') $('#bSplit').click();
   else if (k === ' ') $('#bPlay').click();
   else return;
   e.preventDefault();

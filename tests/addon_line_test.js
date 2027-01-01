@@ -11,7 +11,7 @@ const csv = f => { const r = znCsvRows(fs.readFileSync(f, 'utf8')); return r.sli
     await p.waitForFunction(() => typeof S !== 'undefined' && S.h && S.planes?.[0]); await p.setViewportSize({ width: 1440, height: 900 });
     for (const id of ['line-profile', 'nuclear-cytoplasmic-ratio']) await p.evaluate(async c => { await adAdd(c, 'list'); }, fs.readFileSync(root + '/addons/' + id + '.js', 'utf8'));
     const open = n => p.evaluate(n => adOpen(AD.list.find(a => a.meta.name === n)), n);
-    await open('Line profile'); ok('it says that a line is missing', /Draw a line/.test(await p.locator('.adOut').textContent()) && await p.locator('#adGo').isDisabled()); await p.click('#adX');
+    await open('Line profile'); ok('it says that a line is missing', /Draw a line/.test(await p.locator('.adSay').textContent()) && await p.locator('#adGo').isDisabled());
     await p.locator('button[data-tool="line"]').first().click(); const pt = (x, y) => p.evaluate(([x, y]) => { const r = stage.getBoundingClientRect(); return [r.left + S.view.ox + x * S.view.scale, r.top + S.view.oy + y * S.view.scale]; }, [x, y]);
     await p.mouse.move(...await pt(10, 30)); await p.mouse.down(); await p.mouse.move(...await pt(80, 60), { steps: 4 }); await p.mouse.move(...await pt(150, 30), { steps: 4 }); await p.mouse.up(); await p.waitForFunction(() => A.marks.length === 1);
     await open('Line profile'); await p.click('#adGo'); await p.waitForSelector('.adOut table'); await shot('l1');

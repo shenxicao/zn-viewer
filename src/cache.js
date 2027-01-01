@@ -3,7 +3,7 @@
 const cache = { map: new Map(), flight: new Map(), gen: 0, bytes: 0, max: 600e6 };
 function cacheGet(k) { const v = cache.map.get(k); if (v) { cache.map.delete(k); cache.map.set(k, v); } return v; }
 function cachePut(k, v) { const old = cache.map.get(k); if (old) { cache.map.delete(k); cache.bytes -= old.byteLength; } cache.map.set(k, v); cache.bytes += v.byteLength; while (cache.bytes > cache.max && cache.map.size > 1) { const [fk, fv] = cache.map.entries().next().value; cache.map.delete(fk); cache.bytes -= fv.byteLength; } }
-function cacheClear() { cache.map.clear(); cache.flight.clear(); cache.gen++; cache.bytes = 0; }
+function cacheClear() { cache.map.clear(); cache.flight.clear(); cache.gen++; cache.bytes = 0; doRender.last = null; }
 
 // Planes being read are shared, so reading ahead during playback never reads a plane twice. Big compressed planes are decoded in the worker pool.
 async function getPlane(h, w, z, t) {
@@ -18,7 +18,7 @@ async function getPlane(h, w, z, t) {
 }
 const planeSmall = new WeakMap(); // plane -> { q, a }: its q x q mean, painted instead of the full plane while playing when the screen shows fewer pixels anyway
 function shown(h, r) { if (r.count) planeCounts.set(r.out, r.count); if (r.small) planeSmall.set(r.out, { q: r.q, a: r.small }); return r.out; }
-function playBin(h) { return pcViewLocked() ? 0 : Math.min(8, Math.floor(1 / (S.view.scale * (window.devicePixelRatio || 1)))); }
+function playBin(h) { return pcViewLocked() && !PN.on ? 0 : Math.min(vpBig(h) ? 64 : 8, Math.floor(1 / ((PN.on ? pnNow().v.scale : S.view.scale) * (window.devicePixelRatio || 1)))); }
 async function getPlanes(h, ws, z, t) {
   const res = [], need = [], gen = cache.gen;
   for (const w of ws) { const k = `${w},${z},${t}`, v = cacheGet(k); if (v) res[w] = v; else need.push(w); }

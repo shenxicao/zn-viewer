@@ -1,6 +1,6 @@
 # ZN Viewer 2.8 — How to cite it and text for Methods
 
-This document is for manuscripts, theses and reviewer questions. The full technical description, with every formula and default, is in `ZN_Viewer_2.8_Methods_and_References.txt`, which is installed with the program. Before using the text below, check the version shown in Help (F1) and the settings in the `_processing.txt` file written beside each export. Edit the wording to match what was actually done.
+This document is for manuscripts, theses and reviewer questions. The full technical description, with every formula and default, is in `ZN_Viewer_2.8_Methods_and_References.txt`, which is installed with the program. Before using the text below, check the version shown in Help (F1) and the settings in the `_record.txt` file written beside each export. Edit the wording to match what was actually done.
 
 ## 1. Citing the software
 
@@ -28,7 +28,7 @@ Choose the sentences that apply and fill in the brackets.
 > Raw [Zeiss ZEN .czi / Nikon NIS-Elements .nd2 / Leica .lif / Bruker Prairie View OME-TIFF] files were read directly in ZN Viewer v2.8 without conversion or resampling. Frame times and stimulus signals ([valve events recorded by ZEN / analog output recorded by NIS-Elements / voltage recording saved by Prairie View]) were taken from the acquisition metadata. [Frame times were not stored in the file; an interval of [x] s per frame was entered.]
 
 **Regions of interest.**
-> [Sensilla/cells] were outlined as elliptical ROIs, either drawn manually or detected automatically from baseline fluorescence and stimulus-evoked responses, and all ROIs were checked by eye. ROI fluorescence F was the arithmetic mean of the raw pixel values whose centres fell inside each ROI, measured at full resolution in [channel, Z section].
+> [Sensilla/cells] were outlined as elliptical ROIs, either drawn manually or detected automatically from baseline fluorescence and stimulus-evoked responses, and all ROIs were checked by eye. ROI fluorescence F was the arithmetic mean of the raw pixel values whose centres fell inside each ROI, measured at full resolution in [channel, Z section]. [Pixels at the edge were weighted by the part inside the ROI, on a grid of 4 × 4 points per pixel.] [The pixel size, [x] µm, was entered by hand, because the file held none.]
 
 **Background.**
 > Background was subtracted frame by frame, using either the mean of a background ROI placed on non-responsive tissue or the 2nd percentile of all pixels in each frame. The 2nd percentile (linear interpolation between ranks) is computed on the whole frame before any cropping or binning.

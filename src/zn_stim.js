@@ -70,49 +70,53 @@ function stimMarkInit(cv, tAt) {
 function stimMarking(on) { RI.marking = on; const b = $('#stimMark'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'Done marking' : 'Mark on plot'; } $('#riCv').style.cursor = on ? 'col-resize' : ''; if (on) { riPlotShow(true); toast('Drag across the plot from the start to the end of a stimulus.', 5000); } }
 
 /* ---------- table ---------- */
+// Beside the plot: a change in the table is used at once, and a stimulus that is dragged on the plot changes the table.
 function stimTable() {
-  if (!S.h || S.h.nt < 2 || $('#znDialog')) return; stimMarking(false);
-  const h = S.h, ft = pcFileTimes(h), dlg = znNew('dialog'), u = ft ? ' (s)' : ' (time point)'; dlg.id = 'znDialog'; dlg.className = 'stimDlg';
-  dlg.innerHTML = '<header><h2>Stimuli</h2><button id="stCsv" title="Read a table with a header line. Columns: onset_s and offset_s (or duration_s), stimulus, concentration, trial. onset_frame and offset_frame also work.">Import CSV…</button><button id="stOut" title="Save this table; it can be edited in Excel and imported again">Export CSV…</button><button id="stX" title="Close without saving changes (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><table></table></div><p class="stErr" hidden></p><div class="stPick btns" hidden></div><footer class="btns"><button id="stAdd">Add row</button><button id="stClear">Remove all</button><span style="flex:1"></span><button id="stOk" class="primary">Use these stimuli</button></footer>';
-  document.body.append(dlg);
+  if (!S.h || S.h.nt < 2) return; stimMarking(false);
+  const h = S.h, ft = pcFileTimes(h), dlg = znNew('div'), u = ft ? ' (s)' : ' (time point)';
+  dlg.innerHTML = '<div class="btns"><button id="stAdd">Add row</button><button id="stCsv" title="Read a table with a header line. Columns: onset_s and offset_s (or duration_s), stimulus, concentration, trial. onset_frame and offset_frame also work.">Import CSV…</button><button id="stOut" title="Save this table; it can be edited in Excel and imported again">Export CSV…</button><button id="stUndo" title="Back to the stimuli before the last change in this table" disabled>Undo</button><button id="stClear">Remove all</button></div><div class="znHint meta"></div><div class="sideScroll"><table></table></div><p class="stErr" hidden></p><div class="stPick btns" hidden></div>';
   dlg.querySelector('.meta').textContent = ft ? 'Times count from the first frame, as on the plot. A stimulus covers the frames recorded from its onset up to its offset.' : 'This recording has no frame times, so stimuli are given in time points. Enter the seconds per frame at the top of the settings panel to use seconds.';
   const q = s => dlg.querySelector(s), err = m => { q('.stErr').hidden = !m; q('.stErr').textContent = m || ''; q('.stPick').hidden = true; };
   const text = s => [stimTime(s.a), ft ? stimTime(s.b, true) : s.b + 1, s.name, s.conc, s.trial].map(String);
   // untouched rows keep their exact frames; edited ones are read again
-  let rows = RI.stims.map(s => ({ s, v: text(s), t: text(s) }));
+  let rows = [], mine = null; const past = [], load = () => { mine = RI.stims; rows = mine.map(s => ({ s, v: text(s), t: text(s) })); };
   const fields = ['Onset' + u, 'Offset' + u, 'Stimulus', 'Concentration', 'Trial'];
   const render = () => {
     const tb = q('table'); tb.replaceChildren(); const th = tb.createTHead().insertRow(); for (const f of [...fields, '']) th.append(znNew('th', '', f)); const body = tb.createTBody();
-    rows.forEach((r, i) => { const tr = body.insertRow(); r.v.forEach((v, k) => { const n = znNew('input'); n.value = v; n.setAttribute('aria-label', fields[k] + ', row ' + (i + 1)); if (k === 4) n.placeholder = 'auto'; n.oninput = () => { r.v[k] = n.value; }; tr.insertCell().append(n); }); const x = znNew('button', '', '×'); x.title = 'Remove this stimulus'; x.onclick = () => { rows.splice(i, 1); render(); }; tr.insertCell().append(x); });
-    if (!rows.length) { const c = body.insertRow().insertCell(); c.colSpan = 6; c.textContent = 'No stimuli yet. Add a row, import a table, or close this and drag on the plot.'; }
+    rows.forEach((r, i) => { const tr = body.insertRow(); r.v.forEach((v, k) => { const n = znNew('input'); n.value = v; n.setAttribute('aria-label', fields[k] + ', row ' + (i + 1)); if (k === 4) n.placeholder = 'auto'; n.oninput = () => { r.v[k] = n.value; }; n.onchange = () => use(); n.onkeydown = e => { if (e.key === 'Enter') n.blur(); }; tr.insertCell().append(n); }); const x = znNew('button', '', '×'); x.title = 'Remove this stimulus'; x.onclick = () => { rows.splice(i, 1); render(); use(); }; tr.insertCell().append(x); });
+    if (!rows.length) { const c = body.insertRow().insertCell(); c.colSpan = 6; c.textContent = 'No stimuli yet. Add a row, import a table, or click Mark on plot and drag.'; }
   };
   const read = () => {
     const out = [], fresh = [];
-    for (const r of rows) { const same = r.s && r.v[0] === r.t[0] && r.v[1] === r.t[1]; if (same) out.push({ ...r.s, name: r.v[2].trim() || 'Stimulus', conc: r.v[3].trim(), trial: r.v[4].trim() }); else fresh.push(r.v); }
+    for (const r of rows) { const same = r.s && r.v[0] === r.t[0] && r.v[1] === r.t[1]; if (same) out.push({ ...r.s, name: r.v[2].trim() || 'Stimulus', conc: r.v[3].trim(), trial: r.v[4].trim() }); else if (r.v[0].trim() || r.v[1].trim()) fresh.push(r.v); }
     if (fresh.length) out.push(...znParseStimuli([ft ? 'onset_s,offset_s,stimulus,concentration,trial' : 'onset_frame,offset_frame,stimulus,concentration,trial', ...fresh.map(v => v.map(riCsvCell).join(','))].join('\n'), ft?.t, h.nt));
     return znCheckStimuli(out);
   };
+  const use = () => { // a row that is not complete yet only says what is missing
+    if (S.h !== h) return; const was = RI.stims, ready = rows.every(r => !r.v[0].trim() === !r.v[1].trim()); if (!ready) return err('Give each stimulus an onset and an offset.');
+    try { const list = read(); if (JSON.stringify(list) === JSON.stringify(was)) return err(''); stimSet(list); past.push(was); mine = RI.stims; for (const r of rows) { const s = mine.find(s => String(stimTime(s.a)) === r.v[0].trim() || r.v[0] === r.t[0] && s.a === r.s?.a); if (s) { r.s = s; r.t = [...r.v]; } } q('#stUndo').disabled = false; err(''); } catch (e) { err(e.message); }
+  };
   q('#stAdd').onclick = () => { const l = rows.at(-1)?.v; rows.push({ v: ['', '', l?.[2] || '', l?.[3] || '', ''], t: [] }); render(); q('tbody tr:last-child input').focus(); };
-  q('#stClear').onclick = () => { rows = []; render(); };
-  q('#stOk').onclick = () => { try { stimSet(read()); dlg.close(); toastOk(RI.stims.length ? RI.stims.length + (RI.stims.length === 1 ? ' stimulus' : ' stimuli') + ' in use' : 'Marked stimuli removed'); } catch (e) { err(e.message); } };
+  q('#stClear').onclick = () => { rows = []; render(); use(); };
+  q('#stUndo').onclick = () => { const s = past.pop(); q('#stUndo').disabled = !past.length; if (s) { stimSet(s); load(); render(); err(''); } };
   q('#stCsv').onclick = () => { const f = znNew('input'); f.type = 'file'; f.accept = '.csv,.tsv,.txt'; f.id = 'stFile'; f.hidden = true; f.onchange = async () => {
-    const take = got => { rows = got.map(s => ({ s, v: text(s), t: text(s) })); render(); err(''); };
+    const take = got => { rows = got.map(s => ({ s, v: text(s), t: text(s) })); render(); use(); };
     try { take(znParseStimuli(await f.files[0].text(), ft?.t, h.nt)); } catch (e) {
       err(e.message); const pick = [[e.times, 'Use the times'], [e.frames, 'Use the frame numbers']].filter(x => x[0]); if (pick.length) { q('.stPick').hidden = false; q('.stPick').replaceChildren(...pick.map(([get, label]) => { let l, bad; try { l = get(); } catch (x) { bad = x.message; }
-        const b = znNew('button', '', label + (l ? ': first stimulus ' + (ft ? stimTime(l[0].a) + '–' + stimTime(l[0].b, true) + ' s' : 'time points ' + (l[0].a + 1) + '–' + (l[0].b + 1)) : '')); b.disabled = !l; b.title = bad || 'Fills the table; nothing changes until you click Use these stimuli'; b.onclick = () => take(l); return b; })); }
+        const b = znNew('button', '', label + (l ? ': first stimulus ' + (ft ? stimTime(l[0].a) + '–' + stimTime(l[0].b, true) + ' s' : 'time points ' + (l[0].a + 1) + '–' + (l[0].b + 1)) : '')); b.disabled = !l; b.title = bad || 'Puts these stimuli into the table. Undo takes them back.'; b.onclick = () => take(l); return b; })); }
     } f.remove(); }; dlg.append(f); f.click(); };
   q('#stOut').onclick = async () => {
     let list; try { list = read(); } catch (e) { return err(e.message); }
     const csv = '\uFEFF' + ['onset_frame,offset_frame,' + (ft ? 'onset_time_s,offset_time_s,' : '') + 'stimulus,concentration,trial', ...list.map(s => [s.a + 1, s.b + 1, ...(ft ? [stimTime(s.a), stimTime(s.b, true)] : []), s.name, s.conc, s.trial].map(xpCell).join(','))].join('\r\n') + '\r\n';
-    await znSaveText(xpBase(S.openNode) + '_stimuli.csv', csv, null, 'Save stimuli');
+    await znSaveText(xpBase(S.openNode) + '_stimuli.csv', csv, ['ZN Viewer ' + ZN_VERSION + ' - record of a stimulus table', '', pvSaved(), ...pvSource(), '', 'Stimuli: ' + list.length + ', marked by the user. Frames count from 1; the last frame of a stimulus is included.' + (ft ? ' Times: ' + ft.src + '.' : ''), ...list.map(s => '  ' + znStimLabel(s) + ' ' + (s.a + 1) + '-' + (s.b + 1)), '', 'The image file was not changed.'].join('\r\n') + '\r\n', 'Save stimuli');
   };
-  q('#stX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); render(); dlg.showModal();
+  load(); render(); sideOpen({ name: 'stim', title: 'Stimuli', cls: 'stimDlg', x: 'stX', toggle: true, draw: b => { if (!dlg.isConnected) b.append(dlg); else if (RI.stims !== mine) { load(); render(); err(''); } } });
 }
-async function znSaveText(name, csv, record, title, addon) { // a CSV table, with its processing record beside it when there is one
+async function znSaveText(name, csv, record, title, addon, data) { // a table with its record; 'template' is an empty table to fill in, which needs none
   if (!NATIVE) { const a = znNew('a'); a.download = name; a.href = URL.createObjectURL(new Blob([csv])); a.click(); return true; }
-  const src = recOn() ? recPaths()?.[0] : S.openNode?.src.path, p = await dvn.saveDialog({ title, defaultPath: src ? dvn.join(dvn.dirname(src), name) : name, filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (!p) return false;
-  const path = /\.csv$/i.test(p) ? p : p + '.csv';
-  try { await dvn.writeText(path, csv); if (record) await dvn.writeText(path.slice(0, -4) + '_processing.txt', record.replaceAll(name, dvn.basename(path))); toastOk('Saved ' + dvn.basename(path)); if (record) pvMake([path, pvBeside(path)], { addon }); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
+  const src = recOn() ? recPaths()?.[0] : S.openNode?.src.path, to = src ? dvn.join(dvn.dirname(src), name) : name, empty = record === 'template', p = empty || /_stimuli\.csv$/.test(name) ? await dvn.saveDialog({ title, defaultPath: to, filters: [{ name: 'CSV', extensions: ['csv'] }] }) : await pvTablePath(title, to); if (!p) return false;
+  const path = /\.(csv|xlsx)$/i.test(p) ? p : p + '.csv'; // stimulus and sample tables are read again here, so they stay CSV
+  try { if (empty) await dvn.record(path, 'template'); else await pvRecord(path, record.replaceAll(name, dvn.basename(path)), { addon, data: data ?? (addon ? undefined : pvMeasure()) }); await dvn.writeText(path, csv); toastOk('Saved ' + dvn.basename(path)); return true; } catch (e) { toast('Could not save: ' + e.message); return false; }
 }
 function riStimRecord() {
   const L = [], g = riSignal(), n = Object.entries(RI.names); if (!g) return L;
@@ -161,14 +165,14 @@ function znSvgPlot(panels, { cols = 3, w = 250, h = 190, xLabel = '', yLabel = '
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="${bg}"/>${o.join('')}</svg>`;
 }
 const znSvgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-async function znSavePlot(name, svg, record, addon) {
+async function znSavePlot(name, svg, record, addon, data) {
   if (!NATIVE) { const a = znNew('a'); a.download = name + '.svg'; a.href = znSvgUrl(svg); a.click(); return; }
   const src = recOn() ? recPaths()?.[0] : S.openNode?.src.path, p = await dvn.saveDialog({ title: 'Save plot', defaultPath: src ? dvn.join(dvn.dirname(src), name + '.svg') : name + '.svg', filters: [{ name: 'SVG drawing (editable)', extensions: ['svg'] }, { name: 'PNG picture', extensions: ['png'] }] }); if (!p) return;
   try {
-    let path = p;
+    const path = /\.(png|svg)$/i.test(p) ? p : p + '.svg'; await pvRecord(path, record, { addon, data: data ?? (addon ? undefined : pvMeasure()) });
     if (/\.png$/i.test(p)) { const im = new Image(); im.src = znSvgUrl(svg); await im.decode(); const c = document.createElement('canvas'); c.width = im.width * 3; c.height = im.height * 3; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); await dvn.writeBytes(p, new Uint8Array(await (await new Promise(r => c.toBlob(r))).arrayBuffer())); }
-    else { path = /\.svg$/i.test(p) ? p : p + '.svg'; await dvn.writeText(path, svg); }
-    if (record) await dvn.writeText(path.replace(/\.(svg|png)$/i, '') + '_processing.txt', record); toastOk('Saved ' + dvn.basename(path)); pvMake([path, ...(record ? [pvBeside(path)] : [])], { addon });
+    else await dvn.writeText(path, svg);
+    toastOk('Saved ' + dvn.basename(path));
   } catch (e) { toast('Could not save: ' + e.message); }
 }
 
@@ -200,30 +204,32 @@ function trialData(w = RI.ch) {
     };
   });
 }
+// Beside the plot; follows the selected region and every setting. Saving takes what is shown.
 async function znTrialsOpen() {
-  if (!await xpReady() || !riEvents().length || $('#znDialog')) return;
-  const data = trialData(), dlg = znNew('dialog'), unit = RI.res.times ? 's' : 'frames', ratio = riRefOn(RI.ch) ? 'ΔR/R₀ (%)' : 'ΔF/F₀ (%)'; dlg.id = 'znDialog'; dlg.className = 'trialDlg';
-  dlg.innerHTML = '<header><h2>Average trials</h2><select id="trWhat" title="One region, or the mean of all regions"></select><button id="trCsv" class="primary" title="Save every aligned trial, the means and SEM of all regions">Save CSV…</button><button id="trPlot" title="Save this figure (SVG or PNG)">Save plot…</button><button id="trX" title="Close (Esc)">×</button></header><div class="meta"></div><div class="matrixScroll"><img alt=""></div><footer></footer>';
-  document.body.append(dlg); const q = s => dlg.querySelector(s), names = data[0].rois.map((x, i) => [i, x.r.name]);
-  znOptions(q('#trWhat'), names.length > 1 ? [['all', 'All regions (mean)'], ...names] : names, 'x'); q('#trWhat').value = String(Math.max(0, data[0].rois.findIndex(x => x.r === RI.sel)));
+  if (PD.side?.name === 'trials') { sideClose(); return; } if (!await xpReady() || !riEvents().length) return;
+  const what = znNew('select'), csv = znNew('button', '', 'Save table…'), plot = znNew('button', '', 'Save plot…'), meta = znNew('div', 'znHint meta'), img = znNew('img'), foot = znNew('div', 'znHint'); img.alt = ''; what.id = 'trWhat'; what.title = 'The region selected on the image, one region, or the mean of all'; csv.id = 'trCsv'; csv.title = 'Save every aligned trial, the means and SEM of all regions'; plot.id = 'trPlot'; plot.title = 'Save this figure (SVG or PNG)'; csv.type = plot.type = 'button'; let data = [], pick = 'sel';
+  const unit = () => RI.res.times ? 's' : 'frames', one = () => pick === 'all' ? null : Math.max(0, pick === 'sel' ? data[0].rois.findIndex(x => x.r === RI.sel) : data[0].rois.findIndex(x => x.r === pick));
   const svg = dark => {
-    const k = q('#trWhat').value;
+    const k = one();
     return znSvgPlot(data.map(g => {
-      const x = k === 'all' ? null : g.rois[+k], m = x ? x.m : g.all, thin = x ? x.good.map(t => t.y) : g.rois.filter(r => r.good.length).map(r => r.m.mean), c = x ? riColor(x.r) : PLOT_COL[0];
+      const x = k == null ? null : g.rois[k], m = x ? x.m : g.all, thin = x ? x.good.map(t => t.y) : g.rois.filter(r => r.good.length).map(r => r.m.mean), c = x ? riColor(x.r) : PLOT_COL[0];
       return { title: g.label + '  (n = ' + thin.length + (x ? thin.length === 1 ? ' trial' : ' trials' : thin.length === 1 ? ' region' : ' regions') + ')', x0: g.time[0], x1: g.time.at(-1), bands: [[0, Math.min(g.on, g.time.at(-1) ?? 0)]],
         series: [...(thin.length > 1 ? thin.map(y => ({ x: g.time, y, color: dark ? '#9aa3ae' : '#8d96a1', width: 0.8, alpha: 0.7 })) : []), { x: g.time, y: m.mean, lo: m.mean.map((v, i) => v - m.sem[i]), hi: m.mean.map((v, i) => v + m.sem[i]), color: c, width: 2.2 }] };
-    }), { xLabel: 'Time from stimulus onset (' + unit + ')', yLabel: ratio, dark, ...(data.length === 1 ? { w: 520, h: 280 } : data.length === 2 ? { w: 360, h: 230 } : {}) });
+    }), { xLabel: 'Time from stimulus onset (' + unit() + ')', yLabel: riRefOn(RI.ch) ? 'ΔR/R₀ (%)' : 'ΔF/F₀ (%)', dark, ...(data.length === 1 ? { w: 520, h: 280 } : data.length === 2 ? { w: 360, h: 230 } : {}) });
   };
-  const render = () => {
-    const all = q('#trWhat').value === 'all'; q('img').src = znSvgUrl(svg(LOOK.theme !== 'light'));
-    q('.meta').textContent = 'Thin lines: ' + (all ? 'each region, averaged over its own trials' : 'single trials') + '. Thick line: mean. Band: ± SEM (' + (all ? 'n = regions' : 'n = trials') + '). F₀: just before each stimulus. Trend: ' + (RI.matrixTrend ? riMode() : 'off') + '.';
-    q('footer').textContent = [all ? 'Regions from one animal are not independent animals: report n for animals separately.' : '', data.some(g => g.varied) ? 'Some repeated stimuli differ in length; the shaded box shows the longest.' : '', data.some(g => g.events.some(e => !e.base.length)) ? 'Stimuli with no rest before them are left out.' : ''].filter(Boolean).join(' ') || 'Stimuli with the same name are averaged. Rename them under Signals or in the stimulus table.';
+  const draw = b => {
+    if (!img.isConnected) b.append(meta, img, foot); if (!RI.res || RI.stale || !riEvents().length) { data = []; img.hidden = true; csv.disabled = plot.disabled = true; meta.textContent = riEvents().length ? 'Measuring…' : 'No stimulus is marked.'; foot.textContent = ''; return; }
+    data = trialData(); const rois = data[0].rois.map(x => x.r); csv.disabled = plot.disabled = img.hidden = !rois.length; if (!rois.length) { meta.textContent = 'Draw or detect a region first'; return; } if (pick !== 'sel' && pick !== 'all' && !rois.includes(pick)) pick = 'sel';
+    znOptions(what, [['sel', 'Selected region: ' + rois[Math.max(0, rois.indexOf(RI.sel))].name], ...(rois.length > 1 ? [['all', 'All regions (mean)'], ...rois.map((r, i) => [String(i), r.name])] : [])], pick === 'sel' || pick === 'all' ? pick : String(rois.indexOf(pick)));
+    const all = pick === 'all'; (img.znDraw = () => { img.src = znSvgUrl(svg(lookTheme() !== 'light')); })();
+    meta.textContent = 'Thin lines: ' + (all ? 'each region, averaged over its own trials' : 'single trials') + '. Thick line: mean. Band: ± SEM (' + (all ? 'n = regions' : 'n = trials') + '). F₀: just before each stimulus. Trend: ' + (RI.matrixTrend ? riMode() : 'off') + '.';
+    foot.textContent = [all ? 'Regions from one animal are not independent animals: report n for animals separately.' : '', data.some(g => g.varied) ? 'Some repeated stimuli differ in length; the shaded box shows the longest.' : '', data.some(g => g.events.some(e => !e.base.length)) ? 'Stimuli with no rest before them are left out.' : ''].filter(Boolean).join(' ') || 'Stimuli with the same name are averaged. Rename them under Signals or in the stimulus table.';
   };
-  q('#trWhat').onchange = render; render();
+  what.onchange = () => { const v = what.value; pick = v === 'sel' || v === 'all' ? v : data[0].rois[+v].r; draw(); };
   const base = xpBase(S.openNode), record = () => riRecord(base + '_trials.csv') + '\r\nAligned trials: dF/F0 with the F0 of each trial\'s own baseline; time 0 is the first frame of the stimulus; linear interpolation between frames onto steps of the median frame interval; no extrapolation. SEM = sample SD / sqrt(n). Rows "mean" have n = trials within one region. Rows "mean_of_regions" have n = regions, each averaged over its own trials first. Trend: ' + (RI.matrixTrend ? riMode() : 'off') + '.\r\n';
-  q('#trCsv').onclick = async () => { const csv = trialCsv(S.openNode.name), rec = record(); dlg.close(); await qcSaturation(); await znSaveText(base + '_trials.csv', csv, rec, 'Save aligned trials'); };
-  q('#trPlot').onclick = async () => { const s = svg(false), rec = record(); dlg.close(); await znSavePlot(base + '_trials', s, rec); };
-  q('#trX').onclick = () => dlg.close(); dlg.onclose = () => dlg.remove(); dlg.addEventListener('keydown', e => e.stopPropagation()); dlg.showModal();
+  csv.onclick = async () => { const text = trialCsv(S.openNode.name), rec = record(); await qcSaturation(); await znSaveText(base + '_trials.csv', text, rec, 'Save aligned trials'); };
+  plot.onclick = async () => { const k = one(), rec = record() + 'Shown: ' + (k == null ? 'mean of all regions' : data[0].rois[k].r.name) + '\r\n'; await znSavePlot(base + '_trials', svg(false), rec); };
+  sideOpen({ name: 'trials', title: 'Average trials', cls: 'trialDlg', x: 'trX', tools: [what, csv, plot], draw });
 }
 const TRIAL_HEAD = 'file,position,channel,stimulus,kind,roi,trial,on_frame,time_from_onset,time_unit,dFF0_pct,sem_pct,n';
 function trialCsv(file) {

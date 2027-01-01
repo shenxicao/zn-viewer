@@ -3,8 +3,9 @@
 //
 // How a band is measured, as in the gel tools of ImageJ and of imaging systems:
 //   1. The profile of a lane is the mean gray value of every pixel row, over the width of the lane.
-//   2. A background is taken away from the profile: a straight line from the top to the bottom edge of the band, or a rolling ball.
-//   3. Volume = the sum of what is left between the two edges x the width of the lane in pixels.
+//   2. A background is taken away from the profile: a straight line from the top to the bottom edge of the band, one straight line
+//      under a whole group of bands that touch, or a rolling ball.
+//   3. Volume = the sum of what is left between the two edges x the width of the lane in pixels. A row that two bands share counts half for each.
 // It uses the stored pixel values of the picture. Contrast, gamma and inversion of the figure play no part.
 
 /* ---- the calculation; nothing here touches the page, so the tests run it by itself ---- */
@@ -32,12 +33,69 @@ function core(){
   const at=(p,i)=>{let s=0,n=0;for(let j=i-1;j<=i+1;j++)if(j>=0&&j<p.length){s+=p[j];n++;}return s/n;}; // the height at an edge: mean of three rows
   // the background under one band (rows a..b of the profile)
   function under(p,a,b,bg,whole){
-    if(bg==='none')return new Float64Array(b-a+1);if(bg==='ball')return whole.slice(a,b+1);
+    if(bg==='none')return new Float64Array(b-a+1);if(bg==='ball'||bg==='group')return whole.slice(a,b+1);
     const s=at(p,a),e=at(p,b);return Float64Array.from({length:b-a+1},(_,i)=>b>a?s+(e-s)*i/(b-a):s);
   }
-  function volume(p,a,b,width,bg,whole){
-    const u=under(p,a,b,bg,whole);let raw=0,back=0;for(let i=a;i<=b;i++){raw+=p[i];back+=u[i-a];}
+  const cover=(n,bands)=>{const c=new Uint16Array(n);for(const q of bands)for(let i=q.a;i<=q.e;i++)c[i]++;return c;}; // how many bands hold every row
+  function volume(p,a,b,width,bg,whole,held){ // held: from cover; a row in two bands counts half for each, so that nothing is counted twice
+    const u=under(p,a,b,bg,whole);let raw=0,back=0;for(let i=a;i<=b;i++){const n=held?.[i]||1;raw+=p[i]/n;back+=u[i-a]/n;}
     return {raw:raw*width,back:back*width,volume:(raw-back)*width};
+  }
+  // Bands that follow each other with less than half a band between them form a group. bands: [{a, e}], in order. Gives [first, last, end] of every group
+  function groups(bands){
+    const out=[];for(let i=0;i<bands.length;){let j=i,e=bands[i].e;while(j+1<bands.length&&bands[j+1].a-e<=Math.min(bands[j].e-bands[j].a,bands[j+1].e-bands[j+1].a)/2)e=Math.max(e,bands[++j].e);out.push([i,j,e]);i=j+1;}
+    return out;
+  }
+  // One straight line under every group, from its first to its last edge. A band by itself gets the same line as before. If an outer edge lies on
+  // signal, that line would run above the valleys and take away more than there is. Then the background goes through the lowest valleys instead (the
+  // lower hull of the edges and the valleys), and from the last of them level to the edge on signal. This happens when a valley lies below the line
+  // by what `edges` calls a new rise: 4 times the noise, or 3 % of the height of the group. high: receives the band with that edge if
+  // the edge is at least a quarter as high as the band, both above the new background: a bell-shaped band cut there has lost about 5 % (a Gaussian: 4.8 %).
+  // Below that, the edge can as well lie on a background that is a little higher on this side.
+  function together(p,bands,high){
+    const o=new Float64Array(p.length),noise=4*spread(p)/Math.sqrt(3);
+    for(const [i,j,e] of groups(bands)){
+      const a=bands[i].a,pt=k=>[k,at(p,k)],on=(u,v,k)=>v[0]===u[0]?u[1]:u[1]+(v[1]-u[1])*(k-u[0])/(v[0]-u[0]),A=pt(a),E=pt(e);
+      let H=[A,E];const top=k=>{let m=bands[k].a;for(let x=m;x<=bands[k].e;x++)if(p[x]>p[m])m=x;return m;};
+      if(i<j){
+        const V=[];for(let k=i;k<j;k++){let m=-1,d=1/0;for(let x=top(k)+1;x<top(k+1);x++){const v=at(p,x)-on(A,E,x);if(v<d){d=v;m=x;}}if(m>=0)V.push(pt(m));}
+        let hi=0;for(let k=a;k<=e;k++)hi=Math.max(hi,at(p,k)-Math.min(A[1],E[1],...V.map(v=>v[1])));
+        const rise=Math.max(noise,.03*hi);if(V.some(v=>on(A,E,v[0])-v[1]>rise)){
+          H=[];for(const q of [A,...V,E]){while(H.length>1&&on(H.at(-2),q,H.at(-1)[0])<=H.at(-1)[1])H.pop();H.push(q);}
+          const I=H.slice(1,-1),low=V.filter(v=>{const n=H.findIndex(q=>q[0]>=v[0]);return v[1]-on(H[n-1],H[n],v[0])<=rise;}),over=q=>q[1]-(low.length>1?on(low[0],low.at(-1),q[0]):I[0][1]),left=over(A)>over(E); // which edge is too high, seen from the valleys that reach the background
+          if(left)H[0]=[a,I[0][1]];else H[H.length-1]=[e,I.at(-1)[1]];const b=left?i:j,x=left?a:e,z=H.at(left?0:-1)[1];if(high&&at(p,x)-z>=.25*(at(p,top(b))-z))high.add(b);
+        }
+      }
+      for(let n=1;n<H.length;n++)for(let k=H[n-1][0];k<=H[n][0];k++)o[k]=on(H[n-1],H[n],k);
+    }
+    return o;
+  }
+  // The rim of the wells and the border of a gel also look like bands, but they run on between the lanes. A place near the upper or lower end where
+  // the strips on both sides of the lane stand out by more than 40 % of what the lane does is not a band. beside: the profiles of the two strips
+  function rim(l,beside,y){
+    const n=l.p.length;if(!(y<n*.15||y>n*.85))return false;const own=look(l.p).q,r=Math.max(2,Math.round(n*.006)),top=q=>{let m=0;for(let i=Math.max(0,y-r);i<=Math.min(n-1,y+r);i++)m=Math.max(m,q[i]);return m;};
+    return beside.length>1&&beside.every(p=>top(look(p).q)>.4*own[y]);
+  }
+  // The cut edge of a gel often rises and falls, so that it is not at the same height halfway to the next lanes. From a place near the upper or lower
+  // end of lane l, this follows what is at least 80 % as strong, up and down too. If it runs on past the middle of both gaps (or to the side of the
+  // picture), it is the edge of the gel or of its wells.
+  function edgeLine(img,full,mode,l,pitch,y){
+    const n=l.p.length;if(!(y<n*.15||y>n*.85))return false;const k=look(l.p),need=k.s[y]-.2*k.q[y],low=.5/full,W=img.w,y0=l.y0||0,near=y<n*.15,u=y0+(near?0:Math.floor(n*.8)),v=y0+(near?Math.ceil(n*.2):n)-1;
+    const x0=Math.max(0,Math.round(l.x-pitch*.5)),x1=Math.min(W-1,Math.round(l.x+pitch*.5)),w=x1-x0+1,seen=new Uint8Array(w*(v-u+1)),todo=[];
+    const on=(x,r)=>{const i=(r-u)*w+x-x0;if(seen[i])return;seen[i]=1;const d=img.data[r*W+x];if((mode==='bright'?d*full:mode==='od'?-Math.log10(Math.max(d,low)):(1-d)*full)>=need)todo.push(x,r);};
+    for(let r=Math.max(u,y+y0-2);r<=Math.min(v,y+y0+2);r++)for(let x=l.x0;x<=l.x1;x++)on(x,r);let left=false,right=false;
+    while(todo.length&&!(left&&right)){const r=todo.pop(),x=todo.pop();if(x===x0)left=true;if(x===x1)right=true;for(let b=Math.max(u,r-1);b<=Math.min(v,r+1);b++)for(let a=Math.max(x0,x-1);a<=Math.min(x1,x+1);a++)on(a,b);}
+    return left&&right;
+  }
+  // Bands of one lane that lie side by side: how high the valley between two of them stays, as a part of the smaller peak.
+  // The background is the line under the whole group (together), so a slope makes no difference. bands: [{a, e}], in order. Gives for every
+  // band the higher of its two valleys, or null without a close neighbor. A line under each band would start or end in such a valley.
+  function valleys(p,bands){
+    const out=bands.map(()=>null),base=together(p,bands),h=k=>p[k]-base[k],top=q=>{let m=q.a;for(let i=q.a;i<=q.e;i++)if(p[i]>p[m])m=i;return m;};
+    for(const [i,j] of groups(bands)){
+      for(let k=i;k<j;k++){const u=top(bands[k]),v=top(bands[k+1]);let low=1/0;for(let x=u;x<=v;x++)low=Math.min(low,h(x));const m=Math.min(h(u),h(v)),r=m>0?Math.max(0,low/m):0;for(const z of [k,k+1])out[z]=Math.max(out[z]??0,r);}
+    }
+    return out;
   }
   const spread=p=>{const d=[];for(let i=1;i<p.length;i++)d.push(Math.abs(p[i]-p[i-1]));return 1.4826*med(d)/Math.SQRT2;}; // noise of one row
   // Peaks of a lane that stand out from the valleys beside them by at least `least`. least 0: only prepare
@@ -75,6 +133,32 @@ function core(){
         const lo=k?low(t[k-1],i):0,hi=k<t.length-1?low(i,t[k+1]):n-1,[a,b]=again(l,i,...edges(l,i,lo,hi),lo,hi);return {y:i,a,b};}).filter(b=>b.b-b.a>=2);
     });
   }
+  const width=got=>med(got.flat().map(b=>b.b-b.a))||8,level=h=>Math.max(3,h*.75),lanesAt=(got,k,y,tol)=>got.reduce((n,g,j)=>n+(j!==k&&Math.abs(j-k)<=3&&g.some(b=>Math.abs(b.y-y)<=tol)?1:0),0); // in how many lanes nearby something lies at this height
+  // Leaves out what `rim` recognizes. A line across the gel, such as the front, is stronger inside some lanes and is taken for a band there. So a band
+  // also goes if the rim was found at its height in two or more lanes nearby, and in at least as many as have a band there. beside(k): the strips of lane k.
+  // follow(k, y): is this the edge of the gel (edgeLine)? A band that the end of the picture cuts off is left out too: it cannot be measured
+  function clean(lanes,got,beside,follow){
+    const S=[],out=got.map(()=>[]),left=got.map((g,k)=>g.filter(q=>{if(q.a<=0||q.b>=lanes[k].p.length-1)return false;const no=rim(lanes[k],S[k]??=beside(k),q.y)||!!follow?.(k,q.y);if(no)out[k].push(q);return !no;})),tol=level(width(left));
+    return left.map((g,k)=>g.filter(q=>{const no=lanesAt(out,k,q.y,tol);return no<2||no<lanesAt(left,k,q.y,tol);}));
+  }
+  // Weak bands that lie at the height of a band in a lane nearby. A lane with one very strong band sets the limit of `find` high, and its weak bands
+  // stay below it. A second look with a lower limit takes a peak only if a) two of the lanes at most three places away have a band at this height (one, if there are three lanes or fewer), b) it stands
+  // out from the noise and from the unevenness of its own lane, and c) it runs across the whole lane: the left, the middle and the right third all
+  // show it, and the middle not less than half of the sides (light from a neighbor falls off from the side). parts: the profiles of the three thirds.
+  function faint(lanes,got,share,parts){
+    const L=lanes.map(l=>look(l.p)),h=width(got),tol=level(h),seen=got.map((g,j)=>lanes[j].marker?[]:g),need=lanes.filter(q=>!q.marker).length>3?2:1;
+    return lanes.map((lane,k)=>{
+      if(lane.marker)return [];const l=L[k],n=l.q.length,mine=got[k],rest=[],off=new Uint8Array(n);for(const b of mine)for(let i=b.a;i<=b.b;i++)off[i]=1;for(let i=0;i<n;i++)if(!off[i])rest.push(l.q[i]);
+      const mid=med(rest),grain=1.4826*med(rest.map(v=>Math.abs(v-mid))),least=Math.max(share*.1*l.top,l.noise*5,grain*3);
+      const T=peaks(l,least).filter(i=>!off[i]&&i>n*.008&&i<n*.992&&lanesAt(seen,k,i,tol)>=need),Q=T.length?parts(k).map(p=>look(p).q):[],r=Math.max(2,Math.round(h/4)),out=[];
+      for(const i of T){
+        const t=Q.map(q=>{let m=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++)m=Math.max(m,q[j]);return m;});if(Math.min(...t)<.35*l.q[i]||t[1]<.5*Math.max(t[0],t[2]))continue;
+        const low=(a,b)=>{let m=a;for(let j=a;j<=b;j++)if(l.s[j]<l.s[m])m=j;return m;},up=[...mine.map(b=>b.y),...T].filter(y=>y<i),dn=[...mine.map(b=>b.y),...T].filter(y=>y>i),lo=up.length?low(Math.max(...up),i):0,hi=dn.length?low(i,Math.min(...dn)):n-1;
+        const [a,b]=again(l,i,...edges(l,i,lo,hi),lo,hi);if(b-a>=2)out.push({y:i,a,b,faint:true});
+      }
+      return out;
+    });
+  }
   function one(p,i,near){ // the band at a place that was clicked
     const l=look(p),n=p.length;let k=i;for(let j=Math.max(0,i-near);j<=Math.min(n-1,i+near);j++)if(l.q[j]>l.q[k])k=j;
     if(l.q[k]<l.noise*3)return null;const [a,b]=again(l,k,...edges(l,k,0,n-1),0,n-1);return b-a>=2?{y:k,a,b}:null;
@@ -101,15 +185,18 @@ function core(){
     // noise is left out, and strong bands are cut to a common height, so that weak lanes count too
     const v=Float32Array.from(t).sort(),at=q=>v[Math.min(v.length-1,v.length*q|0)],noise=at(.5)+4*(at(.75)-at(.5)),cap=Math.max(noise*3,at(.985)*.5),c=new Float64Array(w);
     for(let y=0;y<h;y++){const r=open(t.subarray(y*w,y*w+w),Math.max(1,Math.round(w*.006)));for(let x=0;x<w;x++)if(r[x]>noise)c[x]+=Math.min(r[x],cap);} // thin specks go: a band is wider
-    const soft=a=>{const r=Math.max(1,Math.round(w*.004));return a.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-r);j<=Math.min(w-1,i+r);j++){s+=a[j];n++;}return s/n;});},z=soft(soft(c)).map(Math.sqrt),top=[...z].sort((a,b)=>a-b)[w*.95|0];if(!(top>0))return [];
+    const soft=a=>{const r=Math.max(1,Math.round(w*.002));return a.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-r);j<=Math.min(w-1,i+r);j++){s+=a[j];n++;}return s/n;});},z=soft(soft(c)).map(Math.sqrt),top=[...z].sort((a,b)=>a-b)[w*.95|0];if(!(top>0))return [];
     const E=[];let up=true,hi=0,lo=0; // peaks and the valleys between them
     for(let i=0;i<=w;i++){const q=i<w?z[i]:-1;if(up){if(q>z[hi])hi=i;if(q<z[hi]*.82-.04*top){if(z[hi]>.25*top)E.push([lo,hi]);up=false;lo=Math.min(i,w-1);}}else{if(q>=0&&q<z[lo])lo=i;if(q>z[lo]+Math.max(.06*top,.18*z[lo])){up=true;hi=i;}}}
     let L=E.map(([a,i],k)=>{const e=E[k+1]?E[k+1][0]:w-1,m=.6*Math.min(z[i],.9*top);let l=i,r=i;while(l>a&&z[l-1]>m)l--;while(r<e&&z[r+1]>m)r++;return [l,r+1];});
     const mid=(a,q)=>a.map(l=>l[1]-l[0]).sort((x,y)=>x-y)[Math.floor(a.length*q)];L=L.filter(l=>l[1]-l[0]>.35*mid(L,.5));const u=mid(L,.3);
     // lanes that touch each other make one wide peak: it is divided at its lowest places
-    return L.flatMap(([a,b])=>{const n=Math.max(1,Math.round((b-a)/u)),cut=[a];for(let k=1;k<n;k++){const m=Math.round(a+(b-a)*k/n);let best=m;for(let i=Math.round(m-u/4);i<=m+u/4;i++)if(z[i]<z[best])best=i;cut.push(best);}cut.push(b);return cut.slice(1).map((e,k)=>({x:(e+cut[k])/2*f,w:(e-cut[k])*f}));});
+    const R=L.flatMap(([a,b])=>{const n=Math.max(1,Math.round((b-a)/u)),cut=[a];for(let k=1;k<n;k++){const m=Math.round(a+(b-a)*k/n);let best=m;for(let i=Math.round(m-u/4);i<=m+u/4;i++)if(z[i]<z[best])best=i;cut.push(best);}cut.push(b);return cut.slice(1).map((e,k)=>({x:(e+cut[k])/2*f,w:(e-cut[k])*f}));});
+    // an empty lane: where the lanes stand at even distances, a gap of two, three or four distances holds one, two or three more. Without them the lanes behind would get wrong numbers
+    const D=R.slice(1).map((l,i)=>l.x-R[i].x),m=med(D);if(R.length<4||D.filter(v=>Math.abs(v-m)<.1*m).length<.6*D.length)return R;
+    return R.flatMap((l,i)=>{const n=i?Math.round(D[i-1]/m):1,even=n>1&&n<5&&Math.abs(D[i-1]-n*m)<.15*m;return [...(even?Array.from({length:n-1},(_,k)=>({x:R[i-1].x+D[i-1]*(k+1)/n,w:med(R.map(q=>q.w))})):[]),l];});
   }
-  return {columns,med,profile,ball,under,volume,find,one,rows};
+  return {columns,med,profile,ball,under,together,rim,edgeLine,cover,volume,valleys,find,faint,clean,one,rows};
 }
 
 /* ---- the words. The viewer sends their translations (lang/); # is a number ---- */
@@ -117,7 +204,7 @@ const WORDS={
   tab:'Measure bands',title:'Band intensity',lead:'Measures how strong every band is, from the stored pixel values. The figure is not changed.',
   tipBox:'Click a band to select it. Drag its upper or lower edge to change it, or its middle to move it. Double-click an empty place to add a band.',
   find:'Find bands again',weak:'Weak bands',fewer:'fewer',more:'more',keep:'Bands you changed or added stay as they are.',
-  bg:'Background',line:'Straight line under each band',ball:'Rolling ball',none:'None (not advised)',radius:'Radius: # pixels',
+  bg:'Background',line:'Straight line under each band',group:'One straight line under touching bands',ball:'Rolling ball',none:'None (not advised)',radius:'Radius: # pixels',
   width:'Lane width: #% of the lane spacing',signal:'Signal of dark bands',inv:'Gray value',od:'Optical density',
   compare:'Compare',ref:'Reference lane (= 1)',ctl:'Loading control',noctl:'None',row:'Band row',marker:'Measure the marker lane too',area:'Only the area of the figure',
   sel:'Selected band',nosel:'No band is selected.',lane:'Lane',newrow:'New row',fill:'Same band in every lane',fillTip:'Adds the band at this height to the lanes where none was found, so that a weak or missing band gets a number too.',del:'Delete band',
@@ -132,12 +219,15 @@ const WORDS={
   wTurn:'The picture was turned or straightened after the bands were measured, so they were found again.',
   wRef:'No usable band to compare with',wSize:'To see sizes here, confirm the ladder in the step “Marker” of the figure.',
   wLanes:'The figure has # lanes, but the bands look like # lanes. Wrong lanes give wrong numbers.',wOff:'Some lanes of the figure do not lie on the bands. Wrong lanes give wrong numbers.',useLanes:'Use the # lanes of the bands',keepLanes:'Keep the lanes of the figure',
+  wNear:'# bands lie so close to a neighbor that the valley between them is still above the background. The line under each band starts or ends in that valley, so it takes away part of the band and the number is too low. Use one line under the bands that touch, or compare with the rolling ball: the edges of the bands stay, and you see whether shares and order change.',useGroup:'One line under touching bands',wAuto:'The lanes were set from the bands: # instead of the # that were guessed for the figure. Look whether every lane is there.',backLanes:'Back to the # lanes of the figure',useBall:'Measure with the rolling ball',near:'Close to a neighbor, reads low',
+  wHigh:'Bands with an outer edge on signal: #. The edge is much higher than the valley on the other side of the band, so part of the band or a neighbor probably lies outside. The number can be too low, and the shares of this lane may be off. Look at the profile: drag the edge to where it is flat, or add the missing band. If it is flat there already, leave it.',high:'Edge on signal',under:'No signal above the background',
+  tipNear:'Two bands touch? Look at the valley between them in the profile. If it is still above the background, use one line under both, or the rolling ball.',
   how:'How it is calculated',
-  how1:'Profile: the mean of every pixel row, over the width of the lane. Volume: the sum of the profile minus the background, between the two edges of the band, times the lane width in pixels.',
-  how2:'Straight line: from the profile at the upper edge to the profile at the lower edge, as with the line tool in ImageJ. Rolling ball: the background follows the profile but cannot enter peaks narrower than the ball. The ball must be larger than the widest band. On a sloping background the line is more exact; where bands overlap, the ball is.',
+  how1:'Profile: the mean of every pixel row, over the width of the lane. Volume: the sum of the profile minus the background, between the two edges of the band, times the lane width in pixels. A row that two bands share counts half for each.',
+  how2:'Straight line: from the profile at the upper edge to the profile at the lower edge, as with the line tool in ImageJ. One line under touching bands: from the first to the last edge of the group, and each band keeps the rows between its own edges. If that line would run above a valley, it goes through the lowest valleys instead, and level to the edge that lies on signal. Rolling ball: the background follows the profile but cannot enter peaks narrower than the ball. The ball must be larger than the widest band. On a sloping background the line is more exact; where bands overlap, the ball is.',
   how3:'Relative: volume divided by the volume of the same row in the reference lane. With a loading control, each volume is first divided by the control band of its own lane.',
   how4:'Numbers from different gels or exposures cannot be compared directly. Check with a dilution series that your signal is in the linear range.',
-  how5:'A band is found where the profile stands out from the valleys beside it. Finding is only a help: check the edges of every band.'
+  how5:'A band is found where the profile stands out from the valleys beside it. Close to the upper and lower end, what runs on between the lanes is left out: it is the rim of the wells, the front or the border of the gel. A much weaker band is taken too if lanes nearby have a band at the same height and it runs across the whole lane. Finding is only a help: check the edges of every band.'
 };
 
 const STYLE=`
@@ -176,7 +266,7 @@ function page(C,W){
   let words={},on=false,sel=-1,drag=null,lum=1,R=null,said='',view=null,shot=null,A,E,box,cv,tab,pan;
   const w=(k,...n)=>{let i=0;return (words[W[k]]||W[k]).replace(/#/g,()=>n[i++]??'#');},eng=(k,...n)=>{let i=0;return W[k].replace(/#/g,()=>n[i++]);};
   const start=()=>({v:1,key:key(),share:.05,bg:'line',radius:0,width:50,sig:'inv',ref:-1,ctl:0,marker:false,area:false,bands:[]}),key=()=>JSON.stringify([A.S.rotation,A.S.orient,A.S.perspective||null]);
-  const B=()=>A.S.znBands;
+  const B=()=>A.S.znBands,NEAR=.1; // a valley of 10 % of the smaller peak: from there on the line takes about 10 % or more from the smaller band (tests/bands_test.js)
 
   /* what the file holds */
   function full(){ // the largest value a pixel of this file can have; some systems store 12 or 14 bits in 16 and say so
@@ -199,8 +289,11 @@ function page(C,W){
     const N=other.v,L=S.lanes.filter(l=>!l.hidden),near=(x,a,d)=>a.some(l=>Math.abs(l.x-x)<d);if(B().keepLanes||N.length<2)return null;
     const p=C.med(N.slice(1).map((l,i)=>l.x-N[i].x));return N.length===L.length&&N.every(l=>near(l.x,L,p*.4))?null:{N,n:L.length,p};
   }
-  function useLanes({N,p}){ // names, markers and conditions stay with the nearest lane
-    const S=A.S,old=S.lanes,from=N.map(n=>{let k=-1,d=p*.5;old.forEach((l,i)=>{const e=Math.abs(l.x-n.x);if(e<d&&(k<0||!old[k].name||l.name)){d=e;k=i;}});return k;}),to=new Map();old.forEach((l,i)=>{let k=0;N.forEach((n,j)=>{if(Math.abs(n.x-l.x)<Math.abs(N[k].x-l.x))k=j;});to.set(i,k);});
+  // A marker that somebody chose, confirmed or corrected. The others, and the name M that they got, are a guess of the figure for lanes that were guessed too.
+  const firm=m=>m.ladderLocked||m.userAssigned||m.bandMode==='fixed'||m.bands?.some(b=>b.manual),guessedM=i=>A.S.lanes[i].name==='M'&&A.S.markers.some(m=>m.lane===i&&!firm(m));
+  function useLanes({N,p}){ // names, chosen markers and conditions stay with the nearest lane; a guessed marker does not move to another lane, where it would hide a sample
+    const S=A.S;S.lanes.forEach((l,i)=>{if(guessedM(i))l.name='';});S.markers=S.markers.filter(firm);
+    const old=S.lanes,from=N.map(n=>{let k=-1,d=p*.5;old.forEach((l,i)=>{const e=Math.abs(l.x-n.x);if(e<d&&(k<0||!old[k].name||l.name)){d=e;k=i;}});return k;}),to=new Map();old.forEach((l,i)=>{let k=0;N.forEach((n,j)=>{if(Math.abs(n.x-l.x)<Math.abs(N[k].x-l.x))k=j;});to.set(i,k);});
     S.lanes=N.map((n,i)=>({name:'',...(from[i]>=0?old[from[i]]:{}),hidden:false,x:n.x}));S.markers=S.markers.map(m=>({...m,lane:to.get(m.lane)})).filter((m,i,a)=>a.findIndex(o=>o.lane===m.lane)===i);
     S.conditions.forEach(c=>{const v=c.values;c.values=from.map(k=>k>=0?v[k]||'':'');});S.groups=S.groups.map(g=>({...g,from:to.get(g.from),to:to.get(g.to)}));S.lanePitch=p;S.laneHalfW=Math.max(1,p*.3);S.laneLinked=false;A.selLane=-1;A.fixIndices();
     const b=B();b.bands=[];b.ref=-1;b.ctl=0;find();save();
@@ -216,9 +309,10 @@ function page(C,W){
     const b=B(),rot=A.ensureRot(),L=lanes(),bright=A.S.bright;full();const r=radius();if(b.bg==='ball')L.forEach(l=>{l.ball=C.ball(l.p,r);});
     const all=b.bands.map((q,i)=>{
       const k=laneOf(L,q),l=L[k];if(!l||l.marker&&!b.marker)return null;const a=Math.max(0,q.y0-l.y0),e=Math.min(l.p.length-1,q.y1-l.y0);if(e-a<1)return null;
-      const v=C.volume(l.p,a,e,l.x1-l.x0+1,b.bg,l.ball);let sat=0;for(let y=a+l.y0;y<=e+l.y0;y++)for(let x=l.x0;x<=l.x1;x++){const z=rot.data[y*rot.w+x];if(bright?z>=full.hi:z<=full.lo)sat++;}
-      const s=sure()?A.estimateInfo((q.y0+q.y1)/2):null;return {i,k,lane:l,r:q.r,a,e,y:(q.y0+q.y1)/2,sat,hand:!!q.m,size:s,...v};
+      let sat=0;for(let y=a+l.y0;y<=e+l.y0;y++)for(let x=l.x0;x<=l.x1;x++){const z=rot.data[y*rot.w+x];if(bright?z>=full.hi:z<=full.lo)sat++;}
+      const s=sure()?A.estimateInfo((q.y0+q.y1)/2):null;return {i,k,lane:l,r:q.r,a,e,y:(q.y0+q.y1)/2,sat,hand:!!q.m,size:s};
     }).filter(Boolean);
+    L.forEach((l,k)=>{const mine=all.filter(q=>q.k===k),held=C.cover(l.p.length,mine);const own=[...mine].sort((x,y)=>x.a-y.a),high=new Set(),t=C.together(l.p,own,high);if(b.bg==='group')l.ball=t;own.forEach((q,i)=>{q.high=high.has(i)&&(b.bg==='line'||b.bg==='group');});for(const q of mine)Object.assign(q,C.volume(l.p,q.a,q.e,l.x1-l.x0+1,b.bg,l.ball,held));});
     const ids=[...new Set(all.map(q=>q.r))].map(id=>({id,y:C.med(all.filter(q=>q.r===id).map(q=>q.y))})).sort((x,y)=>x.y-y.y),no=new Map(ids.map((r,i)=>[r.id,i+1]));
     const inLane=(k,id)=>all.find(q=>q.k===k&&q.r===id),good=q=>q&&!q.sat&&q.volume>0;let ref=L.findIndex(l=>l.i===b.ref&&(!l.marker||b.marker));if(ref<0)ref=L.findIndex((l,k)=>!l.marker&&all.some(q=>q.k===k&&good(q)));
     for(const q of all){
@@ -226,17 +320,24 @@ function page(C,W){
       const div=o=>{if(!o)return null;if(!b.ctl)return o.volume;const c=inLane(o.k,b.ctl);return good(c)?o.volume/c.volume:null;},r0=inLane(ref,q.r);
       q.norm=b.ctl?div(q):null;const d=good(r0)?div(r0):null,m=div(q);q.rel=d>0&&m!=null&&!q.sat?m/d:null;
     }
-    all.sort((x,y)=>x.k-y.k||x.y-y.y);return R={L,all,rows:ids,no,ref,r};
+    all.sort((x,y)=>x.k-y.k||x.y-y.y);
+    L.forEach((l,k)=>{const mine=all.filter(q=>q.k===k).sort((x,y)=>x.a-y.a);C.valleys(l.p,mine).forEach((v,i)=>{mine[i].valley=v;mine[i].near=b.bg==='line'&&v>=NEAR;});});
+    return R={L,all,rows:ids,no,ref,r};
   }
+  function strips(l){ // the picture halfway to the lanes on both sides
+    const rot=A.ensureRot(),d=A.S.lanePitch||A.S.laneHalfW/.3,h=Math.max(1,d*.06),F=full();return [-.5,.5].map(k=>l.x+k*d).filter(x=>x-h>=0&&x+h<rot.w-1).map(x=>C.profile(rot,Math.round(x-h),Math.round(x+h),l.y0,l.y1,F,mode()));
+  }
+  function thirds(l){const rot=A.ensureRot(),F=full(),w=(l.x1-l.x0+1)/3;return [0,1,2].map(k=>{const a=Math.round(l.x0+k*w);return C.profile(rot,a,Math.max(a,Math.round(l.x0+(k+1)*w-1)),l.y0,l.y1,F,mode());});} // the left, middle and right part of a lane
   function find(hands){
-    const b=B(),L=lanes(),got=C.find(L,b.share),keep=(hands||[]),out=keep.map(q=>({...q}));
+    const b=B(),L=lanes(),side=k=>strips(L[k]),pitch=A.S.lanePitch||A.S.laneHalfW/.3,edge=(k,y)=>C.edgeLine(A.ensureRot(),full(),mode(),L[k],pitch,y),strong=C.clean(L,C.find(L,b.share),side,edge),weak=C.faint(L,strong,b.share,k=>thirds(L[k])),got=C.clean(L,strong.map((g,k)=>[...g,...weak[k]].sort((x,y)=>x.y-y.y)),side,edge),keep=(hands||[]),out=keep.map(q=>({...q}));
     got.forEach((g,k)=>g.forEach(q=>{const y0=q.a+L[k].y0,y1=q.b+L[k].y0;if(!keep.some(h=>laneOf(L,h)===k&&h.y0<y1&&h.y1>y0&&Math.min(h.y1,y1)-Math.max(h.y0,y0)>.4*Math.min(h.y1-h.y0,y1-y0)))out.push({x:L[k].x,y0,y1,c:q.y+L[k].y0});}));
-    const list=out.map(q=>({q,lane:laneOf(L,q),y:q.c??(q.y0+q.y1)/2,h:q.y1-q.y0})).filter(q=>q.lane>=0),ctl=B().ctl,old=ctl&&R?.rows.find(r=>r.id===ctl)?.y;
+    const list=out.map(q=>({q,lane:laneOf(L,q),y:q.c??(q.y0+q.y1)/2,h:q.y1-q.y0})).filter(q=>q.lane>=0),ctl=B().ctl,old=ctl?R?.rows.find(r=>r.id===ctl)?.y:null; // no loading control stays none
     C.rows(list.map(o=>o));list.forEach(o=>{o.q.r=o.r;delete o.q.c;});b.bands=list.map(o=>o.q);b.key=key();
     if(old!=null){const t=list.map(o=>[Math.abs(o.y-old),o.r]).sort((x,y)=>x[0]-y[0])[0];b.ctl=t&&t[0]<=20?t[1]:0;}sel=-1;
   }
   function ready(){ // the state of this picture; bands are found when the view is opened for the first time
-    if(!B()){said='';A.S.znBands=start();find();A.commit();}else if(B().key!==key()){A.S.znBands={...B(),bands:[],ctl:0};find();said='wTurn';A.commit();}
+    if(!B()){said='';const S=A.S;S.znBands=start();const o=S.lanes.some((l,i)=>(l.name||'').trim()&&!guessedM(i))||S.markers.some(firm)||S.conditions.length||S.groups.length?null:other(); // nothing was typed for these lanes yet
+      if(o){const old=JSON.stringify({lanes:S.lanes,markers:S.markers,lanePitch:S.lanePitch,laneHalfW:S.laneHalfW,laneLinked:S.laneLinked});useLanes(o);B().guess=old;B().auto=[o.N.length,o.n];}else find();A.commit();}else if(B().key!==key()){A.S.znBands={...B(),bands:[],ctl:0};find();said='wTurn';A.commit();}
   }
   const save=()=>{said='';A.commit();};
 
@@ -270,7 +371,7 @@ function page(C,W){
     g.fillStyle='#ffffff0a';g.fillRect(px,Y(l.y0),pw,(l.y1-l.y0)*view.ky);g.fillStyle=text;g.textAlign='left';g.fillText(w('profile',l.name||l.i+1),px,TOP+2);
     for(const q of R.all.filter(q=>q.k===k)){const u=C.under(l.p,q.a,q.e,b.bg,l.ball);g.beginPath();g.moveTo(V(u[0]),yy(q.a));for(let i=q.a;i<=q.e;i++)g.lineTo(V(l.p[i]),yy(i));for(let i=q.e;i>=q.a;i--)g.lineTo(V(u[i-q.a]),yy(i));g.fillStyle=q.sat?'#ff9f4366':q.i===sel?'#4d9dffb0':'#4d9dff55';g.fill();
       g.strokeStyle=q.i===sel?'#fff':'#4d9dff';g.lineWidth=1;for(const i of [q.a-.5,q.e+.5]){g.beginPath();g.moveTo(px,yy(i));g.lineTo(px+pw,yy(i));g.stroke();}
-      if(b.bg==='line'){g.strokeStyle='#ffb454';g.lineWidth=1.5;g.beginPath();g.moveTo(V(u[0]),yy(q.a));g.lineTo(V(u.at(-1)),yy(q.e));g.stroke();}
+      if(b.bg==='line'||b.bg==='group'){g.strokeStyle='#ffb454';g.lineWidth=1.5;g.beginPath();g.moveTo(V(u[0]),yy(q.a));g.lineTo(V(u.at(-1)),yy(q.e));g.stroke();}
       g.fillStyle=text;g.textAlign='right';g.fillText(String(q.no),px+pw-3,(yy(q.a)+yy(q.e))/2+4);}
     if(b.bg==='ball'){g.strokeStyle='#ffb454';g.lineWidth=1.5;g.beginPath();l.ball.forEach((v,i)=>i?g.lineTo(V(v),yy(i)):g.moveTo(V(v),yy(i)));g.stroke();}
     g.strokeStyle='#e8edf3';g.lineWidth=1.2;g.beginPath();l.p.forEach((v,i)=>i?g.lineTo(V(v),yy(i)):g.moveTo(V(v),yy(i)));g.stroke();
@@ -283,15 +384,15 @@ function page(C,W){
   function table(){
     const t=$('table'),h=$('tr'),b=B(),cols=['lane','row',...(R.all.some(q=>q.size)?['size']:[]),'volume','share','rel','note'];for(const c of cols)h.append($('th','',w(c)));t.append(h);
     if(!R.all.length){pan.replaceChildren($('div','e',w(R.L.length?'nobands':'nolanes')));return;}
-    for(const q of R.all){const r=$('tr',q.i===sel?'on':'');r.dataset.i=q.i;const v={lane:laneName(q.lane),row:q.no,size:q.size?(q.size.extrap?'≈ ':'')+size(q)+' '+unit():'–',volume:num(q.volume),share:q.share==null?'–':q.share.toFixed(1).replace('-0.0','0.0'),rel:rel(q.rel),note:q.sat?w('sat'):q.rel==null?w('wRef'):''};
-      for(const c of cols)r.append($('td',c==='note'&&q.sat?'s':'',v[c]));r.onclick=()=>{sel=q.i;show();};t.append(r);}
+    for(const q of R.all){const r=$('tr',q.i===sel?'on':'');r.dataset.i=q.i;const v={lane:laneName(q.lane),row:q.no,size:q.size?(q.size.extrap?'≈ ':'')+size(q)+' '+unit():'–',volume:num(q.volume),share:q.share==null?'–':q.share.toFixed(1).replace('-0.0','0.0'),rel:rel(q.rel),note:[q.sat?w('sat'):q.rel==null?w('wRef'):'',q.near?w('near'):'',q.high?w('high'):'',q.volume<=0?w('under'):''].filter(Boolean).join(' · ')};
+      for(const c of cols)r.append($('td',c==='note'&&(q.sat||q.near||q.high||q.volume<=0)?'s':'',v[c]));r.onclick=()=>{sel=q.i;show();};t.append(r);}
     const y=pan.scrollTop;pan.replaceChildren(t);pan.scrollTop=y;const s=t.querySelector('tr.on');if(s&&(s.offsetTop<pan.scrollTop+26||s.offsetTop+s.offsetHeight>pan.scrollTop+pan.clientHeight))pan.scrollTop=s.offsetTop-pan.clientHeight/2;
   }
   // The tables stay in English in every language. One line per band, with all that is needed to repeat the measurement.
   function rowsOut(){
-    const b=B(),f=A.S.file,ctl=b.ctl?R.no.get(b.ctl)??'':'',L=R.L[R.ref],out=[['file','lane','lane_name','band_row','size_'+unit(),'size_from_ladder','volume','percent_of_lane','relative','reference_lane','loading_control_row','volume_per_control','saturated_pixels','total_before_background','background','left_px','right_px','top_px','bottom_px','edges','background_method','ball_radius_px','signal','largest_possible_value','picture_turned_degrees']];
+    const b=B(),f=A.S.file,ctl=b.ctl?R.no.get(b.ctl)??'':'',L=R.L[R.ref],out=[['file','lane','lane_name','band_row','size_'+unit(),'size_from_ladder','volume','percent_of_lane','relative','reference_lane','loading_control_row','volume_per_control','saturated_pixels','total_before_background','background','left_px','right_px','top_px','bottom_px','edges','background_method','ball_radius_px','signal','largest_possible_value','picture_turned_degrees','valley_to_neighbor_percent','remark']];
     const n=v=>v==null?'':String(+v.toPrecision(8));
-    for(const q of R.all)out.push([f.name,q.lane.i+1,q.lane.name,q.no,size(q)??'',!q.size?'':q.size.extrap?'outside the ladder':'yes',n(q.volume),n(q.share),n(q.rel),L?L.i+1:'',ctl,n(q.norm),q.sat,n(q.raw),n(q.back),q.lane.x0,q.lane.x1,q.a+q.lane.y0,q.e+q.lane.y0,q.hand?'set by hand':'found',{line:'straight line',ball:'rolling ball',none:'none'}[b.bg],b.bg==='ball'?R.r:'',{bright:'gray value',dark:'largest possible value - gray value',od:'log10(largest possible value / gray value)'}[mode()],full(),+(+A.S.rotation||0).toFixed(3)]);
+    for(const q of R.all)out.push([f.name,q.lane.i+1,q.lane.name,q.no,size(q)??'',!q.size?'':q.size.extrap?'outside the ladder':'yes',n(q.volume),n(q.share),n(q.rel),L?L.i+1:'',ctl,n(q.norm),q.sat,n(q.raw),n(q.back),q.lane.x0,q.lane.x1,q.a+q.lane.y0,q.e+q.lane.y0,q.hand?'set by hand':'found',{line:'straight line',group:'one straight line under touching bands',ball:'rolling ball',none:'none'}[b.bg],b.bg==='ball'?R.r:'',{bright:'gray value',dark:'largest possible value - gray value',od:'log10(largest possible value / gray value)'}[mode()],full(),+(+A.S.rotation||0).toFixed(3),q.valley==null?'':+(100*q.valley).toFixed(1),[q.near?'the line under the band ends in a valley above the background: reads low':'',q.high?'outer edge probably on signal: may read low':'',q.volume<=0?'no signal above the background':''].filter(Boolean).join('; ')]);
     return out;
   }
   const cell=v=>{v=String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;},base=()=>A.S.file.name.replace(/\.[^.]+$/,'');
@@ -311,10 +412,13 @@ function page(C,W){
     P.replaceChildren();add($('h3','',w('title')),$('p','',w('lead')));
     const n=R.all.filter(q=>q.sat).length;if(said)warn(said);if(n)warn(n>1?'wSat':'wSat1',n);if(/\.jpe?g$/i.test(A.S.file.name))warn('wJpg');else if(A.S.file.bits<=8)warn('w8');if(A.rawRGB)warn('wCol');
     const o=other();if(o){o.n===o.N.length?warn('wOff'):warn('wLanes',o.n,o.N.length);const u=btn('useLanes',()=>useLanes(o),'p');u.textContent=w('useLanes',o.N.length);u.id='znBu';row(u,btn('keepLanes',()=>{b.keepLanes=true;save();}));}
+    if(b.auto){warn('wAuto',...b.auto);const u=btn('backLanes',()=>{Object.assign(A.S,JSON.parse(b.guess));delete b.guess;delete b.auto;b.keepLanes=true;b.bands=[];b.ref=-1;b.ctl=0;A.selLane=-1;A.fixIndices();find();save();});u.textContent=w('backLanes',b.auto[1]);u.id='znBback';row(u);}
     add($('p','',w('tipBox')));
     slide(()=>w('weak'),0,100,1,Math.round(100*Math.log(b.share/.3)/Math.log(.005/.3)),v=>{b.share=+(.3*(.005/.3)**(v/100)).toPrecision(4);find(b.bands.filter(q=>q.m));light();},'znBs',save);const e=$('div','ends');e.append($('span','',w('fewer')),$('span','',w('more')));add(e);
     row(btn('find',()=>{find(b.bands.filter(q=>q.m));save();}),btn('lanes',()=>{turn(false);document.querySelector('[data-stage-view=raw]').click();}));if(b.bands.some(q=>q.m))add($('p','',w('keep')));
-    pick(w('bg'),[['line',w('line')],['ball',w('ball')],['none',w('none')]],b.bg,v=>{b.bg=v;save();},'znBb');
+    pick(w('bg'),[['line',w('line')],['group',w('group')],['ball',w('ball')],['none',w('none')]],b.bg,v=>{b.bg=v;save();},'znBb');
+    {const n=R.all.filter(q=>q.high).length;if(n){warn('wHigh',n);P.lastChild.id='znBhigh';}}
+    if(b.bg==='line'){const n=R.all.filter(q=>q.near).length;if(n){warn('wNear',n);P.lastChild.id='znBnear';row(btn('useGroup',()=>{b.bg='group';save();},'p'),btn('useBall',()=>{b.bg='ball';save();}));}else if(R.all.some(q=>q.valley>.03))add($('p','',w('tipNear')));}
     if(b.bg==='ball')slide(v=>w('radius',v),4,Math.max(60,Math.round(area().h/3)),1,R.r,v=>{b.radius=v;light();},'znBr',save);
     slide(v=>w('width',v),20,100,1,b.width,v=>{b.width=v;light();},'znBw',save);
     if(!A.S.bright)pick(w('signal'),[['inv',w('inv')],['od',w('od')]],b.sig,v=>{b.sig=v;save();},'znBo');
@@ -374,7 +478,8 @@ function page(C,W){
   function label(){tab.textContent=w('tab');}
   addEventListener('load',()=>{
     A=window.App;E=window.Engine;const seg=document.querySelector('#stageSwitcher .stage-seg'),st=document.getElementById('stage'),p=document.getElementById('panel');if(!A||!seg||!st||!p)return;
-    tab=$('button','stage-seg-btn');tab.type='button';tab.id='znBtab';tab.setAttribute('role','tab');tab.onclick=()=>turn(true);label();seg.append(tab);seg.addEventListener('click',e=>{if(on&&e.target.closest('[data-stage-view]'))turn(false);},true);
+    tab=$('button','stage-seg-btn');tab.type='button';tab.id='znBtab';tab.setAttribute('role','tab');tab.onclick=()=>turn(true);label();const put=()=>{const g=document.querySelector('#stageSwitcher .stage-seg');if(!g||tab.parentElement===g)return;g.append(tab);g.addEventListener('click',e=>{if(on&&e.target.closest('[data-stage-view]'))turn(false);},true);if(on)g.querySelectorAll('[data-stage-view]').forEach(b=>b.classList.remove('on'));};put();
+    if(window.I18N)I18N.onChange(()=>setTimeout(put)); // GelFigure builds these buttons anew in the other language
     const v=$('div');v.id='znB';box=$('div');box.id='znBG';cv=$('canvas');cv.tabIndex=0;pan=$('div');pan.id='znBT';box.append(cv);const bar=$('div');bar.id='znBS';v.append(box,bar,pan);st.append(v);const s=$('div');s.id='znBP';p.append(s);hands();new ResizeObserver(draw).observe(box);
     A.on(what=>{if(!on)return;if(!A.S)return turn(false);if(what==='loaded'){sel=-1;said='';}if(!drag){ready();show();}});
     addEventListener('message',e=>{if(e.source!==parent||!e.data)return;if(e.data.words&&typeof e.data.words==='object'){words=e.data.words;label();show();}if(e.data.look)requestAnimationFrame(draw);if(e.data.cmd==='bands'){if(A.S)turn(true);else{const n=x=>{if(x==='loaded'){A.listeners.splice(A.listeners.indexOf(n),1);turn(true);}};A.on(n);}}});

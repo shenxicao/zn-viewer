@@ -124,7 +124,7 @@ let cachedMasks;
 const histogram = new Uint32Array(65536);
 self.onmessage = e => { const m = e.data; try {
   if ('fixed' in m){cachedMasks=m.fixed;return;}
-  let d = m.raw; if (m.comp === 5) d = zstd(d); else if (m.comp === 6) { const hs = d[0]; let hilo = false; if (hs === 3 && d[1] === 1) hilo = (d[2] & 1) === 1; else if (hs !== 1) throw new Error('Unknown Zstd header in the CZI file.'); d = zstd(d.subarray(hs), hilo); }
+  let d = m.raw; if (m.comp === 4) d = jxr(d, m.bps, 1, m.W, m.H); else if (m.comp === 5) d = zstd(d); else if (m.comp === 6) { const hs = d[0]; let hilo = false; if (hs === 3 && d[1] === 1) hilo = (d[2] & 1) === 1; else if (hs !== 1) throw new Error('Unknown Zstd header in the CZI file.'); d = zstd(d.subarray(hs), hilo); }
   const bps = m.bps, n = m.W * m.H; if (d.byteOffset % bps) d = d.slice(); if (d.length < n * bps) throw new Error('A CZI sub-block is shorter than expected.');
   const a = bps === 1 ? d : bps === 2 ? new Uint16Array(d.buffer, d.byteOffset, n) : new Float32Array(d.buffer, d.byteOffset, n);
   if (m.full) { // the whole plane, with what is needed to show it: how often each value occurs and, for playback, a b x b mean
@@ -301,7 +301,20 @@ function riPixelsB(r, pose, st) {
   } // an ROI smaller than one bin: its bin
   return out;
 }
+// Edge pixels by the part inside (off unless chosen): every pixel is divided into 4 x 4 points, and its index stands in the list once for every point
+// inside the region. The mean over the list is then the weighted mean, and a region that moves by a part of a pixel no longer jumps by whole pixels.
+const RI_SUB = 4;
+function riWeighted(r, pose, h, st) {
+  const b = st?.fill ? st.b : 1, ox = st?.fill ? st.ox || 0 : 0, oy = st?.fill ? st.oy || 0 : 0, nx = st?.fill ? st.nx : h.nx, ny = st?.fill ? st.ny : h.ny, up = st?.fill || !h.flipY;
+  const R = riRadius(r) + b, a = -pose.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), out = [], K = RI_SUB, x0 = Math.max(0, Math.floor((pose.cx - ox - R) / b)), x1 = Math.min(nx - 1, Math.ceil((pose.cx - ox + R) / b)), y0 = Math.max(0, Math.floor((pose.cy - oy - R) / b)), y1 = Math.min(ny - 1, Math.ceil((pose.cy - oy + R) / b));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) {
+    const dx = ox + (x + (i + .5) / K) * b - pose.cx, dy = oy + (y + (j + .5) / K) * b - pose.cy; if (riInside(r, dx * cs - dy * sn, dx * sn + dy * cs)) out.push((up ? y : ny - 1 - y) * nx + x);
+  }
+  return out;
+}
+const riCount = n => RI.edge ? Math.round(n / RI_SUB ** 2) : n; // pixels in such a list
 function riPx(r, pose, h, st) {
+  if (RI.edge) { const w = riWeighted(r, pose, h, st); if (w.length) return w; }
   return st && st.fill ? riPixelsB(r, pose, st) : riPixels(r, pose, h);
 }
 function riArea(r) {
@@ -355,7 +368,7 @@ function riLoad(node) {
   znDefaults(); RI.bgSub = true; RI.bgMode = 'roi'; RI.window = 'each';
   RI.ch = 0; RI.den = 1; RI.pre = 5; RI.post = 3; RI.rest = null; RI.ref = -1; RI.delay = 0; RI.mark = 'off'; RI.ctlWait = null;
   RI.provenance = null; RI.emptySaved=false; RI.names = {}; RI.stims = []; RI.marking = false; RI.qc = null;
-  RI.xr = null; SD.px = 0; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; SD.thrHand = SD.rHand = false; sdForget(); RI.mc = null; MC.hold = false; RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
+  RI.edge = false; RI.xr = null; SD.px = 0; SD.last = null; SD.area = null; SD.maps = null; SD.act = null; SD.mapCv = null; SD.areaMode = false; SD.thrHand = SD.rHand = SD.cHand = false; tsReset(); sdForget(); SD.cUm = 0; RI.mc = null; mcReset(); RI.stack = null; RI.heatCache = null; RI.filling = null; RI.token++; RI.rois = []; RI.sel = null; RI.act = null; RI.res = null; RI.stale = false; RI.node = node; RI.corrupt = false; RI.path = null; RI.base = null; RI.baseAuto = true; RI.f0Mode = store.get('riF0Mode', 'first') === 'each' ? 'each' : 'first'; RI.sig = -1; RI.hover = -1;
   const h = S.h;
   if (node && h) {
     if(h.setRest) h.setRest();
@@ -371,8 +384,8 @@ function riLoad(node) {
         try {
           const j = JSON.parse(txt); RI.emptySaved=j.empty_regions===true; RI.rois = (j.rois || []).map(o => riFromFile(o, h)).filter(Boolean);
           const st = j.settings || {}; if (typeof st.baseline === 'string' && st.baseline) { RI.base = pcParseRange(st.baseline, h.nt); RI.baseAuto = !RI.base; } if (typeof st.subtract_background === 'boolean') RI.bgSub = st.subtract_background; if (typeof st.remove_bleaching_trend === 'boolean') RI.detrend = st.remove_bleaching_trend; if (Array.isArray(st.detection_area) && st.detection_area.length >= 3) SD.area = st.detection_area.map(q => [+q[0], +q[1]]); RI.bgMode = st.background_method === 'percentile2' ? 'p2' : 'roi';
-          RI.mc = mcFromFile(j.motion_correction, h); if (RI.mc) $('#riDriftBg').checked = RI.mc.bg;
-          riRestoreSettings(st,h); node.rois = RI.rois.length > 0;
+          RI.mc = mcFromFile(j.motion_correction, h); if (RI.mc) { $('#riDriftBg').checked = RI.mc.bg; MC.ch = RI.mc.ch ?? null; MC.max = RI.mc.max; }
+          riRestoreSettings(st,h); tsLoad(st); node.rois = RI.rois.length > 0;
         } catch (e) { RI.corrupt = true; toast('The ROI record for this image could not be read, so it is left untouched and new ROIs will not be saved: ' + dvn.basename(RI.path), 9000); }
       }
     }
@@ -401,7 +414,7 @@ function riSave() {
     dvn.writeText(RI.path, JSON.stringify(doc)); node.rois = true;
   } catch (e) { if (!RI.warned) { RI.warned = true; toast('Could not save the ROI record next to the image (is the folder read-only?): ' + e.message, 9000); } }
 }
-function riChanged(keepRes) { edRecord(); if(keepRes && RI.res && !RI.stale) RI.res.signature=xpSignature(); if (RI.busy && !RI.following) { RI.cancel = true; RI.again = true; keepRes = false; } if (!keepRes) RI.stale = !!RI.res; riSave(); riUI(); draw(); if (!keepRes) riAutoMeasure(); else riPlot(); }
+function riChanged(keepRes) { RI.rev = (RI.rev || 0) + 1; edRecord(); if(keepRes && RI.res && !RI.stale) RI.res.signature=xpSignature(); if (RI.busy && !RI.following) { RI.cancel = true; RI.again = true; keepRes = false; } if (!keepRes) RI.stale = !!RI.res; riSave(); riUI(); draw(); if (!keepRes) riAutoMeasure(); else riPlot(); }
 
 /* ---------- stimulus and baseline ---------- */
 function riDefaultSignal(h) { // the recorded signal that looks like the stimulus, or -1
@@ -492,8 +505,8 @@ async function riMeasure(quiet, exact = false) {
         try {
           while (next < nt && valid()) {
             const t = next++;
-            const masks = rois.map((r, i) => fixed[i] || riPixels(r, riPose(r, t), h));
-            masks.forEach((px, i) => N[i][t] = px.length);
+            const masks = rois.map((r, i) => fixed[i] || riPx(r, riPose(r, t), h));
+            masks.forEach((px, i) => N[i][t] = riCount(px.length));
             for (const w of ws) {
               const sec = h.sec(w, z, t), rp = await h.rawPlane(sec);
               if (!valid()) return;
@@ -532,7 +545,7 @@ async function riMeasure(quiet, exact = false) {
       for (let w = 0; w < nw; w++) P2[w][t] = cache?.p2 ? cache.p2[w][t] : sdPct(planes[w], 2, p2buf);
       rois.forEach((r, i) => {
         const px = fixed[i] || riPx(r, riPose(r, t), h, cache), n = px.length;
-        N[i][t] = n;
+        N[i][t] = riCount(n);
         for (let w = 0; w < nw; w++) {
           const a = planes[w];
           // mean of the raw pixel values inside the region: F = sum / number of pixels
@@ -596,7 +609,7 @@ function riLiveMeasure(r) { // re-measure one ROI from the movie kept in memory:
   const h = S.h, res = RI.res; if (!h || !res || RI.stale || res.bin !== (RI.stack?.b || 1) || !riStackOk() || !RI.rois.includes(r) || !riCovers(RI.stack, r)) return false; const st = RI.stack, nt = res.nt, nw = res.nw;
   let x = res.rois.find(q => q.r === r); if (!x) { x = { r, F: Array.from({ length: nw }, () => new Float64Array(nt)), N: new Int32Array(nt) }; res.rois.push(x); }
   const fixed = riMoves(r) ? null : riPx(r, riPose(r, 0), h, st);
-  for (let t = 0; t < nt; t++) { const px = fixed || riPx(r, riPose(r, t), h, st), n = px.length; x.N[t] = n; for (let w = 0; w < nw; w++) { const a = st.p[w][t]; let s = 0; for (let k = 0; k < n; k++) s += a[px[k]]; x.F[w][t] = n ? s / n : NaN; } }
+  for (let t = 0; t < nt; t++) { const px = fixed || riPx(r, riPose(r, t), h, st), n = px.length; x.N[t] = riCount(n); for (let w = 0; w < nw; w++) { const a = st.p[w][t]; let s = 0; for (let k = 0; k < n; k++) s += a[px[k]]; x.F[w][t] = n ? s / n : NaN; } }
   res.signature=xpSignature(); return true;
 }
 function riLiveSched(r) { // at most once per screen refresh
@@ -707,12 +720,14 @@ function riTable() {
 }
 function riRecord(file) { // what was measured and how, for the lab notebook and for Methods
   const name = c => chanDesc(c, c.i).replace(/ — /, ' '), h = S.h, res = RI.res, node = S.openNode, L = [], g = riSignal(), hasBg = !!riBgTrace(0), um = h.dx > 0;
-  L.push('ZN Viewer ' + ZN_VERSION + ' - record of an intensity measurement', '', 'Table:  ' + file, 'Saved:  ' + new Date().toString().replace(/ \(.*$/, ''), 'Source: ' + node.name + (h.np > 1 ? ' (' + h.posWord.toLowerCase() + ' ' + (h.pos + 1) + ' of ' + h.np + ')' : '') + `  (${h.fmt}; ${h.nx} x ${h.ny} px, ${h.nz} Z sections, ${h.nt} time points, ${h.nw} channels` + (um ? `; pixel size ${+h.dx.toFixed(4)} um` : '') + ')', '');
+  L.push('ZN Viewer ' + ZN_VERSION + ' - record of an intensity measurement', '', 'Table:  ' + file, 'Saved:  ' + new Date().toString().replace(/ \(.*$/, ''), 'Source: ' + node.name + (h.np > 1 ? ' (' + h.posWord.toLowerCase() + ' ' + (h.pos + 1) + ' of ' + h.np + ')' : '') + `  (${h.fmt}; ${h.nx} x ${h.ny} px, ${h.nz} Z sections, ${h.nt} time points, ${h.nw} channels` + (um ? `; pixel size ${+h.dx.toFixed(4)} um${pxNote(h)}` : '') + ')', '');
+  if (h.steps?.length) L.push(...znStepLines(h, 'This is a processed image. Steps, in order:'), ZN_PROC_NOTE, '');
   L.push('Measured on: ' + res.src + '.', res.bin > 1 ? 'Fast preview: means of rounded integer blocks (unrounded for floats), selected by block center.' : 'Full resolution: pixel centers inside the ROI. No display adjustments.',
     'Analysis settings: ' + JSON.stringify(riSettings()), 'Raw columns never include background or bleaching corrections. The following settings describe derived values.');
   L.push('Time: ' + (res.times ? res.timeSrc + ' (seconds from the first time point).' : 'the file records no times; rows are numbered by time point.'));
   if (g) L.push((g.manual ? 'Stimulus column: marked by the user, not recorded by the microscope' : 'Stimulus column: the signal "' + g.name + '" recorded by the acquisition software with every frame') + (riStimSpans().length ? '; high during time points ' + riStimSpans().map(s => (s[0] + 1) + '-' + (s[1] + 1)).join(', ') : '') + '.');
   L.push(...riStimRecord());
+  L.push('', 'Pixels of a region: ' + (RI.edge ? 'every pixel counts by the part of it that lies inside (4 x 4 points per pixel).' : 'the pixels whose centers lie inside, each counted once.'));
   L.push('', 'Background: ' + (RI.bgSub && hasBg && RI.bgMode === 'p2' ? 'the 2nd-percentile pixel value of the whole frame (same channel and time point; camera offset plus diffuse light) was subtracted.' : RI.bgSub && hasBg ? 'the mean of the background ROI in the same channel and time point was subtracted.' : hasBg ? 'a background ROI was drawn but NOT subtracted.' : 'none subtracted (no background ROI).'));
   L.push('Reference channel: ' + (RI.ref >= 0 && RI.ref < h.nw ? name(S.ch[RI.ref]) + '. After background subtraction, every other channel was divided by the reference trace of the same ROI (scaled to its own mean), so dF/F0 below is dR/R0.' : 'none.'));
   L.push('Response windows: from ' + RI.delay + ' to ' + (RI.delay + RI.post) + (res.times ? ' s' : ' frames') + ' after stimulus onset and end, respectively. Onset times count from stimulus onset + ' + RI.delay + '.',
@@ -744,14 +759,13 @@ async function riSaveCsv() {
   const csv = '﻿' + [tb.head.map(riCsvCell).join(','), ...tb.rows.map(r => r.join(','))].join('\r\n') + '\r\n';
   if (!NATIVE) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = base; a.click(); return; }
   const dir = node.src.path ? dvn.dirname(node.src.path) : '';
-  await qcSaturation(); const record=riRecord(base);
-  let p = await dvn.saveDialog({ title: 'Save intensity table', defaultPath: dir ? dvn.join(dir, base) : base, filters: [{ name: 'CSV table (opens in Excel)', extensions: ['csv'] }] });
-  if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv';
-  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(base,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); pvMake([p, pvBeside(p)]); } catch (e) { toast('Could not save: ' + e.message, 8000); }
+  await qcSaturation(); const record=riRecord(base), data=pvMeasure();
+  const p = await pvTablePath('Save intensity table', dir ? dvn.join(dir, base) : base); if (!p) return;
+  try { await pvRecord(p, record.replace(base, dvn.basename(p)), { data }); await dvn.writeText(p, csv); toastOk('Saved ' + dvn.basename(p) + ' and its record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
 }
-async function riCopy() {
+async function riCopy(full) {
   if (!S.h || !RI.rois.length) return; if (!await xpReady()) return;
-  const tb = riTable(); try { await navigator.clipboard.writeText([tb.head.join('\t'), ...tb.rows.map(r => r.join('\t'))].join('\n')); toastOk('Table copied — paste into Excel.'); } catch (e) { toast('Copy failed: ' + e.message); }
+  const tb = riTable(); try { await qcSaturation(); await pvCopyTable([tb.head, ...tb.rows], riRecord('copied to the clipboard'), full === true, { data: pvMeasure() }); } catch (e) { toast('Copy failed: ' + e.message); }
 }
 
 /* ---------- following a moving cell ---------- */
@@ -932,11 +946,11 @@ function riUp() {
   if (ok) { mcSettle(d); d.src = { by: ['drawn by hand'], at: null }; RI.rois.push(d); RI.sel = d; riChanged(); } else { riUI(); draw(); }
   return true;
 }
-function riDelete(r) { const i = RI.rois.indexOf(r); if (i < 0) return; RI.rois.splice(i, 1); RI.picks.delete(r); if (RI.sel === r) RI.sel = null; if (RI.res) RI.res.rois = RI.res.rois.filter(x => x.r !== r); if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(true); }
+function riDelete(r) { const i = RI.rois.indexOf(r); if (i < 0) return; tsGone(r); RI.rois.splice(i, 1); RI.picks.delete(r); if (RI.sel === r) RI.sel = null; if (RI.res) RI.res.rois = RI.res.rois.filter(x => x.r !== r); if (!RI.rois.length) { RI.res = null; riPlotShow(false); } riChanged(true); }
 function riKey(e) { // keys while the ROI tool is chosen
   const k = e.key; if ((k === 'Delete' || k === 'Backspace') && RI.sel) { riDelete(RI.sel); return true; }
   if ('[]{}'.includes(k) && RI.sel) { const r = RI.sel, o = riPose(r, S.t); riSetPose(r, S.t, { cx: o.cx, cy: o.cy, ang: o.ang + ('[{'.includes(k) ? -1 : 1) * (e.shiftKey ? 15 : 2) }); riChanged(); return true; }
-  if (k === 'Escape' && SD.areaMode) { SD.areaMode = false; sdUI(); return true; }
+  if (k === 'Escape' && SD.areaMode) { SD.areaMode = MC.wait = false; sdUI(); mcUI(); return true; }
   if (k === 'Escape' && RI.sel) { RI.sel = null; riUI(); draw(); return true; }
   return false;
 }
@@ -1004,12 +1018,13 @@ function riPlotData() {
   return { res, metric, series, X, xLabel: res.times ? 'Time (s)' : 'Time point' };
 }
 function riPlot() {
+  sideSoon();
   if(RI.popped) znPublishPlot();
   const cvp = $('#riCv'); if (!cvp || !RI.open) return; const wrap = cvp.parentNode, W = wrap.clientWidth, H = wrap.clientHeight, dpr = window.devicePixelRatio || 1;
   if (cvp.width !== Math.round(W * dpr) || cvp.height !== Math.round(H * dpr)) { cvp.width = Math.round(W * dpr); cvp.height = Math.round(H * dpr); }
   const g = cvp.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const cs = getComputedStyle(document.documentElement), ink = cs.getPropertyValue('--text').trim() || '#d9dde3', muted = cs.getPropertyValue('--muted').trim() || '#8a929d', line = cs.getPropertyValue('--line').trim() || '#2e333a';
-  const d = riPlotData(), h = S.h; RI.geom = null; riLegend(d);
+  const d = riPlotData(), h = S.h; RI.geom = null; RI.thrG = []; riLegend(d);
   $('#riMetric').value = d ? d.metric : RI.metric; const multi = !!h && h.nw > 1; $('#riChWrap').style.display = multi ? '' : 'none'; $('#riDenWrap').style.display = multi && RI.metric === 'ratio' ? '' : 'none';
   $('#riMetric').querySelector('option[value=ratio]').disabled = !multi;
   if (multi) for (const [id, val] of [['#riCh', RI.ch], ['#riDen', RI.den]]) { const s = $(id), sig = S.ch.map((c, i) => chanDesc(c, i)).join('|'); if (s.dataset.sig !== sig) { s.dataset.sig = sig; s.innerHTML = ''; S.ch.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = chanDesc(c, i); s.appendChild(o); }); } s.value = String(val); }
@@ -1046,6 +1061,7 @@ function riPlot() {
       g.strokeStyle = riColor(x1.r); g.fillStyle = riColor(x1.r); g.lineWidth = 1.5;
       for (const e of evs) { const st = riEventStats(c, e, d.res.times), f0 = ft ? ft[e.a] : f1; if (!isFinite(st.limit) || !(f0 > 0)) continue;
         const y = s => ys(100 * (st.f0 * (1 + s * st.limit / 100) - f0) / f0), xa = xs(edge(e.response[0])), xb = xs(edge(e.response.at(-1) + 1));
+        if (!RI.latency.legacy) for (const s of RI.mark === 'both' ? [1, -1] : RI.mark === 'down' ? [-1] : [1]) RI.thrG.push({ e, s, x0: xa, x1: xb, y: y(s), f0, own: st.f0, noise: RI.latency.sigma * st.sd });
         g.setLineDash([4, 3]); for (const s of RI.mark === 'both' ? [1, -1] : RI.mark === 'down' ? [-1] : [1]) { g.beginPath(); g.moveTo(xa, y(s)); g.lineTo(xb, y(s)); g.stroke(); } g.setLineDash([]);
         if (st.responds && st.responds !== 'no') { const at = (d.res.times ? d.res.times[e.a] : e.a + 1) + RI.delay + st.delay, x = xs(at); g.beginPath(); g.moveTo(x, T + 18); g.lineTo(x - 4, T + 11); g.lineTo(x + 4, T + 11); g.fill(); } }
     }
@@ -1072,7 +1088,8 @@ function riPlot() {
   if (SL.length) riDrawSignals(g, SL, { L, pw, top: T + ph + GAP, sh: SH, xs, X: d.X, cur, ink, muted, line, edge, spans }); // outside the traces' clip
   if (RI.markSpan) { const [a, b] = RI.markSpan, xa = xs(edge(a)), xb = xs(edge(b + 1)); g.fillStyle = cs.getPropertyValue('--accent').trim() || '#4ea1ff'; g.globalAlpha = 0.3; g.fillRect(xa, T, Math.max(1, xb - xa), ph); g.globalAlpha = 1; }
   if (RI.xr) { g.fillStyle = muted; g.font = '11px "Segoe UI", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('zoomed · double-click to show all', L + pw - 4, T + 2); }
-  RI.geom = { L, T, pw, ph, xs, ys, X: d.X, series:d.series, i0, i1, rowMode };
+  RI.geom = { L, T, pw, ph, xs, ys, X: d.X, series:d.series, i0, i1, rowMode, edge, lo, hi, metric: d.metric };
+  pdDraw(g);
 }
 const RI_INFERNO = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
 function riInferno(f) { f = clamp(f, 0, 1) * (RI_INFERNO.length - 1); const i = Math.min(RI_INFERNO.length - 2, Math.floor(f)), u = f - i, a = RI_INFERNO[i], b = RI_INFERNO[i + 1]; return `rgb(${a[0] + (b[0] - a[0]) * u | 0},${a[1] + (b[1] - a[1]) * u | 0},${a[2] + (b[2] - a[2]) * u | 0})`; }
@@ -1216,7 +1233,7 @@ function riLegend(d) { // names with the value at the time point under the point
   $('#riShow').onchange = e => { RI.show = e.target.checked; draw(); };
   $('#riSig').onchange = e => { RI.sig = +e.target.value; RI.window='each'; RI.missing=false; if (RI.baseAuto && S.h) RI.base = riDefaultBase(S.h); riAnalysisChanged(); };
   $('#riMeasure').onclick = () => riMeasure(); $('#riCsv').onclick = riSaveCsv; $('#riCopy').onclick = riCopy;
-  $('#riClear').onclick = () => { if (!RI.rois.length) return; RI.rois = []; RI.picks.clear(); RI.sel = null; RI.res = null; riPlotShow(false); riChanged(true); };
+  $('#riClear').onclick = () => { if (!RI.rois.length) return; RI.rois = []; TS.gone = []; RI.picks.clear(); RI.sel = null; RI.res = null; riPlotShow(false); riChanged(true); };
   $('#riPlotBtn').onclick = () => riPlotShow(!RI.open); $('#riClose').onclick = () => riPlotShow(false);
   $('#riMetric').onchange = e => { RI.metric = e.target.value; riSave(); riPlot(); draw(); };
   $('#riOnly').checked = RI.only; $('#riOnly').onchange = e => { RI.picks.clear(); RI.only = e.target.checked; riUI(); store.set('riOnly', RI.only); riPlot(); };
@@ -1224,7 +1241,7 @@ function riLegend(d) { // names with the value at the time point under the point
   $('#riSigStrip').checked = RI.sigStrip; $('#riSigStrip').onchange = e => { RI.sigStrip = e.target.checked; store.set('riSigStrip', RI.sigStrip); riPlot(); };
   $('#riReadout').checked = RI.readout; $('#riReadout').onchange = e => { RI.readout = e.target.checked; store.set('riReadout', RI.readout); draw(); }; $('#riCh').onchange = e => { RI.ch = +e.target.value; if (RI.den === RI.ch && S.h) RI.den = RI.ch === 0 ? 1 : 0; riAnalysisChanged(); }; $('#riDen').onchange = e => { RI.den = +e.target.value; riSave(); riPlot(); };
   const cvp = $('#riCv'), tAt = e => { const G = RI.geom; if (!G) return -1; const r = cvp.getBoundingClientRect(), x = e.clientX - r.left; if (x < G.L - 6 || x > G.L + G.pw + 6) return -1; let best = 0, bd = Infinity; for (let t = 0; t < G.X.length; t++) { const dd = Math.abs(G.xs(G.X[t]) - x); if (dd < bd) { bd = dd; best = t; } } return best; };
-  let down = false; stimMarkInit(cvp, tAt);
+  let down = false; pdInit(cvp); stimMarkInit(cvp, tAt);
   cvp.addEventListener('pointermove', e => { const t = tAt(e); if (down && t >= 0) setT(t); if (t !== RI.hover) { RI.hover = t; riPlot(); } });
   cvp.addEventListener('pointerleave', () => { if (RI.hover !== -1) { RI.hover = -1; riPlot(); } });
   cvp.addEventListener('pointerdown', e => { const t = tAt(e); if (t < 0 || RI.marking) return; down = true; cvp.setPointerCapture(e.pointerId); setT(t); });

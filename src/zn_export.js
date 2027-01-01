@@ -29,7 +29,7 @@ function xpRois(file) { const h = S.h, um = h.dx > 0; return RI.rois.map(r => { 
 const XP_ROI_HEAD = 'file,roi,shape,x_px,y_px,half_width_px,half_height_px,angle_deg,pixels,area_um2,is_background_roi,followed,position,bin,blocks,region_source';
 const xpBase = node => node.name.replace(/(\.ome)?\.[^.]+$/i, '') + znPosTag().replace('.', '_');
 function xpSignature() {
-  return JSON.stringify(RI.rois.map(r=>[r.shape,r.cx,r.cy,r.ang,r.rx,r.ry,r.pts,trackId(r),r.fix])) + (RI.mc ? [RI.mc.bg, RI.mc.dx, RI.mc.dy] : '');
+  return JSON.stringify(RI.rois.map(r=>[r.shape,r.cx,r.cy,r.ang,r.rx,r.ry,r.pts,trackId(r),r.fix])) + (RI.mc ? [RI.mc.bg, RI.mc.dx, RI.mc.dy] : '') + (RI.edge ? 'edge' : '');
 }
 function xpExact(){return $('#xpQuality')?.value==='full';}
 async function xpReady(exact=xpExact()) {
@@ -51,10 +51,9 @@ async function xpOne() { // the open image, to a file you choose
   if (!S.h || !RI.rois.length) { toast('Draw or detect ROIs first.'); return; } if (!await xpReady()) return;
   const node = S.openNode, name = xpBase(node) + '_roi_raw.csv', csv = xpWide();
   if (!NATIVE) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; a.click(); return; }
-  await qcSaturation(); const record=riRecord(name);
-  let p = await dvn.saveDialog({ title: 'Save raw ROI curves', defaultPath: dvn.join(store.get('xpDir', node.src.path ? dvn.dirname(node.src.path) : ''), name), filters: [{ name: 'CSV table', extensions: ['csv'] }] });
-  if (!p) return; if (!/\.csv$/i.test(p)) p += '.csv'; store.set('xpDir', dvn.dirname(p));
-  try { await dvn.writeText(p, csv); await dvn.writeText(p.replace(/\.csv$/i, '') + '_processing.txt', record.replace(name,dvn.basename(p))); toastOk('Saved ' + dvn.basename(p) + ' and its processing record.'); pvMake([p, pvBeside(p)]); } catch (e) { toast('Could not save: ' + e.message, 8000); }
+  await qcSaturation(); const record=riRecord(name), data=pvMeasure();
+  const p = await pvTablePath('Save raw ROI curves', dvn.join(store.get('xpDir', node.src.path ? dvn.dirname(node.src.path) : ''), name)); if (!p) return; store.set('xpDir', dvn.dirname(p));
+  try { await pvRecord(p, record.replace(name, dvn.basename(p)), { data }); await dvn.writeText(p, csv); toastOk('Saved ' + dvn.basename(p) + ' and its record.'); } catch (e) { toast('Could not save: ' + e.message, 8000); }
 }
 const XP = { busy: false, last: null };
 function xpUI() { const a = $('#xpOne'), b = $('#xpAll'); if (!a) return; a.disabled = !S.h || !RI.rois.length || RI.busy || XP.busy; b.disabled = XP.busy || RI.busy || !NATIVE; b.textContent = XP.busy ? 'Exporting…' : 'Batch CSV…'; }

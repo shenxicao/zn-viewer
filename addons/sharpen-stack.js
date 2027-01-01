@@ -2,12 +2,12 @@
 {
   "id": "sharpen-stack",
   "name": "Sharpen a Z stack (deconvolution)",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "api": 1,
-  "purpose": "Undo the blur of the microscope in a Z stack: Richardson-Lucy deconvolution with the blur calculated from your objective. Uses the graphics card when there is one.",
+  "purpose": "Removes the blur of the microscope from a Z stack, calculated from your objective (Richardson-Lucy deconvolution).",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": ["deconvolution", "deconvolve", "deblur", "sharpen", "sharper", "blur", "blurry", "out of focus", "haze", "resolution", "richardson lucy", "psf", "point spread function", "restore", "restoration", "widefield", "stack", "gpu", "huygens", "deconvolutionlab"],
+  "keywords": ["undo", "deconvolution", "deconvolve", "deblur", "sharpen", "sharper", "blur", "blurry", "out of focus", "haze", "resolution", "richardson lucy", "psf", "point spread function", "restore", "restoration", "widefield", "stack", "gpu", "huygens", "deconvolutionlab"],
   "references": [
     "Richardson WH (1972) J Opt Soc Am 62:55-59. doi:10.1364/JOSA.62.000055",
     "Lucy LB (1974) Astron J 79:745-754. doi:10.1086/111605",
@@ -29,13 +29,13 @@
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
     { "key": "scope", "label": "Microscope", "type": "choice", "options": ["Confocal", "Widefield"], "help": "Confocal: laser scanning or spinning disk, with a pinhole. Widefield: ordinary fluorescence microscope with a camera." },
-    { "key": "na", "label": "Objective NA (0 = from the file)", "type": "number", "from": "objectiveNA", "default": 0, "min": 0, "max": 1.7, "step": 0.01, "help": "Numerical aperture. It is engraved on the objective after the magnification: 63x/1.4 means 1.4." },
-    { "key": "medium", "label": "Immersion", "type": "choice", "from": "immersionIndex", "options": ["From the file", "Oil", "Glycerol", "Silicone oil", "Water", "Air"], "help": "What is between the objective and the cover glass." },
-    { "key": "em", "label": "Emission, nm (0 = from the file)", "type": "number", "from": "emissionNm", "default": 0, "min": 0, "max": 1200, "step": 1, "help": "Color of the light that is recorded: about 510 for GFP, 460 for DAPI, 580 for tdTomato." },
-    { "key": "rounds", "label": "Rounds", "type": "number", "default": 50, "min": 1, "max": 200, "step": 1, "help": "More rounds: sharper, but noise turns into grains. Use fewer for noisy images. Use the same number for all images of a study." },
-    { "key": "bg", "label": "Background", "type": "choice", "options": ["Automatic", "Typed value"], "help": "The pixel value where there is no light. Automatic: the value that 1 % of the pixels lie below." },
-    { "key": "level", "label": "Background value", "type": "number", "default": 0, "min": 0, "when": { "key": "bg", "is": "Typed value" } },
-    { "key": "unit", "label": "Calculate with", "type": "choice", "from": "graphicsCard", "options": ["Automatic", "Graphics card", "Processor"], "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower." }
+    { "key": "na", "label": "Objective NA (0 = from the file)", "type": "number", "more": true, "from": "objectiveNA", "default": 0, "min": 0, "max": 1.7, "step": 0.01, "help": "Numerical aperture. It is engraved on the objective after the magnification: 63x/1.4 means 1.4." },
+    { "key": "medium", "label": "Immersion", "type": "choice", "more": true, "from": "immersionIndex", "options": ["From the file", "Oil", "Glycerol", "Silicone oil", "Water", "Air"], "help": "What is between the objective and the cover glass." },
+    { "key": "em", "label": "Emission (nm, 0 = from the file)", "type": "number", "more": true, "from": "emissionNm", "default": 0, "min": 0, "max": 1200, "step": 1, "help": "Color of the light that is recorded: about 510 for GFP, 460 for DAPI, 580 for tdTomato." },
+    { "key": "rounds", "label": "Rounds", "type": "number", "slider": [1,100], "ends": ["Softer","Sharper, more grain"], "default": 50, "min": 1, "max": 200, "step": 1, "help": "More rounds: sharper, but noise turns into grains. Use fewer for noisy images. Use the same number for all images of a study." },
+    { "key": "bg", "label": "Background", "type": "choice", "more": true, "options": ["Automatic", "Typed value"], "help": "The pixel value where there is no light. Automatic: the value that 1 % of the pixels lie below." },
+    { "key": "level", "label": "Background value", "type": "number", "more": true, "default": 0, "min": 0, "when": { "key": "bg", "is": "Typed value" } },
+    { "key": "unit", "label": "Calculate with", "type": "choice", "more": true, "from": "graphicsCard", "options": ["Automatic", "Graphics card", "Processor"], "help": "Automatic takes the graphics card when it can. The result is the same; the processor is much slower." }
   ]
 }
 */
@@ -671,6 +671,7 @@ async function run(input) {
   const notes = [
     'The blur was calculated for a perfect ' + P.scope.toLowerCase() + ' microscope: NA ' + na + ', refractive index ' + n + ', emission ' + em + ' nm' + (confocal ? ', excitation ' + ex + ' nm' + (known ? '' : ' (not in the file; taken as 30 nm below the emission)') + ', pinhole ' + PINHOLE + ' Airy unit' : '') + '. Deep inside tissue the real blur is wider.',
     'Use the result to see shape and position. Measure brightness, ratios and calcium signals in the original image: sharpening changes how bright small things look compared with large ones.',
+    'Pictures: from above, the brightest value of all sections; from the side, a cut through the brightest point. Original on the left, sharpened on the right.',
     'Structures smaller than the blur, and single bright grains, may be noise. Check that what matters is also visible in the original.'
   ];
   if (dx > 1.15 * needXY || dz > 1.15 * needZ) notes.push('The pixels are larger than this objective needs for sharpening (' + dx.toFixed(3) + ' µm, ' + dz.toFixed(3) + ' µm between sections; recommended at most ' + needXY.toFixed(3) + ' and ' + needZ.toFixed(3) + ' µm), so less can be gained.');
@@ -694,8 +695,8 @@ async function run(input) {
       rows: [[lateral, axial, rounds, bg, r.unit, seconds]]
     }],
     images: [
-      pair('From above, brightest of all sections: original left, sharpened right', fromAbove(planes, w, h), fromAbove(out, w, h), w, h),
-      pair('From the side, through the brightest point: original left, sharpened right', fromSide(planes, w, ty, tall, scale), fromSide(out, w, ty, tall, scale), w, tall)
+      pair('From above: original, sharpened', fromAbove(planes, w, h), fromAbove(out, w, h), w, h),
+      pair('From the side: original, sharpened', fromSide(planes, w, ty, tall, scale), fromSide(out, w, ty, tall, scale), w, tall)
     ],
     stacks: [{ name: 'Sharpened', width: w, height: h, channel: P.ch, planes: out }]
   };

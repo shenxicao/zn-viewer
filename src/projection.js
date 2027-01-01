@@ -207,21 +207,21 @@ function cropPlane(h, a, r, outW, outH) {
 /* scale raw values to 0-255 exactly as the screen does, and add them into an RGB buffer (stride 3 or 4) */
 function pcAddColor(dst, stride, a, c, colorName) {
   // display only: 255 (value - min) / (max - min), cut to 0-255, times the channel color, colors added
-  const [cr, cg, cb] = COLORS[colorName] || COLORS.Gray, lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12);
+  const [cr, cg, cb] = rgbOf(colorName), tone = toneOf(c), lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12);
   for (let i = 0, j = 0; i < a.length; i++, j += stride) {
     let v = (a[i] - lo) * sc;
     if (v <= 0) continue;
-    if (v > 255) v = 255;
+    if (v > 255) v = 255; else if (tone) v = tone(v);
     dst[j] = Math.min(255, dst[j] + (v * cr | 0));
     dst[j + 1] = Math.min(255, dst[j + 1] + (v * cg | 0));
     dst[j + 2] = Math.min(255, dst[j + 2] + (v * cb | 0));
   }
 }
 function pcGray(a, c) {
-  const out = new Uint8Array(a.length), lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12);
+  const out = new Uint8Array(a.length), tone = toneOf(c), lo = c.min, sc = 255 / Math.max(c.max - c.min, 1e-12);
   for (let i = 0; i < a.length; i++) {
     const v = (a[i] - lo) * sc;
-    out[i] = v <= 0 ? 0 : v >= 255 ? 255 : v;
+    out[i] = v <= 0 ? 0 : v >= 255 ? 255 : tone ? tone(v) : v;
   }
   return out;
 }
@@ -252,7 +252,7 @@ function pcUI() {
   $('#mvBtn').disabled = $('#expBtn').disabled = $('#cropSave').disabled = !NATIVE || PC.busy || !on || !S.openNode || !S.openNode.src.path;
   if (!on) { $('#cropInfo').textContent = ''; return; }
   if (document.activeElement !== $('#pzR')) $('#pzR').value = pcRangeStr(PC.z0, PC.z1);
-  $('#pzN').textContent = 'of ' + h.nz; $('#projBtns').hidden = $('#pzR').parentElement.hidden = h.nz < 2; $('#pcTitle').textContent = document.body.dataset.ws === 'tracking' ? 'Follow a cell' : h.nz > 1 ? 'Projection & crop' : 'Crop';
+  pdSync(); $('#pzN').textContent = 'of ' + h.nz; $('#projBtns').hidden = $('#pzR').parentElement.hidden = h.nz < 2; $('#pcTitle').textContent = document.body.dataset.ws === 'tracking' ? 'Follow a cell' : h.nz > 1 ? 'Projection & crop' : 'Crop';
   $('#cropPut').hidden = !!PC.crop; $('#cropClear').hidden = !PC.crop; $('#cropPut').classList.toggle('primary', document.body.dataset.ws === 'tracking' && A.tool !== 'crop'); $('#cropPut').classList.toggle('on', A.tool === 'crop');
   $('#cropInfo').textContent = c ? `Crop box ${c.w} × ${c.h} px` + (h.dx > 0 ? ` (${(c.w * h.dx).toFixed(1)} × ${(c.h * (h.dy || h.dx)).toFixed(1)} µm)` : '') + (c.ang ? `, turned ${c.ang}°` : '') + '. This is how it will be saved:'
     : PC.fixed ? `${A.tool === 'crop' ? 'Click a cell in the image' : 'Place a crop box on a cell'} (${PC.fw} × ${PC.fh} px).${document.body.dataset.ws === 'tracking' && h.nt > 1 ? ' ZN Viewer can then follow the cell through time and hold it still.' : ''}` : A.tool === 'crop' ? 'Drag a box in the image.' : 'No crop box.';
@@ -278,7 +278,7 @@ function tiffHeader(o) {
     if (o.nt > 1 && o.fint > 0) d += `finterval=${+o.fint.toFixed(4)}\n`;
     d += 'loop=false\n';
   }
-  d += (o.info || []).join('\n') + '\n';
+  d += (o.info || []).join('\n') + '\n' + (o.record ? 'ZNRecord=' + o.record + '\n' : ''); // one line of ASCII JSON, see record.js
   const desc = enc.encode(d + '\0');
   let md = null, mdCounts = [];
   if (o.ij && o.colors) {
@@ -300,8 +300,8 @@ function tiffHeader(o) {
       md.setFloat64(q + 8, b, true);
       q += 16;
     }
-    for (const col of o.colors) {
-      for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) md.setUint8(q + ch * 256 + i, Math.round(i * col[ch]));
+    for (const [k, col] of o.colors.entries()) { const tone = o.tones && o.tones[k]; // ImageJ keeps a gamma in the color table
+      for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) md.setUint8(q + ch * 256 + i, Math.round((tone ? tone(i) : i) * col[ch]));
       q += 768;
     }
   }
@@ -334,7 +334,7 @@ function tiffHeader(o) {
   u8.set(desc, offDesc);
   if (md) u8.set(new Uint8Array(md.buffer), offMd);
   mdCounts.forEach((c, i) => dv.setUint32(offCounts + i * 4, c, true));
-  if (cmap) for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) dv.setUint16(offCmap + (ch * 256 + i) * 2, Math.round(i * o.colors[0][ch]) * 257, true);
+  if (cmap) for (let ch = 0; ch < 3; ch++) for (let i = 0; i < 256; i++) dv.setUint16(offCmap + (ch * 256 + i) * 2, Math.round((o.tones && o.tones[0] ? o.tones[0](i) : i) * o.colors[0][ch]) * 257, true);
   if (o.rgb) for (let i = 0; i < 3; i++) dv.setUint16(offBps + i * 2, 8, true);
   if (res) {
     if (o.ij) {
@@ -392,11 +392,11 @@ function tiffHeader(o) {
 /* ---------- the Save as TIFF dialog ---------- */
 const XD = { colors: [] };
 function chanDesc(c, i, of) { // e.g. "Ch1 — 523 nm FITC / GFP", "Ch2 — POL (transmitted light)"
-  if (c.name && /^(czi|nd2|lif)$/.test((of?.kind ? of : S.h)?.kind)) return 'Ch' + (i + 1) + ' — ' + c.name + (c.w > 0 && !c.name.includes(String(c.w)) ? ' (' + c.w + ' nm)' : '');
+  if (c.name && ((of?.kind ? of : S.h)?.named || /^(czi|nd2|lif)$/.test((of?.kind ? of : S.h)?.kind))) return 'Ch' + (i + 1) + ' — ' + c.name + (c.w > 0 && !c.name.includes(String(c.w)) ? ' (' + c.w + ' nm)' : '');
   const what = c.w > 0 ? `${c.w} nm ${dyeName(c.w)}`.trim() : c.w < 0 ? 'POL (transmitted light)' : (/^c(h)?\s*\d+$/i.test(c.label) ? '' : c.label);
   return 'Ch' + (i + 1) + (what ? ' — ' + what : '');
 }
-function xdDefaultColors() { const mag = $('#xdMag').checked; XD.colors = S.ch.map(c => mag && c.color === 'Red' ? 'Magenta' : c.color); }
+function xdDefaultColors() { const mag = $('#xdMag').checked; XD.colors = S.ch.map(c => mag && nearestColor(...rgbOf(c.color).map(v => v * 255)) === 'Red' ? 'Magenta' : c.color); }
 function xdUI() {
   const h = S.h; if (!h) return;
   const bEl = document.querySelector('input[name=xdBits]:checked'); if (!bEl) return; // the dialog has not been opened yet
@@ -405,7 +405,7 @@ function xdUI() {
   $('#xdSecRow').style.display = h.nz < 2 ? 'none' : '';
   $('#xdTRow').style.display = h.nt > 1 && bits !== '8' ? '' : 'none';
   if (document.activeElement !== $('#xdTR')) $('#xdTR').value = pcRangeStr(PC.t0, PC.t1); $('#xdTN').textContent = 'of ' + h.nt;
-  if (document.activeElement !== $('#xdZR')) $('#xdZR').value = what === 'current' ? String(S.z + 1) : pcRangeStr(PC.z0, PC.z1);
+  if (document.activeElement !== $('#xdZR')) $('#xdZR').value = what === 'current' ? String(S.z + 1) : pcRangeStr(PC.z0, PC.z1); pdSync();
   $('#xdZN').textContent = 'of ' + h.nz + (what === 'current' ? ' — only the section on screen; type a range such as 3-11 to save several' : what === 'stack' ? ' — these sections are saved' : ' — these sections are projected');
   $('#xdRegion').textContent = c ? `Crop box, ${c.w} × ${c.h} px` + (PC.track && !PC.fix ? ', following the cell' : c.ang ? `, turned ${c.ang}°` : '') : `Whole frame, ${h.nx} × ${h.ny} px (no crop box drawn)`;
   const box = $('#xdColors'); box.innerHTML = '';
@@ -413,7 +413,7 @@ function xdUI() {
     const row = document.createElement('div'); row.className = 'xdc';
     const used = ch.on;
     const lab = document.createElement('span'); lab.textContent = chanDesc(ch, i) + (used ? '' : ' — switched off, not saved'); if (!used) lab.style.color = 'var(--muted)';
-    const sel = document.createElement('select'); sel.innerHTML = Object.keys(COLORS).map(k => `<option>${k}</option>`).join(''); sel.value = XD.colors[i]; sel.disabled = !used;
+    const sel = document.createElement('select'); colorOptions(sel, XD.colors[i]); sel.disabled = !used;
     sel.onchange = () => { XD.colors[i] = sel.value; };
     row.append(lab, sel); box.appendChild(row);
   });
@@ -508,7 +508,7 @@ async function pcExport(opt) {
   if (clash.length && !confirm('These files already exist and will be replaced:\n' + clash.map(o => dvn.basename(o.path)).join('\n'))) return;
   const nzOut = what === 'stack' ? z1 - z0 + 1 : 1, nT = t1 - t0 + 1, total = nT * nzOut;
   const ftX = h.nt > 1 ? pcFileTimes(h) : null;
-  const info = [`source=${node.name}`, `region=${cropped ? `crop box center x ${r1(r.cx)} y ${r1(r.cy)} size ${r.w}x${r.h} turned ${r.ang} deg` + (tracked ? ' at time point ' + (tc + 1) + ', following the cell (moved and turned to keep it still in every time point)' : '') : 'whole frame'}`, `content=${what === 'current' ? 'section ' + (zc + 1) : what === 'stack' ? 'sections ' + (z0 + 1) + '-' + (z1 + 1) : (what === 'avg' ? 'average' : 'max') + ' projection of sections ' + (z0 + 1) + '-' + (z1 + 1)}`, h.nt > 1 ? `time_points=${t0 + 1}-${t1 + 1} of ${h.nt}` : '', ftX ? `frame_interval_s=${+ftX.step.toFixed(4)} (${ftX.src})` : '', h.dx > 0 ? `pixel_size_um=${+h.dx.toFixed(5)}` : '', bcOn ? 'photobleaching_correction=' + bcMethodName() + ' (each time point adjusted to the brightness of the first; values are not raw)' : '', 'written_by=ZN Viewer ' + ZN_VERSION].filter(Boolean);
+  const info = [h.steps?.length ? 'processed_before=' + h.steps.map(znStepText).join(' > ') + ' (values are not raw)' : '', `region=${cropped ? `crop box center x ${r1(r.cx)} y ${r1(r.cy)} size ${r.w}x${r.h} turned ${r.ang} deg` + (tracked ? ' at time point ' + (tc + 1) + ', following the cell (moved and turned to keep it still in every time point)' : '') : 'whole frame'}`, `content=${what === 'current' ? 'section ' + (zc + 1) : what === 'stack' ? 'sections ' + (z0 + 1) + '-' + (z1 + 1) : (what === 'avg' ? 'average' : 'max') + ' projection of sections ' + (z0 + 1) + '-' + (z1 + 1)}`, h.nt > 1 ? `time_points=${t0 + 1}-${t1 + 1} of ${h.nt}` : '', ftX ? `frame_interval_s=${+ftX.step.toFixed(4)} (${ftX.src})` : '', h.dx > 0 ? `pixel_size_um=${+h.dx.toFixed(5)}` : '', bcOn ? 'photobleaching_correction=' + bcMethodName() + ' (each time point adjusted to the brightness of the first; values are not raw)' : '', 'written_by=ZN Viewer ' + ZN_VERSION].filter(Boolean);
   PC.busy = true;
   PC.saving = dvn.basename(p);
   pcUI();
@@ -518,9 +518,10 @@ async function pcExport(opt) {
   let prog = 0, how = '';
   try {
     if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) throw new Error('unsupported computer type');
-    const colorOf = c => opt.colors[c.i] || c.color;
+    const colorOf = c => opt.colors[c.i] || c.color, gam = c => toneOf(c) ? ', gamma ' + c.gamma : '';
+    const { inside: record } = await pvRecord(outs.map(o => o.path), ['ZN Viewer ' + ZN_VERSION + ' - record of a saved TIFF image', '', pvSaved(), ...pvSource(), '', ...info.map(t => t.replace('=', ': ').replace(/_/g, ' ')), '', ...outs.map(o => dvn.basename(o.path) + ': ' + (o.kind === 'data' ? c8 ? '8-bit, display-scaled (not raw data), one plane per channel' : 'pixel values as in the image that was open' + (bcOn ? ', corrected for photobleaching' : '') + ', one plane per channel' : o.kind === 'merge' ? 'merged color picture, 8-bit, display-scaled' : 'channel ' + o.c.label + ', 8-bit, ' + (o.kind === 'gray' ? 'grayscale' : 'in color') + ', display-scaled')), '', 'Channels (display range):', ...chans.map(c => `  ${chanDesc(c, c.i)}: ${colorOf(c)}, ${c.min}-${c.max}${gam(c)}`), '', 'The original image file was not changed.'].join('\r\n') + '\r\n', { data: { view: pvView(), export: { ...opt } } });
     for (const o of outs) {
-      if (o.kind === 'data') o.hdr = tiffHeader({
+      if (o.kind === 'data') o.hdr = tiffHeader({ record,
         w: r.w,
         h: r.h,
         bytes: c8 ? 1 : h.px.bytes,
@@ -535,13 +536,13 @@ async function pcExport(opt) {
         dz: h.dz,
         fint: ftX ? ftX.step : 0,
         info,
-        infoText: [...info, ...(c8 ? ['values=8-bit, display-scaled (not raw data)', ...chans.map((c, i) => `Channel ${i + 1} display range = ${c.min}-${c.max}`)] : []), ...chans.map((c, i) => `Wavelength ${i + 1} (in nm) = ${c.w || 0}`), ...chans.map((c, i) => `Channel ${i + 1} = ${chanDesc(c, c.i)} (channel ${c.i + 1} of the original)`)].join('\n') + '\n',
+        infoText: [...info, ...(c8 ? ['values=8-bit, display-scaled (not raw data)', ...chans.map((c, i) => `Channel ${i + 1} display range = ${c.min}-${c.max}${gam(c)}`)] : []), ...chans.map((c, i) => `Wavelength ${i + 1} (in nm) = ${c.w || 0}`), ...chans.map((c, i) => `Channel ${i + 1} = ${chanDesc(c, c.i)} (channel ${c.i + 1} of the original)`), znImageLine(h, chans.map(c => c.i), h.steps, false)].join('\n') + '\n',
         ranges: chans.map(c => c8 ? [0, 255] : [isFinite(c.min) ? c.min : 0, isFinite(c.max) ? c.max : 1]),
-        colors: chans.map(c => COLORS[colorOf(c)] || [1, 1, 1])
+        colors: chans.map(c => rgbOf(colorOf(c))), tones: chans.map(c => c8 ? null : toneOf(c))
       });
       else {
-        const extra = o.kind === 'merge' ? chans.map(c => `channel ${c.label}=${colorOf(c)}, display ${c.min}-${c.max}`) : [`channel ${o.c.label}=${o.kind === 'gray' ? 'grayscale' : colorOf(o.c)}, display ${o.c.min}-${o.c.max}`];
-        o.hdr = tiffHeader({
+        const extra = o.kind === 'merge' ? chans.map(c => `channel ${c.label}=${colorOf(c)}, display ${c.min}-${c.max}${gam(c)}`) : [`channel ${o.c.label}=${o.kind === 'gray' ? 'grayscale' : colorOf(o.c)}, display ${o.c.min}-${o.c.max}${gam(o.c)}`];
+        o.hdr = tiffHeader({ record,
           w: r.w,
           h: r.h,
           bytes: 1,
@@ -601,7 +602,6 @@ async function pcExport(opt) {
     }
     saveLog('TIFF done in ' + ((Date.now() - tStart) / 1000).toFixed(1) + ' s' + (typeof how === 'string' ? ' (' + how + ')' : ''));
     toastOk(outs.length === 1 ? 'Saved ' + dvn.basename(outs[0].path) : `Saved ${outs.length} files: ` + outs.map(o => dvn.basename(o.path)).join(', '));
-    pvMake(outs.map(o => o.path));
     if (S.root && S.root.src.path === dvn.dirname(p)) await nativeRefresh();
   } catch (e) {
     console.error(e);

@@ -2,9 +2,9 @@
 {
   "id": "receptor-currents",
   "name": "Receptor currents and dose-response",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
-  "purpose": "Measures the current each stimulus causes in an oocyte or cell (baseline, peak, time to peak, area) and fits a dose-response curve with EC50.",
+  "purpose": "Measures the current each stimulus causes in an oocyte or cell, and fits a dose-response curve with EC50.",
   "author": "ZN Viewer",
   "license": "MIT",
   "keywords": ["oocyte", "xenopus", "tevc", "two-electrode voltage clamp", "current", "currents", "receptor", "odorant receptor", "expression", "patch clamp", "whole cell", "peak", "ec50", "hill", "dose response", "concentration", "ligand", "agonist"],
@@ -16,7 +16,7 @@
     "Baseline = mean of the trace in the chosen time just before each stimulus.",
     "Peak = the point furthest from the baseline, from the start of the stimulus to its end plus the chosen time, after a running mean. Response = peak - baseline.",
     "Area = sum of (trace - baseline) x time step over the same time.",
-    "Normalised response = response / response of the reference stimulus of the same cell.",
+    "Normalized response = response / response of the reference stimulus of the same cell.",
     "Dose-response: I = Imax / (1 + (EC50 / X)^n), least squares, fitted to each cell and to the means of the cells. n is the Hill coefficient.",
     "EC50 of several cells = mean of log10(EC50), as is usual for values that spread by factors."
   ],
@@ -24,12 +24,12 @@
   "checked": "independent",
   "needs": { "pixels": "none", "recording": true },
   "inputs": [
-    { "key": "side", "label": "The current goes", "type": "choice", "options": ["Down (inward)", "Up (outward)"], "default": "Down (inward)", "help": "Inward currents point down when recorded at a negative voltage" },
-    { "key": "pre", "label": "Baseline before (s)", "type": "number", "default": 5, "min": 0.001, "help": "This much time just before the stimulus is averaged" },
-    { "key": "after", "label": "Look on after the end (s)", "type": "number", "default": 5, "min": 0, "help": "Solutions arrive late: the peak may come after the end of the stimulus. It never reaches into the next stimulus" },
-    { "key": "smooth", "label": "Running mean (s)", "type": "number", "default": 0.1, "min": 0, "help": "Smooths before the peak is read, so that noise does not make it larger. 0: off" },
-    { "key": "norm", "label": "Normalise", "type": "choice", "options": ["No", "To a reference stimulus", "To the largest of each cell"], "default": "No", "help": "Cells express different amounts of receptor. Dividing by a reference in the same cell makes them comparable" },
-    { "key": "ref", "label": "The reference is number", "type": "number", "default": 1, "min": 1, "max": 1000, "step": 1, "help": "1: the first stimulus of each cell, in the order of recordings and time", "when": { "key": "norm", "is": "To a reference stimulus" } },
+    { "key": "side", "label": "Current direction", "type": "choice", "options": ["Down (inward)", "Up (outward)"], "default": "Down (inward)", "help": "Inward currents point down when recorded at a negative voltage" },
+    { "key": "pre", "label": "Baseline before (s)", "type": "number", "default": 5, "min": 0.001, "help": "This much time just before the stimulus is averaged", "slider": [0.5, 30], "step": 0.5 },
+    { "key": "after", "label": "Time after the end (s)", "type": "number", "default": 5, "min": 0, "help": "Solutions arrive late: the peak may come after the end of the stimulus. It never reaches into the next stimulus", "slider": [0, 60], "step": 1 },
+    { "key": "smooth", "label": "Smoothing (s, 0 = off)", "type": "number", "default": 0.1, "min": 0, "help": "Running mean before the peak is read, so that noise does not make it larger", "slider": [0, 2], "step": 0.05 },
+    { "key": "norm", "label": "Normalize", "type": "choice", "options": ["No", "To a reference stimulus", "To the largest of each cell"], "default": "No", "help": "Cells express different amounts of receptor. Dividing by a reference in the same cell makes them comparable" },
+    { "key": "ref", "label": "Number of the reference", "type": "number", "default": 1, "min": 1, "max": 1000, "step": 1, "help": "1: the first stimulus of each cell, in the order of recordings and time", "when": { "key": "norm", "is": "To a reference stimulus" } },
     { "key": "fit", "label": "Fit dose-response", "type": "check", "default": true, "help": "Needs at least four concentrations of the same stimulus" },
     { "key": "hill", "label": "Hill coefficient", "type": "choice", "options": ["Fitted", "Fixed at 1"], "default": "Fitted", "help": "Fix it when there are few concentrations", "when": { "key": "fit", "is": true } }
   ]
@@ -160,7 +160,7 @@ function run(input) {
   if (points.length) {
     // the means are drawn as short crosses on the fitted curves
     const w = 0.035, tall = Math.max(...points.flatMap(p => p.y.map(Math.abs))) * 0.018, cross = p => ({ name: p.name, x: p.x.flatMap(v => [v - w, v + w, NaN, v, v, NaN]), y: p.y.flatMap(v => [v, v, NaN, v - tall, v + tall, NaN]) });
-    plots.push({ title: series.length ? 'Dose-response' : 'Response and concentration', xLabel: 'log10 of the concentration', yLabel: relative ? 'Normalised response' : 'Size of the response (' + units + ')', series: points.map(p => { const c = series.find(s => s.name === p.name), m = cross(p); return c ? { name: p.name, x: [...c.x, NaN, ...m.x], y: [...c.y, NaN, ...m.y] } : { name: p.name, x: [...p.x, NaN, ...m.x], y: [...p.y, NaN, ...m.y] }; }) });
+    plots.push({ title: series.length ? 'Dose-response' : 'Response and concentration', xLabel: 'log10 of the concentration', yLabel: relative ? 'Normalized response' : 'Size of the response (' + units + ')', series: points.map(p => { const c = series.find(s => s.name === p.name), m = cross(p); return c ? { name: p.name, x: [...c.x, NaN, ...m.x], y: [...c.y, NaN, ...m.y] } : { name: p.name, x: [...p.x, NaN, ...m.x], y: [...p.y, NaN, ...m.y] }; }) });
   }
 
   notes.push('Response = peak - baseline, with its sign. In the means and curves ' + (sign < 0 ? 'inward' : 'outward') + ' currents are counted as positive' + (relative ? ', divided by the reference of the same cell' : '') + '.');
@@ -168,7 +168,7 @@ function run(input) {
   if (weak) notes.push(weak + ' responses are not larger than 3 times the noise of the baseline. The peak of pure noise is never exactly zero: compare them with a stimulus without ligand.');
   if (cut.length) notes.push('Left out, because there is no signal before or after: ' + cut.slice(0, 5).join('; ') + (cut.length > 5 ? ' and ' + (cut.length - 5) + ' more' : '') + '.');
   if (less) notes.push(less + ' baselines are shorter than asked, because the recording or the stimulus before was too near.');
-  if (noRef.length) notes.push('Not normalised, because the reference is missing or has the other sign: ' + noRef.join(', ') + '.');
+  if (noRef.length) notes.push('Not normalized, because the reference is missing or has the other sign: ' + noRef.join(', ') + '.');
   if (P.fit && !fits.length && rows.some(r => r.e.concentration != null)) notes.push('No curve was fitted: it takes at least four concentrations above zero of the same stimulus.');
   if (fits.length) notes.push('EC50 has the unit of the concentrations you typed. The curve in the plot is fitted to the means; "EC50_from_cells" averages the cells.');
   return { notes, tables, plots, marks };

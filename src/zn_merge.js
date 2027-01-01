@@ -116,7 +116,7 @@ function cmLabels(list) { // starting names and colors; the user can change both
   const all = list.map(said), alone = n => all.filter(x => x === n).length === 1;
   list.forEach((c, i) => {
     if (c.label == null || !c.typed) c.label = all[i] && (alone(all[i]) || dyeColor(all[i])) ? all[i] : (/^\d+$/.test(parts[i]) ? 'Channel ' : '') + (parts[i] || 'Channel ' + (i + 1)); // the same dye twice stays, and is refused below
-    const ome = c.h?.colors?.[0]; if (!c.picked) c.rgb = c.color || (COLORS[ome && ome !== 'Gray' && !c.h.rgb ? ome : dyeColor(c.label)] || COLORS[['Red', 'Green', 'Blue', 'Magenta', 'Cyan', 'Yellow'].find(k => !used.includes(k))] || [1, 1, 1]).map(v => Math.round(255 * v));
+    const ome = c.h?.colors?.[0]; if (!c.picked) c.rgb = c.color || ((ome && ome !== 'Gray' && !c.h.rgb ? rgbOf(ome) : COLORS[dyeColor(c.label)]) || COLORS[['Red', 'Green', 'Blue', 'Magenta', 'Cyan', 'Yellow'].find(k => !used.includes(k))] || [1, 1, 1]).map(v => Math.round(255 * v));
     used.push(nearestColor(...c.rgb));
   });
 }
@@ -159,7 +159,7 @@ function cmCheck(list) {
 /* ---- writing: OME-TIFF, one gray plane per channel, uncompressed ---- */
 const cmXml = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]).replace(/[^\x20-\x7e]/gu, m => '&#' + m.codePointAt(0) + ';'); // plain ASCII, as TIFF asks
 const cmTaken = c => !c.h.rgb ? 'stored value' : c.gray ? 'gray value (red = green = blue)' : ['red', 'green', 'blue'][c.key] + ' value of a colored picture; the other two colors follow from it';
-function cmOme(list, uuid) {
+function cmOme(list, uuid, about) {
   const { nx, ny, nz, nt } = list[0].h, scale = list.find(c => c.h.dx > 0)?.h, dz = list.find(c => c.h.dz > 0)?.h.dz || 0, fint = list.find(c => c.h.fint > 0)?.h.fint || 0, a = (k, v) => ` ${k}="${cmXml(v)}"`, date = Math.min(...list.map(c => c.meta.date).filter(Number.isFinite));
   let s = `<?xml version="1.0" encoding="UTF-8"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2016-06" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openmicroscopy.org/Schemas/OME/2016-06 http://www.openmicroscopy.org/Schemas/OME/2016-06/ome.xsd" UUID="urn:uuid:${uuid}"${a('Creator', 'ZN Viewer ' + ZN_VERSION)}><Image ID="Image:0"${a('Name', cmNames(list.map(c => c.name)).base || 'Merged')}>`;
   if (date < Infinity) s += `<AcquisitionDate>${new Date(date).toISOString().slice(0, 19)}</AcquisitionDate>`;
@@ -175,10 +175,10 @@ function cmOme(list, uuid) {
     if (z + t === 0) { if (m.exposure > 0) p += a('ExposureTime', m.exposure) + a('ExposureTimeUnit', 's'); for (const k of ['x', 'y', 'z']) if (Number.isFinite(m[k])) p += a('Position' + k.toUpperCase(), m[k]) + a(`Position${k.toUpperCase()}Unit`, 'µm'); }
     if (p) s += `<Plane TheZ="${z}" TheT="${t}" TheC="${i}"${p}/>`;
   });
-  s += '</Pixels><AnnotationRef ID="Annotation:0"/></Image><StructuredAnnotations><MapAnnotation ID="Annotation:0" Namespace="github.com/shenxicao/zn-viewer/merge"><Value>';
-  list.forEach((c, i) => { s += `<M K="Channel ${i + 1} source file">${cmXml(c.name)}</M><M K="Channel ${i + 1} taken from">${cmTaken(c)}</M>`; });
+  s += '</Pixels><AnnotationRef ID="Annotation:0"/>' + (about ? '<AnnotationRef ID="Annotation:1"/>' : '') + '</Image><StructuredAnnotations><MapAnnotation ID="Annotation:0" Namespace="github.com/shenxicao/zn-viewer/merge"><Value>';
+  list.forEach((c, i) => { s += `<M K="Channel ${i + 1} taken from">${cmTaken(c)}</M>`; });
   const m = list.find(c => c.marks)?.marks; if (m) s += `<M K="Scale bar or text in the pixels">x ${m.x0}-${m.x1}, y ${m.y0}-${m.y1}</M>`;
-  return s + '</Value></MapAnnotation></StructuredAnnotations></OME>';
+  return s + '</Value></MapAnnotation>' + (about ? '<CommentAnnotation ID="Annotation:1" Namespace="github.com/shenxicao/zn-viewer/record"><Value>' + cmXml(about) + '</Value></CommentAnnotation>' : '') + '</StructuredAnnotations></OME>';
 }
 function cmHeader(list, xml) { // everything before the pixels: the description and one directory per plane; one strip per plane
   const { h } = list[0], W = h.nx, H = h.ny, bytes = h.px.bytes, size = W * H * bytes, N = list.length * h.nz * h.nt, scale = list.find(c => c.h.dx > 0)?.h, text = new TextEncoder().encode(xml + '\0'), soft = new TextEncoder().encode('ZN Viewer ' + ZN_VERSION + '\0');
@@ -195,8 +195,8 @@ function cmHeader(list, xml) { // everything before the pixels: the description 
   }
   return { head: u, size: start + N * size };
 }
-async function cmWrite(path, list, tell) {
-  const { h } = list[0], { head, size } = cmHeader(list, cmOme(list, crypto.randomUUID())), tmp = path + '.partial', id = await dvn.tOpen(tmp), N = h.nz * h.nt;
+async function cmWrite(path, list, tell, about) {
+  const { h } = list[0], { head, size } = cmHeader(list, cmOme(list, crypto.randomUUID(), about)), tmp = path + '.partial', id = await dvn.tOpen(tmp), N = h.nz * h.nt;
   try {
     await dvn.tWrite(id, head);
     for (let p = 0; p < N; p++) { for (const c of list) { const A = await cmValues(c, p % h.nz, Math.floor(p / h.nz)); await dvn.tWrite(id, new Uint8Array(A.buffer, A.byteOffset, A.byteLength)); } tell?.((p + 1) / N); }
@@ -261,9 +261,10 @@ async function cmPick(start) { // File menu, and Find a function
     busy = true; draw(); judge(); const told = issues.slice(); let saved = false;
     try {
       for (const c of list) { const st = await dvn.stat(c.file.path); if (!st || st.size !== c.file.size || st.mtime !== c.file.lastModified) throw Error(c.name + ' was changed after it was checked. Take it out and add it again'); }
-      await cmWrite(p, list, f => sum('Saving… ' + Math.floor(100 * f) + ' %', '')); saved = true; const here = !!await dvn.readDir(dvn.dirname(p)).catch(() => null); // only folders the user has opened can be read again
+      const { inside } = await pvRecord(p, cmRecord(list, told, dvn.basename(p)), { sources: list.map(c => c.file.path), previous: [...new Set(list.map(c => c.h.recordId).filter(Boolean))], data: { channels: list.map((c, i) => ({ channel: i + 1, name: c.label.trim(), taken_from: cmTaken(c), color: c.rgb })) } });
+      await cmWrite(p, list, f => sum('Saving… ' + Math.floor(100 * f) + ' %', ''), inside); saved = true; const here = !!await dvn.readDir(dvn.dirname(p)).catch(() => null); // only folders the user has opened can be read again
       const wrong = here ? await cmCompare(await nativeFile(p), list, f => sum('Comparing the saved file with the sources… ' + Math.floor(100 * f) + ' %', '')) : null; if (wrong) throw Error('the saved file differs from the source files. Do not use it');
-      await dvn.writeText(pvBeside(p), cmRecord(list, told, dvn.basename(p)) + (here ? 'Check after saving: every pixel read again from the file is the same as in the source files.\r\n' : 'Check after saving: not possible, because the folder is not open in ZN Viewer.\r\n')); await pvMake([p, pvBeside(p)], { sources: list.map(c => c.file.path) });
+      if (NATIVE) await dvn.recordAdd(p, here ? 'Check after saving: every pixel read again from the file is the same as in the source files.' : 'Check after saving: not possible, because the folder is not open in ZN Viewer.').catch(e => console.warn(e));
       dlg.close(); if (!here) { toastOk('Saved ' + dvn.basename(p) + ' in another folder. Open it with File > Open image.', 8000); return; } await nativeRefresh(); await nativeOpenPath(p); toastOk('Saved ' + dvn.basename(p) + '. Every pixel is the same as in the source files.', 6000);
     } catch (e) { busy = false; draw(); judge(); toast((saved ? 'Problem after saving: ' : 'Could not save: ') + e.message, 12000); }
   };

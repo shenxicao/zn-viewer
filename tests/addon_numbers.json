@@ -1,4 +1,260 @@
 {
+ "animal-tracking": [
+  {
+   "name": "Per second",
+   "columns": [
+    "second",
+    "resting animals",
+    "animals moving",
+    "camera steady"
+   ],
+   "number_of_rows": 40,
+   "rows": [
+    [
+     0,
+     4,
+     0,
+     "yes"
+    ],
+    [
+     1,
+     4,
+     0,
+     "yes"
+    ],
+    [
+     2,
+     4,
+     0,
+     "yes"
+    ],
+    [
+     3,
+     4,
+     0,
+     "yes"
+    ],
+    [
+     4,
+     4,
+     0,
+     "yes"
+    ],
+    [
+     5,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     6,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     7,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     8,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     9,
+     2,
+     2,
+     "yes"
+    ],
+    [
+     10,
+     2,
+     2,
+     "yes"
+    ],
+    [
+     11,
+     2,
+     2,
+     "yes"
+    ],
+    [
+     12,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     13,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     14,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     15,
+     3,
+     1,
+     "yes"
+    ],
+    [
+     16,
+     2,
+     2,
+     "yes"
+    ],
+    [
+     17,
+     2,
+     2,
+     "yes"
+    ],
+    [
+     18,
+     2,
+     2,
+     "yes"
+    ],
+    [
+     19,
+     2,
+     2,
+     "yes"
+    ]
+   ]
+  },
+  {
+   "name": "Movements",
+   "columns": [
+    "path",
+    "x_px",
+    "y_px",
+    "end x (px)",
+    "end y (px)",
+    "from (s)",
+    "to (s)",
+    "seconds",
+    "frames held",
+    "frames spanned",
+    "distance (px)",
+    "area covered (px)",
+    "median size (px)",
+    "median darkness"
+   ],
+   "number_of_rows": 3,
+   "rows": [
+    [
+     1,
+     143,
+     90,
+     337,
+     90,
+     4.12,
+     11.88,
+     195,
+     195,
+     196,
+     195,
+     225,
+     131
+    ],
+    [
+     2,
+     122,
+     155,
+     338,
+     245,
+     8.16,
+     22.84,
+     368,
+     368,
+     239,
+     235,
+     210,
+     130
+    ],
+    [
+     3,
+     156,
+     244,
+     254,
+     301,
+     15.4,
+     39.96,
+     615,
+     615,
+     239,
+     160,
+     142,
+     129
+    ]
+   ]
+  },
+  {
+   "name": "Resting places",
+   "columns": [
+    "place",
+    "x_px",
+    "y_px",
+    "seconds present",
+    "there the whole time"
+   ],
+   "number_of_rows": 6,
+   "rows": [
+    [
+     1,
+     290,
+     50,
+     40,
+     "too short to tell"
+    ],
+    [
+     2,
+     130,
+     90,
+     5,
+     "too short to tell"
+    ],
+    [
+     3,
+     110,
+     150,
+     10,
+     "too short to tell"
+    ],
+    [
+     4,
+     155,
+     255,
+     16,
+     "too short to tell"
+    ],
+    [
+     5,
+     350,
+     90,
+     28,
+     "too short to tell"
+    ],
+    [
+     6,
+     342,
+     246,
+     18,
+     "too short to tell"
+    ]
+   ]
+  }
+ ],
  "calcium-events": [
   {
    "name": "Summary",

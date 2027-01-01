@@ -3,12 +3,13 @@
 //   addons/catalog.json  what older versions can use: our own add-ons that need nothing newer
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm');
 module.exports=()=>{
-  const dir=path.join(__dirname,'../addons'),{znAddonMeta,ZN_FIELDS}=require('../src/addon_core.js');
+  const dir=path.join(__dirname,'../addons'),{znAddonMeta,znAddonRecordGaps,ZN_FIELDS}=require('../src/addon_core.js');
   const addons=fs.readFileSync(path.join(dir,'list.txt'),'utf8').split(/\r?\n/).filter(l=>l&&!l.startsWith('#')).map(l=>{
     const [id,field,by]=l.trim().split(/\s+/),code=fs.readFileSync(path.join(dir,id+'.js')),m=znAddonMeta(code.toString('utf8'));
     if(m.id!==id)throw Error('addons/'+id+'.js has the id '+m.id);
     if(!Object.hasOwn(ZN_FIELDS,field)||by&&by!=='community')throw Error('list.txt: '+l);
     if(!m.references.length||!m.tested||!(by?m.selfCheck:m.checked))throw Error(id+': listed add-ons need "references", "tested" and '+(by?'check()':'"checked"'));
+    const gaps=znAddonRecordGaps(m,code.toString('utf8'));if(gaps.length)throw Error(id+': '+gaps[0]);
     new vm.Script(code.toString('utf8'));
     return {...m,field,...(by?{community:true,checked:''}:{}),sha256:crypto.createHash('sha256').update(code).digest('hex')};
   });

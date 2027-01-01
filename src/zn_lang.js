@@ -24,6 +24,7 @@ function langFind(s) { // without the Mac wording
   if (out == null && nums.length && own.has(shape)) out = langFill(own.get(shape), nums, []);
   if (out == null && LANG.cache.get('\0' + shape) === undefined) {
     for (const r of LANG.rules) { const m = key.startsWith(r.head) && r.re.exec(key); if (m) { const part = [], num = []; m.slice(1).forEach((v, i) => (r.kind[i] ? num : part).push(v)); if (r.loose && part.some(p => (p.split(' ').length > 3 || /(^| )[a-z]{4,}/.test(p) && !/[.\d_]/.test(p)) && langFind(p) == null)) continue; out = langFill(r.to, num, part); break; } }
+    if (out == null && AD_PART.has(key)) out = langFind(AD_PART.get(key))?.replace(/\s*[（(][^（）()]*[)）]$/, '') ?? null; // the name of a setting without its unit
     if (out == null) out = langJoin(key);
     if (out == null && /[^.]\.$/.test(key) && (out = langFind(key.slice(0, -1))) != null) out += /[\u3040-\u9fff）]$/.test(out) ? '。' : '.'; // a known text used as a sentence
     if (out == null) { LANG.cache.set('\0' + shape, null); LANG.miss?.add(shape); }
@@ -44,9 +45,11 @@ function langScore(query, item) { // Find a function in another language: how mu
 }
 function langUse(pack) {
   LANG.pack = pack; LANG.map = new Map(Object.entries(pack?.text || {})); LANG.cache.clear(); LANG.rules = [];
+  for (const [k, to] of [...LANG.map]) if (k.length > 125) { const a = k.split(/\. |; /)[0]; if (a.length < 123 && a !== k && !LANG.map.has(a) && !/<\w/.test(a)) LANG.map.set(a, to.split(/[。；]|\. |; /)[0]); } // long tooltips are cut after the first sentence (zn_ui.js)
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const [k, to] of LANG.map) if (k.includes('{}')) { const kind = [], bits = k.split(/(\{\}|#)/); LANG.rules.push({ head: bits[0], to, kind, loose: k.replace(/\{\}|#/g, '').length < 14 && !to.includes('{~'), re: new RegExp('^' + bits.map(b => b === '{}' ? (kind.push(false), '(.+?)') : b === '#' ? (kind.push(true), '(' + LANG_NUM.source + ')') : esc(b)).join('') + '$') }); }
-  LANG.rules.sort((a, b) => b.head.length - a.head.length || b.re.source.length - a.re.source.length); // the more exact one first document.documentElement.lang = pack?.id || 'en';
+  LANG.rules.sort((a, b) => b.head.length - a.head.length || b.re.source.length - a.re.source.length); // the more exact one first
+  document.documentElement.lang = pack?.id || 'en';
 }
 /* ---- the page ---- */
 const langHtml = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.nodeValue.replace(/</g, '‹') : n.nodeType === 1 ? n.tagName === 'BR' ? '<br>' : '<' + n.tagName.toLowerCase() + '>' + langHtml(n) + '</' + n.tagName.toLowerCase() + '>' : '').join('');
@@ -70,7 +73,11 @@ function langEl(el) { // attributes of one element, and a paragraph with bold wo
   if (!langRich(el)) return false; const v = langHtml(el); if (was.html?.out === v) return true;
   const t = tr(v); if (t == null) return false; const nodes = [...el.childNodes]; el.replaceChildren(langBuild(t)); was.html = { nodes, out: langHtml(el) }; LANG.seen.set(el, was); return true;
 }
-const langEn = el => { const n = el?.firstChild, w = n && LANG.seen.get(n), h = el && LANG.seen.get(el)?.html; return h && langHtml(el) === h.out ? h.nodes.map(x => x.textContent).join('') : w && el.childNodes.length === 1 && n.nodeValue === w.out ? w.en : el?.textContent ?? ''; }; // the English text of an element, for code and records
+const langEn = el => { // the English text of an element, for code and records
+  const h = el && LANG.seen.get(el)?.html; if (h && langHtml(el) === h.out) return h.nodes.map(x => x.textContent).join('');
+  return el ? [...el.childNodes].map(n => { if (n.nodeType === 1) return langEn(n); if (n.nodeType !== 3) return ''; const w = LANG.seen.get(n); return w && n.nodeValue === w.out ? w.en : n.nodeValue; }).join('') : '';
+};
+const langEnAttr = (el, a) => { const v = el?.getAttribute(a) || '', w = LANG.seen.get(el)?.[a]; return w && w.out === v ? w.en : v; }; // and of its tooltip or label
 const langTip = el => /^(CANVAS|TEXTAREA)$/.test(el.tagName) && !el.closest('[translate=no]'); // what is drawn or typed in it stays; its tooltip does not
 function langWalk(root) {
   if (root.nodeType === 3) { if (!root.parentElement?.closest(LANG_SKIP)) langText(root); return; }
@@ -84,7 +91,7 @@ function langBack(root) { // English again
   }; go(root); LANG.seen = new WeakMap();
 }
 function langSet(pack) {
-  LANG.watch?.disconnect(); LANG.watch = null; if (LANG.pack) langBack(document.body); langUse(pack); if (!pack && !LANG.miss) return;
+  LANG.watch?.disconnect(); LANG.watch = null; if (LANG.pack) langBack(document.body); langUse(pack); if (typeof RI === 'object' && RI.popped) znPublishPlot(); if (!pack && !LANG.miss) return;
   langWalk(document.body); const opts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: LANG_ATTR };
   LANG.watch = new MutationObserver(list => {
     try {

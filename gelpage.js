@@ -74,17 +74,25 @@ body:not(.has-image) :is(#znBy,#imgChip,#btnUndo,#btnRedo,.topbar .divider,.topb
 .welcome-card-ic .ic{width:15px;height:15px}
 .welcome-card-tx{flex:1}.welcome-card-tx .welcome-card-sub-btn{display:inline-block;width:auto;border-radius:6px;padding:3px 9px;margin-top:6px;color:var(--zText);background:var(--zPanel2);border:1px solid var(--zLine)}.welcome-card-tx .welcome-card-sub-btn:hover{background:var(--zHover)}.welcome-card-tx strong{margin-bottom:1px}
 #znBy a{color:var(--zAccent)}
+/* the sizes and headings of the settings panel, so that the steps look like every other tab */
+.step-card-head{padding:9px 16px!important}.step-title,.step3-names-head strong,.sec-head,.legend b,.review-head h3,.step-advanced>summary{font-size:11px!important;font-weight:600!important;letter-spacing:.7px;text-transform:uppercase;color:var(--zMuted)!important}.step-card.open .step-title{color:var(--zText)!important}
+.step-badge,.sec-n,.review-badge-num{width:17px!important;height:17px!important;font-size:10px;line-height:17px}.step-summary,.h3-note,.review-progress-text{font-size:11.5px!important;letter-spacing:0;text-transform:none;font-weight:400}
+.step-card-body{padding:6px 16px 14px!important}.step3-lane-input{height:27px;font-size:12px!important;background:var(--zPanel2)!important}#panel .btn,#reviewPanel .btn{font-size:12px!important;border-radius:6px;background:var(--zPanel2)}#panel .btn.primary,#reviewPanel .btn.primary{background:var(--zAccent)}
+.tools{gap:6px}.tool{border-radius:6px!important;padding:7px 5px!important;font-size:12px!important;background:var(--zPanel2)!important}.tool small{color:var(--zMuted)}.review-head{padding:10px 16px 8px!important}.review-list{padding:8px 16px 4px!important}.review-item{border-radius:6px!important;background:var(--zPanel2)}.review-item-title{font-size:12px!important;font-weight:600!important}.review-foot{padding:8px 16px 10px!important}.step-advanced>summary{padding:10px 16px!important}.step3-names-box{border-bottom-style:solid!important}
 `;
 
 function inside(){ // runs in the gel page
   try{localStorage.setItem('gelfig.tourDone.v1','1');}catch{} // its tour points at buttons that are hidden here
   document.addEventListener('DOMContentLoaded',()=>{if(window.Onboarding)Onboarding.maybeStart=()=>{};});
+  let words={};const BY1='Gel functions:',BY2='2.0.3 by BiosickQiuence and poplarity (MIT License). Please name it when you use the figure.',say=(s,...n)=>{let i=0,k=0;return (words[s]||s).replace(/#|\{\}/g,x=>x==='#'?n[i++]:n[n.length-1]);}; // the viewer sends the translations
   const root=document.documentElement,tell=m=>parent.postMessage({gel:m},'*'),text=e=>e&&(e.isContentEditable||/^(?:input|textarea|select)$/i.test(e.tagName));
-  const by=()=>{const p=document.getElementById('app');if(!p||document.getElementById('znBy'))return;const d=document.createElement('div'),a=document.createElement('a');d.id='znBy';a.href='https://github.com/BiosickQiuence/GelFigure';a.target='_blank';a.rel='noopener noreferrer';a.textContent='GelFigure';d.append('Gel functions: ',a,' 2.0.3 by BiosickQiuence and poplarity (MIT License). Please name it when you use the figure.');p.append(d);};
+  const by=()=>{const p=document.getElementById('app');if(!p)return;document.getElementById('znBy')?.remove();const d=document.createElement('div'),a=document.createElement('a');d.id='znBy';a.href='https://github.com/BiosickQiuence/GelFigure';a.target='_blank';a.rel='noopener noreferrer';a.textContent='GelFigure';d.append(say(BY1)+' ',a,' '+say(BY2));p.append(d);};
   const store=mode=>new Promise((yes,no)=>{const q=indexedDB.open('gelfigure',1);q.onupgradeneeded=()=>q.result.createObjectStore('drafts');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('drafts',mode);yes({db:q.result,t,st:t.objectStore('drafts')});};});
   async function add(list){ // projects made while the gel had a window of its own; nothing newer is replaced
     const {db,t,st}=await store('readwrite');await new Promise((yes,no)=>{t.oncomplete=yes;t.onerror=t.onabort=()=>no(t.error);for(const [k,v] of list){const q=st.getKey(k);q.onsuccess=()=>{if(q.result===undefined)st.put(v,k);};}});db.close();
   }
+  // what was set for this figure, without the pixels
+  const settings=s=>{try{return JSON.stringify(s,(k,v)=>v&&typeof v==='object'&&(ArrayBuffer.isView(v)||v instanceof ArrayBuffer||v instanceof Node||v instanceof Blob)||typeof v==='string'&&v.length>2000?undefined:v)}catch{return ''}};
   let turn=Promise.resolve(),last='';
   async function open(name,data){
     const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',data))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -97,9 +105,12 @@ function inside(){ // runs in the gel page
   addEventListener('message',e=>{
     if(e.source!==parent||!e.data||typeof e.data!=='object')return;const m=e.data;
     if(m.look){for(const k in m.look)root.style.setProperty(k,m.look[k]);root.style.colorScheme=m.dark?'dark':'light';document.body.classList.toggle('znNoR',!!m.noR);dispatchEvent(new Event('resize'));}
+    if(m.words&&typeof m.words==='object'){words=m.words;by();}
+    if((m.lang==='en'||m.lang==='zh')&&window.I18N&&I18N.lang!==m.lang)I18N.set(m.lang);
+    if(m.lang==='en'||m.lang==='zh')for(const [q,zh,en] of [['#step3NamesBox strong','泳道名','Lane names'],['#btnStep3Paste','批量粘贴','Paste']]){const el=document.querySelector(q);if(el)el.textContent=m.lang==='zh'?zh:en;} // these two are written only once by GelFigure
     if(m.old)turn=turn.then(()=>add(m.old)).then(()=>tell({moved:true}),()=>{});
     if(m.open)turn=turn.then(()=>open(m.open.name,m.open.data)).catch(x=>tell({error:x.message}));
-    if(m.which)tell({which:m.which,file:App.S?{name:App.S.file.name,sha256:App.S.file.sha256,size:App.S.file.size}:null});
+    if(m.which)tell({which:m.which,file:App.S?{name:App.S.file.name,sha256:App.S.file.sha256,size:App.S.file.size}:null,state:App.S?settings(App.S):''});
     if(m.cmd==='undo'||m.cmd==='redo')App[m.cmd]();
   });
   addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(mod&&!e.altKey&&(k==='k'||k==='o')||e.key==='F1'||(e.key==='PageUp'||e.key==='PageDown')&&!text(e.target)){e.preventDefault();e.stopImmediatePropagation();tell({key:e.key,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey});}},true);
@@ -107,16 +118,17 @@ function inside(){ // runs in the gel page
   const state=()=>{const n=document.body.classList.contains('has-image')?(window.App&&App.S&&App.S.file.name||'gel'):'';if(n!==last){last=n;tell({image:n});}};
   // The ladder is guessed from the band pattern, and a guess can be wrong (a protein gel read as DNA). Until the user has chosen
   // or confirmed it, the check before export says so. ladderLocked is what the page itself sets when a ladder is chosen by hand.
+  const LADDER='The ladder in lane # was guessed from the picture: {}. Confirm it or choose the one you loaded; until then the sizes are not reliable.',FIRST='For a protein gel, change the gel type first.',LOADED='This is the ladder I loaded';
   function ladders(){
     const sure=m=>{m.ladderLocked=true;App.commit();},plain=App.preflight;
     App.preflight=function(...a){
       const out=plain.apply(this,a),list=[];(App.S&&App.S.markers||[]).forEach(m=>{const l=Ladders.get(m.ladderId);if(l&&!m.ladderLocked&&!(App.S.lanes[m.lane]||{}).hidden)
-        list.push({level:'block',text:'The ladder in lane '+(m.lane+1)+' was guessed from the picture: '+l.name+'. Confirm it or choose the one you loaded; until then the sizes are not reliable.'+(App.gelKind()==='dna'?' For a protein gel, change the gel type first.':''),fix:{label:'This is the ladder I loaded',run:()=>sure(m)}});});
+        list.push({level:'block',text:say(LADDER,m.lane+1,l.name)+(App.gelKind()==='dna'?' '+say(FIRST):''),fix:{label:say(LOADED),run:()=>sure(m)}});});
       return list.concat(out);
     };
     document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rev-act^="marker-model-"]'),q=b&&/^marker-model-(\d+):0$/.exec(b.dataset.revAct),m=q&&App.S.markers[+q[1]];if(m)setTimeout(()=>sure(m));},true);
   }
-  addEventListener('load',()=>{by();if(window.App&&App.preflight&&window.Ladders)ladders();new MutationObserver(state).observe(document.body,{attributes:true,attributeFilter:['class']});if(App.on)App.on(state);state();tell({ready:true});});
+  addEventListener('load',()=>{by();if(window.App&&App.preflight&&window.Ladders)ladders();new MutationObserver(state).observe(document.body,{attributes:true,attributeFilter:['class']});if(App.on)App.on(state);state();tell({words:[LADDER,FIRST,LOADED,BY1,BY2]});tell({ready:true});});
 }
 
 let page=null;

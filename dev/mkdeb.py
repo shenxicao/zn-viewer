@@ -1,7 +1,8 @@
 # Build a Debian package from electron-builder's linux-unpacked folder (no fpm needed)
 import sys, os, io, tarfile, time
 src, icon, out, ver = sys.argv[1:5]
-APP='/opt/ZN Viewer'; now=int(time.time())
+APP='/opt/zn-viewer'; now=int(time.time())  # no space: the engine cannot start its helper chrome-sandbox from a path with one
+OLD='/opt/ZN Viewer'  # up to 2.8.8
 def ti(name, mode, size=0, typ=tarfile.REGTYPE, link=''):
     t=tarfile.TarInfo(name); t.mode=mode; t.size=size; t.type=typ; t.linkname=link; t.uid=t.gid=0; t.uname=t.gname='root'; t.mtime=now; return t
 desktop=f"""[Desktop Entry]
@@ -48,9 +49,10 @@ postinst=f"""#!/bin/sh
 set -e
 ln -sf '{APP}/zn-viewer' /usr/bin/zn-viewer
 chmod 4755 '{APP}/chrome-sandbox' || true
+if [ "$1" = configure ] && [ -n "$2" ] && [ ! -e '{OLD}' ]; then ln -sfn '{APP}' '{OLD}'; fi  # an AI program set up with the old path goes on working
 command -v update-desktop-database >/dev/null && update-desktop-database -q || true
 """.encode()
-postrm=b"#!/bin/sh\nset -e\nif [ \"$1\" = remove ] || [ \"$1\" = purge ]; then rm -f /usr/bin/zn-viewer; fi\n"
+postrm=b"#!/bin/sh\nset -e\nif [ \"$1\" = remove ] || [ \"$1\" = purge ]; then rm -f /usr/bin/zn-viewer; if [ -L '/opt/ZN Viewer' ]; then rm -f '/opt/ZN Viewer'; fi; fi\n"
 ctl=io.BytesIO()
 with tarfile.open(fileobj=ctl, mode='w:xz') as tf:
     tf.addfile(ti('.',0o755,typ=tarfile.DIRTYPE))

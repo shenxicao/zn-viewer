@@ -1,19 +1,24 @@
-# Add-ons offered in an issue. "check" runs for every such issue and answers below it. "publish" runs only when somebody with
-# write access sets the label "approved": the add-on is then on the list that ZN Viewer reads, without a new version of the program.
+# Add-ons offered in an issue. "check" runs for every such issue. What passes goes to the list "Community, not reviewed" on the
+# branch "community" ("open"), and "answer" writes the result below the issue. Closing the issue takes the add-on off again ("close").
+# "publish" runs only when somebody with write access sets the label "approved": the add-on then moves to the reviewed list.
+# To stop the unreviewed list at once: repository settings > Variables > ADDONS_OPEN = off.
 name: Add-on
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [opened, edited, reopened, closed, labeled]
 permissions: {}
 concurrency:
-  group: addon-${{ github.event.action == 'labeled' && 'publish' || github.event.issue.number }}
+  group: addon-${{ github.event.action == 'labeled' && 'publish' || format('{0}-{1}', github.event.action == 'closed' && 'close' || 'check', github.event.issue.number) }}
 jobs:
   check:
-    if: startsWith(github.event.issue.title, 'Add-on:') && github.event.action != 'labeled' && github.event.issue.state == 'open'
+    if: startsWith(github.event.issue.title, 'Add-on:') && github.event.action != 'labeled' && github.event.action != 'closed' && github.event.issue.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
       contents: read
+    outputs:
+      open: ${{ steps.r.outputs.open }}
+      sha: ${{ steps.r.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,14 +26,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node dev/addon_issue.js check "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/out"
+      - run: |
+          git fetch -q --depth 1 origin community && git show FETCH_HEAD:community.json > "$RUNNER_TEMP/open.json" || rm -f "$RUNNER_TEMP/open.json"
+          node dev/addon_issue.js check "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/out" "$RUNNER_TEMP/open.json"
+      - id: r
+        run: node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log("open="+(r.open===true)+"\nsha="+(/^[0-9a-f]{64}$/.test(r.sha)?r.sha:""))' "$RUNNER_TEMP/out/result.json" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: report
           path: ${{ runner.temp }}/out
           retention-days: 7
-  answer:
+  open:
     needs: check
+    if: needs.check.outputs.open == 'true' && vars.ADDONS_OPEN != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: read
+    outputs:
+      said: ${{ steps.o.outputs.said }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: o
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: said=$(node dev/addon_open.js add "$GITHUB_EVENT_PATH" "$SHA") && echo "said=$said" >> "$GITHUB_OUTPUT"
+  answer:
+    needs: [check, open]
+    if: always() && needs.check.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -41,7 +73,31 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.issue.number }}
-        run: gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file out/report.md
+          SAID: ${{ needs.open.outputs.said }}
+          OPEN: ${{ needs.open.result }}
+        run: |
+          if [ -n "$SAID" ]; then printf '\n%s\n' "$SAID" >> out/report.md; elif [ "$OPEN" = failure ]; then printf '\n%s\n' "It could not be put on the list just now. A maintainer looks at it." >> out/report.md; fi
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file out/report.md
+  close:
+    if: github.event.action == 'closed' && startsWith(github.event.issue.title, 'Add-on:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          said=$(node dev/addon_open.js drop "$GITHUB_EVENT_PATH" -)
+          if [ -n "$said" ]; then gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "$said"; fi
   publish:
     if: github.event.action == 'labeled' && github.event.label.name == 'approved' && startsWith(github.event.issue.title, 'Add-on:')
     runs-on: ubuntu-latest
@@ -68,11 +124,13 @@ jobs:
       - name: The code that was checked, and no other
         run: |
           sha=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | .body' | sed -n 's/^<!-- zn-addon-check \([0-9a-f]\{64\}\) -->$/\1/p' | tail -n 1)
-          node dev/addon_issue.js publish "$GITHUB_EVENT_PATH" "$sha" > done.txt || { gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "It could not be added. See the run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; exit 1; }
+          git fetch -q --depth 1 origin community && git show FETCH_HEAD:community.json > "$RUNNER_TEMP/open.json" || rm -f "$RUNNER_TEMP/open.json"
+          node dev/addon_issue.js publish "$GITHUB_EVENT_PATH" "$sha" "$RUNNER_TEMP/open.json" > done.txt || { gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "It could not be added. See the run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; exit 1; }
       - run: |
           name=$(cat done.txt); rm done.txt
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add addons; git commit -m "Add-on from the community: $name (issue $ISSUE)"
           git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:"${{ github.event.repository.default_branch }}"
+          node dev/addon_open.js moved "$GITHUB_EVENT_PATH" - || echo "::warning::It is still on the unreviewed list as well. The program shows the reviewed one."
           gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "Added: $name. It is in ZN Viewer under Add-ons after Check for updates. Thank you!"
           gh issue close "$ISSUE" -R "$GITHUB_REPOSITORY"

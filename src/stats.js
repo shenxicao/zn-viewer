@@ -261,6 +261,6 @@ function znControlCheck(traces, times, events, active, rule, { post = 0, delay =
   // one: a single window with a quarter of all passes or more, in which half of the regions or more pass, three times the share of the other windows. A change of
   // the whole picture does that. It is named, and stays in the count.
   const one = control.each.find(x => x.tests >= 5 && 2 * x.pass >= x.tests && 4 * x.pass >= control.pass && x.pass / x.tests >= 3 * (control.pass - x.pass) / Math.max(1, control.tests - x.tests)) || null;
-  return { real, control, one, windows, need, enough: windows >= need, drifting: c.windows.length - steady.length, realDrifting: events.filter(drifts).length, shape: c.shape, clear: c.clear };
+  return { real, control, one, windows, need, enough: windows >= need, drifting: c.windows.length - steady.length, realDrifting: events.filter(drifts).length, realSteady: tally(events.filter(w => !drifts(w))), shape: c.shape, clear: c.clear };
 }
 if(typeof module!=='undefined')module.exports={znControlWindows,znControlCheck,znSlowTrend,znReference,znCorrect,znLocalF0,znEventStats,znRestIndices};

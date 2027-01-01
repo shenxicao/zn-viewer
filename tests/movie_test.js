@@ -13,7 +13,7 @@ const f = path.resolve(process.argv[2]), exe = process.argv[3] && process.argv[3
     ok('H.264, every frame, right speed', info.codec_name === 'h264' && +info.nb_read_frames === n && info.avg_frame_rate === '15/2', `${info.width}×${info.height}, ${info.nb_read_frames} frames, ${info.avg_frame_rate} per second, color ${info.color_space}/${info.color_transfer}`);
     const raw = x => run('ffmpeg', ['-v', 'error', '-i', dir + '/' + x, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 2 ** 31 - 1 }), a = raw('m.avi'), b = raw('m.mp4'); let s = 0, ad = 0; const m = Math.min(a.length, b.length); for (let i = 0; i < m; i++) { const d = b[i] - a[i]; s += d; ad += Math.abs(d); }
     ok('same picture as the uncompressed movie', a.length === b.length && Math.abs(s / m) < 2 && ad / m < 6, `mean difference ${(s / m).toFixed(2)}, mean absolute difference ${(ad / m).toFixed(2)} of 255; ${(fs.statSync(dir + '/m.avi').size / 1e6).toFixed(1)} MB AVI, ${(fs.statSync(dir + '/m.mp4').size / 1e6).toFixed(1)} MB MP4`);
-    ok('record names the format', /Format: MP4, H\.264/.test(fs.readFileSync(dir + '/m_processing.txt', 'utf8'))); ok('no page errors', !errs.length, errs.join(' / '));
+    ok('record names the format', /Format: MP4, H\.264/.test(fs.readFileSync(dir + '/m.mp4_record.txt', 'utf8'))); ok('no page errors', !errs.length, errs.join(' / '));
   } finally { await app.close(); fs.rmSync(set, { recursive: true, force: true }); if (!keep) fs.rmSync(dir, { recursive: true, force: true }); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e.message); process.exit(2); });

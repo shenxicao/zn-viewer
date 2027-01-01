@@ -44,17 +44,17 @@ for (const [r, name, kind] of [
     await p.evaluate(async c => { window.realGpu = znGpu; window.A1 = await adAdd(c, 'file'); }, fs.readFileSync(R + '/addons/subtract-background.js', 'utf8'));
     await p.waitForTimeout(200);
     ok('the next start will ask for the dedicated card', fs.existsSync(dir + '/u/use-dedicated-graphics'));
-    const text = () => p.evaluate(() => { const s = [...document.querySelectorAll('.adDlg small')].find(s => /Runs on|will be used/.test(s.textContent)); return s ? [s.textContent, s.classList.contains('warn')] : ['', false]; });
+    const text = () => p.evaluate(() => { const s = [...document.querySelectorAll('.adPan small')].find(s => /Runs on|will be used/.test(s.textContent)); return s ? [s.textContent, s.classList.contains('warn')] : ['', false]; });
     const open = async set => { // set: 'real' or a simulated card
-      if (await p.evaluate(() => !!document.querySelector('#adX'))) { await p.click('#adX'); await p.waitForFunction(() => !document.querySelector('.adDlg')); }
+      
       await p.evaluate(f => { znGpu = f === 'real' ? realGpu : async () => f; adOpen(A1); }, set);
-      await p.waitForFunction(() => /Runs on|will be used/.test(document.querySelector('.adDlg form').textContent));
-      await p.selectOption('[data-key=unit]', 'Automatic');
+      await p.waitForFunction(() => /Runs on|will be used/.test(document.querySelector('.adPan form').textContent));
+      await p.evaluate(() => { for (let e = document.querySelector('[data-key=unit]'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }); await p.selectOption('[data-key=unit]', 'Automatic');
       return text();
     };
     const run = async () => {
       await p.click('#adGo');
-      await p.waitForFunction(() => document.querySelector('.adOut canvas') || document.querySelector('.adOut .stErr'));
+      await p.waitForFunction(() => document.querySelector('.adOut canvas') || document.querySelector('.adSay .stErr'));
       return p.evaluate(() => document.querySelector('.adOut').innerText);
     };
     const a = await open('real');
@@ -62,7 +62,7 @@ for (const [r, name, kind] of [
       ok('the card is named before the run: ' + a[0], !!g.name && a[0].includes(g.name) && a[1] === (g.kind === 'integrated'));
       ok('and in the result', (await run()).includes('(' + g.name + ')'));
     }
-    await p.selectOption('[data-key=unit]', 'Processor');
+    await p.evaluate(() => { for (let e = document.querySelector('[data-key=unit]'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }); await p.selectOption('[data-key=unit]', 'Processor');
     const c = await text();
     ok('choosing the processor warns', /processor.*slower/.test(c[0]) && c[1]);
     const i = await open({ name: 'Intel UHD Graphics 620', kind: 'integrated' });
@@ -83,7 +83,7 @@ for (const [r, name, kind] of [
     await say(src); await p.click('#abDir'); await p.waitForFunction(() => /2 images/.test(document.querySelector('#abGo').textContent));
     await say(out); await p.click('#abGo'); await p.waitForFunction(() => /done, /.test(document.querySelector('.abOut').textContent));
     const res = out + '/' + fs.readdirSync(out)[0], tif = fs.readdirSync(res).filter(f => /\.tif$/.test(f));
-    ok('a folder gives one new TIFF for each image: ' + tif.join(', '), tif.length === 2 && !fs.readdirSync(res).some(f => /partial/.test(f)) && ['a.tif', 'b.tif'].every(n => fs.readFileSync(src + '/' + n).equals(was)));
+    ok('a folder gives one new TIFF for each image: ' + tif.join(', '), tif.length === 2 && !fs.readdirSync(res).some(f => /\.tif.*partial/.test(f)) && ['a.tif', 'b.tif'].every(n => fs.readFileSync(src + '/' + n).equals(was)));
     ok('and it has every image of the time-lapse', await p.evaluate(async ([f, g]) => { const o = async f => openImage(await new Node('s', 'file', null, { path: f }).getFile()), a = await o(f), b = await o(g); return a.nt === b.nt && a.nz === b.nz && a.nx === b.nx; }, [src + '/a.tif', res + '/' + tif[0]]).catch(e => console.log(e.message)));
     ok('no page errors ' + errs.join('; '), !errs.length);
   } catch (e) {

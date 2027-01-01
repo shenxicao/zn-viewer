@@ -2,12 +2,12 @@
 {
   "id": "nuclear-cytoplasmic-ratio",
   "name": "Nuclear to cytoplasmic ratio",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "api": 1,
-  "purpose": "Finds nuclei in a nuclear stain and compares another channel inside each nucleus with a ring around it, as an estimate of the nuclear to cytoplasmic (N/C) ratio. Touching nuclei are divided, and a scale bar in the picture is ignored.",
+  "purpose": "Compares a channel inside each nucleus with a ring around it, to estimate the nuclear to cytoplasmic (N/C) ratio.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
-  "keywords": ["nuclear", "nucleus", "nuclei", "cytoplasmic", "cytoplasm", "nucleocytoplasmic", "ratio", "translocation", "localization", "n/c", "ring", "DAPI", "Hoechst", "transcription", "factor"],
+  "keywords": ["touching", "nuclear", "nucleus", "nuclei", "cytoplasmic", "cytoplasm", "nucleocytoplasmic", "ratio", "translocation", "localization", "n/c", "ring", "DAPI", "Hoechst", "transcription", "factor"],
   "references": [
     "Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66 (threshold). doi:10.1109/TSMC.1979.4310076",
     "Li CH, Tam PKS (1998) Pattern Recognit Lett 19:771-776 (Li's threshold). doi:10.1016/S0167-8655(98)00057-9",
@@ -27,17 +27,17 @@
   "inputs": [
     { "key": "nuc", "label": "Nuclear stain", "type": "channel", "default": 0, "guess": "nuclei" },
     { "key": "sig", "label": "Channel to compare", "type": "channel", "default": 1, "guess": "marker" },
-    { "key": "sigma", "label": "Smoothing (pixels)", "type": "number", "default": 1.5, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels." },
+    { "key": "sigma", "label": "Smoothing (pixels)", "type": "number", "slider": [0,8], "more": true, "default": 1.5, "min": 0, "max": 20, "step": 0.5, "help": "Gaussian sigma, used only to find the nuclei. Measurements use the raw pixels." },
     { "key": "method", "label": "Threshold", "type": "choice", "options": ["Otsu", "Li (lower, finds dim ones)", "Typed value"], "default": "Otsu", "help": "Otsu finds a value for each image. Li gives a lower one: take it when dim ones are missed, and check that no background is included. Type a value to use the same one for all." },
-    { "key": "level", "label": "Threshold value", "type": "number", "default": 500, "when": { "key": "method", "is": "Typed value" } },
-    { "key": "small", "label": "Smallest nucleus (diameter, pixels)", "type": "number", "default": 10, "min": 1, "max": 2000, "step": 1, "help": "Smaller objects are ignored" },
-    { "key": "large", "label": "Largest nucleus (diameter, pixels; 0 = any)", "type": "number", "default": 0, "min": 0, "max": 5000, "step": 1, "help": "Leaves out clumps of touching nuclei. No ring runs through them." },
-    { "key": "split", "label": "Divide touching nuclei", "type": "check", "default": true, "help": "Cuts an object at its waist, where two dents of its outline face each other. Switch off to measure touching nuclei as one" },
-    { "key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "default": true, "help": "A thin white line and its label, burned into the picture, would count as nuclei" },
-    { "key": "gap", "label": "Gap around the nucleus (pixels)", "type": "number", "default": 2, "min": 0, "max": 30, "step": 1, "help": "Keeps blurred nuclear light out of the ring" },
-    { "key": "ring", "label": "Ring width (pixels)", "type": "number", "default": 5, "min": 1, "max": 50, "step": 1, "help": "The ring must stay inside the cell: check the picture" },
-    { "key": "bg", "label": "Background to subtract", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image", "help": "The ratio depends strongly on this. A region without cells is best." },
-    { "key": "edge", "label": "Leave out nuclei cut by the image edge", "type": "check", "default": true }
+    { "key": "level", "label": "Threshold value", "type": "number", "histogram": "nuc", "default": 500, "when": { "key": "method", "is": "Typed value" } },
+    { "key": "small", "label": "Smallest nucleus diameter (pixels)", "type": "number", "draw": "diameter", "default": 10, "min": 1, "max": 2000, "step": 1, "help": "Smaller objects are ignored" },
+    { "key": "large", "label": "Largest nucleus diameter (pixels, 0 = no limit)", "type": "number", "draw": "diameter", "default": 0, "min": 0, "max": 5000, "step": 1, "help": "Leaves out clumps of touching nuclei. No ring runs through them." },
+    { "key": "split", "label": "Divide touching nuclei", "type": "check", "more": true, "default": true, "help": "Cuts an object at its waist, where two dents of its outline face each other. Switch off to measure touching nuclei as one" },
+    { "key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "more": true, "default": true, "help": "A thin white line and its label, burned into the picture, would count as nuclei" },
+    { "key": "gap", "label": "Gap around the nucleus (pixels)", "type": "number", "slider": [0,15], "default": 2, "min": 0, "max": 30, "step": 1, "help": "Keeps blurred nuclear light out of the ring" },
+    { "key": "ring", "label": "Ring width (pixels)", "type": "number", "slider": [1,25], "default": 5, "min": 1, "max": 50, "step": 1, "help": "The ring must stay inside the cell: check the picture" },
+    { "key": "bg", "label": "Background", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image", "help": "The ratio depends strongly on this. A region without cells is best." },
+    { "key": "edge", "label": "Leave out nuclei cut by the image edge", "type": "check", "more": true, "default": true }
   ]
 }
 */

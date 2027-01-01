@@ -18,7 +18,7 @@ const {_electron:electron}=require('playwright'),fs=require('node:fs'),os=requir
       await nativeSavePng(await new Promise(resolve=>viewCanvas(true).toBlob(resolve)));
       const png=$('#toast').textContent;
       const r=Object.assign(riNew('ellipse'),{name:'A',cx:32,cy:34,rx:5,ry:5});
-      RI.rois=[r];RI.sel=r;
+      RI.rois=[r];RI.sel=r;store.set('tableKind','csv');
       await xpOne();
       const csv=$('#toast').textContent;
       const saved=riSettings();
@@ -37,7 +37,7 @@ const {_electron:electron}=require('playwright'),fs=require('node:fs'),os=requir
     const movie=fs.readFileSync(dir+'/output.avi');assert.equal(movie.toString('utf8',0,4),'RIFF');assert.equal(movie.readUInt32LE(4),movie.length-8);
     assert.equal(fs.readFileSync(dir+'/output.png').toString('hex',0,8),'89504e470d0a1a0a');
     assert.ok(fs.readFileSync(dir+'/output.csv','utf8').includes('raw_mean ch2'));
-    assert.ok(fs.readFileSync(dir+'/output_processing.txt','utf8').includes('ZN Viewer '+require('../package.json').version.replace(/\.0$/,'')));
+    assert.ok(fs.readFileSync(dir+'/output.csv_record.txt','utf8').includes('ZN Viewer '+require('../package.json').version.replace(/\.0$/,'')));
     assert.deepEqual(errors,[]);console.log('ok TIFF pixel round trip, AVI header, PNG, CSV, legacy and 2.0 settings');
   }finally{await app.close();fs.rmSync(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exit(1)});

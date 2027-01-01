@@ -2,9 +2,9 @@
 {
   "id": "frap-recovery",
   "name": "FRAP recovery",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "api": 1,
-  "purpose": "Fits the recovery of fluorescence after photobleaching in each bleached region: half-time, mobile fraction and rate, corrected for background and for bleaching during imaging.",
+  "purpose": "Fits the recovery after photobleaching in each bleached region: half-time, mobile fraction and rate.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": [
@@ -48,9 +48,9 @@
     {"key": "ch", "label": "Channel", "type": "channel", "default": 0},
     {"key": "when", "label": "First image after bleaching", "type": "choice", "options": ["Found by the largest drop", "Typed frame"], "default": "Found by the largest drop"},
     {"key": "frame", "label": "Frame number", "type": "number", "default": 10, "min": 2, "step": 1, "help": "Counted from 1", "when": {"key": "when", "is": "Typed frame"}},
-    {"key": "pre", "label": "Images before bleaching to average (0 = all)", "type": "number", "default": 0, "min": 0, "step": 1, "help": "Leave out the first images if the brightness was not yet stable"},
-    {"key": "last", "label": "Last image to fit (0 = all)", "type": "number", "default": 0, "min": 0, "step": 1, "help": "Counted from 1"},
-    {"key": "ref", "label": "Correct bleaching during imaging", "type": "choice", "options": ["With regions named ref...", "No"], "default": "With regions named ref...", "help": "Draw a region over the whole cell, or over an unbleached cell, and give it a name that begins with ref."}
+    {"key": "pre", "label": "Baseline images (0 = all)", "type": "number", "more": true, "default": 0, "min": 0, "step": 1, "help": "How many images just before bleaching are averaged. Leave out the first ones if the brightness was not yet stable"},
+    {"key": "last", "label": "Last image to fit (0 = all)", "type": "number", "more": true, "default": 0, "min": 0, "step": 1, "help": "Counted from 1"},
+    {"key": "ref", "label": "Bleaching correction", "type": "choice", "options": ["With regions named ref...", "No"], "default": "With regions named ref...", "help": "Corrects for bleaching during imaging. Draw a region over the whole cell, or over an unbleached cell, and give it a name that begins with ref."}
   ]
 }
 */

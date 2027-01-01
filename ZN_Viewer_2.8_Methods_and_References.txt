@@ -1,4 +1,4 @@
-ZN Viewer 2.8.8 | Methods and references | December 2026
+ZN Viewer 2.8.9 | Methods and references | December 2026
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.8 calculations. The original methods and
@@ -46,7 +46,11 @@ Measurement and precision
 The signal is the arithmetic mean of the stored pixels whose centers fall in
 each ROI in the chosen Z plane or projection. Tracked ROIs use their per-frame
 poses. Display contrast, the independent plot window and display-only bleaching
-controls do not change measurements. Full resolution uses original samples and
+controls do not change measurements. On request (from 2.8.9, off by default) edge
+pixels count by the part inside: every pixel is divided into 4 x 4 points, and its weight
+is the share of these points inside the ROI. A region that moves by parts of a pixel after
+drift correction then no longer gains and loses whole pixels (which adds about 0.7 % SD at a
+radius of 5 pixels). The record names the rule that was used. Full resolution uses original samples and
 can read compressed planes sequentially in parallel worker lanes. Fast mode can
 average square blocks on large images. The bin field is the block side length,
 with 1 meaning unbinned. Integer block means are rounded. Partial edge blocks
@@ -146,7 +150,8 @@ which it changes by more than one median baseline SD are left out. The two share
 that pass / tests, a test being one region in one window. With fewer than 5 windows no share
 is given. Windows of one recording are not independent, and spontaneous activity counts as
 a pass, so the share is a description of the recording, not a P value. It describes the
-stretches with steady brightness only; stimuli during a drift are counted and reported.
+stretches with steady brightness only; stimuli during a drift are counted and reported,
+and from 2.8.9 the share without them is given as well.
 Regions of one window can rise together, so the number of windows says how much the share
 rests on, and it is always given. No confidence limit is calculated: version 2.8.7 gave a
 binomial one, which needs whole, independent trials, and a share of regions x windows is not
@@ -155,8 +160,17 @@ that. The shares themselves are the same as in 2.8.7.
 What is kept with results (2.8.8)
 Add-on exports keep the source code that ran (addon_NAME_VERSION.js.txt); its SHA-256 is in
 the record. Folder runs keep the saved regions and marks as read, and the sample table byte
-for byte. The fingerprint record lists the SHA-256 of these copies and, apart from them, of
+for byte. The record lists the SHA-256 of these copies and, apart from them, of
 the originals, so a later edit of an original is not reported as a changed result.
+
+Records and content hashes (2.8.9)
+Every export has a text file NAME.EXT_record.txt with all settings. With the Hash check on it
+also holds the SHA-256 (FIPS 180-4) of the raw file and of the result, and a second hash of the
+content of the result. For pictures (PNG, TIFF) that is the hash of the size, the number of
+channels, the sample format and all pixel values. For tables it is the hash of all cells in
+order, with numbers rounded to 6 significant digits and without empty cells at the end of a
+row. It stays the same when another program saves the file again without changing a value.
+The code of a record is the SHA-256 of its JSON part in the canonical form of RFC 8785.
 
 Origin of regions (2.8.7)
 Every region keeps how it was made: drawn, imported, or the search that found it (bright
@@ -290,10 +304,11 @@ with differences noted below, so say "ZN Viewer", not the Fiji plugin, when you 
 2.1 Display scaling, colors and 8-bit conversion
   Each channel is scaled linearly between the Minimum and Maximum shown under Display
   scaling: values at or below Minimum become 0, values at or above Maximum become 255, and
-  values in between are mapped in proportion. No gamma or other nonlinear adjustment is
-  applied. The scaled value is multiplied by the channel's color and channels are added;
-  sums above 255 are clipped. "Auto" only chooses Minimum and Maximum; the mapping is still
-  linear. 8-bit pictures, 8-bit composites and movies are made this way. 16-bit TIFFs keep
+  values in between are mapped in proportion. Gamma is 1 (a straight line) unless you change it
+  or ZEN stored another one in a .czi file (from 2.8.9): shown = ((value - Minimum) / (Maximum -
+  Minimum)) to the power of gamma. The records name every gamma other than 1. The scaled value is multiplied by the channel's color and channels are added;
+  sums above 255 are clipped. "Auto" only chooses Minimum and Maximum; it leaves
+  the shape of the mapping as it is. 8-bit pictures, 8-bit composites and movies are made this way. 16-bit TIFFs keep
   the original pixel values (unless a step below says otherwise) and store the display
   range and colors as viewing settings.
   Green/magenta output for color-vision-deficient readers follows ref. 8.
@@ -400,7 +415,7 @@ with differences noted below, so say "ZN Viewer", not the Fiji plugin, when you 
   TIFFs); if the file has neither, the interval typed by the user. Scale bars are drawn from
   the pixel size stored in the file. Side-by-side panels show the same region with different
   channels.
-  Next to every movie ZN Viewer writes "<movie name>_processing.txt" listing the source
+  Next to every movie ZN Viewer writes "<movie file>_record.txt" listing the source
   file and every setting used. Keep it with the movie.
 
 2.9 Scoring, counting and measuring
@@ -468,7 +483,7 @@ with differences noted below, so say "ZN Viewer", not the Fiji plugin, when you 
     color ratio, not spectral unmixing: no intensities are subtracted.
   - Lasso: voxels whose centers fall inside the outline on the screen, within the visible
     depth and sections, are hidden and left out of the objects.
-  Each saved picture, movie or table has a "_processing.txt" with all of these settings.
+  Each saved picture, movie or table has a "_record.txt" with all of these settings.
 
 2.11 File reading and writing
   DeltaVision .dv/.r3d files (the MRC-derived format of the IVE/Priism software, ref. 5)
@@ -484,7 +499,7 @@ General guidance on acceptable image processing and on reporting it: refs. 9 and
 short: adjustments must be applied to the whole image, linear adjustments are generally
 acceptable, and nonlinear or selective adjustments must be disclosed. In ZN Viewer terms:
 
-  Always state:      display scaling was linear; which projection and which Z sections;
+  Always state:      display scaling was linear, or the gamma that was used; which projection and which Z sections;
                      crop and rotation; green/magenta recoloring if used.
   Must be disclosed: photobleaching correction and its method (histogram matching is
                      nonlinear); following a cell (registration with interpolation); any
@@ -496,7 +511,7 @@ acceptable, and nonlinear or selective adjustments must be disclosed. In ZN View
 
 4. EXAMPLE SENTENCES FOR METHODS AND LEGENDS
 --------------------------------------------
-Edit to match what was actually done; the "_processing.txt" file next to each movie lists
+Edit to match what was actually done; the "_record.txt" file next to each movie lists
 the settings.
 
   Basic: "Images were viewed, cropped and exported with ZN Viewer v3.9 (custom software;
@@ -588,9 +603,15 @@ ZN Viewer reads the pixel values straight from the acquisition file. Nothing is 
 rescaled or converted on opening; a plane shown or measured is the plane stored in the file.
 
 Zeiss .czi (ZEN)
-  - Read: uncompressed and Zstd-compressed (lossless) sub-blocks; 8-bit, 16-bit and 32-bit
+  - Read: uncompressed, Zstd-compressed (lossless) and, from 2.8.9, JPEG XR-compressed sub-blocks; 8-bit, 16-bit and 32-bit
     float gray, and 24/48-bit color-camera data (shown as three channels R, G, B).
-  - Not read: JPEG XR and JPEG compressed files (the program says so and does not guess).
+  - JPEG XR is decoded with jxrlib (Microsoft), compiled to WebAssembly. 60 small pictures packed
+    with the reference encoder (8 and 16-bit gray, 24 and 48-bit color, many sizes, with and
+    without loss) gave exactly the pixels of the reference decoder. ZEN can save JPEG XR with or
+    without loss; after saving with loss the numbers of the camera are gone in every program.
+  - Not read: JPEG and LZW compressed files (the program says so and does not guess).
+  - Display (from 2.8.9): colors, minimum, maximum and gamma set in ZEN are used at first. A curve
+    drawn by hand in ZEN is replaced by a straight line. Measurements do not depend on this.
   - Tile scans: every tile is placed at the pixel position recorded for it; where tiles
     overlap, the later tile (higher tile index) is shown. There is no blending, flat-field
     or stitching correction. Reduced-resolution pyramid copies are ignored.
@@ -617,7 +638,13 @@ Nikon .nd2 (NIS-Elements)
 Leica .lif (LAS AF, LAS X; new in 2.3)
   - Read: 8-bit, 9 to 16-bit and 32-bit float images, any number of channels, Z stacks, time
     series, tiles, and xz or xt scans. Every image ("series") in the file is listed; the first
-    stack or time series is shown at first. Tiles are shown one by one, not stitched.
+    stack or time series is shown at first. From 2.8.9 the tiles
+    of a tile scan are also put together: every tile goes to its stage position stored in the file,
+    rounded to whole pixels, without blending; where tiles overlap, one of them is shown. LAS files
+    differ in the direction of the stage. All 8 orientations are therefore compared by the mean
+    Pearson correlation of the overlaps of up to 8 pairs of neighbors; if the overlap is too small
+    for this, the orientation stored in the file is used. File info says which. Checked with
+    synthetic files only, and not yet with a tile scan from a microscope.
   - Pixel size and Z step: the recorded length of a dimension divided by the number of steps
     (elements minus one). Frame times come from the time stamp stored with every image.
   - How it was checked: 163 planes in 8 series of 4 files recorded on a Leica DM6000 confocal
@@ -635,6 +662,10 @@ TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series (extended in 2.3)
   - A plain TIFF stack does not say whether its pages are Z sections or time points. The user
     chooses, and types the seconds per frame if times are needed. State the interval used.
 
+Pixel size typed by hand (from 2.8.9): when a file holds no pixel size, it can be typed under
+File info. It is kept for this file on this computer and with the saved regions. Records and
+tables then say "typed in; the file holds none".
+
 How the readers were checked (December 2026): planes read by ZN Viewer were compared, value
 for value, with the same planes read by independent software: Zeiss's own libCZI (through
 pylibCZIrw 5) for 16 .czi files, and the "nd2" Python package (v0.12) for 14 .nd2 files.
@@ -649,7 +680,7 @@ own microscope has been tried yet.
 ---------------------------------------
 What is measured
   For every ROI, channel and time point: the arithmetic mean of the stored (raw) pixel values
-  of the pixels whose centers lie inside the ROI. It is measured on the Z section shown, or,
+  of the pixels whose centers lie inside the ROI (or, if chosen, weighted by the part inside). It is measured on the Z section shown, or,
   if a projection is shown, on that projection (maximum, or average rounded to whole numbers
   for integer data, over the chosen Z sections). Display scaling and the photobleaching
   correction of section 2 are NOT applied to measurements.
@@ -689,9 +720,9 @@ Ratio
 
 What is saved
   "<image>.rois.json" beside the image: the ROIs, their followed positions and the settings.
-  "<name>_intensity.csv": one row per time point with the time, the stimulus signal, and for
+  "<name>_intensity.csv" or ".xlsx": one row per time point with the time, the stimulus signal, and for
   every ROI and channel the raw mean, the corrected mean and dF/F0.
-  "<name>_intensity_processing.txt": the source image, ROI geometry and pixel counts, and
+  "<name>_intensity.csv_record.txt": the source image, ROI geometry and pixel counts, and
   every setting used.
 
 How it was checked (December 2026): on a Nikon recording of 131 frames the raw

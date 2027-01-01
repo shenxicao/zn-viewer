@@ -71,7 +71,7 @@ const { _electron: electron }=require('playwright'), fs=require('node:fs'), path
     check('plot anchor, range, legend, SVG and PNG',plotted[0]<=1&&plotted.slice(1).every(Boolean));
     await graph.click('canvas');
     check('linked graph',await page.evaluate(()=>S.t>50));await graph.close();
-    await page.click('.znNav button[data-section="znExport"]');
+    await page.click('.pgNav [data-page=results]');
     await page.selectOption('#xpQuality','full');await shot('export');
     const multiData=await page.evaluate(async([multi,dir,output])=>{
       await openNode(new Node('multi.nd2','file',null,{path:multi}));

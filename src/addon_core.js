@@ -30,18 +30,25 @@ function znAddonMeta(code) {
   if(o.api!==1)throw Error('This add-on needs a newer version of ZN Viewer.');
   if(!/\bfunction\s+run\s*\(|\brun\s*=/.test(code))throw Error('The add-on has no run(input) function.');
   const n=m.needs||{};
-  o.needs={pixels:['frame','stack','movie','series','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,...(n.recording?{recording:true}:{}),channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
+  o.needs={pixels:['frame','stack','movie','series','frames','none'].includes(n.pixels)?n.pixels:'frame',traces:!!n.traces,...(n.recording?{recording:true}:{}),channels:Math.min(20,Math.max(1,Math.round(+n.channels)||1)),regions:Math.min(1000,Math.max(0,Math.round(+n.regions)||0)),lines:Math.min(100,Math.max(0,Math.round(+n.lines)||0))};
+  if(m.preview===true&&o.needs.pixels==='frames')o.preview=true; // run() also answers for one frame: input.preview.frame
   const seen=new Set();
   o.inputs=(Array.isArray(m.inputs)?m.inputs:[]).slice(0,20).map(i=>{
     const r={key:str(i.key,30),label:str(i.label,60),type:i.type,help:str(i.help,300)};
-    if(i.when&&typeof i.when==='object'&&seen.has(i.when.key))r.when={key:i.when.key,is:i.when.is};
+    {const w=[i.when||[]].flat().filter(c=>c&&typeof c==='object'&&seen.has(c.key)).map(c=>({key:c.key,is:c.is}));if(w.length)r.when=w.length>1?w:w[0];}
     if(!/^[a-zA-Z]\w*$/.test(r.key)||seen.has(r.key))throw Error('Each input needs its own "key".');seen.add(r.key);
-    if(!r.label)r.label=r.key;
-    if(['objectiveNA','immersionIndex','emissionNm','graphicsCard'].includes(i.from))r.from=i.from;
+    if(!r.label)r.label=r.key;if(i.more===true)r.more=true; // under More settings
+    if(['objectiveNA','immersionIndex','emissionNm','excitationNm','graphicsCard'].includes(i.from))r.from=i.from;
     if(r.type==='channel'&&['nuclei','marker'].includes(i.guess))r.guess=i.guess;
     if(r.type==='choice'&&Array.isArray(i.options)&&i.options.includes(i.withoutRegions))r.withoutRegions=i.withoutRegions;
     if(r.type==='number'){r.default=i.default===null?null:Number.isFinite(+i.default)?+i.default:0; // null: starts empty
-      for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];}
+      for(const k of ['min','max','step'])if(Number.isFinite(i[k]))r[k]=i[k];
+      // 2.8.9: how it is set. Older versions show the number field alone.
+      if(Array.isArray(i.slider)&&i.slider.length===2&&i.slider.every(Number.isFinite)&&i.slider[0]<i.slider[1])r.slider=i.slider.slice();
+      if(Array.isArray(i.ends)&&i.ends.length===2)r.ends=i.ends.map(e=>str(e,40));
+      if(i.draw==='diameter'||i.draw==='area')r.draw=i.draw;
+      if(i.histogram&&typeof i.histogram==='object')r.histogram={table:str(i.histogram.table,80),column:str(i.histogram.column,120)};
+      else if((Array.isArray(m.inputs)?m.inputs:[]).some(c=>c?.key===i.histogram&&c.type==='channel'))r.histogram=i.histogram;}
     else if(r.type==='choice'){r.options=list(i.options,80);if(!r.options.length)throw Error('Input "'+r.key+'" has no options.');r.default=r.options.includes(i.default)?i.default:r.options[0];}
     else if(r.type==='check')r.default=!!i.default;
     else if(r.type==='channel')r.default=Math.max(0,Math.round(+i.default)||0);
@@ -50,6 +57,31 @@ function znAddonMeta(code) {
     return r;
   });
   return o;
+}
+// Advice, never a refusal: inputs that stand as bare numbers although a control fits (the rules are in addons/AI_GUIDE.md).
+function znAddonHints(m) {
+  const out=[],bare=m.inputs.filter(i=>i.type==='number'&&!i.slider&&!i.histogram&&!i.draw),px=i=>/pixel|\bpx\b/i.test(i.label+' '+i.help);
+  if(m.needs.recording)return out; // the Recordings tab has its own marks
+  for(const i of bare){
+    if(/threshold|cut-?off|brighter|darker/i.test(i.label))out.push('"'+i.label+'": a threshold can be a line in a histogram ("histogram") or a slider ("slider").');
+    else if(/diameter|\bsize\b|smallest|largest|\barea\b/i.test(i.label)&&px(i))out.push('"'+i.label+'": the user can measure a size on the image ("draw": "diameter" or "area").');
+    else if(/radius|sigma|smooth|strength|sensitiv/i.test(i.label)&&!i.more)out.push('"'+i.label+'": a slider over the useful range ("slider") shows what it does.');
+    else if(/^\s*[xy]\b|\b(position|left|top|start|end) (x|y)\b/i.test(i.label))out.push('"'+i.label+'": a place is better drawn as a line or region ("needs").');
+  }
+  const open=bare.filter(i=>!i.more).length;if(open>3)out.push(open+' plain number fields are in sight. Fold rarely changed ones ("more": true), give others a control, or calculate them.');
+  return out;
+}
+// A condition, not advice: saved results must tell every choice that went into them. ZN Viewer writes all settings, regions, lines and files into the record by
+// itself, but only the add-on knows what it did with them. Found here: a setting that is recorded although the code never reads it, and an automatic value
+// that is not handed back in "used". A number written into the code cannot be found this way; whoever reads the code looks for those.
+function znAddonRecordGaps(m,code,result,params) { // result and params: of a test run, when there was one
+  const js=String(code).replace(/\/\*[\s\S]*?\*\//g,' ').replace(/(^|[^:\\])\/\/.*$/gm,'$1'),out=[];
+  for(const i of m.inputs)if(!new RegExp('(^|[^\\w$])'+i.key+'(?![\\w$])').test(js))out.push('"'+i.label+'" ('+i.key+') is a setting, but the code never reads it. The record would name a setting that did nothing.');
+  const auto=m.inputs.filter(i=>i.type==='choice'?i.options.some(o=>/^auto/i.test(o)):i.type==='number'&&i.default===null&&/automatic|calculated|estimated|worked out|measured by/i.test(i.label+' '+i.help));
+  const now=params?auto.filter(i=>params[i.key]==null||/^auto/i.test(params[i.key])):auto,tell=l=>l.map(i=>'"'+i.label+'"').join(', ')+' can be automatic. Return the value that was really used in "used", so that it is in the record.';
+  if(auto.length&&!/(^|[^\w$])used\s*[:,}]/.test(js))out.push(tell(auto));
+  else if(result&&now.length&&!result.used.length)out.push(tell(now));
+  return out;
 }
 // Results come from code the user may not know, so every field is checked and copied. Text is only ever shown as text.
 function znAddonResult(r) {
@@ -80,7 +112,19 @@ function znAddonResult(r) {
     if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||!p.length||p.length>20000||n<0||!p.every(a=>a instanceof Float32Array&&a.length===w*h))throw Error('A result stack needs width, height and planes: one Float32Array with width * height values per section.');
     out.stacks.push({name:str(m.name||'New stack',80),width:w,height:h,channel:n,time:m.time===true,planes:p});
   }
-  if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length&&!out.stacks.length)throw Error('The add-on returned no notes, tables, plots, images or stacks.');
+  // regions the user can put on the image (2.8.9): a label image, where every number is a region, or outlines
+  const L=r.labels;
+  if(L!=null){
+    const w=L.width,h=L.height;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1e8||!ArrayBuffer.isView(L.data)||L.data instanceof DataView||L.data.length!==w*h)throw Error('"labels" needs width, height and data: a typed array with one whole number per pixel, 0 outside the regions.');
+    for(const v of L.data)if(!Number.isInteger(v)||v<0||v>2147483647)throw Error('"labels" may only hold whole numbers from 0.');
+    out.labels={name:str(L.name||'Object',60),width:w,height:h,data:Int32Array.from(L.data),separate:L.separate===true,names:Array.from(arr(L.names)).slice(0,65536).map(n=>str(n,80))};
+  }
+  if(r.outlines!=null){
+    out.outlines=Array.from(arr(r.outlines)).slice(0,20000).map(o=>({name:str(o?.name,80),points:Array.from(arr(o?.points)).slice(0,20000).map(p=>[+p?.[0],+p?.[1]])}));
+    if(!out.outlines.every(o=>o.points.length>2&&o.points.every(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]))))throw Error('Each of "outlines" needs points: at least three [x, y] in pixels.');
+  }
+  if(!out.notes.length&&!out.tables.length&&!out.plots.length&&!out.images.length&&!out.stacks.length&&!out.labels&&!out.outlines)throw Error('The add-on returned no notes, tables, plots, images, stacks, labels or outlines.');
   return out;
 }
 // Results of an add-on's own check(): what it got on data with a known answer, and how far off that may be.
@@ -149,4 +193,4 @@ function znGpuName(renderer){
     :has(/radeon|amd/i)?has(/Vega ?([1-9]|1[01])\b|Radeon( R\d)? Graphics\b|Radeon \d{3}M\b/i)?'integrated':has(/\bRX\b|Radeon Pro\b|Radeon VII/i)?'dedicated':'':'';
   return {name,kind};
 }
-if(typeof module!=='undefined')module.exports={ZN_FIELDS,znGpuName,znAddonMeta,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};
+if(typeof module!=='undefined')module.exports={ZN_FIELDS,znGpuName,znAddonMeta,znAddonHints,znAddonRecordGaps,znAddonResult,znFindScore,znAddonCases,znParseSamples,znMatchSamples,znSampleGaps,znUnique,znHeads};

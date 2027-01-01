@@ -5,7 +5,7 @@ const e={base:[0,1,2],a:3,response:[3,4,5,6]};
 const onset=(trace,c)=>znEventStats(trace,e,[0,1,2,3,4,6,9],c);
 test('every name used in the program is declared somewhere',()=>{ // code that was moved can leave a variable behind; it fails only when that line runs
   const root=path.join(__dirname,'..'),src=path.join(root,'src'),run=(also,...f)=>require('node:child_process').spawnSync(process.execPath,['--expose-internals',path.join(__dirname,'tools/names.js'),'--also='+also,...f],{encoding:'utf8',env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},timeout:60000});
-  const all=[[run('dvn,define,node,fzstd,ADDON_CATALOG_TOKEN,ADDON_FORMAT_TOKEN,ADDON_GUIDE_TOKEN,LANG_LIST_TOKEN',...fs.readdirSync(src).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>path.join(src,f)))],['main','io','updates','proof','published','addon_web','mcp','preload','plot','plot_preload'].map(f=>run('dvn',path.join(root,f+'.js'))),fs.readdirSync(path.join(root,'addons')).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>run('progress',path.join(root,'addons',f)))].flat();
+  const all=[[run('dvn,define,node,fzstd,ImageDecoder,ADDON_CATALOG_TOKEN,ADDON_FORMAT_TOKEN,ADDON_GUIDE_TOKEN,LANG_LIST_TOKEN',...fs.readdirSync(src).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>path.join(src,f)))],['main','io','updates','proof','record','published','addon_web','mcp','preload','plot','plot_preload'].map(f=>run('dvn',path.join(root,f+'.js'))),fs.readdirSync(path.join(root,'addons')).filter(f=>/^[^.].*\.js$/.test(f)).map(f=>run('progress',path.join(root,'addons',f)))].flat();
   for(const r of all)assert.equal(r.stdout.trim()+r.stderr.trim(),'');
 });
 test('zero SD preserves peak but leaves latency unavailable',()=>{
@@ -62,8 +62,10 @@ test('linear-time maximum filter matches direct neighborhood maxima including ed
     assert.deepEqual([...ctx.sdMaxFilter2(a,9,5,r)],direct);
   }
 });
+// hash verification switched off, as a user would
+function plainScope(dir){const {Proofs}=require('../proof'),s=new Scope('',new Proofs(path.join(dir,'cache'),(p,t)=>fs.promises.writeFile(p,t),()=>{}));s.run('mode',false);return s;}
 function fixture(t){
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zn-io-')),root=path.join(dir,'data'),scope=new Scope();
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zn-io-')),root=path.join(dir,'data'),scope=plainScope(dir);
   fs.mkdirSync(root);scope.grant(root);t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return {scope,root,dir};
 }
 test('only permitted directories and explicit output formats',async t=>{
@@ -73,8 +75,9 @@ test('only permitted directories and explicit output formats',async t=>{
   await assert.rejects(scope.run('textWrite',root+'/wrong.json','{}'));
   let linked=true;try{fs.symlinkSync(dir,root+'/link');}catch(e){if(e.code!=='EPERM')throw e;linked=false;} // Windows needs a right for this
   if(linked)await assert.rejects(scope.run('textWrite',root+'/link/out.csv','x'));
-  scope.save(dir+'/out.csv');await scope.run('textWrite',dir+'/out_processing.txt','methods');
-  assert.equal(fs.readFileSync(dir+'/out_processing.txt','utf8'),'methods');
+  scope.save(dir+'/out.csv');await assert.rejects(scope.run('textWrite',dir+'/out.csv_record.txt','x'));
+  await scope.run('record',dir+'/out.csv',{text:'methods used',program:'x',sources:[]});await scope.run('textWrite',dir+'/out.csv','a\n1\n');
+  assert.match(fs.readFileSync(dir+'/out.csv_record.txt','utf8'),/^methods used\r?\n[^]*Hash verification: off/);
 });
 test('stream cancellation and size mismatch preserve previous results',async t=>{
   const {root,scope}=fixture(t),p=root+'/table.csv';
@@ -147,6 +150,17 @@ test('data checks warn about low F0, drift and saturation, and are silent on cle
 });
 test('add-on headers, results and search',()=>{
   const {znAddonMeta,znAddonResult,znFindScore}=require('../src/addon_core.js'), h='/* ZN-ADDON {"id":"ab","name":"N","version":"1.0.0","purpose":"p","inputs":[{"key":"k","label":"K","type":"number","default":2}]} */ function run(){}';
+  {const {znAddonHints}=require('../src/addon_core.js'),one=x=>znAddonMeta(h.replace('"label":"K"',x)),i=one('"label":"Threshold","slider":[1,9],"ends":["a","b"],"more":true').inputs[0]; // controls of 2.8.9
+    assert.deepEqual([i.slider,i.ends,i.more],[[1,9],['a','b'],true]);assert.equal(one('"label":"K","slider":[9,1],"draw":"star","histogram":"nothing"').inputs[0].slider,undefined);assert.ok(!('draw' in one('"label":"K","draw":"star"').inputs[0])&&!('histogram' in one('"label":"K","histogram":"nothing"').inputs[0]));
+    assert.match(znAddonHints(one('"label":"Threshold"'))[0],/histogram/);assert.match(znAddonHints(one('"label":"Smallest cell (pixels)"'))[0],/draw/);assert.equal(znAddonHints(one('"label":"Threshold","slider":[1,9]')).length,0);assert.equal(znAddonHints(one('"label":"Frame"')).length,0);}
+  { // saved results must tell every setting
+    const {znAddonRecordGaps:gaps}=require('../src/addon_core.js'),of=(input,body,...x)=>{const c='/* ZN-ADDON {"id":"ab","name":"N","version":"1.0.0","purpose":"p","inputs":['+input+']} */\n'+body;return gaps(znAddonMeta(c),c,...x);};
+    const k='{"key":"k","label":"K","type":"number","default":2}',auto='{"key":"m","label":"Mode","type":"choice","options":["Automatic","By hand"]}',lim='{"key":"t","label":"Limit","type":"number","default":null,"help":"Empty: worked out from the image."}';
+    assert.deepEqual(of(k,'function run(i){return i.params.k}'),[]);assert.match(of(k,'function run(i){return 1} // k is not used\n/* k */')[0],/never reads it/);assert.match(of(k,'function run(i){return i.params.kk}')[0],/never reads it/);
+    assert.match(of(auto,'function run(i){return {m:i.params.m}}')[0],/"used"/);assert.match(of(lim,'function run({params:{t}}){return {notes:[t]}}')[0],/"used"/);assert.deepEqual(of(lim,'function run({params:{t}}){const used=[];return {used,notes:[t]}}'),[]);
+    const good='function run(i){return {used:i.params.t==null?[{name:"Limit",value:1}]:[]}}';assert.deepEqual(of(lim,good,{used:[{name:'Limit',value:1}]},{t:null}),[]);assert.match(of(lim,good,{used:[]},{t:null})[0],/"used"/);assert.deepEqual(of(lim,good,{used:[]},{t:5}),[]);
+    assert.deepEqual(of('{"key":"c","label":"Cutoff","type":"number","default":null,"help":"Take it from a control."}','function run(i){return i.params.c}'),[]); // empty means: not judged
+  }
   assert.equal(znAddonMeta(h).inputs[0].default,2);assert.throws(()=>znAddonMeta(h.replace('"number"','"list"')),/must be/);assert.throws(()=>znAddonMeta(h.replace('"purpose":"p",','"api":2,"purpose":"p",')),/newer/);
   assert.equal(znAddonResult({tables:[{name:'t',columns:['a'],rows:[[{x:1}]]}]}).tables[0].rows[0][0],'[object Object]');
   assert.throws(()=>znAddonResult({images:[{width:2,height:2,data:new Uint8Array(3)}]}),/3 bytes/);
@@ -169,15 +183,16 @@ test('sample table gaps and repeated region names',()=>{
   assert.deepEqual(znUnique(['cell','cell','cell (2)','b']),['cell','cell (3)','cell (2)','b']);
 });
 
-test('fingerprints cover every file of a Bruker recording',async()=>{
-  const {Proofs,codeOf}=require('../proof'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'zn-pf-')),keep=setInterval(()=>{},500);
+test('records cover every file of a Bruker recording',async()=>{
+  const {Proofs}=require('../proof'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'zn-pf-')),keep=setInterval(()=>{},500);
   try{
     const names=['T-1_Cycle00001_Ch1_000001.ome.tif','T-1_Cycle00001_Ch1_000002.ome.tif','T-1_Cycle00002_Ch2_000001.ome.tif','T-1.xml','T-1_Cycle00001_VoltageRecording_001.csv'];
     for(const n of [...names,'T-2_Cycle00001_Ch1_000001.ome.tif','notes.txt','r.csv'])fs.writeFileSync(path.join(dir,n),n);
-    let done;const end=new Promise(r=>done=r),P=new Proofs(path.join(dir,'cache'),(p,t)=>fs.promises.writeFile(p,t),m=>m.finished&&done());
-    await P.make([path.join(dir,'r.csv')],[path.join(dir,names[0])],{program:'x'});await end;
-    const d=JSON.parse(fs.readFileSync(path.join(dir,'r_fingerprint.json'),'utf8'));
-    assert.deepEqual(d.raw.map(e=>e.name).sort(),[...names].sort());assert.equal(d.state,'finished');assert.equal(d.code,codeOf(d));
+    let done;const end=new Promise(r=>done=r),P=new Proofs(path.join(dir,'cache'),(p,t)=>fs.promises.writeFile(p,t),m=>m.finished&&done()),R=require('../record');
+    const scope=new Scope('',P);scope.grant(dir);scope.run('mode',true);await assert.rejects(scope.run('textWrite',path.join(dir,'r.csv'),'a'),/record/);
+    await scope.run('record',path.join(dir,'r.csv'),{text:'methods used',program:'x',sources:[path.join(dir,names[0])]});await scope.run('textWrite',path.join(dir,'r.csv'),'a\n1\n');await end;
+    const {doc:d,intact}=R.parse(fs.readFileSync(path.join(dir,'r.csv_record.txt'),'utf8'));assert.ok(intact);
+    assert.deepEqual(d.raw.map(e=>e.name).sort(),[...names].sort());assert.equal(d.state,'finished');
     assert.ok(d.raw.every(e=>e.sha256===require('node:crypto').createHash('sha256').update(e.name).digest('hex')));
     assert.ok(!fs.readFileSync(path.join(dir,'cache'),'utf8').includes('T-1'));
   }finally{clearInterval(keep);fs.rmSync(dir,{recursive:true,force:true});}
@@ -195,15 +210,15 @@ test('labels, masks and pictures are told apart; damaged files are refused',asyn
   assert.throws(()=>rg.rgMask(img(Array.from({length:600},(_,i)=>i*7919%251))),/ordinary picture/);
   assert.deepEqual(rg.rgRoi(new Uint8Array(80)),{skip:'damaged'});await assert.rejects(rg.rgUnzip(new Uint8Array(50)),/damaged/);
 });
-test('an MP4 named in the save dialog may have its processing record, in any folder',async()=>{
-  const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'zn-mp4-'))),scope=new Scope();
+test('an MP4 named in the save dialog may have its record, in any folder',async()=>{
+  const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'zn-mp4-'))),scope=plainScope(dir);
   try{
     for(const ext of ['mp4','avi']){
-      const p=path.join(dir,'turn_'+ext+'.'+ext),record=p.slice(0,-4)+'_processing.txt';
-      await assert.rejects(scope.run('textWrite',record,'x'));
-      scope.save(p);const id=await scope.run('open',p);await scope.run('chunk',id,new Uint8Array(4),0);await scope.run('close',id,4);
-      await scope.run('textWrite',record,'methods');assert.equal(fs.readFileSync(record,'utf8'),'methods');
-      await assert.rejects(scope.run('textWrite',path.join(dir,'other_processing.txt'),'x'));
+      const p=path.join(dir,'turn_'+ext+'.'+ext),record=p+'_record.txt';
+      await assert.rejects(scope.run('record',p,{text:'methods used',program:'x'}));
+      scope.save(p);await scope.run('record',p,{text:'methods used',program:'x',sources:[]});const id=await scope.run('open',p);await scope.run('chunk',id,new Uint8Array(4),0);await scope.run('close',id,4);
+      assert.match(fs.readFileSync(record,'utf8'),/^methods/);
+      await assert.rejects(scope.run('textWrite',path.join(dir,'other.csv_record.txt'),'x'));
     }
   }finally{scope.dispose();fs.rmSync(dir,{recursive:true});}
 });
@@ -240,7 +255,7 @@ test('response check: windows without a stimulus',()=>{
   // a jump of the whole picture at one moment: named, and still counted
   const w0=white.control.each[3].a,jump=run(0,i=>i>=w0&&i<w0+20?15:0);assert.equal(white.one,null);assert.equal(red.one,null);assert.equal(jump.one.a,w0);assert.equal(jump.one.pass,80);assert.ok(jump.control.share>.03&&jump.windows===white.windows);
   // steady brightening is left out, not counted; a short recording gives no verdict
-  const up=run(0,i=>i*.1);assert.equal(up.enough,false);assert.ok(up.drifting>10);assert.equal(up.realDrifting,2);
+  const up=run(0,i=>i*.1);assert.equal(up.enough,false);assert.ok(up.drifting>10);assert.equal(up.realDrifting,2);assert.equal(up.realSteady.tests,0);assert.equal(white.realSteady.tests,white.real.tests);
   const s=make(120,[40]),short=znControlCheck([ar(120,0)],null,s.ev,s.act,rule,opt);assert.equal(short.enough,false);assert.ok(short.windows<5);
 });
 test('drift: one long thin structure is matched, and bad frames in it are still marked',()=>{ // a thin organ such as an antenna: along it the match falls off slowly, also when it is perfect

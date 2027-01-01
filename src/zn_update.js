@@ -11,7 +11,7 @@ async function upLook(quiet, only) { // the program and the add-ons together; on
 function upBadge() { // a small button in the top bar; no window opens by itself
   const r = UP.found, app = !!r?.isNew && r.next !== r.latest.version, n = adNewer().length + AD.list.filter(a => adGone(a) && !adUpdateOf(a)).length, on = app || n > 0; let b = $('#bUpdate');
   if (!on) { b?.remove(); return; }
-  if (!b) { b = znNew('button'); b.id = 'bUpdate'; b.type = 'button'; b.onclick = () => upOpen(); $('#bFind')?.after(b); }
+  if (!b) { b = znNew('button'); b.id = 'bUpdate'; b.type = 'button'; b.onclick = () => upOpen(); $('#bHelp').after(b); }
   b.textContent = app ? 'New version ' + r.latest.version + (n ? ' +' + n : '') : 'Add-on updates (' + n + ')'; b.title = 'See what is new, and update when you like';
 }
 async function upOpen() {

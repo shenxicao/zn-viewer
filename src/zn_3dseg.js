@@ -613,13 +613,9 @@ async function g3Save(kind) {
   const h = S.h,
     base = S.openNode.name.replace(/\.[^.]+$/, '') + (h.nt > 1 ? '_t' + (S.t + 1) : '') + (kind === 'csv' ? '_3D_objects.csv' : '_3D_labels.tif'),
     dir = NATIVE && S.openNode.src.path ? dvn.dirname(S.openNode.src.path) : '';
-  let p = await dvn.saveDialog({
-    title: kind === 'csv' ? 'Save table of 3D objects' : 'Save label stack',
-    defaultPath: dvn.join(dir, base),
-    filters: [kind === 'csv' ? { name: 'CSV table', extensions: ['csv'] } : { name: 'TIFF stack', extensions: ['tif'] }]
-  });
+  let p = kind === 'csv' ? await pvTablePath('Save table of 3D objects', dvn.join(dir, base)) : await dvn.saveDialog({ title: 'Save label stack', defaultPath: dvn.join(dir, base), filters: [{ name: 'TIFF stack', extensions: ['tif'] }] });
   if (!p || S.h !== h || !G3.lab) return;
-  if (!p.toLowerCase().endsWith('.' + kind)) p += '.' + kind;
+  if (kind === 'tif' && !p.toLowerCase().endsWith('.tif')) p += '.tif';
   V3.saving = true;
   PC.busy = true;
   PC.saving = dvn.basename(p);
@@ -629,8 +625,9 @@ async function g3Save(kind) {
   const tmp = p + '.partial';
   try {
     const { nx, ny, nz, b } = g3Dims(), u = g3VoxUm(), n = nx * ny;
+    const { inside: record } = await pvRecord(p, [`ZN Viewer ${ZN_VERSION}: ${kind === 'csv' ? 'table of 3D objects' : '3D label stack, 16-bit, values are object numbers'}`, 'Source image: ' + (S.openNode.path || S.openNode.name), ...(h.nt > 1 ? ['Time point: ' + (G3.t + 1)] : []), ...(h.dx > 0 ? [] : ['Pixel size not recorded: 1 pixel is taken as 1 µm']), ...(h.dz > 0 ? [] : ['Z step not recorded: taken as the pixel size']), ...g3Text(), 'Volume = number of voxels x voxel volume. It depends on the threshold and on the resolution along Z.', 'Intensities: original pixel values inside each object, no background subtraction.', 'The original image file was not changed.'].join('\r\n') + '\r\n', { data: { view: pvView(), objects: g3Text() } });
     if (kind === 'tif') {
-      const hdr = tiffHeader({
+      const hdr = tiffHeader({ record,
         w: nx,
         h: ny,
         bytes: 2,
@@ -693,7 +690,6 @@ async function g3Save(kind) {
       }
       await dvn.writeText(p, '\uFEFF' + L.join('\r\n') + '\r\n');
     }
-    await dvn.writeText(p.slice(0, -4) + '_processing.txt', [`ZN Viewer ${ZN_VERSION}: ${kind === 'csv' ? 'table of 3D objects' : '3D label stack, 16-bit, values are object numbers'}`, 'Source image: ' + (S.openNode.path || S.openNode.name), ...(h.nt > 1 ? ['Time point: ' + (G3.t + 1)] : []), ...(h.dx > 0 ? [] : ['Pixel size not recorded: 1 pixel is taken as 1 µm']), ...(h.dz > 0 ? [] : ['Z step not recorded: taken as the pixel size']), ...g3Text(), 'Volume = number of voxels x voxel volume. It depends on the threshold and on the resolution along Z.', 'Intensities: original pixel values inside each object, no background subtraction.', 'The original image file was not changed.'].join('\r\n') + '\r\n');
     toastOk('Saved ' + dvn.basename(p), 4000);
   } catch (e) {
     console.error(e);
@@ -722,11 +718,11 @@ function g3UI() {
 }
 (function () {
   const seg = znNew('button', '', 'Segment'); seg.id = 'v3Seg'; seg.title = 'Find objects in 3D, or cut away what is in the way'; $('#v3Save').before(seg); const box = znNew('div'); box.id = 'g3Bar'; box.hidden = true;
-  box.innerHTML = `<span id="g3AFrow"><label title="Hide material that glows in both channels at a fixed ratio, such as scales. Labeled cells have another ratio and stay.">Autofluorescence</label><span id="g3AFch"><select id="g3AFa"></select> / <select id="g3AFb"></select></span><button id="g3AFgo" title="Find the scales by their color ratio and hide them">Hide</button><button id="g3AFp" title="Click a scale (or other autofluorescent part) in the picture to take its color ratio">Pick by click</button><span id="g3AFon"><label title="Further right hides dimmer material too"><span class="k">Reach</span><input type="range" id="g3AFt" min="-1.7" max="0" step="0.02"></label><label title="How far the color ratio may differ. Further right hides more."><span class="k">Color range</span><input type="range" id="g3AFw" min="0.2" max="1.6" step="0.05"></label><label title="Check what is being hidden"><input type="checkbox" id="g3AFs"> Show hidden part only</label><button id="g3AFx">Bring back</button></span><span id="g3AFno" class="kbd">Needs two fluorescence channels.</span></span>
-    <label title="Remove or keep a part by drawing around it in the current view">Lasso <button id="g3Cut" title="Draw around a part to remove it">Cut out</button><button id="g3Keep" title="Draw around a part to remove everything else">Keep only</button></label><button id="g3Undo">Undo</button><button id="g3All" title="Bring back everything that was cut away">Restore</button><span class="g3sep"></span>
-    <label>Objects in <select id="g3Ch"></select></label><button id="g3Find" title="Separate the stack into objects brighter than a threshold">Find objects</button>
-    <span id="g3Obj"><label title="Voxels at or above this value belong to an object">Threshold <input type="range" id="g3Thr" min="0" max="1"><input type="text" id="g3ThrN" size="5"></label><button id="g3Auto" title="Otsu's method">Auto</button><label title="Ignore smaller objects">Min µm³ <input type="text" id="g3Min" size="4"></label><label title="Average each voxel lightly with its neighbors first; fewer specks"><input type="checkbox" id="g3Smooth"> Smooth</label><label title="Cut objects apart where they are joined by a narrow neck. Works for rounded parts; long or branched ones may break into pieces."><input type="checkbox" id="g3Sp"> Split touching</label><input type="range" id="g3Neck" min="20" max="95" step="1" title="How narrow the neck must be. Further right splits more." aria-label="How much to split">
-    <label>Show <select id="g3View"><option value="all">Everything</option><option value="obj">Objects in color</option><option value="sel">Selected only</option><option value="hide">Hide selected</option></select></label><span id="g3N"></span><button id="g3None">Clear selection</button><button id="g3Off" title="Remove the objects; nothing else changes">Remove</button></span>`;
+  box.innerHTML = `<span id="g3AFrow"><label title="Hide material that glows in both channels at a fixed ratio, such as scales. Labeled cells have another ratio and stay."><span class="k">Autofluorescence</span></label><span id="g3AFch"><select id="g3AFa"></select> / <select id="g3AFb"></select></span><button id="g3AFgo" title="Find the scales by their color ratio and hide them">Hide</button><button id="g3AFp" title="Click a scale (or other autofluorescent part) in the picture to take its color ratio">Pick by click</button><span id="g3AFon"><label title="Further right hides dimmer material too"><span class="k">Reach</span><input type="range" id="g3AFt" min="-1.7" max="0" step="0.02"></label><label title="How far the color ratio may differ. Further right hides more."><span class="k">Color range</span><input type="range" id="g3AFw" min="0.2" max="1.6" step="0.05"></label><label title="Check what is being hidden"><input type="checkbox" id="g3AFs"> Show hidden part only</label><button id="g3AFx">Bring back</button></span><span id="g3AFno" class="kbd">Needs two fluorescence channels.</span></span>
+    <label title="Remove or keep a part by drawing around it in the current view"><span class="k">Lasso</span><button id="g3Cut" title="Draw around a part to remove it">Cut out</button><button id="g3Keep" title="Draw around a part to remove everything else">Keep only</button></label><button id="g3Undo">Undo</button><button id="g3All" title="Bring back everything that was cut away">Restore</button><span class="g3sep"></span>
+    <label><span class="k">Objects in</span><select id="g3Ch"></select></label><button id="g3Find" title="Separate the stack into objects brighter than a threshold">Find objects</button>
+    <span id="g3Obj"><label title="Voxels at or above this value belong to an object"><span class="k">Threshold</span><input type="range" id="g3Thr" min="0" max="1"><input type="text" id="g3ThrN" size="5"></label><button id="g3Auto" title="Otsu's method">Auto</button><label title="Ignore smaller objects"><span class="k">Min µm³</span><input type="text" id="g3Min" size="4"></label><label title="Average each voxel lightly with its neighbors first; fewer specks"><input type="checkbox" id="g3Smooth"> Smooth</label><label title="Cut objects apart where they are joined by a narrow neck. Works for rounded parts; long or branched ones may break into pieces."><input type="checkbox" id="g3Sp"> Split touching</label><input type="range" id="g3Neck" min="20" max="95" step="1" title="How narrow the neck must be. Further right splits more." aria-label="How much to split">
+    <label><span class="k">Show</span><select id="g3View"><option value="all">Everything</option><option value="obj">Objects in color</option><option value="sel">Selected only</option><option value="hide">Hide selected</option></select></label><span id="g3N"></span><button id="g3None">Clear selection</button><button id="g3Off" title="Remove the objects; nothing else changes">Remove</button></span>`;
   $('#v3Bar').prepend(box); $('#v3Bg').parentElement.after($('#g3AFrow')); seg.onclick = () => { G3.open = !G3.open; if (!G3.open) G3.tool = ''; const fit = V3.vol && V3.fit === [V3.zoom, V3.px, V3.py].join(); g3UI(); if (fit) v3Fit(); draw(); };
   const find = a => g3Job(() => g3Find(a)), tool = t => () => { G3.tool = G3.tool === t ? '' : t; g3UI(); }; $('#g3Cut').onclick = tool('cut'); $('#g3Keep').onclick = tool('keep');
   $('#g3Find').onclick = () => { G3.view = 'obj'; find(true); }; /* colored, so that the effect of the threshold is seen */ $('#g3Auto').onclick = () => find(true); $('#g3Ch').onchange = e => { G3.ch = +e.target.value; G3.raw = null; if (G3.lab) { G3.sel = new Map(); find(true); } };

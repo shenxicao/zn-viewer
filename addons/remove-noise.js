@@ -2,9 +2,9 @@
 {
   "id": "remove-noise",
   "name": "Remove noise (non-local means)",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "api": 1,
-  "purpose": "Take the grain out of dim fluorescence images without blurring edges: every pixel becomes the average of places in the same image that look alike. Uses the graphics card when there is one.",
+  "purpose": "Removes the grain from dim fluorescence images without blurring edges, by averaging places that look alike.",
   "author": "ZN Viewer contributors",
   "license": "MIT",
   "keywords": ["noise", "noisy", "denoise", "denoising", "grain", "grainy", "dim", "smooth", "clean", "photon", "shot noise", "non-local means", "nlm", "gpu", "movie", "time-lapse", "stack"],
@@ -25,9 +25,9 @@
   "needs": { "pixels": "series", "channels": 1, "regions": 0 },
   "inputs": [
     { "key": "ch", "label": "Channel", "type": "channel", "default": 0 },
-    { "key": "strength", "label": "Strength", "type": "number", "default": 1, "min": 0.2, "max": 3, "step": 0.1, "help": "1 suits the noise that was measured in the image. Lower keeps more fine detail and more grain. Use the same value for all images of a study." },
+    { "key": "strength", "label": "Strength", "type": "number", "slider": [0.2,3], "ends": ["More detail","Smoother"], "default": 1, "min": 0.2, "max": 3, "step": 0.1, "help": "1 suits the noise that was measured in the image. Lower keeps more fine detail and more grain. Use the same value for all images of a study." },
     { "key": "grain", "label": "Grain size", "type": "choice", "options": ["One pixel", "Larger than one pixel"], "help": "One pixel: ordinary microscope files. Larger: images that were resized or smoothed before, or some color cameras, where the noise forms small blobs. Choose it when almost nothing is removed." },
-    { "key": "unit", "label": "Calculate with", "type": "choice", "from": "graphicsCard", "options": ["Automatic", "Graphics card", "Processor"], "help": "Automatic takes the graphics card when it can. The result is the same; the processor is slower." }
+    { "key": "unit", "label": "Calculate with", "type": "choice", "more": true, "from": "graphicsCard", "options": ["Automatic", "Graphics card", "Processor"], "help": "Automatic takes the graphics card when it can. The result is the same; the processor is slower." }
   ]
 }
 */

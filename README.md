@@ -19,7 +19,7 @@ The first time, your computer will warn you, because the program has no paid cer
 
 Start ZN Viewer and click **Try a sample image**. The picture above is the first sample, *Calcium imaging*: it opens with its cells already outlined, so you see curves at once.
 
-- **24 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
+- **25 computed samples,** one for each kind of task, each with its known answer. You can see for yourself whether the program gets it right.
 - **8 published images** with credit to their authors: counting nuclei, a protein moving into the nucleus, FRAP, a calcium sensor and more. ZN Viewer downloads one (up to 36 MB) when you ask for it.
 
 ![The list of published example images](docs/images/samples.png)
@@ -55,11 +55,11 @@ You do not need a GitHub account.
 
 **Windows 10 or 11.** Download the [installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows.exe) and run it. If Windows says that it protected your PC, click **More info**, then **Run anyway**. On a computer where you may not install programs, use the [version without installer](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Windows-no-install.zip): unzip it and start `ZN Viewer.exe`. The program you use for TIFF files stays as it is: right-click an image and choose **Open with** to open it in ZN Viewer.
 
-**Linux.** [AppImage](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage) (make it executable, then run it), [.deb](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) for Debian and Ubuntu, or [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz). For ARM64 computers: [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux-ARM64.tar.gz).
+**Linux.** [AppImage](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.AppImage) (make it executable, then run it), [.deb](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.deb) for Debian and Ubuntu, or [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux.tar.gz). For ARM64 computers: [.tar.gz](https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Linux-ARM64.tar.gz). If a `.tar.gz` does not start ("FATAL: zygote_host_impl_linux.cc" or "The SUID sandbox helper binary…"), your system needs the helper of the browser engine: unpack to a folder without a space in its path, and run `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox` in it once.
 
 *Why the warning?* Apple and Microsoft check programs whose makers pay for a certificate. This is a free hobby project without one. Its whole source code is on this page, and [checksums](https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt) let you confirm that a download is complete. You do these steps once for each version. On a computer managed by your institute, ask its IT staff.
 
-**Tested so far:** on Macs with Apple silicon, on one computer with Windows 11, the AppImage on one Ubuntu machine in the cloud, and a preview of the ARM64 package on a Steam Frame. A Linux desktop computer, the other Linux packages, microscope files such as ND2 on Linux, and Intel Macs have not been tried. Leica time-lapses and DeltaVision files from real microscopes are also little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
+**Tested so far:** on Macs with Apple silicon, on one computer with Windows 11, and the AppImage, .deb and .tar.gz on one Ubuntu machine in the cloud, where 13 published microscope files also opened with the right numbers. A preview of the ARM64 package ran on a Steam Frame. Linux on a desktop computer, Windows 10 and Intel Macs have not been tried. Leica time-lapses and DeltaVision files from real microscopes are little tested, and masks made by Cellpose or StarDist themselves have not been tried yet. If a file does not open or a number looks wrong, please [report it](https://github.com/shenxicao/zn-viewer/issues/new/choose).
 
 The [User Guide](docs/ZN_Viewer_2.8_User_Guide.md) explains the rest. To run from source, see [For developers](#for-developers).
 
@@ -85,15 +85,25 @@ So far it has mostly been used on calcium imaging and confocal stacks of insect 
 
 Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TIFF, ImageJ and Bruker/Prairie View series, with their channels, scale, frame times and stimulus signals where the file holds them. *Why it matters: you do not have to export to TIFF first, which is where frame times and scale often get lost.*
 
+- **Videos from a camera or phone (MP4, MOV, AVI):** they open like a time-lapse, frame by frame, each with the time the file stores for it. *Good for watching and following movement. Videos are compressed for the eye, so do not use them to compare exact intensities.*
 - **One image in many files:** numbered single images (TIFF, PNG, JPEG) open as one movie.
 - **Many images in one file:** choose among Leica series, Zeiss scenes and Nikon XY positions.
 - **Large recordings:** a movie of many gigabytes can be measured without fitting into memory.
-- **From ZEN:** regions drawn in ZEN and the events stored in a CZI file are read too.
+- **Tile scans:** the tiles of Leica and Zeiss files are put together at their recorded positions. For Leica, the overlap of the tiles corrects what the stage missed.
+- **No scale in the file?** Type the pixel size once, and sizes and scale bars are in µm. Records say that it was typed.
+- **From ZEN:** colors, brightness and gamma are as you left them, and files compressed with JPEG XR open directly. Regions drawn in ZEN and the events stored in a CZI file are read too.
 - **Folders and windows:** browse a whole folder with a filter and the arrow keys, and place several windows side by side.
+
+### Follow animals in a video
+
+![A computed video of walking animals: paths and resting places on the picture, settings on the right](docs/images/tracking.png)
+
+Open a video from a camera that stands still and get the add-on **Track moving animals**. It marks where animals sit and move, draws the path of every movement on the picture, and gives a table of times, places and distances. Set the size of an animal and the contrast while you look at one frame. *It needs no trained model. Animals that touch are not told apart, and a path is one movement, not one animal. Check some frames by eye before you use the numbers.*
 
 ### Look, count and make pictures
 
-- **Display:** channels, colors, brightness and contrast change the look only, never the numbers. Show up to four channels side by side, or project a stack as maximum or average.
+- **Display:** channels, colors, brightness and contrast change the look only, never the numbers. Show every channel and the merge side by side with one button, zooming and moving together, or project a stack as maximum or average.
+- **Exact colors:** choose any color, or type its six digits, such as the code you use in ZEN. **Gamma** brightens faint parts; a record names it. *Two people get the same colors in one figure.*
 - **Count cells by clicking:** number them in categories that you name, add circles, text and distances in µm. Marks are saved beside the image, and one table covers the whole folder. *The count can be checked later, cell by cell.*
 - **Follow one moving cell:** it stays in the middle while the movie plays.
 - **Save:** a picture with scale bar, an MP4 or AVI movie with time stamp, or a TIFF with the raw values for Fiji.
@@ -109,11 +119,11 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 - **Reference channel:** divide by a channel that does not respond, such as tdTomato (ΔR/R0). *This reduces changes caused by movement and focus.*
 - **Bleaching:** remove a slow trend, and inspect every fit before you accept it.
 - **Two-channel ratio:** for ratiometric indicators.
-- **Movement:** click **Correct drift**, and every region moves with the tissue; a curve shows the shift. Or follow one moving cell. *Values are still read from the original pixels.*
+- **Movement:** click **Correct drift**, and every region moves with the tissue; a curve shows the shift. Or follow one moving cell. *Values are still read from the original pixels.* On request, pixels at the edge count by the part inside.
 - **Response map:** color every pixel by how strongly it changed. *You see where a response is before you draw a region.*
 - **Live curve:** drag a region and its curve follows. Undo and redo work for every region.
 - **Plots:** overlaid, stacked or as a heat map, in a large or separate window, saved as PNG or SVG.
-- **Find cells:** bright cells, cells with a dark center, or a correlation map for cells that are active without a stimulus. **Compare on this image** shows the searches side by side, and **Combine them** puts them together. Draw a few cells first and it looks for others like them. *It suggests regions; you check them.*
+- **Find cells:** bright cells, cells with a dark center, or a correlation map for cells that are active without a stimulus. **Compare on this image** shows the searches side by side, and **Combine them** puts them together. Draw a few cells first: they are kept, and the circles of the others get their size. *It suggests regions; you check them.*
 
 ### Come from ImageJ or Cellpose, and go back
 
@@ -122,7 +132,7 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 - **ImageJ and Fiji:** `.roi` files, `RoiSet.zip`, and regions kept inside a TIFF. Saved sets open in the ROI Manager with their names and the same pixels.
 - **Cellpose, StarDist, ilastik and others:** label images and masks as TIFF or PNG. Every cell becomes a region, with ΔF/F0 and stimulus responses like any other.
 - **Out again:** a label image with a table of names, or a black and white mask, for your own scripts.
-- **Finding your way:** Help has a table of common ImageJ commands and where to find them here, and **Find a function** understands names such as *roi manager* or *z project*.
+- **Finding your way:** Help has a table of common ImageJ commands and where to find them here, and the search under **+ Functions** understands names such as *roi manager* or *z project*.
 
 *Not read: lines, points and text, Cellpose `_seg.npy` files (save the masks as PNG or TIFF), and 3D label images.*
 
@@ -149,7 +159,15 @@ Nikon `.nd2`, Zeiss `.czi`, Leica `.lif`, DeltaVision `.dv`/`.r3d`, TIFF, OME-TI
 
 Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a PowerPoint slide. This happens in the same window as everything else: click the next gel in the file list to go on, and earlier work opens again. The functions come from [GelFigure](https://github.com/BiosickQiuence/GelFigure), which is built in. *It works offline, so an unpublished gel is not uploaded.* The ladder is first guessed from the picture; ZN Viewer says so until you confirm it or choose your own.
 
-**Measure bands** in the same tab gives the intensity of every band, from the stored pixel values and with the background taken away. You see each band on the gel and in the lane profile, and can change it by hand.
+**Measure bands** in the same tab gives the intensity of every band, from the stored pixel values and with the background taken away. You see each band on the gel and in the lane profile, and can change it by hand. The lanes follow the bands, and bands that touch can share one background line.
+
+### Put several images into one figure
+
+![Two computed images in the Figure tab: one column for each channel, the merge, and the same area enlarged](docs/images/figure.png)
+
+The **Figure** tab puts one image in each row and one channel in each column, with the merge at the end. Drag the box in any panel: the same area of every channel is shown enlarged below, with its own scale bar. Choose the width of a journal column and the resolution, and save a PowerPoint slide in which every panel, name and scale bar can still be moved, or an SVG or PNG. *All images get the same brightness unless you decide otherwise, and a record names the files, the brightness and the enlarged area.* You can go on with the last figure after a restart.
+
+The idea comes from **[FluoPanel](https://github.com/Boh04/FluoPanel)** by [Boh](https://github.com/Boh04) (Tianhao Wang), a program made for figures like this.
 
 ### Read electrode recordings
 
@@ -165,12 +183,12 @@ Export the curves of every recording in a folder, or run an [add-on](#ask-for-wh
 
 Questions about edited or invented data are hard to answer when only a spreadsheet is left. ZN Viewer keeps the way from the raw file to the table open to checking, as part of the normal export and without extra work.
 
-![Verify names the one table that was changed after the export](docs/images/verify.png)
+![The Hash check tab: the raw file and one table are unchanged, the other table was changed after the export](docs/images/verify.png)
 
 - **A record of settings** is saved beside every exported table: each step, value and version. *Someone else, or you in a year, can repeat the analysis.*
 - **The same steps for everyone:** written-down calculations in a fixed order, one table layout, and the same settings for a whole folder. *Results from different people and days can be compared, and a lab can agree on one way of working.*
-- **Fingerprints:** every export also gets the SHA-256 checksums of the raw file and of the results. **Verify** reads the files again later and names each one that is no longer the same, even if a single digit was edited.
-- **What made the result stays with it:** the code of the add-on that ran, and the regions and sample table of a folder run, are kept beside the results. Verify also says whether the originals were edited since, or whether you now have another version of the add-on. *An analysis can be repeated years later.*
+- **Records and hash check:** every export tells how it was made, in a text beside it and, where the format allows, inside the file. With the **Hash check** switch on, it also gets the SHA-256 of the raw file and of the result. The **Hash check** tab takes raw files and exports together: it draws the hash of each file as a pattern, tells which raw file a result was made from and with which settings, and whether anything was changed, even a single digit. It also checks **whole folders**: files with a problem come first, and one line tells when everything passed.
+- **What made the result stays with it:** the code of the add-on that ran, and the regions and sample table of a folder run, are kept beside the results. **Hash check** also says whether the originals were edited since, or whether you now have another version of the add-on. *An analysis can be repeated years later.*
 - **All on your computer:** nothing is sent anywhere, and ordinary tools (`shasum`, `certutil`) give the same checksums. *You can hand over raw data, results and record together, and a colleague, reviewer or journal can check them.*
 
 *One edited digit in a table or one altered byte in the raw file is enough, so quiet edits after the export are much easier to catch. Write the record code in your lab notebook on the day of the export, and a record that was replaced later shows up too.*
@@ -189,15 +207,54 @@ The first time you use a task, a few **short tips** appear at the top of the set
 
 ### Make it yours
 
-Calcium, 3D, Tracking, Gel, Recordings, your add-ons and tabs of your own sit in one row. Add or remove them, and choose which functions each one shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
+Tabs work like in a browser: open several functions, close the ones you do not need. **+ Functions** lists everything, built in or added, by what it is for. What suits a file opens with it, and you choose what each tab shows. *You see the few controls you use, and hidden ones are still found by typing.* There are dark and light themes, and you can change the size of the text.
 
 ### Use it in Chinese (中文界面)
 
-Click **Language / 语言** on the start page or in the File menu and choose 简体中文. *Only the screen changes. Tables, processing records and plots stay in English, so people who work in different languages get the same files.* The separate plot window and the steps inside the Gel tab are still in English. A language is [one text file](lang), so corrections and other languages are welcome: see [CONTRIBUTING](CONTRIBUTING.md#translations).
+Click **Language / 语言** on the start page or in the File menu and choose 简体中文. *Only the screen changes. Tables, processing records and plots stay in English, so people who work in different languages get the same files.* A language is [one text file](lang), so corrections and other languages are welcome: see [CONTRIBUTING](CONTRIBUTING.md#translations).
 
 ## Recently added
 
-### Version 2.8.8
+### Version 2.8.9
+
+| New | What it is good for |
+|---|---|
+| **Tabs like in a browser:** several functions can be open at once, and × closes the ones you do not need. **+ Functions** lists everything, built in or added, by what it is for, and has the search | You see only what you use. What suits a file opens with it, and the list says why something cannot work on the open image |
+| **Add-ons work like built-in functions:** settings in the panel on the right, with rarely used ones folded away, and results under the image instead of a window over it. Quick ones calculate again when you change a setting | Look at the image, draw regions and change a value while the result is in view. Results stay until you open another image. Add-ons need no change for this |
+| **Results of add-ons on the image itself:** outlines and circles lie over your image. Click a row of a table to see that cell or spot, or click the cell to find its row | Check at once whether the right objects were counted |
+| **Count spots and Percentage of positive cells are set by hand and eye:** sliders with a linked number, a cutoff line in a histogram, and sizes measured by dragging across one spot or nucleus. The result follows while you drag; double-click a name to set it back, hold a button to see the image before | No guessing of numbers. The value stays visible, can be typed for the next image and is in the record. Any add-on can ask for these controls |
+| **An AI that writes an add-on is told about the interface** (through MCP and in the guide), and the test names inputs that are bare numbers although a slider or a mark on the image fits | Add-ons that others can use without explanation |
+| **Videos (MP4, MOV, AVI)** open frame by frame, and the new add-on **Track moving animals** follows small animals in them | See where animals rest, when they move and how far, without training a model. Tried on 25 public videos: flies, ants in a dish, worms and pigeons were followed well, black mice less well, and animals that touch are not told apart. The add-on says where it does not fit |
+| **Channels side by side** with one button (key D): every channel and the merge, up to 16 panels; zoom and drag in one, all follow | Compare the same place in every channel, and save or copy the panels as one picture |
+| **Sharpen, Remove noise and Subtract background keep the whole image:** all channels, sections and time points. The result opens in the main view and the next step can be done on it | Show a sharpened image as an overlay, and combine steps, such as removing noise and then sharpening. The image and its record list every step in order; the original stays as it is |
+| **Hash check switch** in the top bar. On: every picture, table, movie and slide carries its settings and hashes, and can be recognized later even when it was renamed or pasted into a slide. Off: files are saved as usual, with the settings in a text beside them. The **Hash check tab** compares raw files and exports that you drop into it | Find out months later how a figure was made, and see whether it was changed. Supports research integrity |
+| **Tables as Excel files** with the settings on the second sheet, and **Copy with settings** | The numbers and how they were made stay together |
+| **Settings on the plot itself:** drag the F₀ window, the response window, the delay, the threshold or a stimulus on the curves; sliders beside every number | See at once what a setting does |
+| **Figure tab**: several images in one figure, with a column for each channel, the merge, enlarged areas and scale bars. The idea comes from [FluoPanel](https://github.com/Boh04/FluoPanel) by [Boh](https://github.com/Boh04) | From the microscope files to a slide at journal size, without cropping and lining up panels by hand |
+| **Add-ons from everybody:** what a user offers is listed under **Community, not reviewed** as soon as it passes an automatic check. **Share…** beside your own add-on opens the form with the text filled in | A method from one lab reaches the others within minutes. It is always said that nobody has read the code yet |
+| **Exact colors** by their six digits, and **Gamma** | Figures match what you use in ZEN or in your lab |
+| **Zeiss CZI:** files compressed with JPEG XR open, with the colors, brightness and gamma set in ZEN | No new export from ZEN, and the image looks as you left it. One click gives automatic brightness |
+| **Leica LIF:** the tiles of a tile scan are put together, and their overlap corrects the position of every tile | See the whole sample, not single fields, without steps between them. Tested with two public files: in one, the tiles lie within 1 pixel of the picture that LAS X made; before the correction they were up to 17 pixels off. Please [tell us](https://github.com/shenxicao/zn-viewer/discussions) how yours look |
+| Brightness follows the slider at once in large images with many channels | Six channels of 9000 × 9000 pixels react in about 0.03 s instead of 2 s. Images of more than about 16384 × 16384 pixels are shown; before, they stayed black. One channel can have up to 2 GB (about 32700 × 32700 pixels in 16 bit); for a larger image, such as a big slide scan, the program says so and what to do |
+| **Pixel size** can be typed in when the file holds none | Sizes in µm and a scale bar for any picture; the records say that it was typed |
+| **Measure bands:** one background line under bands that touch, lanes that follow the bands, an empty lane that keeps its number, and the uneven edge of the gel, the wells and the front left out | Bands close together no longer read too low, and there is less to correct by hand: on seven public gels, 194 of 210 published bands are found without help, with half as many false ones as before (19 instead of 37). An edge that lies on signal is pointed out, and no loading control is set by itself any more |
+| Edge pixels can count by the part inside, for regions that move with the tissue | A little less noise after Correct drift. Off unless you choose it |
+| **Add-ons can hand back regions:** cells that an add-on finds become ordinary regions with one click | You can move, change, delete and measure them like regions you drew, and the record says which add-on and which settings found them. This is what a segmentation add-on needs |
+| **Several files or windows:** files opened together, or while ZN Viewer is closing, are not lost. A window that stops working says so and can be opened again | A slow network drive in one window does not hold up the others, and many windows need less memory |
+| **Auto detection** in one panel: draw a rough area, and the tissue in it is found by brightness or texture; search radius, circle radius, and fewer or more. Every change searches again, and cells you delete stay away | Debris and empty places beside the tissue give no regions, and you steer the search by eye. The outline is shown, and Whole area leaves the step out |
+| **Drift correction settings:** where the shift is measured, in which channel, and how far the tissue may move | Correct recordings in which the automatic choice does not fit, for example when something else moves in the picture |
+| **Response check** also gives the share without stimuli that fall on a drift | You see whether the drift made the responses |
+| **Light or dark like your computer:** ZN Viewer follows the setting of Mac, Windows or Linux, also while it is open. A theme you chose stays | Comfortable in a bright office and in a dark microscope room, without changing a setting. Images and measured values stay the same |
+| **Linux AppImage** carries the address of its updates | AppImageUpdate fetches only the parts that changed |
+| **Linux .deb** starts on systems that restrict the sandbox of programs, such as Ubuntu 23.10 and newer | It did not start there before |
+| The Gel tab and the plot window are in Chinese too | You can work in one language; saved graphs and tables stay in English |
+
+### Earlier versions
+
+Click a version to see what it added.
+
+<details>
+<summary>Version 2.8.8</summary>
 
 | New | What it is good for |
 |---|---|
@@ -212,9 +269,7 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 | **Results keep what made them**: the code of the add-on that ran, and the regions and sample table of a folder run, are saved with the results and checked by Verify | You or a reviewer can repeat an analysis later, also when the add-on was updated or a region was edited since |
 | An add-on that is not from the list is tested with its own check before the first use | A tool that gives wrong numbers says so above its results |
 
-### Earlier versions
-
-Click a version to see what it added.
+</details>
 
 <details>
 <summary>Version 2.8.7</summary>
@@ -306,7 +361,7 @@ Click a version to see what it added.
 
 | New | What it is good for |
 |---|---|
-| Fingerprints and **Verify** | Supports research integrity: see whether raw data or results were changed after the export |
+| Records and **Hash check** | Supports research integrity: see whether raw data or results were changed after the export |
 
 </details>
 
@@ -352,10 +407,10 @@ All versions and downloads are on the [releases page](https://github.com/shenxic
 
 ![Typing a task finds the function or add-on for it](docs/images/find.png)
 
-Few people need every function, so the rest comes on demand. Click **Find a function** (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
+Few people need every function, so the rest comes on demand. Click **+ Functions** beside the tabs (Ctrl/⌘ K) and say what you want to do, for example *compare two channels*.
 
 1. **It is built in:** ZN Viewer takes you to the control.
-2. **There is an [add-on](addons):** one click gets it. There are twenty on the list now, in the table below. You can also add one from any GitHub page; it is then marked as not reviewed.
+2. **There is an [add-on](addons):** one click gets it. There are twenty-one on the list now, in the table below. You can also add one from any GitHub page; it is then marked as not reviewed.
 3. **It does not exist yet:** ZN Viewer writes a request that you can paste into any AI. The request describes your kind of image, without file names or pixels, and the [add-on format](addons/FORMAT.md). Paste the answer back and it becomes a button.
 
 ![The Add-ons window, with a search for nuclei](docs/images/addons.png)
@@ -382,12 +437,13 @@ Few people need every function, so the rest comes on demand. Click **Find a func
 | Remove noise (non-local means) | Less grain in dim images, with edges kept |
 | Subtract background (rolling ball) | Haze and uneven light |
 | Region statistics | A plain table of values for each region |
+| Track moving animals | Where small animals sit, when they move and along which path, in a video from a camera that stands still |
 
-**The three that use the graphics card are new.** Sharpen, Remove noise and Subtract background show which hardware they use, and use the processor when there is no suitable card. They were developed on one computer (Windows 11, NVIDIA RTX 3060 Laptop) and tried briefly on a Mac with an M4 chip. AMD and Intel graphics, computers with two graphics cards, and Linux have not been tried. If you know deconvolution or denoising well, please [tell us what you find](https://github.com/shenxicao/zn-viewer/issues). *Use the results to look at images; measure brightness in the original.*
+**Three use the graphics card.** Sharpen, Remove noise and Subtract background show which hardware they use, and use the processor when there is no suitable card. They were developed on one computer (Windows 11, NVIDIA RTX 3060 Laptop) and tried briefly on a Mac with an M4 chip. AMD and Intel graphics, computers with two graphics cards, and Linux have not been tried. If you know deconvolution or denoising well, please [tell us what you find](https://github.com/shenxicao/zn-viewer/issues). *Use the results to look at images; measure brightness in the original.*
 
 **One image or a whole folder:** every add-on for still images can run on many files with the same settings. You get one joined table, a list of every image with the reason if it was skipped, and, from a simple CSV, columns for animal, group or treatment.
 
-**Make your own:** write or change an add-on inside ZN Viewer, test it on the open image and keep it as a plain file in a folder on your computer, much like ImageJ plugins (add-ons are written in JavaScript; ImageJ macros and plugins do not run here). Everything runs locally. Share it as a file, or offer it to everyone.
+**Make your own:** write or change an add-on inside ZN Viewer, test it on the open image and keep it as a plain file in a folder on your computer, much like ImageJ plugins (add-ons are written in JavaScript; ImageJ macros and plugins do not run here). Everything runs locally. Share it as a file, or offer it to everyone: after an automatic check it is listed under **Community, not reviewed**.
 
 **How far was it checked?** Each add-on says whether its numbers were checked against independent code, tested on computed images, or not verified, and can bring tests that you run with one click.
 
@@ -444,7 +500,9 @@ Both laboratories are at the University of Washington. Most of the code was writ
 
 Gel figures are made with **[GelFigure](https://github.com/BiosickQiuence/GelFigure)** by BiosickQiuence, which builds on [poplarity's GelFigure](https://github.com/poplarity/GelFigure) (MIT License). It is included unchanged; if you use such a figure, please name GelFigure too.
 
-ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd) and [fzstd](https://github.com/101arrowz/fzstd), and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
+The Figure tab follows the idea of **[FluoPanel](https://github.com/Boh04/FluoPanel)** by **[Boh](https://github.com/Boh04) (Tianhao Wang)**, with Boh's agreement. The code was written anew for ZN Viewer. Thank you, Boh!
+
+ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd), [fzstd](https://github.com/101arrowz/fzstd) and [jxrlib](https://github.com/4creators/jxrlib) by Microsoft, and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
 
 ## Citing
 
@@ -476,19 +534,23 @@ node tests/space_test.js                   # workspaces
 python3 tests/make_tiffs.py /tmp/tiffs && node tests/tiff_test.js /tmp/tiffs
 python3 tests/make_track.py /tmp/track && node tests/track_test.js /tmp/track
 python3 tests/make_motion.py /tmp/motion && node tests/motion_test.js /tmp/motion   # drift correction and finding cells
+node tests/video_test.js                   # videos, compared with FFmpeg, which must be installed
 python3 tests/addon_check.py /tmp/addons && node tests/addon_test.js /tmp/addons/two.tif   # add-ons, stimuli, Find
 node tests/addbatch_test.js /tmp/addons/two.tif   # an add-on on a folder, sample tables
 node tests/addon_line_test.js /tmp/addons/nuclei.tif   # line profile, nuclear to cytoplasmic ratio
 node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium events
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
-node tests/proof_test.js   # fingerprints and Verify
+node tests/proof_test.js   # records, the hash switch and Verify
 node tests/addons_all.js      # every listed add-on on its sample; with an ID, only that one
+node tests/reference.js       # the main functions on the samples: the same numbers as written down in tests/reference.json
 node tests/shop_test.js && node tests/addon_issue_test.js   # Add-ons window, links, MCP; the check on GitHub
 node tests/samples_test.js && node tests/tips_test.js && node tests/source_test.js   # samples, tips, source code
 node tests/published_test.js --live - -   # downloads the published examples (100 MB)
+node tests/public_files_test.js --cache DIR   # before every release: 13 published ND2, CZI and LIF files against separate readers (190 MB)
 python3 tests/make_masks.py /tmp/masks && PY=python3 node tests/regions_test.js /tmp/masks   # ImageJ regions, masks, label images
 node tests/bands_test.js          # band intensity, on computed gels with known amounts
+node tests/figure_test.js        # figures from several images: every pixel, scale bars, PNG, SVG and PowerPoint
 node tests/gel_test.js GEL.tif   # the gel window; needs a picture of a gel with 8 lanes
 ```
 
