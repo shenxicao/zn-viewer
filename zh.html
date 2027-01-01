@@ -13,11 +13,12 @@
 <meta property="og:url" content="https://shenxicao.github.io/zn-viewer/zh.html">
 <meta property="og:image" content="https://shenxicao.github.io/zn-viewer/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=42e89597">
+<link rel="stylesheet" href="style.css?v=061924b0">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZN Viewer","applicationCategory":"ScientificApplication","operatingSystem":"macOS, Windows, Linux","url":"https://shenxicao.github.io/zn-viewer/","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Opens Nikon ND2, Zeiss CZI, Leica LIF, DeltaVision and TIFF microscope files, measures fluorescence over time, shows confocal stacks in 3D, counts cells and labels gel pictures."}</script>
 </head>
 <body>
 <a class="skip" href="#download">跳到下载</a>
+<div class="room" aria-hidden="true"></div>
 
 <header id="bartop"><div class="in">
 <a class="name" href="#top"><img src="img/icon.png" width="34" height="34" alt="">ZN Viewer</a>
@@ -118,7 +119,7 @@
 <div class="chap "><h3 class="ch"><span>4</span>批量重复</h3><div class="tiles"><article class="tile w3"><div class="film"><video src="clips/zh/fiji.mp4?v=32d1617e" poster="clips/zh/fiji.webp?v=ad850fad" width="1200" height="750" muted loop playsinline preload="none" aria-label="从 RoiSet.zip 导入的十个区域显示在计算生成的视频上，曲线同时出现"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div><div class="cap"><h3>区域已经在 Fiji 里画好了</h3><p>重画费时间，轮廓也很难完全一样。</p><p><b>直接导入，</b>支持 RoiSet.zip、掩膜和标签图，也能再导回去。</p><details><summary>分步看</summary><ol class="stepsv"><li><button type="button" data-t="0">你的区域在 RoiSet.zip 里</button></li><li><button type="button" data-t="3.0">导入轮廓、名称，曲线随即出现</button></li><li><button type="button" data-t="6.1">还能带回 Fiji、Cellpose 或 napari</button></li></ol></details></div></article>
 <article class="tile w3"><div class="film"><video src="clips/zh/folder.mp4?v=3c9fbae9" poster="clips/zh/folder.webp?v=9c8e45ca" width="1200" height="750" muted loop playsinline preload="none" aria-label="用同一套设置分析六张计算生成的图像，得到一张表"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div><div class="cap"><h3>每张图都要重复同样的点击</h3><p>哪一张设置不同，也很难发现。</p><p><b>设置一次，处理整个文件夹。</b>设置会和结果一起保存。</p><details><summary>分步看</summary><ol class="stepsv"><li><button type="button" data-t="0">一个文件夹的染色图像</button></li><li><button type="button" data-t="1.0">在一张图上设好</button></li><li><button type="button" data-t="3.4">再处理整个文件夹</button></li><li><button type="button" data-t="8.26">六张图的结果在一张表里</button></li></ol></details></div></article></div></div>
 <div class="chap"><h3 class="ch"><span>5</span>成图</h3><div class="tiles"><article class="tile w6 wide" id="figure-page"><div class="film"><video src="clips/figure.mp4?v=76b2496a" poster="clips/figure.webp?v=d7f3802b" width="1200" height="750" muted loop playsinline preload="none" aria-label="一张图逐步拼成：三个通道、合并图，下面是各自的局部放大"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div><div class="cap"><h3>成图全靠手工拼</h3><p>裁剪、对齐、加标尺，每个通道再来一遍。</p><p><b>几张图排成一页，</b>每个通道一列，带合并图、局部放大和标尺。存成可以继续编辑的 PPT 或 SVG，也可以存 PNG。</p><p class="small">想法来自 <a href="https://github.com/Boh04">Boh</a> 的 <a href="https://github.com/Boh04/FluoPanel">FluoPanel</a>。</p></div></article></div></div>
-<div class="chap flip"><h3 class="ch"><span>6</span>找到缺少的功能</h3><div class="tiles"><article class="tile w6 wide"><div class="film"><video src="clips/zh/find.mp4?v=607cd916" poster="clips/zh/find.webp?v=1b933b0f" width="1200" height="750" muted loop playsinline preload="none" aria-label="输入“两种颜色重叠了吗”，找到共定位功能，并在计算生成的图像上运行"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div><div class="cap"><h3>知道想问什么，却不知道该用哪个功能</h3><p>只有知道方法的名字，菜单才帮得上忙。</p><p><b>直接输入你想做什么。</b>每个功能的方法和源代码都能查看。</p><ol class="stepsv"><li><button type="button" data-t="0">两种颜色，一个问题</button></li><li><button type="button" data-t="2.15">用自己的话输入</button></li><li><button type="button" data-t="4.81">获取合适的功能</button></li><li><button type="button" data-t="6.86">运行，看到结果</button></li></ol></div></article></div></div></div></section><section class="band"><div class="in"><div class="safe" id="local"><div><h3>你的私有数据不会上传</h3><p>打开、测量和保存都在你自己的电脑上完成。ZN Viewer 不会上传你的图像、文件名和结果，AI 公司和云服务公司无法通过它拿到这些数据。</p></div>
+<div class="chap flip"><h3 class="ch"><span>6</span>找到缺少的功能</h3><div class="tiles"><article class="tile w6 wide"><div class="film"><video src="clips/zh/find.mp4?v=607cd916" poster="clips/zh/find.webp?v=1b933b0f" width="1200" height="750" muted loop playsinline preload="none" aria-label="输入“两种颜色重叠了吗”，找到共定位功能，并在计算生成的图像上运行"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div><div class="cap"><h3>知道想问什么，却不知道该用哪个功能</h3><p>只有知道方法的名字，菜单才帮得上忙。</p><p><b>直接输入你想做什么。</b>每个功能的方法和源代码都能查看。</p><ol class="stepsv"><li><button type="button" data-t="0">两种颜色，一个问题</button></li><li><button type="button" data-t="2.15">用自己的话输入</button></li><li><button type="button" data-t="4.81">获取合适的功能</button></li><li><button type="button" data-t="6.86">运行，看到结果</button></li></ol></div></article></div></div></div></section><section class="band"><div class="pane in"><div class="safe" id="local"><div><h3>你的私有数据不会上传</h3><p>打开、测量和保存都在你自己的电脑上完成。ZN Viewer 不会上传你的图像、文件名和结果，AI 公司和云服务公司无法通过它拿到这些数据。</p></div>
 <ul><li>不用注册</li><li>可以离线使用</li><li><a href="https://github.com/shenxicao/zn-viewer">源代码公开</a>，任何人都能检查</li></ul></div>
 
 <div class="think"><h3>把人和 AI 的智慧，留给更重要的科学问题</h3><p>日常分析不用写零碎的代码，也不用反复调用 AI。省下的时间和 token，用在理念、假说，以及真实世界的实验设计和执行上。</p></div>
@@ -134,7 +135,7 @@
 </ul></div>
 </div></section>
 
-<section class="band grey" id="build"><div class="in">
+<section class="band grey" id="build"><div class="pane in">
 <div class="two"><div><h2>搭建自己的流程和界面</h2></div><div><p>你的问题可能需要一个还没人做过的步骤。把常用的面板放进自己的标签页，缺少的计算可以自己写，也可以让你的 AI 写。</p></div></div>
 <div class="have" id="addons"><h3>21 个附加功能，拿来就用</h3><p>随软件附带。需要哪个就加哪个，不联网也可以。</p><div class="groups"><div><h4>细胞和染色</h4><ul><li>阳性细胞百分比</li><li>斑点计数</li><li>物体计数和测量</li><li>核质比</li><li>双通道共定位</li></ul></div><div><h4>反应和记录</h4><ul><li>自发钙事件</li><li>反应的快慢</li><li>一起活动的区域</li><li>区分不同刺激</li><li>放电分析</li><li>受体电流与剂量反应</li></ul></div><div><h4>运动和形状</h4><ul><li>追踪移动的动物</li><li>时空图</li><li>FRAP 恢复</li><li>Sholl 分析</li><li>纤维方向和整齐程度</li></ul></div><div><h4>更清楚的图像</h4><ul><li>锐化 Z 序列</li><li>去除噪点</li><li>扣除背景</li></ul></div><div><h4>数值</h4><ul><li>区域统计</li><li>线剖面</li></ul></div></div></div>
 <div class="ways">
@@ -165,7 +166,7 @@ function run(input) {
 <p>附加功能独立运行，不能访问你的文件和网络，所以图像和区域不会被改动。可以从 <a href="https://github.com/shenxicao/zn-viewer/tree/main/addons">自带的 21 个</a> 改起，代码都是公开的。<a href="https://github.com/shenxicao/zn-viewer/blob/main/addons/FORMAT.md">查看附加功能的格式</a>。</p></figure></details>
 </div></section>
 
-<section class="band night" id="samples"><div class="in">
+<section class="band night" id="samples"><div class="pane in">
 <div class="head"><h2>用真实的已发表数据上手</h2><p>软件里可以打开 8 张来自已发表研究的图像。卡片会告诉你试什么，设置也已填好。</p></div>
 <article class="pain real"><div class="says"><h3>一步一步得到第一个结果</h3><p>打开 ZN Viewer，点击<b>试用示例图</b>，再选<b>已发表数据</b>。</p></div>
 <div class="film"><video src="clips/zh/published.mp4?v=dd32d276" poster="clips/zh/published.webp?v=0292bf52" width="1200" height="750" muted loop playsinline preload="none" aria-label="ZN Viewer 下载一张有十一个细胞的已发表图像，打开对应的功能，找到六个阳性细胞"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button></div>
@@ -186,7 +187,7 @@ function run(input) {
 
 <section class="band night vr" id="vr"><div class="in"><div class="film"><video src="clips/vr.mp4?v=c9787ae4" poster="clips/vr.webp?v=bc3f77bc" width="1920" height="1080" muted loop playsinline preload="none" aria-label="虚拟现实画面：实验台、激光扫描细胞、立体的细胞核、带蛋白质的细胞膜、捧在手里的蛋白质，还有一只蚊子"></video><button type="button" class="hold" aria-label="播放" hidden>播放</button><button type="button" class="full" hidden>全屏</button></div><div class="line"><h2>ZNViewer-VR <small>暂定名</small></h2><p class="tagline">即将推出</p><p>从实验台走进细胞，再把一个蛋白质捧在手里。</p><p class="src">细胞图像：Allen Institute for Cell Science。分子结构：Protein Data Bank。</p></div></div></section>
 
-<section class="band grey" id="download"><div class="in">
+<section class="band grey" id="download"><div class="pane in">
 <div class="head"><h2>下载和打开</h2><p>这些按钮总是下载最新版本，约 100 到 130 MB。软件有中文界面。第一次打开时电脑会弹出警告，按下面的步骤操作，大约一分钟。</p></div>
 <div class="files" id="files">
 <a data-os="mac" href="https://github.com/shenxicao/zn-viewer/releases/latest/download/ZN-Viewer-Mac-Apple-silicon.dmg">Mac，Apple 芯片<small>M1 或更新，macOS 11 或更高</small></a>
@@ -217,7 +218,7 @@ function run(input) {
 <p class="why"><b>为什么会有警告？</b>Apple 和 Microsoft 只认付费购买证书的开发者。ZN Viewer 是免费软件，没有这种证书。源代码是公开的，你也可以用<a href="https://github.com/shenxicao/zn-viewer/releases/latest/download/SHA256SUMS.txt">校验值</a>确认下载的文件完整。如果电脑由单位管理，请先问 IT 人员。</p>
 </div></section>
 
-<section class="band" id="questions"><div class="in two">
+<section class="band" id="questions"><div class="pane in two">
 <div><h2>常见问题</h2><p><a href="https://github.com/shenxicao/zn-viewer/blob/main/docs/ZN_Viewer_2.8_User_Guide.md">使用指南</a>（英文）逐步讲解每个功能。</p><p>软件里有错误、看不懂或缺少的地方？<a href="https://docs.google.com/forms/d/e/1FAIpQLSdDbuH8gkFjQyyW5TzEsvz9zkvznqbU3ghp4foqCvkRQi3eMQ/viewform">告诉我们</a>。这是一个简短的 Google 表单，不用登录，每一项都可以不填。</p></div>
 <div>
 <details open><summary>结果可信吗？</summary><p>主要的测量都和独立计算对照过，<a href="https://github.com/shenxicao/zn-viewer/blob/main/ZN_Viewer_2.8_Methods_and_References.txt">方法和参考文献</a>都写出来了。发表之前，请自己再核对几个结果。</p></details>
