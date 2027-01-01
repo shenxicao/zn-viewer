@@ -1,0 +1,55 @@
+{
+ "api": 1,
+ "addons": [
+  {
+   "id": "release-test-289",
+   "name": "Release test, please ignore",
+   "version": "1.0.0",
+   "api": 1,
+   "purpose": "A test by the maintainers, it will be removed soon. Lists area, mean, median, SD, minimum, maximum and background-subtracted total of each region and channel.",
+   "author": "ZN Viewer contributors",
+   "license": "MIT",
+   "keywords": [
+    "still image",
+    "single image",
+    "measure",
+    "mean",
+    "median",
+    "standard deviation",
+    "integrated density",
+    "CTCF",
+    "area",
+    "staining",
+    "immunofluorescence",
+    "intensity",
+    "table"
+   ],
+   "references": [
+    "NumPy definitions: mean, median (average of the two middle values) and sample SD (n-1). https://numpy.org/doc/stable/reference/routines.statistics.html"
+   ],
+   "method": [
+    "Mean, median, sample SD (n - 1), minimum, maximum and sum of the raw pixel values in each region.",
+    "Corrected total = sum - background mean x number of pixels."
+   ],
+   "tested": "Every column against NumPy on computed images",
+   "checked": "",
+   "selfCheck": true,
+   "needs": {
+    "pixels": "frame",
+    "traces": false,
+    "channels": 1,
+    "regions": 1,
+    "lines": 0
+   },
+   "inputs": [],
+   "field": "other",
+   "community": true,
+   "open": true,
+   "sha256": "ac3fc105e4fbcfff832edd239923a32f3fec7f15cd86d50b880465cdf9eff66e",
+   "issue": 3,
+   "user": 240800799,
+   "login": "shenxicao"
+  }
+ ],
+ "withdrawn": []
+}
