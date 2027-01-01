@@ -2,7 +2,8 @@
 (() => {
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const names = { true: 'Play', false: 'Pause' };
-  for (const box of document.querySelectorAll('.pain,.tile:not(.big)')) {
+  for (const box of document.querySelectorAll('.pain,.tile:not(.big),.vr .in')) {
+    if (!box.querySelector('video')) continue;
     const v = box.querySelector('video'), hold = box.querySelector('.hold'), steps = [...box.querySelectorAll('.stepsv button')], at = steps.map(b => +b.dataset.t);
     let want = !still, seen = false, now = -1, started = false;
     const mark = () => {
