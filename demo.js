@@ -587,7 +587,7 @@ const arrows = e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) 
 $('bar').onkeydown = arrows; deck.addEventListener('keydown', e => { if (e.target === deck) arrows(e); });
 $('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('bar').hidden = false;
 let wide = 0; new ResizeObserver(() => { if (deck.clientWidth !== wide) { wide = deck.clientWidth; if (aim === null) deck.scrollTo({ left: leftOf(cur), behavior: 'instant' }); } }).observe(deck);
-const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(), h = getComputedStyle($('bartop')).position === 'sticky' ? $('bartop').offsetHeight + 10 : 0; if (b.top < h || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - h - 4, behavior: 'instant' }); };
+const fromLink = () => { const i = demos.indexOf(location.hash.slice(1)); if (i < 0) return; go(i, false); const b = $('demo').getBoundingClientRect(), h = getComputedStyle($('bartop')).position === 'sticky' ? $('bartop').offsetHeight : 0; if (b.top < h || b.bottom > innerHeight) scrollTo({ top: scrollY + b.top - h - 4, behavior: 'instant' }); };
 mark(0); fromLink(); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(fromLink)); window.demoReady = true;
 if (location.search.startsWith('?v=')) history.replaceState(null, '', location.pathname + location.hash); addEventListener('hashchange', fromLink);
 const lang = document.querySelector('#langs details');
