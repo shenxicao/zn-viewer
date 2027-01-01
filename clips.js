@@ -2,7 +2,7 @@
 (() => {
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const names = { true: 'Play', false: 'Pause' };
-  for (const box of document.querySelectorAll('.pain,.tile:not(.big),.vr .in')) {
+  for (const box of document.querySelectorAll('.pain,.tile:not(.big),.star,.vr .in')) {
     if (!box.querySelector('video')) continue;
     const v = box.querySelector('video'), hold = box.querySelector('.hold'), steps = [...box.querySelectorAll('.stepsv button')], at = steps.map(b => +b.dataset.t);
     let want = !still, seen = false, now = -1, started = false;
@@ -13,6 +13,8 @@
     const label = () => { hold.setAttribute('aria-label', names[!want]); hold.dataset.s = want ? 'on' : 'off'; };
     const run = () => { if (want && seen) { started = true; v.play().catch(e => { if (e.name === 'NotAllowedError') { want = false; label(); } }); } else v.pause(); };
     const press = () => { want = !want; label(); run(); };
+    const full = box.querySelector('.full'), open = v.requestFullscreen || v.webkitEnterFullscreen;
+    if (full && open) { full.hidden = false; full.onclick = () => { want = true; label(); run(); open.call(v); }; }
     hold.hidden = false; hold.onclick = press; v.onclick = press; label();
     steps.forEach((b, i) => { b.onclick = () => {
       const go = () => { v.currentTime = at[i] + .01; mark(); };
