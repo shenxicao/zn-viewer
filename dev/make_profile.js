@@ -13,7 +13,7 @@ if (fs.existsSync(out)) throw Error(out + ' exists already');
     const folder = await p.evaluate(() => !!dvn.addonFiles);
     await p.evaluate(c => adAdd(c, 'file'), own['own-frame']); if (!folder) for (const k of ['own-curves', 'own-stack']) await p.evaluate(c => adAdd(c, 'ai'), own[k]);
     else { for (const k of ['own-curves', 'own-stack']) await p.evaluate(([n, c]) => dvn.addonFiles('save', n + '.js', c, null), [k, own[k]]); await p.evaluate(() => adFolder()); }
-    await p.evaluate(() => { store.set('fints', { 'movie.tif': 0.5 }); if (typeof wsOwn === 'function') store.set('wsOwn', [{ id: 'u1', name: 'My stain' }]); });
+    await p.evaluate(() => { store.set('fints', { 'movie.tif': 0.5 }); if (typeof wsOwn === 'function') { store.set('wsOwn', [{ id: 'u1', name: 'My stain' }]); if (typeof ftOpen === 'function') store.set('tabs', [...ftOpen().filter(x => x !== 'u1'), 'u1']); } }); // as wsAdd does
     const numbers = {}; for (const k of Object.keys(own)) numbers[k] = await p.evaluate(async k => { const a = AD.list.find(a => a.meta.id === k), q = Object.fromEntries(a.meta.inputs.map(i => [i.key, i.default])); return (await adRun(a, await adInput(a.meta, q))).tables; }, k);
     const list = await p.evaluate(() => AD.list.map(a => ({ id: a.meta.id, source: a.source, sha256: a.sha256 }))), tab = await p.evaluate(() => typeof wsOwn === 'function'); await p.evaluate(() => dvn.flush()); await p.waitForTimeout(1500); await app.close();
     fs.mkdirSync(out + '/set', { recursive: true }); fs.cpSync(set + '/Local Storage', out + '/set/Local Storage', { recursive: true, filter: f => !/(^|\/)(LOCK|LOG|LOG\.old)$/.test(f) }); if (folder) fs.cpSync(set + '/addons', out + '/set/addons', { recursive: true });
