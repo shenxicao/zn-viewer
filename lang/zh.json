@@ -50,6 +50,9 @@
   ]
  },
  "page": {
+  "From video to figure.": "从视频，到成图。",
+  "Free image analysis, built for scientific research.": "为专业科研而做的免费图像分析。",
+  "Measure, count and compare in one graphical program. No subscription, no coding. Files stay on your computer and are never changed.": "测量、计数、比较，都在一个图形界面里完成。不用订阅，不用写代码。文件留在你的电脑上，原始文件不会被改动。",
   "Biology you can stand inside. Sit still: a mosquito finds you, lands and bites. Turn a wheel: in three days, blood becomes eggs. Hold a piece of a cell and see how a cancer drug works.": "走进生物学内部。坐着别动，看蚊子怎么找到你、落下、叮咬；转动三天的时间，看血变成卵；捧起一小块细胞，看抗癌药怎么起作用。",
   "A see-through mosquito in virtual reality: blood in her gut turns into eggs": "VR 里的透明蚊子：肚子里的血变成卵",
   "ZNViewer-VR <small>working title</small>": "ZNViewer-VR <small>暂定名</small>",
@@ -89,9 +92,6 @@
   "Free software for ND2, CZI, LIF, TIFF and video files. Try a small demo in your browser. No coding, no account.": "免费软件，支持 ND2、CZI、LIF、TIFF 和视频文件。可以先在浏览器里试用。不用写代码，不用注册。",
   "Free desktop program for biological research. Open Nikon ND2, Zeiss CZI, Leica LIF, TIFF and video files, measure calcium imaging (ΔF/F0), view confocal stacks in 3D, count cells and label gels. No coding, no account.": "为生物学科研而做的免费桌面软件。打开 Nikon ND2、Zeiss CZI、Leica LIF、TIFF 和视频文件，分析钙成像（ΔF/F0），看共聚焦 3D 图像，数细胞，标注凝胶图。不用写代码，不用注册。",
   "ZN Viewer: built for research, from video to figure in one free app": "ZN Viewer：专业科研图像分析，从视频到成图，一个软件做完",
-  "Measure, count and compare in one graphical program, without a subscription or coding. It opens Nikon ND2, Zeiss CZI, Leica LIF, TIFF and video files on your own computer and never changes them.": "测量、计数、比较，都在一个图形界面里完成。免费，不用订阅，也不用写代码。直接在你的电脑上打开 Nikon ND2、Zeiss CZI、Leica LIF、TIFF 和视频文件，不会改动原始文件。",
-  "From video to figure. One free app.": "从视频到成图，一个软件做完。",
-  "Image analysis built for scientific research": "为专业科研而做的图像分析软件",
   "ZN Viewer: open microscope images and measure them, free": "ZN Viewer：打开显微图像并测量，免费",
   "Skip to download": "跳到下载",
   "Page": "本页",
