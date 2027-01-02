@@ -513,18 +513,44 @@ This is a hobby project, so answers may take a while.
 
 ## Acknowledgements
 
+### People
+
 - **[Prof. Alexander (Alex) Paredez](https://biology.washington.edu/people/alexander-paredez)** first spotted the problem and generously used Claude Fable 5.2 to build version 1.0, the foundation of this program.
 - **[Prof. Willem Laursen](https://biology.washington.edu/people/willem-laursen)**, my advisor, gave me the opportunity to do the experiments and the data analysis. Prof. Laursen **and everyone in the [Laursen lab](https://sites.uw.edu/wlaursen/)** gave us real experiments to try it on, and advice.
 - **Dr. Takuro Ohashi** introduced me to calcium imaging signal processing.
+- **Pipifeng** sent changes and suggestions for viewing large images.
 - **The University of Washington** gave me teaching resources in computational neuroscience and R, and room to try out AI.
 
 Both laboratories are at the University of Washington. Most of the code was written with the help of Claude (Anthropic), directed and tested by people in these labs.
 
-Gel figures are made with **[GelFigure](https://github.com/BiosickQiuence/GelFigure)** by BiosickQiuence, which builds on [poplarity's GelFigure](https://github.com/poplarity/GelFigure) (MIT License). It is included unchanged; if you use such a figure, please name GelFigure too.
+### Code, data and pictures we use
+
+**Code in the program.** Gel figures are made with **[GelFigure](https://github.com/BiosickQiuence/GelFigure)** by BiosickQiuence, which builds on [poplarity's GelFigure](https://github.com/poplarity/GelFigure) (MIT License). It is included unchanged; if you use such a figure, please name GelFigure too. ZN Viewer also includes [jxrlib](https://github.com/4creators/jxrlib) by Microsoft, [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd), [fzstd](https://github.com/101arrowz/fzstd) and [jsfive](https://github.com/usnistgov/jsfive), which is based on pyfive by Jonathan J. Helmus, and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
+
+**Published examples.** They are read from the archive of their authors only when you ask for one.
+
+| Example | Authors | License |
+|---|---|---|
+| [BBBC001](https://bbbc.broadinstitute.org/BBBC001) | David Root and Anne Carpenter, Broad Bioimage Benchmark Collection | CC BY-NC-SA 3.0 |
+| [BBBC013](https://bbbc.broadinstitute.org/BBBC013) | Ilya Ravkin, Broad Bioimage Benchmark Collection | CC BY 3.0 |
+| [BBBC050](https://bbbc.broadinstitute.org/BBBC050) | Akira Funahashi, Keio University, Broad Bioimage Benchmark Collection | CC BY 3.0 |
+| [EdU-positive cells](https://doi.org/10.5281/zenodo.20797339) | Silvia Scalisi and Luca Lanzanò, University of Catania | CC BY 4.0 |
+| [FRAP of a lipid bilayer](https://doi.org/10.5281/zenodo.3983553) | Alfredo Sciortino and Andreas Bausch, Technical University of Munich | CC BY 4.0 |
+| [Calcium with a ratio sensor, microtubule tips](https://doi.org/10.5281/zenodo.4501412) | E.K. Mahlandt, J.J.G. Arts and J. Goedhart, University of Amsterdam | CC BY 4.0 |
+
+**Pictures and recordings on the [website](https://shenxicao.github.io/zn-viewer/).** [Olivier Dugornay, Ifremer](https://commons.wikimedia.org/wiki/File:Microscope_%C3%A0_fluorescence_(Ifremer_00642-75447_-_30190).jpg); [Diego Morone](https://doi.org/10.5281/zenodo.17736039); [Petr Znamenskiy](https://doi.org/10.5281/zenodo.24777082); [Xinyang Li](https://doi.org/10.5281/zenodo.6321543); [Giovannucci and colleagues](https://doi.org/10.5281/zenodo.1659149); [Yixin Li](https://doi.org/10.5281/zenodo.14580256); [Wu et al.](https://doi.org/10.5524/102254); [Waldmann et al.](https://doi.org/10.5281/zenodo.7038391); the [Cell Painting Gallery](https://registry.opendata.aws/cellpainting-gallery/); the Allen Institute for Cell Science; the Protein Data Bank. Each license is given beside the picture.
+
+### Ideas and methods we learned from
 
 The Figure tab follows the idea of **[FluoPanel](https://github.com/Boh04/FluoPanel)** by **[вoн](https://github.com/Boh04)**, with вoн's agreement. The code was written anew for ZN Viewer. Thank you, вoн!
 
-ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd), [fzstd](https://github.com/101arrowz/fzstd) and [jxrlib](https://github.com/4creators/jxrlib) by Microsoft, and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
+[ImageJ and Fiji](https://imagej.net/software/fiji/) were the reference for many functions. ZN Viewer exchanges regions with them and imports regions from QuPath, Cellpose and StarDist. Drift correction learned from suite2p and NoRMCorre, and animal tracking from Branson et al. (2009). The papers behind each method are listed in the [Methods text](docs/ZN_Viewer_2.8_Methods_Citation.md).
+
+No code of these programs is used. Being named here does not mean that their authors took part in ZN Viewer or endorse it.
+
+### Did we leave you out?
+
+If your work, your data or your advice helped ZN Viewer and your name is not here, please [tell us in the Discussions](https://github.com/shenxicao/zn-viewer/discussions/4). We will add you.
 
 ## Citing
 
