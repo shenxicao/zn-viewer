@@ -430,7 +430,8 @@ function riStimSpans() { // [first, last] time points of each stretch where the 
 function riDefaultBase(h) { // the 5 s before the stimulus starts when the file records one; otherwise the first tenth of the movie
   if (h.nt < 2) return [0, 0];
   const sp = riStimSpans(), ft = pcFileTimes(h);
-  if (sp.length && sp[0][0] > 0) { const on = sp[0][0]; let a = 0; if (ft) { while (a < on - 1 && ft.t[on] - ft.t[a] > (RI.pre || 5)) a++; } return [a, on - 1]; }
+  if (sp.length && sp[0][0] > 0) { const on = sp[0][0], g = riSignal(), all = g.zen && h.signals.find(q => q.multi) || g, rest = t => { const v = h.signalAt(all, t); return !Number.isFinite(v) || (all.multi ? Math.round(v) <= 0 : v <= (all.lo + all.hi) / 2); }; // the other valves of the same recording are stimuli too
+    let a = on - 1; while (a > 0 && rest(a) && rest(a - 1) && (!ft || ft.t[on] - ft.t[a - 1] <= (RI.pre || 5))) a--; return [a, on - 1]; }
   if (h.phases && h.phases.length > 1 && h.phases[0] > 1) return [0, h.phases[0] - 1];
   return [0, Math.max(0, Math.min(h.nt - 2, Math.round(h.nt / 10) - 1, 19))];
 }
@@ -873,6 +874,7 @@ async function riFollow(all) {
 function riTrackNote(r) {
   if (!r.track) return ''; const sc = Array.from(r.track.score), sorted = sc.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1] || 1, lim = Math.min(0.8, med - 0.15), low = [];
   sc.forEach((v, t) => { if (v < lim && (!low.length || t - low[low.length - 1] > 3)) low.push(t); });
+  const far = pcJumps(r.track.pos, riRadius(r)); if (far.length) return `The ROI moved unusually far in one step at time point${far.length > 1 ? 's' : ''} ${far.slice(0, 8).map(t => t + 1).join(', ')}${far.length > 8 ? '…' : ''}. It may now lie on a neighboring cell: look there, and if it is off the cell, use "Fix from here".` + (low.length ? ' The match was also weak at ' + low.length + (low.length > 1 ? ' places.' : ' place.') : '');
   return low.length ? `The match was weak at time point${low.length > 1 ? 's' : ''} ${low.slice(0, 8).map(t => t + 1).join(', ')}${low.length > 8 ? '…' : ''} — check there; if the ROI is off the cell, go to that time point and use "Fix from here".` : 'The match stayed good throughout.';
 }
 
@@ -1233,7 +1235,7 @@ function riLegend(d) { // names with the value at the time point under the point
   $('#riShow').onchange = e => { RI.show = e.target.checked; draw(); };
   $('#riSig').onchange = e => { RI.sig = +e.target.value; RI.window='each'; RI.missing=false; if (RI.baseAuto && S.h) RI.base = riDefaultBase(S.h); riAnalysisChanged(); };
   $('#riMeasure').onclick = () => riMeasure(); $('#riCsv').onclick = riSaveCsv; $('#riCopy').onclick = riCopy;
-  $('#riClear').onclick = () => { if (!RI.rois.length) return; RI.rois = []; TS.gone = []; RI.picks.clear(); RI.sel = null; RI.res = null; riPlotShow(false); riChanged(true); };
+  $('#riClear').onclick = () => { if (!RI.rois.length || !confirm('Remove all ' + RI.rois.length + ' regions from this image? (Undo can bring them back until you open another image.)')) return; RI.rois = []; TS.gone = []; RI.picks.clear(); RI.sel = null; RI.res = null; riPlotShow(false); riChanged(true); };
   $('#riPlotBtn').onclick = () => riPlotShow(!RI.open); $('#riClose').onclick = () => riPlotShow(false);
   $('#riMetric').onchange = e => { RI.metric = e.target.value; riSave(); riPlot(); draw(); };
   $('#riOnly').checked = RI.only; $('#riOnly').onchange = e => { RI.picks.clear(); RI.only = e.target.checked; riUI(); store.set('riOnly', RI.only); riPlot(); };

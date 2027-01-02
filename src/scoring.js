@@ -10,13 +10,13 @@ const A = {
 if (!Array.isArray(A.cats) || !A.cats.length) A.cats = ANN_DEF_CATS.slice();
 if (!ANN_COLORS[A.color]) A.color = 'Yellow';
 const catColor = name => CAT_COLORS[Math.max(0, A.cats.indexOf(name)) % CAT_COLORS.length];
-const r1 = v => Math.round(v * 10) / 10;
+const r1 = v => Math.round(v * 10) / 10, r4 = v => Math.round(v * 1e4) / 1e4; // r4: for the ends of a line, which are measured
 
 const znPosTag = () => S.h && S.h.np > 1 && S.h.pos > 0 ? '.pos' + (S.h.pos + 1) : ''; // records of the 2nd, 3rd… position of a multi-position file get their own name
 function annToFile(m) {
   const o = { type: m.type };
   if (m.type === 'cell') { o.number = m.n; o.category = m.cat; }
-  if (m.type === 'line') { o.x1 = r1(m.x1); o.y1 = r1(m.y1); o.x2 = r1(m.x2); o.y2 = r1(m.y2); const L = annLen(m); o.length = +L.v.toFixed(3); o.length_unit = L.u === 'µm' ? 'um' : 'px'; }
+  if (m.type === 'line') { o.x1 = r4(m.x1); o.y1 = r4(m.y1); o.x2 = r4(m.x2); o.y2 = r4(m.y2); const L = annLen(m); o.length = +L.v.toFixed(3); o.length_unit = L.u === 'µm' ? 'um' : 'px'; }
   else { o.x = r1(m.x); o.y = r1(m.y); }
   if (m.type === 'ellipse') { o.rx = r1(m.rx); o.ry = r1(m.ry); }
   if (m.type === 'text') o.text = m.text;

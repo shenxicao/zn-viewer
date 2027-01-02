@@ -274,8 +274,8 @@ function tiffHeader(o) {
     if (N > 1) d += 'hyperstack=true\n';
     if (o.nc > 1) d += 'mode=composite\n';
     if (o.dx > 0) d += 'unit=micron\n';
-    if (o.nz > 1 && o.dz > 0) d += `spacing=${+o.dz.toFixed(4)}\n`;
-    if (o.nt > 1 && o.fint > 0) d += `finterval=${+o.fint.toFixed(4)}\n`;
+    if (o.nz > 1 && o.dz > 0) d += `spacing=${+o.dz.toPrecision(8)}\n`;
+    if (o.nt > 1 && o.fint > 0) d += `finterval=${+o.fint.toPrecision(8)}\n`;
     d += 'loop=false\n';
   }
   d += (o.info || []).join('\n') + '\n' + (o.record ? 'ZNRecord=' + o.record + '\n' : ''); // one line of ASCII JSON, see record.js
@@ -508,7 +508,7 @@ async function pcExport(opt) {
   if (clash.length && !confirm('These files already exist and will be replaced:\n' + clash.map(o => dvn.basename(o.path)).join('\n'))) return;
   const nzOut = what === 'stack' ? z1 - z0 + 1 : 1, nT = t1 - t0 + 1, total = nT * nzOut;
   const ftX = h.nt > 1 ? pcFileTimes(h) : null;
-  const info = [h.steps?.length ? 'processed_before=' + h.steps.map(znStepText).join(' > ') + ' (values are not raw)' : '', `region=${cropped ? `crop box center x ${r1(r.cx)} y ${r1(r.cy)} size ${r.w}x${r.h} turned ${r.ang} deg` + (tracked ? ' at time point ' + (tc + 1) + ', following the cell (moved and turned to keep it still in every time point)' : '') : 'whole frame'}`, `content=${what === 'current' ? 'section ' + (zc + 1) : what === 'stack' ? 'sections ' + (z0 + 1) + '-' + (z1 + 1) : (what === 'avg' ? 'average' : 'max') + ' projection of sections ' + (z0 + 1) + '-' + (z1 + 1)}`, h.nt > 1 ? `time_points=${t0 + 1}-${t1 + 1} of ${h.nt}` : '', ftX ? `frame_interval_s=${+ftX.step.toFixed(4)} (${ftX.src})` : '', h.dx > 0 ? `pixel_size_um=${+h.dx.toFixed(5)}` : '', bcOn ? 'photobleaching_correction=' + bcMethodName() + ' (each time point adjusted to the brightness of the first; values are not raw)' : '', 'written_by=ZN Viewer ' + ZN_VERSION].filter(Boolean);
+  const info = [h.steps?.length ? 'processed_before=' + h.steps.map(znStepText).join(' > ') + ' (values are not raw)' : '', `region=${cropped ? `crop box center x ${r1(r.cx)} y ${r1(r.cy)} size ${r.w}x${r.h} turned ${r.ang} deg` + (tracked ? ' at time point ' + (tc + 1) + ', following the cell (moved and turned to keep it still in every time point)' : '') : 'whole frame'}`, `content=${what === 'current' ? 'section ' + (zc + 1) : what === 'stack' ? 'sections ' + (z0 + 1) + '-' + (z1 + 1) : (what === 'avg' ? 'average' : 'max') + ' projection of sections ' + (z0 + 1) + '-' + (z1 + 1)}`, h.nt > 1 ? `time_points=${t0 + 1}-${t1 + 1} of ${h.nt}` : '', ftX ? `frame_interval_s=${+ftX.step.toPrecision(6)} (${ftX.src})` : '', h.dx > 0 ? `pixel_size_um=${+h.dx.toFixed(5)}` : '', bcOn ? 'photobleaching_correction=' + bcMethodName() + ' (each time point adjusted to the brightness of the first; values are not raw)' : '', 'written_by=ZN Viewer ' + ZN_VERSION].filter(Boolean);
   PC.busy = true;
   PC.saving = dvn.basename(p);
   pcUI();
@@ -536,7 +536,7 @@ async function pcExport(opt) {
         dz: h.dz,
         fint: ftX ? ftX.step : 0,
         info,
-        infoText: [...info, ...(c8 ? ['values=8-bit, display-scaled (not raw data)', ...chans.map((c, i) => `Channel ${i + 1} display range = ${c.min}-${c.max}${gam(c)}`)] : []), ...chans.map((c, i) => `Wavelength ${i + 1} (in nm) = ${c.w || 0}`), ...chans.map((c, i) => `Channel ${i + 1} = ${chanDesc(c, c.i)} (channel ${c.i + 1} of the original)`), znImageLine(h, chans.map(c => c.i), h.steps, false)].join('\n') + '\n',
+        infoText: [...info, ...(c8 ? ['values=8-bit, display-scaled (not raw data)', ...chans.map((c, i) => `Channel ${i + 1} display range = ${c.min}-${c.max}${gam(c)}`)] : []), ...chans.map((c, i) => `Wavelength ${i + 1} (in nm) = ${c.w || 0}`), ...chans.map((c, i) => `Channel ${i + 1} = ${chanDesc(c, c.i)} (channel ${c.i + 1} of the original)`), znImageLine(h, chans.map(c => c.i), h.steps, h.nt > 1 && nT > 1 && [t0, t1])].join('\n') + '\n',
         ranges: chans.map(c => c8 ? [0, 255] : [isFinite(c.min) ? c.min : 0, isFinite(c.max) ? c.max : 1]),
         colors: chans.map(c => rgbOf(colorOf(c))), tones: chans.map(c => c8 ? null : toneOf(c))
       });

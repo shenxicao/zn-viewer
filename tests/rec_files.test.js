@@ -6,6 +6,9 @@ test('table with time in ms, units and a comma as decimal mark',async()=>{
   const r=await open('a.csv','Zeit (ms);Strom (nA)\n0,0;1,5\n0,5;-2,5\n1,0;3,25\n'.replace('Zeit','Time')),b=r.blocks[0];
   assert.deepEqual(b.channels,[{name:'Strom',unit:'nA'}]);near(b.traces[0].rate,2000);assert.deepEqual([...await b.traces[0].read()],[1.5,-2.5,3.25]);
 });
+test('time columns named Time_ms, t_ms or Timestamp (ms) are in ms',async()=>{
+  for(const [h,rate] of [['Time_ms',10000],['t_ms',10000],['Timestamp (ms)',10000],['Time_s',10],['time',10]])near((await open('a.csv',h+',V\n0,1\n0.1,2\n0.2,3\n')).blocks[0].traces[0].rate,rate,1e-3);
+});
 test('table with a time column for every sweep keeps names and lengths apart',async()=>{
   const r=await open('a.csv','oocyte 1,,,oocyte 2,,\ntime,current,voltage,time,current,voltage\n0,1,-60,0,5,-60\n0.1,2,-60,0.2,6,-60\n0.2,3,-60,,,\n'),t=r.blocks[0].traces;
   assert.equal(r.blocks[0].channels.length,2);assert.deepEqual(t.map(x=>[x.ch,x.sweep,x.title,x.n]),[[0,0,'oocyte 1',3],[1,0,'oocyte 1',3],[0,1,'oocyte 2',2],[1,1,'oocyte 2',2]]);near(t[0].rate,10,1e-6);near(t[2].rate,5,1e-6);

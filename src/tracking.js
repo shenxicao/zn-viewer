@@ -300,11 +300,16 @@ function pcTrackRestore(h) {
   PC.track = { pos: e.pos.map(p => ({ cx: p[0], cy: p[1], ang: p[2] })), score: Float32Array.from(e.score || []), by: e.by || '' };
   const p = PC.track.pos[clamp(S.t, 0, h.nt - 1)]; PC.crop = { cx: p.cx, cy: p.cy, ang: pcR1(p.ang), w: e.w, h: e.h };
 }
+function pcJumps(P, size) { // time points at which a followed box or region moved by more than half its own width at once, and much farther than it usually does: it may now lie on a neighbor
+  if (!P || P.length < 3) return []; const at = p => Array.isArray(p) ? p : [p.cx, p.cy], step = P.map((p, t) => { if (!t) return 0; const a = at(p), b = at(P[t - 1]); return Math.hypot(a[0] - b[0], a[1] - b[1]); });
+  const usual = step.slice(1).sort((a, b) => a - b)[(P.length - 1) >> 1], far = Math.max(3, size, 5 * usual); return step.flatMap((d, t) => d > far ? [t] : []);
+}
 function pcTrackInfo() {
   const T = PC.track, h = S.h; if (!T || !h) return '';
   const sc = Array.from(T.score), sorted = sc.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1] || 1, lim = Math.min(0.8, med - 0.15);
   const low = []; sc.forEach((v, t) => { if (v < lim && (!low.length || t - low[low.length - 1] > 3)) low.push(t); });
-  return `Following this cell through all ${h.nt} time points. ` + (low.length ? `The match was weak at time point${low.length > 1 ? 's' : ''} ${low.slice(0, 8).map(t => t + 1).join(', ')}${low.length > 8 ? '…' : ''} — check there; if the box is on the wrong cell, go to that time point and use "Fix from here".` : 'The match stayed good throughout.') + ' Drag or turn the box to re-frame the cell in every time point.';
+  const far = pcJumps(PC.track.pos, PC.crop ? Math.min(PC.crop.w, PC.crop.h) / 2 : 0);
+  return `Following this cell through all ${h.nt} time points. ` + (far.length ? `The box moved unusually far in one step at time point${far.length > 1 ? 's' : ''} ${far.slice(0, 8).map(t => t + 1).join(', ')}${far.length > 8 ? '…' : ''}. It may now lie on a neighboring cell: look there, and if it is on the wrong cell, use "Fix from here".` : low.length ? `The match was weak at time point${low.length > 1 ? 's' : ''} ${low.slice(0, 8).map(t => t + 1).join(', ')}${low.length > 8 ? '…' : ''} — check there; if the box is on the wrong cell, go to that time point and use "Fix from here".` : 'The match stayed good throughout.') + ' Drag or turn the box to re-frame the cell in every time point.';
 }
 function pcFollowUI() {
   if (!$('#trkGo')) return; const h = S.h, on = !!h, T = !!PC.track, can = on && h.nt > 1 && !!PC.crop && !PC.busy;

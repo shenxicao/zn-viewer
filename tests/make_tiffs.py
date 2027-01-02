@@ -20,6 +20,48 @@ W(f'{out}/ij_hyper.tif', czt(u16, 'TZCYX'), imagej=True, metadata={'axes': 'TZCY
 for order in ('TZCYX', 'CTZYX', 'ZCTYX'):
     n = f'ome_{order}.ome.tif'; T, Z, C = u16.shape[2], u16.shape[1], u16.shape[0]
     W(f'{out}/{n}', czt(u16, order), ome=True, photometric='minisblack', metadata={'axes': order, 'PhysicalSizeX': 0.3, 'PhysicalSizeXUnit': 'µm', 'TimeIncrement': 200., 'TimeIncrementUnit': 'ms', 'Channel': {'Name': ['GCaMP7s', 'tdTomato', 'TD']}}); note(n, u16, step=0.2, dx=0.3, colors=['Green', 'Red', 'Gray'])
+# as Micro-Manager writes it: two descriptions in the first image (OME, then ImageJ), a gap with its own metadata between the images, pixel size per cm
+import struct
+def mm(name, a, alone=False, ms=250, dz=1.5, chs=('GFP', 'mCherry', 'BF'), xml=None):  # a: T Z C Y X; alone: the OME description is in another file of the set, which is not here
+    T, Z, C, Y, X = a.shape; n = T * Z * C; px = f'<Pixels ID="Pixels:0" DimensionOrder="XYCZT" Type="uint16" SizeX="{X}" SizeY="{Y}" SizeC="{C}" SizeZ="{Z}" SizeT="{T}" PhysicalSizeX="2.0" PhysicalSizeY="2.0" PhysicalSizeZ="1.5" TimeIncrement="250" TimeIncrementUnit="ms">'
+    ome = ('<?xml version="1.0" encoding="UTF-8"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2013-06"><Image ID="Image:0">' + px + ''.join(f'<Channel ID="Channel:0:{c}" Name="c{c}"/>' for c in range(C))
+           + ''.join(f'<TiffData IFD="{(t * Z + z) * C + c}" FirstC="{c}" FirstT="{t}" FirstZ="{z}" PlaneCount="1"/>' for t in range(T) for z in range(Z) for c in range(C)) + '</Pixels></Image></OME>').encode() + b'\0'
+    if alone: ome = b'<?xml version="1.0" encoding="UTF-8"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2013-06"><BinaryOnly MetadataFile="not_here_Pos000.ome.tif" UUID="urn:uuid:1"/></OME>\0'
+    if xml: ome = xml.encode() + b'\0'
+    ij = f'ImageJ=1.51s\nimages={n}\nchannels={C}\nslices={Z}\nframes={T}\nhyperstack=true\nmode=composite\nunit=um\nspacing=1.5\nloop=false\n'.encode() + b'\0'
+    own = json.dumps({'Frames': T, 'Slices': Z, 'Channels': C, 'z-step_um': dz, 'Interval_ms': 0, 'ChNames': list(chs)[:C]}).encode(); own += b' ' * (len(own) % 2); places = []
+    buf = bytearray(b'II*\0' + struct.pack('<I', 40 + len(own)) + bytes(24) + struct.pack('<II', 2355492, len(own)) + own)  # its own header: where the list of planes is, and a summary
+    size = X * Y * 2
+    for k, p in enumerate(a.reshape(n, Y, X)):
+        tags = [(256, 4, 1, X), (257, 4, 1, Y), (258, 3, 1, 16), (259, 3, 1, 1), (262, 3, 1, 1)] + ([(270, 2, len(ome), ome), (270, 2, len(ij), ij)] if k == 0 else []) + [(273, 4, 1, 'px'), (277, 3, 1, 1), (278, 4, 1, Y), (279, 4, 1, size), (282, 5, 1, struct.pack('<II', 5000, 1)), (283, 5, 1, struct.pack('<II', 5000, 1)), (296, 3, 1, 3), (51123, 2, 200, (b'{"Frame":%d,"ElapsedTime-ms":%d}' % (k // C // Z, ms * (k // C // Z))).ljust(200, b' '))]
+        at = len(buf); places.append(at); ptr = at + 2 + 12 * len(tags) + 4; rest = b''; rows = b''; where = ptr  # directory, pixels, then the long values
+        for tag, typ, cnt, v in tags:
+            if v == 'px': v = where
+            if isinstance(v, bytes): rows += struct.pack('<HHII', tag, typ, cnt, where + size + len(rest)); rest += v + b'\0' * (len(v) % 2)
+            else: rows += struct.pack('<HHI', tag, typ, cnt) + struct.pack('<HH' if typ == 3 else '<I', *((v, 0) if typ == 3 else (v,)))
+        end = where + size + len(rest); buf += struct.pack('<H', len(tags)) + rows + struct.pack('<I', 0 if k == n - 1 else end) + p.astype('<u2').tobytes() + rest
+    if alone: struct.pack_into('<II', buf, 8, 54773648, len(buf)); buf += struct.pack('<II', 3453623, n) + b''.join(struct.pack('<5I', k % C, k // C % Z, k // C // Z, 1, places[k]) for k in range(n))
+    open(f'{out}/{name}', 'wb').write(buf)
+mm('micromanager.ome.tif', czt(u16, 'TZCYX')); note('micromanager.ome.tif', u16, step=0.25, dz=1.5, dx=2.0)
+mm('micromanager_alone.ome.tif', czt(u16, 'TZCYX'), alone=True); note('micromanager_alone.ome.tif', u16, step=0.25, dz=1.5, dx=2.0)
+# two positions, each in its own file, described together in the first one: every file has its own times, section distance and channel names. Without the names of the files in the text, the file's own list counts
+def position(i, files, a, ms, dz, chs):
+    T, Z, C, Y, X = a.shape; tif = lambda k: f'IFD="{k}" PlaneCount="1">' + (f'<UUID FileName="{files[i]}">urn:uuid:{i}</UUID>' if files else '') + '</TiffData>'
+    return (f'<Image ID="Image:{i}" Name="Pos{i}"><Pixels ID="Pixels:{i}" DimensionOrder="XYCZT" Type="uint16" SizeX="{X}" SizeY="{Y}" SizeC="{C}" SizeZ="{Z}" SizeT="{T}" PhysicalSizeX="2.0" PhysicalSizeY="2.0" PhysicalSizeZ="{dz}">'
+            + ''.join(f'<Channel ID="Channel:{i}:{c}" Name="{chs[c]}"/>' for c in range(C)) + ''.join(f'<TiffData FirstC="{c}" FirstT="{t}" FirstZ="{z}" ' + tif((t * Z + z) * C + c) for t in range(T) for z in range(Z) for c in range(C))
+            + ''.join(f'<Plane TheC="{c}" TheZ="{z}" TheT="{t}" DeltaT="{t * ms}" DeltaTUnit="ms"/>' for t in range(T) for z in range(Z) for c in range(C)) + '</Pixels></Image>')
+for d, named in (('mmset', True), ('mmset_unnamed', False)):
+    os.makedirs(f'{out}/{d}', exist_ok=True); files = [f'two_MMStack_Pos{i}.ome.tif' for i in (0, 1)]; kinds = [dict(ms=250, dz=1.5, chs=('GFP', 'mCherry', 'BF')), dict(ms=300, dz=2.5, chs=('Cy5', 'DAPI', 'FITC'))]; data = [u16, u16[:, :, ::-1]]
+    xml = '<?xml version="1.0"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2013-06">' + ''.join(position(i, files if named else None, czt(data[i], 'TZCYX'), **kinds[i]) for i in (0, 1)) + '</OME>'
+    for i in (0, 1): mm(f'{d}/{files[i]}', czt(data[i], 'TZCYX'), alone=True, xml=xml if i == 0 else f'<?xml version="1.0"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2013-06"><BinaryOnly MetadataFile="{files[0]}" UUID="urn:uuid:0"/></OME>', **kinds[i]); note(f'{d}/{files[i]}', data[i], step=kinds[i]['ms'] / 1000, dz=kinds[i]['dz'], dx=2.0, names=list(kinds[i]['chs'])[:data[i].shape[0]])
+# ImageJ: units of the section distance and of time, and signed values, which ImageJ stores as value + 32768
+W(f'{out}/ij_nm.tif', czt(u16, 'TZCYX'), imagej=True, metadata={'axes': 'TZCYX', 'finterval': 2.0, 'tunit': 'minutes', 'spacing': 300.0, 'unit': 'nm'}, resolution=(1 / 65, 1 / 65)); note('ij_nm.tif', u16, step=120, dz=0.3, dx=0.065)
+i16 = (u16[:1] // 2).astype('i4') - 9000
+W(f'{out}/ij_signed.tif', (czt(i16, 'TZCYX') + 32768).astype('u2'), imagej=True, metadata={'axes': 'TZCYX', 'cf': 0, 'c0': -32768, 'c1': 1, 'vunit': 'Gray Value'}); note('ij_signed.tif', i16)
+W(f'{out}/ij_signed_zip.tif', (czt(i16, 'TZCYX') + 32768).astype('u2'), imagej=True, compression='zlib', metadata={'axes': 'TZCYX', 'cf': 0, 'c0': -32768, 'c1': 1, 'vunit': 'Gray Value'}); note('ij_signed_zip.tif', i16)
+# OME with sizes that are not lengths in micrometers
+for unit, v, dx in (('pixel', 1.0, None), ('Å', 2.5, 2.5e-4)):
+    n = f'ome_{"px" if dx is None else "angstrom"}.ome.tif'; W(f'{out}/{n}', u16[0, :, 0], ome=True, photometric='minisblack', metadata={'axes': 'ZYX', 'PhysicalSizeX': v, 'PhysicalSizeXUnit': unit, 'PhysicalSizeY': v, 'PhysicalSizeYUnit': unit}); note(n, u16[:1, :, :1], **({'nodx': True} if dx is None else {'dx': dx}))
 # one data set over several files, the description only in the first; the planes of one channel are out of order
 d = f'{out}/set'; os.makedirs(d, exist_ok=True); C, T = 2, 5; name = lambda c, t: f'set_Cycle00001_Ch{c+1}_{t+1:06d}.ome.tif'
 td = ''.join(f'<TiffData FirstC="{c}" FirstT="{t}" FirstZ="0" IFD="0" PlaneCount="1"><UUID FileName="{name(c,t)}">urn:uuid:{c}{t}</UUID></TiffData>' for t in range(T) for c in range(C))

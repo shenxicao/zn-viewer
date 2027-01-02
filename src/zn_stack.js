@@ -34,13 +34,14 @@ function znAddOptics(image, h) { // puts it into the input of an add-on
 
 /* ---------- whole images (2.8.9): an add-on works on one channel, and the new image keeps all of them ---------- */
 // Everything that has to survive in the new file, so that it can be processed and measured like the original: names, wavelengths, objective,
-// times, recorded signals and the steps so far. It is one line of the text that ImageJ shows under Image > Show Info.
+// times, recorded signals and the steps so far. timed: the time points kept, as [first, last], or true for all. It is one line of the text that ImageJ shows under Image > Show Info.
 function znImageLine(h, src, steps, timed) {
   const pick = a => src.map(i => a?.[i] ?? ''), o = { names: pick(h.names).map(String), labels: pick(h.labels).map(String), waves: src.map(i => +h.waves?.[i] || 0), extra: pick(h.extra).map(String) };
   if (h.objective) o.objective = String(h.objective); if (steps?.length) o.steps = steps;
   if (timed && h.nt > 1) {
-    const f = pcFileTimes(h), sig = h.nt <= 20000 && h.signalAt ? (h.signals || []).filter(g => !g.manual).slice(0, 40) : []; if (f) o.times = f.t.map(v => +v.toFixed(6));
-    if (sig.length) o.signals = sig.map(g => ({ id: String(g.id), name: String(g.name), unit: String(g.unit || ''), lo: g.lo, hi: g.hi, ...(g.multi ? { multi: g.multi, rest: g.rest ?? null } : {}), ...(g.stim ? { stim: true } : {}), ...(g.zen ? { zen: true } : {}), v: Array.from({ length: h.nt }, (_, t) => { const v = h.signalAt(g, t); return Number.isFinite(v) ? +v.toPrecision(7) : null; }) }));
+    const [a, b] = timed === true ? [0, h.nt - 1] : timed, n = b - a + 1;
+    const f = pcFileTimes(h), sig = n <= 20000 && h.signalAt ? (h.signals || []).filter(g => !g.manual).slice(0, 40) : []; if (f) o.times = Array.from(f.t.slice(a, b + 1), v => +(v - f.t[a]).toFixed(6));
+    if (sig.length) o.signals = sig.map(g => ({ id: String(g.id), name: String(g.name), unit: String(g.unit || ''), lo: g.lo, hi: g.hi, ...(g.multi ? { multi: g.multi, rest: g.rest ?? null } : {}), ...(g.stim ? { stim: true } : {}), ...(g.zen ? { zen: true } : {}), v: Array.from({ length: n }, (_, t) => { const v = h.signalAt(g, a + t); return Number.isFinite(v) ? +v.toPrecision(7) : null; }) }));
   }
   return 'zn_image=' + JSON.stringify(o);
 }

@@ -103,7 +103,10 @@ async function openCZI(file) {
     nx: 1, ny: 1, dx: 0, dy: 0, dz: 0, fint: 0, info: '', waves: [], labels: [], names: [], colors: [], mm: [], ranges: null,
     compName: comps.includes(4) ? 'JPEG XR' : comps.some(c => c) ? 'Zstd' : 'none', posNames: [], extra: [],
   };
-  h.setPos = p => { h.pos = p; const b = scenes[p]; h.nx = b.x1 - b.x0; h.ny = b.y1 - b.y0; h.planeBytes = h.nx * h.ny * px.bytes; };
+  h.setPos = p => { h.pos = p; const b = scenes[p]; h.nx = b.x1 - b.x0; h.ny = b.y1 - b.y0; h.planeBytes = h.nx * h.ny * px.bytes;
+    h.gaps = 0; for (let t = 0; t < nt; t++) for (let z = 0; z < nz; z++) for (let c = 0; c < cL.length; c++) if (!planes.has(p + ',' + t + ',' + z + ',' + c)) h.gaps++;
+    h.gapsOf = nt * nz * cL.length; };
+  h.gapAt = (w, z, t) => !planes.has(h.pos + ',' + t + ',' + z + ',' + chans[w].c); // a recording that was stopped, or a scene that is shorter than the others: such a plane is shown as 0
   h.setPos(0);
   h.sec = (w, z, t) => ((h.pos * nt + t) * nz + z) * nw + w;
   let times = null; h.extFloat = (sec, k) => { if (k !== 1 || !times) return NaN; const t = Math.floor(sec / (nz * nw)) % nt; return t < times.length ? times[t] : NaN; };

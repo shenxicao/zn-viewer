@@ -30,13 +30,13 @@ The buttons at the top of the settings panel choose what is shown:
 
 - A file opens in the workspace that fits it: Z stacks in 3D, time-lapses in Calcium, DeltaVision time-lapses in Tracking, and single images and DeltaVision Z stacks in Image. A time-lapse or stack with saved ROIs opens in Calcium; a saved cell track opens Tracking.
 - If you choose another workspace, ZN Viewer remembers it for that file and uses it for similar files (same file type; stack, time-lapse or single image).
-- **Image** is also the tab ZN Viewer goes back to when you take another tab away. Up to version 2.8.8 it was called **All** and listed every built-in section. If you had arranged that tab yourself, it stays the way you left it. Functions for time-lapses are in Calcium. **+** beside the tabs lists every tab, including each add-on, and **Find a function** leads to the right place.
+- **Image** is also the tab ZN Viewer goes back to when you take another tab away. Up to version 2.8.8 it was called **All** and listed every built-in section. If you had arranged that tab yourself, it stays the way you left it. Functions for time-lapses are in Calcium. **+** beside the tabs lists every tab, including each add-on, and its search (Ctrl+K, or Cmd+K on a Mac) leads to the right place.
 - In 3D, **Slices** returns to single sections. That choice is remembered too, so later stacks then open as slices.
 - Switching changes no ROI, measurement or setting. **Layout** on the toolbar adds, removes or reorders sections separately for each workspace.
 
 ## Make the settings panel yours (new in 2.7)
 
-**The tabs.** Every task and every tool has a tab at the top of the settings panel: Calcium, 3D, Tracking, Gel, each add-on you use, and tabs of your own. Click **+** to choose which ones you see, to get or write add-ons, to remove them, or to create a tab. Unticking a tab only takes it out of the row.
+**The tabs.** Every task and every tool has a tab at the top of the settings panel: Calcium, 3D, Tracking, Gel, each add-on you use, and tabs of your own. Click **+ Functions** to open more, to get or write add-ons, to remove them, or to create a tab. **×** on a tab only takes it out of the row.
 
 **Pages.** Below the tabs, one row of pages splits the settings of a tab, for example Display, Crop, Measure, Regions and Export in Image. A click changes the page, and each tab remembers its own.
 
@@ -48,7 +48,7 @@ Hiding a function changes no setting and no result. The steps that are applied t
 
 ## Figures from several images (new in 2.8.9)
 
-The **Figure** tab puts several images into one figure: one row for each image, one column for each channel, and the merge in the last column. The idea comes from [FluoPanel](https://github.com/Boh04/FluoPanel) by [Boh](https://github.com/Boh04) (Tianhao Wang).
+The **Figure** tab puts several images into one figure: one row for each image, one column for each channel, and the merge in the last column. The idea comes from [FluoPanel](https://github.com/Boh04/FluoPanel) by [вoн](https://github.com/Boh04).
 
 1. Click **Add images…**, or drop files on the window. **Add the open image** takes the image you see with its section, colors, brightness and gamma. The images need the same number of channels in the same order; a figure holds up to 24 images.
 2. Name the rows and the channels. For a stack choose a section or a projection, for a time-lapse the time point, for a file with several images which one.
@@ -112,9 +112,9 @@ Syntech AutoSpike files have no published description. If your version can expor
 
 ## Find a function, or add one
 
-Not sure where something is? Click **Find a function** in the top bar (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has these kinds of answers:
+Not sure where something is? Click **+ Functions** beside the tabs (Ctrl+K, or Cmd+K on a Mac) and type what you want to do, such as *compare two channels*. The list has these kinds of answers:
 
-- **Built in:** **Show me** goes to the control and highlights it.
+- **Built in:** a click opens the tab with the control and highlights it.
 - **Add-on:** **Get** downloads a small extra function from the ZN Viewer page on GitHub. Afterwards it has its own tab at the top of the settings panel.
 - **Not available yet:** for common questions it cannot answer, such as averaging across animals, ZN Viewer says so and names what comes closest.
 - **Regions from an add-on** (from 2.8.9): an add-on that finds cells can hand them back as regions. The results say how many it found. **Use as regions** puts them on the image, or adds them to or replaces the ones that are there. Move, change, delete, measure and save them like regions you drew. The record names the add-on and its settings. Check the outlines before you measure, and delete what is wrong.
@@ -181,7 +181,7 @@ Each example names its authors, paper and licence. Please cite them when you use
 
 ### Check the source code of any function (new in 2.8.3)
 
-Built-in functions and add-ons are treated the same. **Find a function** (Ctrl+K, Cmd+K on a Mac) shows for each one how it was checked and has a **Source code** button. The tab of an add-on has the same button, and the sections of the settings panel have a small **</>**.
+Built-in functions and add-ons are treated the same. **+ Functions** (Ctrl+K, Cmd+K on a Mac) shows for each one how it was checked and has a **Source code** button. The tab of an add-on has the same button, and the sections of the settings panel have a small **</>**.
 
 - **Left:** how the method works, how it was checked, and the references.
 - **Right:** the code that runs. For a built-in function it is read from the running program, for an add-on it is its file. Comments in green say which formula the next lines calculate.
@@ -200,7 +200,7 @@ Built-in functions and add-ons are treated the same. **Find a function** (Ctrl+K
   - The nuclear stain and the marker are suggested from the channel names, wavelengths or colors. Check them. Your own choice is kept for the next image with the same channels. If you added this add-on in an older version of ZN Viewer, click **Update** in its window first. Merged pictures from a microscope program have lost part of their brightness range; count on the separate channels when you have them (File, **Merge channel files…**).
 - **Kymograph:** draw a line with the Measure tool (**M**) along the path in a time-lapse. The picture shows position from left to right and time from top to bottom. **Speed of the brightest spot** is only for one bright thing at a steady speed. The line does not follow the tissue: correct drift first.
 - **FRAP recovery:** needs a region on the bleached spot, a region ticked **bkg**, and a region over the whole cell whose name begins with **ref**. It gives half-time and mobile fraction. Record until the curve is flat, or the mobile fraction is uncertain. It does not calculate a diffusion coefficient.
-- **Sholl analysis:** draw a region on the cell body. Circles grow from its center and the crossings with branches are counted. Check in the picture that thin branches are above the threshold.
+- **Sholl analysis:** draw a region on the cell body. Circles grow from its center and the crossings with branches are counted. The first circle lies just outside the region, so the region has to cover the whole cell body. Check in the picture that thin branches are above the threshold.
 - **Fiber direction and alignment:** the main direction (0 is horizontal, counted counterclockwise) and the coherency, from 0 for no preferred direction to 1 for perfectly aligned. Compare only images taken in the same way.
 
 ### Speed of responses, regions active together, telling stimuli apart
@@ -277,7 +277,7 @@ Without ZN Viewer: `shasum -a 256 FILE` (macOS, Linux) or `certutil -hashfile FI
 
 ### The Add-ons window (new in 2.8.8)
 
-Click **+** beside the tabs, then **Get add-ons…**, or **All add-ons…** in Find a function. Type a word or choose a field, such as *Cells and nuclei*. **Get** adds an add-on. Its name opens a page with the method, how it was checked, who made it and how to cite it.
+Click **+ Functions** beside the tabs, then **All add-ons…**. Type a word or choose a field, such as *Cells and nuclei*. **Get** adds an add-on. Its name opens a page with the method, how it was checked, who made it and how to cite it.
 
 - **Add from a link…** takes an add-on from a GitHub repository, file or gist. You see the code first. It stays marked as **not reviewed**: it cannot reach your files or the internet, but its numbers can be wrong, so try an image whose answer you know.
 - **Large files.** An add-on can need a large file, such as a trained model. You see its size and where it comes from; it is downloaded once, after you click. If you got the file in another way, for example from a colleague, choose **I have this file…**. It is used only when its checksum fits.
@@ -287,7 +287,7 @@ Click **+** beside the tabs, then **Get add-ons…**, or **All add-ons…** in F
 
 ### Write, change and share your own add-ons (new in 2.6)
 
-**Find a function**, **Write my own…** opens an editor. Pick something to start from, change it, and click **Test** to run it on the open image. **Save and use** gives it a tab like any other add-on. To change an add-on from the list, open it and click **Make my own version…**; the original stays as it is.
+**+ Functions**, **Write an add-on…** opens an editor. Pick something to start from, change it, and click **Test** to run it on the open image. **Save and use** gives it a tab like any other add-on. To change an add-on from the list, open it and click **Make my own version…**; the original stays as it is.
 
 Your add-ons are plain `.js` files in one folder on your computer (**Show folder**). You can copy files into it or edit them in another program; ZN Viewer reads them again before every run. No internet is needed.
 
@@ -372,13 +372,13 @@ Then measure as usual: curves, ΔF/F0 and responses for every cell. The mask mus
 | Subtract Background | A region on an empty place with **bkg** ticked, or the darkest pixels of each frame. This subtracts one value per frame; it is not a rolling ball |
 | Bleach Correction | **Trend** in the bar above the plot (changes the curves, not the image) |
 | Brightness/Contrast | **Display scaling**. Changes the look only, there is no Apply that alters the numbers |
-| Z Project… | **Projections** in the Tracking tab |
+| Z Project… | **Projections** in the Image tab |
 | Make Montage, Split Channels | **Side-by-side panels** |
 | Analyze Particles on a mask | **Import regions…**: every separate patch of the mask becomes a region. For objects in a Z stack: **3D** tab |
 | Create Mask from regions | **Save regions…**, Mask or Label image |
-| Straight line, Measure; Cell Counter | **Scoring & measuring** in the Tracking tab |
+| Straight line, Measure; Cell Counter | **Scoring & measuring** in the Image tab |
 | Set Scale… | Read from the microscope file |
-| Macro, Plugins | **Find a function**: ready add-ons, or write your own |
+| Macro, Plugins | **+ Functions**: ready add-ons, or write your own |
 
 ### Stimuli that are not in the file
 
@@ -468,7 +468,7 @@ From version 2.8.7, **Check for updates…** in the File menu (on a Mac also in 
 Click **Language / 语言** on the start page or in the File menu and choose 简体中文 (Simplified Chinese). ZN Viewer takes the newer one of the translation on GitHub and the copy that came with the program. After an update of ZN Viewer the translation is brought up to date by itself. If you changed the file yourself, yours stays in use until you click **Update**, and is then kept beside the new one as `zh-CN.changed-1.json`. You can go back to English, or remove the translation, in the same window. **Look for languages online** shows new languages and updates.
 
 - Only the screen changes. Tables, processing records, plots, region names and file names stay as they are, so results can be compared.
-- **Find a function** and the search in Help understand Chinese words.
+- The search in **+ Functions** and in Help understand Chinese words.
 - A new text can appear in English until its translation is updated.
 
 ## 5. Useful shortcuts
@@ -495,6 +495,6 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 
 ## 7. Troubleshooting
 
-- **The app will not open on macOS:** right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.8.app"`.
+- **The app will not open on macOS:** after the warning, open **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway** (on macOS 14 and older, right-click the app and choose **Open**). Or run `xattr -dr com.apple.quarantine "/Applications/ZN Viewer 2.8.app"`.
 - **A huge movie is slow:** draw a search area first. The viewer then keeps only that area in memory, at finer resolution.
 - **"Choose the file or folder in ZN Viewer first":** for safety the app only reads and writes inside folders you opened. Open the folder with File › Open folder.

@@ -165,6 +165,7 @@ test('add-on headers, results and search',()=>{
   assert.equal(znAddonResult({tables:[{name:'t',columns:['a'],rows:[[{x:1}]]}]}).tables[0].rows[0][0],'[object Object]');
   assert.throws(()=>znAddonResult({images:[{width:2,height:2,data:new Uint8Array(3)}]}),/3 bytes/);
   const a={name:'Count spots',keywords:['puncta'],purpose:'x'};assert.ok(znFindScore('counting puncta',a).full);assert.ok(!znFindScore('count animals',a).full);assert.equal(znFindScore('the of',a).score,0);
+  {const n=90000,x=Array.from({length:n},(_,i)=>i),y=x.map(i=>i===70001?99:Math.sin(i)),s=znAddonResult({plots:[{series:[{x,y}]}]}).plots[0].series[0];assert.ok(s.x.length<=20000&&s.x[0]<9&&s.x.at(-1)>n-9&&s.y.includes(99)&&s.x.every((v,i)=>!i||v>=s.x[i-1]),'a long line keeps its end and its peaks');}
   assert.deepEqual(znAddonResult({notes:['n'],used:[{name:'T',value:3.5}]}).used,[{name:'T',value:3.5}]);
 });
 test('a stimulus table with times and frame numbers that disagree is never read silently',()=>{

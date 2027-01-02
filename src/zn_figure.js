@@ -2,7 +2,7 @@
 // Every row is one image, every column one channel, the last column the merge. A box drawn in one panel gives the same area of every
 // channel enlarged below. The figure is described once, as a list of objects in points (1/72 inch), and that one list is painted on
 // the screen and written as PNG, SVG or PowerPoint, so all of them look the same. Files are only read.
-// The idea comes from FluoPanel by Boh (Tianhao Wang), https://github.com/Boh04/FluoPanel, with Boh's agreement. No code of FluoPanel is used.
+// The idea comes from FluoPanel by вoн, https://github.com/Boh04/FluoPanel, with вoн's agreement. No code of FluoPanel is used.
 // FG.rows: { id, path, name, label, h, z (0-based, 'max' or 'avg'), t, planes, cx, cy (center of the box, 0 to 1), busy }
 // FG.ch: { name, color '#rrggbb', col (own column), mix (part of the merge), min, max, gamma, auto }
 var FG = {
@@ -24,19 +24,19 @@ async function fgAddOpen() { // the image in the window, with its section, time 
   await fgAdd([{ path: p, pos: h.pos || 0, z: S.proj ? PC.mode === 'avg' ? 'avg' : 'max' : S.z, t: S.t, look: S.ch.map(c => ({ min: c.min, max: c.max, gamma: c.gamma || 1, color: fgHex(c.color) })) }]);
 }
 async function fgAdd(list) { // list: { path, pos, z, t, look, and label, cx, cy of a figure that is opened again }
-  const bad = []; showBusy(true); fgSay('Opening…');
+  const bad = [], order = []; showBusy(true); fgSay('Opening…');
   try {
     for (const a of list) try {
       if (FG.rows.length >= FG_MAX) throw Error('a figure holds up to ' + FG_MAX + ' images');
       const h = await openImage(await nativeFile(a.path)); if (a.pos && h.np > 1) h.setPos(a.pos);
       if (FG.rows.length && h.nw !== FG.ch.length) throw Error('it has ' + h.nw + ' channels, the figure has ' + FG.ch.length);
       const r = { id: ++FG.id, path: a.path, name: dvn.basename(a.path), label: a.label ?? dvn.basename(a.path).replace(/(\.ome)?\.[^.]+$/i, ''), h, z: a.z ?? (h.nz > 1 ? 'max' : 0), t: a.t || 0, planes: null, cx: a.cx ?? 0.5, cy: a.cy ?? 0.5 };
-      await fgRead(r);
+      await fgRead(r); const f0 = FG.rows[0]?.h; if (f0 && h.waves.some((w, i) => { const a = fgChannel(f0, f0.waves[i], i).name, b = fgChannel(h, w, i).name; return a !== b && !/^Channel \d+$/.test(a) && !/^Channel \d+$/.test(b); })) order.push(r.name);
       if (!FG.rows.length) FG.ch = h.waves.map((w, i) => fgChannel(h, w, i, a.look?.[i]));
       FG.rows.push(r);
     } catch (e) { console.warn(e); bad.push(dvn.basename(a.path) + ': ' + e.message); }
   } finally { showBusy(false); fgSay(''); }
-  fgRange(); fgUI(); if (bad.length) toast('Not added: ' + bad.join('\n'), 14000);
+  fgRange(); fgUI(); if (bad.length) toast('Not added: ' + bad.join('\n'), 14000); else if (order.length) toast('The channels of ' + order.join(', ') + ' have other names than those of the first image. Check that every column shows the same stain.', 14000);
 }
 function fgChannel(h, w, i, look) {
   const label = h.labels?.[i] || waveLabel(w), name = h.names?.[i] || (w > 0 && dyeName(w)) || (/^c?\d*$|^\?$/i.test(label) ? 'Channel ' + (i + 1) : label);
@@ -288,6 +288,6 @@ function fgPanel() {
     row('Text, pt', input('pt', 'number', o.pt, 'Size of the text in points', v => { o.pt = num(v, 3, 40, o.pt); })); row('Space between panels, pt', input('gap', 'number', o.gap, 'Space between panels in points', v => { o.gap = num(v, 0, 40, o.gap); })); row('Background', select('bg', [['#ffffff', 'White'], ['#000000', 'Black']], o.bg, 'Background of the figure', v => { o.bg = v; })); row('Resolution, dpi', select('dpi', [[300, '300'], [600, '600'], [1200, '1200']], o.dpi, 'Pixels per inch of a PNG, and the most a panel gets in SVG and PowerPoint', v => { o.dpi = +v; }));
     const w = znNew('div', 'fgWarn'); w.id = 'fgWarn'; w.hidden = true; out.push(w); h('Save'); const s = znNew('span', 'znHint'); s.id = 'fgSize'; const b = znNew('div', 'btns'); b.append(btn('PowerPoint…', 'A slide in which names, boxes, scale bars and panels are separate objects', () => fgSave('pptx'), 'primary'), btn('PNG…', 'One picture', () => fgSave('png')), btn('SVG…', 'For Illustrator or Inkscape', () => fgSave('svg'))); out.push(b, s);
   }
-  { const c = znNew('p', 'znHint fgBy', 'Idea: '), b = btn('FluoPanel by Boh', 'Opens the page of FluoPanel in the browser', () => dvn.web('https://github.com/Boh04/FluoPanel'), 'linkish'); c.append(b); out.push(c); }
+  { const c = znNew('p', 'znHint fgBy', 'Idea: '), b = btn('FluoPanel by вoн', 'Opens the page of FluoPanel in the browser', () => dvn.web('https://github.com/Boh04/FluoPanel'), 'linkish'); c.append(b); out.push(c); }
   const top = $('#right').scrollTop; box.replaceChildren(...out); $('#right').scrollTop = top; if (focus) box.querySelector(`[data-k="${focus}"]`)?.focus(); fgDraw();
 }

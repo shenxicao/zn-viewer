@@ -2,7 +2,9 @@
 {
   "id": "count-spots",
   "name": "Count spots",
-  "version": "1.2.1",
+  "version": "1.2.2",
+  "numbersSince": "1.2.2",
+  "changes": "Images in which more than half of the pixels are 0, for example after background subtraction or masking, now have a noise level, so the threshold works there. Other images give the same numbers as before.",
   "api": 1,
   "purpose": "Finds and counts small bright dots such as puncta, vesicles or small nuclei, in the whole image and in each region.",
   "author": "ZN Viewer contributors",
@@ -72,7 +74,11 @@ function run(input) {
   };
   // noise SD = 1.4826 x median distance from the median, which the few spots hardly change
   const mid = median(L),
-    noise = 1.4826 * median(L.map(v => Math.abs(v - mid))),
+    away = L.map(v => Math.abs(v - mid)),
+    usual = 1.4826 * median(away),
+    // more than half of the picture is one value, such as 0 after a mask: the noise is then taken from the rest
+    rest = usual > 0 ? null : away.filter(v => v > 1e-9),
+    noise = rest?.length ? 1.4826 * median(rest) : usual,
     limit = mid + k * noise,
     r = Math.max(1, Math.round(size / 2)),
     spots = [];
@@ -127,7 +133,7 @@ function run(input) {
   }
   return {
     used: [{ name: 'Sigma (px)', value: sigma }, { name: 'Noise of the filtered image', value: noise }, { name: 'Smallest filter response accepted', value: limit }],
-    notes: [spots.length + ' spots in the whole image. Check the circles in the picture, then adjust the diameter and threshold.', 'Method: Laplacian of Gaussian (sigma = diameter / 2.83 = ' + sigma.toFixed(2) + ' px), local maxima above ' + k + ' x noise. Two spots closer than about half a diameter are counted once. Only the section shown is searched. A bright spot is not by itself proof of a synapse or vesicle.'],
+    notes: [...(rest ? ['More than half of the picture has one and the same value, for example 0 after a mask. The noise is taken from the other pixels.'] : []), spots.length + ' spots in the whole image. Check the circles in the picture, then adjust the diameter and threshold.', 'Method: Laplacian of Gaussian (sigma = diameter / 2.83 = ' + sigma.toFixed(2) + ' px), local maxima above ' + k + ' x noise. Two spots closer than about half a diameter are counted once. Only the section shown is searched. A bright spot is not by itself proof of a synapse or vesicle.'],
     tables: [{
       name: 'Counts',
       columns: ['region', 'spots', 'area_um2', 'spots_per_100_um2'],

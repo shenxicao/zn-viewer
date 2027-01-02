@@ -2,7 +2,8 @@
 {
   "id": "receptor-currents",
   "name": "Receptor currents and dose-response",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "changes": "The fit no longer hangs when all concentrations give the same response, and long baselines at a high sampling rate are quick.",
   "api": 1,
   "purpose": "Measures the current each stimulus causes in an oocyte or cell, and fits a dose-response curve with EC50.",
   "author": "ZN Viewer",
@@ -37,7 +38,11 @@
 */
 
 const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-const sd = a => a.length > 1 ? Math.sqrt(a.reduce((s, v) => s + (v - mean(a)) ** 2, 0) / (a.length - 1)) : NaN;
+const sd = a => {
+  if (a.length < 2) return NaN;
+  const m = mean(a);
+  return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1));
+};
 const sem = a => sd(a) / Math.sqrt(a.length);
 
 // Running mean over an odd number of samples; near the ends over those that exist.
@@ -69,7 +74,7 @@ function fitHill(X, Y, fixed) {
   let best = null;
   const see = (e, n) => { const c = cost(e, n); if (!best || c.q < best.q) best = c; };
   for (let e = lo - 2; e <= hi + 2; e += 0.1) for (let k = -1.2; k <= 1.0; k += 0.1) see(e, fixed ? 1 : Math.exp(k * Math.LN10 / 1.5));
-  for (let de = 0.1, dn = 0.17; de > 1e-10;) { // walk downhill, halve the step when no neighbour is better
+  for (let de = 0.1, dn = 0.17, left = 20000; de > 1e-10 && left--;) { // walk downhill, halve the step when no neighbour is better; the limit ends the walk in data without a slope, which have no minimum
     const was = best;
     for (const a of [-1, 0, 1]) for (const b of fixed ? [0] : [-1, 0, 1]) see(was.e + a * de, was.n * Math.exp(b * dn));
     if (best === was) { de /= 2; dn /= 2; }

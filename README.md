@@ -167,7 +167,7 @@ Straighten, crop, name the lanes, label the marker, and save PNG, TIFF, SVG or a
 
 The **Figure** tab puts one image in each row and one channel in each column, with the merge at the end. Drag the box in any panel: the same area of every channel is shown enlarged below, with its own scale bar. Choose the width of a journal column and the resolution, and save a PowerPoint slide in which every panel, name and scale bar can still be moved, or an SVG or PNG. *All images get the same brightness unless you decide otherwise, and a record names the files, the brightness and the enlarged area.* You can go on with the last figure after a restart.
 
-The idea comes from **[FluoPanel](https://github.com/Boh04/FluoPanel)** by [Boh](https://github.com/Boh04) (Tianhao Wang), a program made for figures like this.
+The idea comes from **[FluoPanel](https://github.com/Boh04/FluoPanel)** by [вoн](https://github.com/Boh04), a program made for figures like this.
 
 ### Read electrode recordings
 
@@ -215,6 +215,28 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 
 ## Recently added
 
+### Version 2.8.10: corrections, no new functions
+
+**Did you measure TIFF files saved by Micro-Manager?** Please open them again in this version and repeat the measurements. All versions from 2.3.0 to 2.8.9 could read them wrongly: from the second image on, the picture was shifted a little more with every image, and channels, sections and time points could be mixed up. The pixel size could be wrong, and the recorded times were not read. Files saved by ImageJ or Fiji, ND2, CZI and LIF files were not affected by this. Thank you to everyone who checks ZN Viewer against other programs.
+
+| Corrected | Who should look at earlier results |
+|---|---|
+| **TIFF from Micro-Manager** is read by its own list of images, also when only one file of a set is there | Everyone who measured such files |
+| **OME-TIFF sets with several positions**, one file for each: every position now has its own times, pixel size, section distance and channel names. Before, the second and later positions could be given those of the first | Second and later positions of such sets; they may be affected |
+| **TIFF from ImageJ:** the section distance in nm or mm, time in minutes or hours written out, and signed 16-bit values (they were 32768 too high). OME-TIFF with sizes in pixels or Å | 3D sizes and volumes of such files; ΔF/F₀ without a background region in signed files |
+| **Zeiss CZI recordings that were stopped early:** the missing images are named when the file is opened. They were shown black and measured as 0 without a word | Recordings stopped by hand in ZEN |
+| **TIFF saved by ZN Viewer** keeps the recorded times and signals of a recording, also of a part of it. Before, it held one rounded interval | Time-lapses with uneven intervals that were saved and measured again |
+| **Clear ROIs** asks before it removes all regions | |
+| **Sholl analysis:** the first circle no longer runs along the outline of the cell body | Most crossings and critical radius; the first row of the table was often too high |
+| **Line profile, kymograph** and saved lines use the ends of a line as drawn, not rounded to 0.1 pixel | Differences are small |
+| **Nuclear to cytoplasmic ratio, Percentage of positive cells:** a region ticked **bkg** is used as background by itself, and a warning appears when the darkest part of the picture is no real background | Pictures filled with cells |
+| **Count spots** in pictures that are 0 in more than half of their pixels, **Count and measure objects** says when cut objects make the density too low, and **Receptor currents** no longer hangs when all responses are alike | Spots in masked pictures |
+| **Baseline with several valves:** the baseline before the chosen valve leaves the other valves out | Curves of one valve when another one opened shortly before |
+| **Data check** tells when a region leaves the picture, and when a followed region jumps to another place | |
+| A concentration typed or pasted as 1,000 is a thousand; time columns such as *Time_ms* are read in ms; long plots of add-ons are drawn to their end | Recordings with such tables |
+
+**Known problem, not yet corrected:** in an incomplete OME-TIFF recording (stopped early, or with single images missing), the missing images are read as 0 without a message. In a curve this can look like a drop in brightness. Please compare the number of time points with what you recorded. Complete files are not affected. A later version will name the missing images, as 2.8.10 already does for CZI.
+
 ### Version 2.8.9
 
 | New | What it is good for |
@@ -230,7 +252,7 @@ Click **Language / 语言** on the start page or in the File menu and choose 简
 | **Hash check switch** in the top bar. On: every picture, table, movie and slide carries its settings and hashes, and can be recognized later even when it was renamed or pasted into a slide. Off: files are saved as usual, with the settings in a text beside them. The **Hash check tab** compares raw files and exports that you drop into it | Find out months later how a figure was made, and see whether it was changed. Supports research integrity |
 | **Tables as Excel files** with the settings on the second sheet, and **Copy with settings** | The numbers and how they were made stay together |
 | **Settings on the plot itself:** drag the F₀ window, the response window, the delay, the threshold or a stimulus on the curves; sliders beside every number | See at once what a setting does |
-| **Figure tab**: several images in one figure, with a column for each channel, the merge, enlarged areas and scale bars. The idea comes from [FluoPanel](https://github.com/Boh04/FluoPanel) by [Boh](https://github.com/Boh04) | From the microscope files to a slide at journal size, without cropping and lining up panels by hand |
+| **Figure tab**: several images in one figure, with a column for each channel, the merge, enlarged areas and scale bars. The idea comes from [FluoPanel](https://github.com/Boh04/FluoPanel) by [вoн](https://github.com/Boh04) | From the microscope files to a slide at journal size, without cropping and lining up panels by hand |
 | **Add-ons from everybody:** what a user offers is listed under **Community, not reviewed** as soon as it passes an automatic check. **Share…** beside your own add-on opens the form with the text filled in | A method from one lab reaches the others within minutes. It is always said that nobody has read the code yet |
 | **Exact colors** by their six digits, and **Gamma** | Figures match what you use in ZEN or in your lab |
 | **Zeiss CZI:** files compressed with JPEG XR open, with the colors, brightness and gamma set in ZEN | No new export from ZEN, and the image looks as you left it. One click gives automatic brightness |
@@ -500,7 +522,7 @@ Both laboratories are at the University of Washington. Most of the code was writ
 
 Gel figures are made with **[GelFigure](https://github.com/BiosickQiuence/GelFigure)** by BiosickQiuence, which builds on [poplarity's GelFigure](https://github.com/poplarity/GelFigure) (MIT License). It is included unchanged; if you use such a figure, please name GelFigure too.
 
-The Figure tab follows the idea of **[FluoPanel](https://github.com/Boh04/FluoPanel)** by **[Boh](https://github.com/Boh04) (Tianhao Wang)**, with Boh's agreement. The code was written anew for ZN Viewer. Thank you, Boh!
+The Figure tab follows the idea of **[FluoPanel](https://github.com/Boh04/FluoPanel)** by **[вoн](https://github.com/Boh04)**, with вoн's agreement. The code was written anew for ZN Viewer. Thank you, вoн!
 
 ZN Viewer also includes [zstddec](https://github.com/donmccurdy/zstddec), [Zstandard](https://github.com/facebook/zstd), [fzstd](https://github.com/101arrowz/fzstd) and [jxrlib](https://github.com/4creators/jxrlib) by Microsoft, and runs on [Electron](https://www.electronjs.org). See [third-party licenses](THIRD_PARTY_LICENSES.md).
 
@@ -542,6 +564,7 @@ node tests/addon_events_test.js /tmp/addons/events.tif   # spontaneous calcium e
 node tests/addedit_test.js /tmp/addons/two.tif   # writing and sharing your own add-ons
 node tests/tabs_test.js /tmp/addons/two.tif && node tests/custom_test.js   # tabs and Customize
 node tests/proof_test.js   # records, the hash switch and Verify
+node tests/fixes_test.js      # faults of earlier versions, each on a small file with a known answer
 node tests/addons_all.js      # every listed add-on on its sample; with an ID, only that one
 node tests/reference.js       # the main functions on the samples: the same numbers as written down in tests/reference.json
 node tests/shop_test.js && node tests/addon_issue_test.js   # Add-ons window, links, MCP; the check on GitHub

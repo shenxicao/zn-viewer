@@ -1,9 +1,9 @@
 {
  "api": 1,
- "version": "2.8.9",
- "core": "3ffd15531edf5a22f3c82f9e7c712b4afda9257fb5f2ac3315fb6619b8a2688b",
+ "version": "2.8.10",
+ "core": "73147faa648abdb93977e1af9a2f786a29e13d30f8d6c4e80dc54b8614d95266",
  "page": {
-  "bytes": 2323002,
-  "sha256": "a24cb1323bfd71ef8d721901f16580b178fb7fab0ba466cd19b3839ecf921766"
+  "bytes": 2335695,
+  "sha256": "5b8df3766dcb2b9f19b5cfca8ae49bf14b34d91c52420d3541512edf78f2ab80"
  }
 }

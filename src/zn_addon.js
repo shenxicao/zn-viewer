@@ -101,7 +101,7 @@ const adFrames = (h, z) => async (first, count, o = {}) => {
   if (ch !== 'gray' || !h.rgb || h.nw < 3) return get(ch === 'gray' ? 0 : ch);
   const [R, G, B] = [await get(0), await get(1), await get(2)]; return R.map((r, i) => { const o = new r.constructor(r.length); for (let k = 0; k < o.length; k++) o[k] = Math.round((r[k] * 299 + G[i][k] * 587 + B[i][k] * 114) / 1000); return o; }); // ITU-R BT.601
 };
-const adLines = (marks, z, t) => marks.filter(k => k.type === 'line' && k.z === z && k.t === t).map((k, i) => ({ name: 'Line ' + (i + 1), x1: r1(k.x1), y1: r1(k.y1), x2: r1(k.x2), y2: r1(k.y2) }));
+const adLines = (marks, z, t) => marks.filter(k => k.type === 'line' && k.z === z && k.t === t).map((k, i) => ({ name: 'Line ' + (i + 1), x1: r4(k.x1), y1: r4(k.y1), x2: r4(k.x2), y2: r4(k.y2) }));
 const adUpright = (p, h) => { if (!h.flipY) return p.slice(); const o = new p.constructor(p.length); for (let y = 0; y < h.ny; y++) o.set(p.subarray((h.ny - 1 - y) * h.nx, (h.ny - y) * h.nx), y * h.nx); return o; };
 const adCommunity = a => a.source === 'list' && !!(a.meta.community ?? adShop().find(m => m.id === a.meta.id)?.community);
 const adChecked = a => adCommunity(a) ? 'From the community, passes its own check' : a.source === 'open' && !a.code ? 'Passes its own check, not reviewed' : a.source === 'list' ? { independent: 'Checked against independent code', computed: 'Tested on computed images' }[a.meta.checked] || 'Unverified' : !AD_OWN.get(a.code) ? 'Unverified' : adFails(a) ? 'Its own check fails' : 'Passes its own check, not reviewed';

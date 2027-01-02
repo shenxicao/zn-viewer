@@ -1,7 +1,7 @@
 /* ================= TIFF / PNG / JPEG readers ================= */
 const DV_EXT = /\.(dv|r3d)$/i, TIFF_EXT = /\.(tif|tiff|btf|tf8)$/i, RASTER_EXT = /\.(png|jpe?g|bmp|gif|webp)$/i, VIDEO_EXT = /\.(mp4|m4v|mov|avi)$/i;
 const TEXT_EXT = /\.(log|txt|csv|md|xml|json|ini|cfg|ijm|py|m)$/i;
-const cannotOpen = n => /\.(mkv|webm|wmv|mpe?g|flv|3gp)$/i.test(n) ? n + ' is a kind of video ZN Viewer cannot open. It opens MP4, MOV and AVI. ' + vidNote : n + ' is not an image ZN Viewer can open.';
+const cannotOpen = n => /\.(mkv|webm|wmv|mpe?g|flv|3gp)$/i.test(n) ? n + ' is a kind of video ZN Viewer cannot open. It opens MP4, MOV and AVI. ' + vidNote : n + ' is not an image ZN Viewer can open. If another program opens it, save it there as OME-TIFF or TIFF.';
 const isImage = n => DV_EXT.test(n) || TIFF_EXT.test(n) || RASTER_EXT.test(n) || VIDEO_EXT.test(n) || /\.(czi|nd2|lif)$/i.test(n);
 const fileType = n => /\.czi$/i.test(n) ? 'czi' : /\.nd2$/i.test(n) ? 'nd2' : /\.lif$/i.test(n) ? 'lif' : DV_EXT.test(n) ? 'dv' : TIFF_EXT.test(n) ? 'tiff' : RASTER_EXT.test(n) ? 'raster' : VIDEO_EXT.test(n) ? 'video' : TEXT_EXT.test(n) ? 'text' : 'other';
 
@@ -70,9 +70,9 @@ async function readIFD(r, off, le, big) {
   for (let i = 0; i < n; i++) {
     const o = i * es, tag = dv.getUint16(o, le), type = dv.getUint16(o + 2, le);
     const count = big ? Number(dv.getBigUint64(o + 4, le)) : dv.getUint32(o + 4, le);
-    const sz = (TSZ[type] || 1) * count, vo = o + (big ? 12 : 8);
-    if (sz <= inl) tags.set(tag, { type, count, raw: u8.slice(vo, vo + sz) });
-    else tags.set(tag, { type, count, sz, ptr: big ? Number(dv.getBigUint64(vo, le)) : dv.getUint32(vo, le) });
+    const sz = (TSZ[type] || 1) * count, vo = o + (big ? 12 : 8), v = sz <= inl ? { type, count, raw: u8.slice(vo, vo + sz) } : { type, count, sz, ptr: big ? Number(dv.getBigUint64(vo, le)) : dv.getUint32(vo, le) };
+    // Micro-Manager writes two descriptions into one image: OME first, then one for ImageJ. The first of two equal tags counts, the others are kept beside it.
+    if (tags.has(tag)) (tags.get(tag).also ||= []).push(v); else tags.set(tag, v);
   }
   const next = big ? Number(dv.getBigUint64(n * es, le)) : dv.getUint32(n * es, le);
   return { tags, next };
@@ -147,7 +147,7 @@ function nearestColor(r, g, b) {
   for (const [k, v] of Object.entries(COLORS)) { const d = (v[0] * 255 - r) ** 2 + (v[1] * 255 - g) ** 2 + (v[2] * 255 - b) ** 2; if (d < bd) { bd = d; best = k; } }
   return best;
 }
-const UNIT_UM = u => { u = (u || '').toLowerCase().replace(/\\u00b5/g, 'µ'); if (/^(micron|microns|um|µm|µm|μm)$/.test(u)) return 1; if (u === 'nm') return 1e-3; if (u === 'mm') return 1e3; if (u === 'cm') return 1e4; return 0; };
+const UNIT_UM = u => { u = (u || '').toLowerCase().replace(/\\u00b5/g, 'µ'); if (/^(micron|microns|um|µm|µm|μm)$/.test(u)) return 1; return { pm: 1e-6, 'å': 1e-4, angstrom: 1e-4, angstroms: 1e-4, nm: 1e-3, nanometer: 1e-3, micrometer: 1, mm: 1e3, millimeter: 1e3, cm: 1e4, centimeter: 1e4, dm: 1e5, m: 1e6, meter: 1e6, inch: 25400, in: 25400 }[u] || 0; }; // 0: not a length, such as pixel
 
 class MemReader { // a whole small file in memory, with the same interface as BlockReader
   constructor(buf) { this.u = new Uint8Array(buf); }
@@ -164,7 +164,7 @@ function tiffPage(f, i) { return f.walk = (f.walk || Promise.resolve()).catch(()
 async function tiffWalk(f, i) { // tags of image i of an open TIFF; reduced-resolution copies are passed over
   let guard = 0;
   while (f.list.length <= i && f.next && guard++ < 200000) {
-    const d = await readIFD(f.r, f.next, f.le, f.big), st = d.tags.get(254); f.next = d.next;
+    const at = f.next, d = await readIFD(f.r, at, f.le, f.big), st = d.tags.get(254); f.next = d.next; d.tags.at = at;
     if (st && f.list.length && (await tagVals(f.r, st, f.le))[0] & 1) continue;
     f.list.push(d.tags);
   }
@@ -229,13 +229,13 @@ async function tiffPixels(f, T, L) { // one image -> its samples as separate pla
     } }
   return out;
 }
-const SEC_PER = u => ({ s: 1, ms: 1e-3, 'µs': 1e-6, 'μs': 1e-6, us: 1e-6, min: 60, h: 3600 }[u || 's'] || 0);
-function omeRead(xml) { // sizes, scales, channels, times and the place of every plane, from the OME-XML text
-  const doc = new DOMParser().parseFromString(xml, 'application/xml'), all = (el, n) => [...el.getElementsByTagNameNS('*', n)], pix = all(doc, 'Pixels')[0];
+const SEC_PER = u => ({ s: 1, sec: 1, secs: 1, second: 1, seconds: 1, ms: 1e-3, msec: 1e-3, millisecond: 1e-3, milliseconds: 1e-3, 'µs': 1e-6, 'μs': 1e-6, us: 1e-6, usec: 1e-6, ns: 1e-9, min: 60, mins: 60, minute: 60, minutes: 60, h: 3600, hr: 3600, hour: 3600, hours: 3600, d: 86400, day: 86400, days: 86400 }[(u || 's').trim().toLowerCase()] || 0);
+function omeRead(xml, name) { // sizes, scales, channels, times and the place of every plane, from the OME-XML text. One text can describe several images (positions): the one kept in the file `name` counts, otherwise the first
+  const doc = new DOMParser().parseFromString(xml, 'application/xml'), all = (el, n) => [...el.getElementsByTagNameNS('*', n)], pixs = all(doc, 'Pixels'), own = pixs.find(p => all(p, 'UUID').some(u => (u.getAttribute('FileName') || '').split(/[\\/]/).pop() === name)), pix = own || pixs[0];
   if (!pix) { const b = all(doc, 'BinaryOnly')[0]; return b && b.getAttribute('MetadataFile') ? { elsewhere: b.getAttribute('MetadataFile') } : null; }
-  const a = k => pix.getAttribute(k), o = { nc: +a('SizeC') || 1, nz: +a('SizeZ') || 1, nt: +a('SizeT') || 1, order: ['C', 'Z', 'T'], dx: 0, dy: 0, dz: 0, fint: 0, images: all(doc, 'Image').length };
+  const a = k => pix.getAttribute(k), o = { nc: +a('SizeC') || 1, nz: +a('SizeZ') || 1, nt: +a('SizeT') || 1, order: ['C', 'Z', 'T'], dx: 0, dy: 0, dz: 0, fint: 0, images: pixs.length, own: !!own };
   const ord = (a('DimensionOrder') || '').toUpperCase().replace(/[XY]/g, ''); if (ord.length === 3) o.order = ord.split('');
-  for (const [k, d] of [['X', 'dx'], ['Y', 'dy'], ['Z', 'dz']]) { const v = +a('PhysicalSize' + k); if (v > 0) o[d] = v * (UNIT_UM(a('PhysicalSize' + k + 'Unit') || 'µm') || 1); }
+  for (const [k, d] of [['X', 'dx'], ['Y', 'dy'], ['Z', 'dz']]) { const v = +a('PhysicalSize' + k); if (v > 0) o[d] = v * UNIT_UM(a('PhysicalSize' + k + 'Unit') || 'µm'); }
   if (+a('TimeIncrement') > 0) o.fint = +a('TimeIncrement') * SEC_PER(a('TimeIncrementUnit'));
   o.ch = all(pix, 'Channel').map(c => { const n = c.getAttribute('Color'), v = (+n) >>> 0; return { w: Math.round(+c.getAttribute('EmissionWavelength') || 0), name: c.getAttribute('Name') || '', spp: +c.getAttribute('SamplesPerPixel') || 1, color: n == null || n === '' || n === '-1' ? null : exactColor(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255) }; });
   const times = new Float64Array(o.nt).fill(NaN);
@@ -249,6 +249,18 @@ function omePlan(o, nc) { // plane number (in the file's dimension order) -> fil
   const N = nc * o.nz * o.nt, plan = new Array(N); let plain = true;
   for (const b of o.blocks) { const p0 = b.c * st.C + b.z * st.Z + b.t * st.T, n = b.n || N - p0; for (let k = 0; k < n && p0 + k < N; k++) { plan[p0 + k] = { file: b.file, ifd: b.ifd + k }; if (b.ifd + k !== p0 + k) plain = false; } }
   const files = new Set(plan.filter(Boolean).map(p => p.file)); return !o.blocks.length || files.size < 2 && plain ? null : { plan, files };
+}
+async function mmRead(main, file) { // Micro-Manager keeps its own list of planes in every file of a set, so a file can be read without the one that holds the OME description
+  const { r, le } = main, hd = await r.bytes(0, 40), v = new DataView(hd.buffer, hd.byteOffset), u = k => v.getUint32(k, le); if (main.big || u(8) !== 54773648 || u(32) !== 2355492) return null;
+  const at = u(12), h2 = await r.bytes(at, 8), v2 = new DataView(h2.buffer, h2.byteOffset), n = v2.getUint32(4, le); if (v2.getUint32(0, le) !== 3453623 || !n || at + 8 + 20 * n > file.size) return null;
+  const b = await r.bytes(at + 8, 20 * n), q = new DataView(b.buffer, b.byteOffset); let l = Array.from({ length: n }, (_, i) => [0, 4, 8, 12, 16].map(k => q.getUint32(20 * i + k, le))); l = l.filter(e => e[3] === l[0][3]); // channel, section, time, position, place in the file
+  await tiffPage(main, Infinity); const t0 = l.reduce((m, e) => Math.min(m, e[2]), Infinity); for (const e of l) e[2] -= t0; /* a later part of a long recording */ const page = new Map(main.list.map((t, i) => [t.at, i])); if (l.some(e => !page.has(e[4]))) return null;
+  const top = k => l.reduce((m, e) => Math.max(m, e[k]), 0) + 1, o = { nc: top(0), nz: top(1), nt: top(2), plan: [] }; if (o.nc * o.nz * o.nt > 4 * n + 1000) return null;
+  for (const [c, z, t, , p] of l) o.plan[(t * o.nz + z) * o.nc + c] = { file: '', ifd: page.get(p) };
+  let s = {}; try { s = JSON.parse(new TextDecoder().decode(await r.bytes(40, u(36))).replace(/\0+$/, '')); } catch { /* sizes are known without it */ }
+  o.dz = Math.abs(+s['z-step_um']) || 0; o.fint = (+s.Interval_ms || 0) / 1000; o.names = Array.isArray(s.ChNames) && s.ChNames.length === o.nc ? s.ChNames.map(String) : null;
+  const ms = []; for (let t = 0; t < o.nt; t++) { const p = o.plan[t * o.nz * o.nc]; let m; try { m = JSON.parse((await tagStr(r, main.list[p.ifd].get(51123))).replace(/\0+$/, '')); } catch { break; } ms.push(parseFloat(m['ElapsedTime-ms']) / 1000); }
+  o.times = ms.length === o.nt && ms.every(Number.isFinite) ? Float64Array.from(ms) : null; return o;
 }
 async function tiffFolder(file) { // the other files beside this one: name -> { size, mtime }, and how to open them
   if (!file.native) return null; const dir = dvn.dirname(file.path), list = await dvn.readDir(dir).catch(() => []), m = new Map(list.filter(e => !e.dir).map(e => [e.name, e]));
@@ -265,9 +277,10 @@ function tiffSetAxis() { // the other reading of the open file, remembered for i
   const h = S.h, n = S.openNode; if (!h?.axis || !n || PC.busy || RI.busy) return; const k = h.file.path || h.file.name, l = (store.get('tiffTime', []) || []).filter(x => x !== k); if (!h.swapped) l.push(k); store.set('tiffTime', l.slice(-500)); openNode(n);
 }
 async function openTIFF(file) {
-  const main = await tiffHead(new BlockReader(file)), { r, le } = main, T = await tiffPage(main, 0), L = await tiffLayout(main, T), { W, H, px, rgb, nsamp, comp, bps } = L;
+  const main = await tiffHead(new BlockReader(file)), { r, le } = main, T = await tiffPage(main, 0), L = await tiffLayout(main, T), { W, H, rgb, nsamp, comp } = L; let { px } = L;
   const g1 = async (tag, d) => { const v = await tagVals(r, T.get(tag), le); return v ? v[0] : d; };
-  let desc = await tagStr(r, T.get(270)), fmt = 'TIFF', nc = 1, nz = 1, nt = 1, order = ['C', 'Z', 'T'], nImages = 0, plan = null, folder = null, times = null, missing = 0, ijRois = null;
+  let desc = await tagStr(r, T.get(270)); for (const t of T.get(270)?.also || []) { const d = await tagStr(r, t); if (/<OME[\s>:]/.test(d) && !/<OME[\s>:]/.test(desc)) desc = d; } // the OME description says where every image is
+  let signed = false, fmt = 'TIFF', nc = 1, nz = 1, nt = 1, order = ['C', 'Z', 'T'], nImages = 0, plan = null, folder = null, times = null, missing = 0, ijRois = null;
   let waves = null, colors = null, labels = null, ranges = null, dx = 0, dy = 0, dz = 0, info = '', unitIJ = null, fint = 0;
   if (desc.startsWith('ImageJ=')) {
     fmt = 'ImageJ TIFF';
@@ -276,7 +289,8 @@ async function openTIFF(file) {
     if (nsamp > 1) nc = Math.max(1, Math.round(nc / nsamp));
     if (nc * nz * nt !== nImages) { nz = nImages; nc = 1; nt = 1; }
     if (nc > 1 || nt > 1) fmt = 'ImageJ hyperstack'; else if (nz > 1) fmt = 'ImageJ stack';
-    if (kv.spacing) dz = Math.abs(+kv.spacing) || 0; unitIJ = kv.unit || null; if (+kv.finterval > 0) fint = +kv.finterval * (SEC_PER((kv.tunit || '').replace(/^sec.*$/i, 's').replace(/^msec$/i, 'ms')) || 1);
+    unitIJ = kv.unit || null; if (kv.spacing) dz = (Math.abs(+kv.spacing) || 0) * (kv.zunit || unitIJ ? UNIT_UM(kv.zunit || unitIJ) : 1); if (+kv.finterval > 0) fint = +kv.finterval * (SEC_PER(kv.tunit) || 1);
+    signed = px === PIXEL[6] && !rgb && kv.cf === '0' && +kv.c0 === -32768 && +kv.c1 === 1; // ImageJ keeps signed 16-bit values as value + 32768 and says so with this calibration
     if (nc === 1 && isFinite(+kv.min) && isFinite(+kv.max) && kv.max !== undefined) ranges = [[+kv.min, +kv.max]];
     const bc = await tagVals(r, T.get(50838), le), md = await tagRaw(r, T.get(50839));
     if (bc && md) {
@@ -291,10 +305,10 @@ async function openTIFF(file) {
   } else if (/<OME[\s>:]/.test(desc)) {
     fmt = 'OME-TIFF'; info = desc; let o = null;
     try {
-      o = omeRead(desc);
+      o = omeRead(desc, file.name);
       if (o && o.elsewhere) { // the description is kept in another file of the set
         folder = await tiffFolder(file); const n = o.elsewhere.split(/[\\/]/).pop(); o = null;
-        if (folder && folder.has(n)) { let x; if (/\.(ome|xml)$/i.test(n)) x = await folder.text(n); else { const f = await tiffHead(new BlockReader(folder.open(n))); x = await tagStr(f.r, (await tiffPage(f, 0)).get(270)); } o = omeRead(x); if (o && o.elsewhere) o = null; if (o) info = x; }
+        if (folder && folder.has(n)) { let x; if (/\.(ome|xml)$/i.test(n)) x = await folder.text(n); else { const f = await tiffHead(new BlockReader(folder.open(n))); x = await tagStr(f.r, (await tiffPage(f, 0)).get(270)); } o = omeRead(x, file.name); if (o && o.elsewhere) o = null; if (o && !o.own && (o.images > 1 || await mmRead(main, file).catch(() => null))) o = null; /* the text does not say which image is this file's: the file's own list counts */ if (o) info = x; }
       }
     } catch (e) { console.warn(e); o = null; }
     if (o) {
@@ -309,11 +323,13 @@ async function openTIFF(file) {
       } else if (pl) plan = pl.plan;
     }
   }
+  if (fmt === 'OME-TIFF' && !plan && !nImages) { const m = await mmRead(main, file).catch(e => { console.warn(e); return null; }); if (m) { ({ nc, nz, nt, plan, dz, fint, times } = m); order = ['C', 'Z', 'T']; nImages = nc * nz * nt; labels = m.names; folder = null; } }
   // pixel size from the resolution tags
   const xr = await g1(282, 0), yr = await g1(283, 0), ru = await g1(296, 2);
   if (!dx && xr > 0) { const f = unitIJ ? UNIT_UM(unitIJ) : (ru === 3 ? 1e4 : 0); if (f) { dx = f / xr; dy = yr > 0 ? f / yr : dx; } }
   if (!dy) dy = dx;
 
+  if (signed) { px = L.px = PIXEL[1]; ranges = ranges && ranges.map(q => q.map(v => v - 32768)); }
   const h = {
     file, kind: 'tiff', ijRois, fmt, le, nx: W, ny: H, px, nsamp, rgb, comp, nw: nc * nsamp, nz, nt, dx, dy, dz, fint, info, flipY: false, truncated: missing > 0, fileColors: !!colors, // false: the colors below are only the usual order
    
@@ -323,7 +339,9 @@ async function openTIFF(file) {
   // fast path: uncompressed ImageJ stacks are stored contiguously
   const o0 = await tagVals(r, T.get(273), le), c0 = await tagVals(r, T.get(279), le);
   const contiguous = comp === 1 && nsamp === 1 && !L.conv && !L.tw && o0 && c0 && o0.every((o, i, a) => i === 0 || o === a[i - 1] + c0[i - 1]);
-  if (fmt.startsWith('ImageJ') && contiguous && o0[0] + h.planeBytes * Math.max(1, nImages) <= file.size) h.dataOffset = o0[0];
+  // and the second image, when the file lists it, has to follow the first without a gap; ImageJ lists only the first one in files above 4 GB
+  const second = fmt.startsWith('ImageJ') && contiguous && nImages > 1 ? await tiffPage(main, 1).catch(() => null) : null, o1 = second && await tagVals(r, second.get(273), le);
+  if (fmt.startsWith('ImageJ') && contiguous && (!second || o1?.[0] === o0[0] + h.planeBytes) && o0[0] + h.planeBytes * Math.max(1, nImages) <= file.size) h.dataOffset = o0[0];
   else if (!plan || !folder) {
     await tiffPage(main, (nImages || Infinity) - 1); const n = main.list.length;
     if (!nImages) { h.nz = nz = n; } else if (!plan && n < nImages) h.truncated = true;
@@ -354,6 +372,11 @@ async function openTIFF(file) {
     await Promise.all(Array.from({ length: Math.min(8, todo.length) }, async () => { while (k < todo.length) { const q = todo[k++], pl = await image(q); idxs.forEach((v, j) => { if (Math.floor(v / nsamp) === q) out[j] = pl[v % nsamp]; }); } }));
     return out;
   };
+  if (signed) { // back to the values that were recorded
+    const at = h.dataOffset, back = a => { const o = new Int16Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] - 32768; return o; }, one = h.read;
+    const plane = async i => { const u = await r.bytes(at + i * h.planeBytes, h.planeBytes), v = new DataView(u.buffer, u.byteOffset), a = new Uint16Array(W * H); for (let k = 0; k < a.length; k++) a[k] = v.getUint16(2 * k, le); return a; };
+    h.dataOffset = undefined; h.read = async idxs => { const l = at ? [] : await one(idxs); if (at) for (const i of idxs) l.push(await plane(i)); return l.map(a => back(new Uint16Array(a.buffer, a.byteOffset, a.length))); };
+  }
   // channel metadata
   const seq = ['Red', 'Green', 'Blue', 'Gray', 'Cyan', 'Magenta', 'Yellow'];
   for (let i = 0; i < h.nw; i++) {

@@ -10,7 +10,7 @@ ZN Viewer is custom laboratory software with no publication of its own, so cite 
 
 Reference list:
 
-> Cao S, Paredez A, Laursen W. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2026). https://doi.org/10.5281/zenodo.25735212
+> Cao S, Paredez A, Laursen W. ZN Viewer: microscopy image viewer and fluorescence analysis. Version [version] (2027). https://doi.org/10.5281/zenodo.25735212
 
 Most journals also ask for the following:
 

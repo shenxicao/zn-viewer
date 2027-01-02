@@ -2,7 +2,8 @@
 {
   "id": "object-shapes",
   "name": "Count and measure objects",
-  "version": "1.2.2",
+  "version": "1.2.3",
+  "changes": "Says so when objects that are cut by the image edge make the number per area and the area covered too low. The numbers are the same as before.",
   "api": 1,
   "purpose": "Finds separate objects by a threshold, or takes your regions, and measures number, area, shape and brightness.",
   "author": "ZN Viewer contributors",
@@ -561,6 +562,7 @@ function run(input) {
   for (const o of kept) mark(o, [0, 220, 255]);
   const left = [tiny && tiny + ' smaller than the smallest', big && big + ' larger than the largest', cut && cut + ' cut by the image edge', away && away + ' outside the regions'].filter(Boolean);
   const more = [];
+  if (cut) more.push('Objects per area and area covered are too low here, because objects cut by the image edge are left out while the whole area is counted. Untick Leave out objects cut by the image edge for these two.');
   if (joined) more.push(q.split ? 'Divided: ' + joined + (joined === 1 ? ' object' : ' objects') + ' into ' + made + '. Untick Divide touching objects to count each as one.' : 'Objects that touch count as one: ' + joined + ' of them look like several. If they are round, such as nuclei or seeds, tick Divide touching objects.');
   if (bar.found.length) more.push('A scale bar was found in the picture and ignored, at ' + bar.found.map(f => f.along === 'x' ? 'x ' + f.i + ' to ' + f.e + ', y ' + f.j0 : 'x ' + f.j0 + ', y ' + f.i + ' to ' + f.e).join('; ') + '. Export images without a scale bar when you want to measure them.');
   return {

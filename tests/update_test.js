@@ -1,14 +1,14 @@
 // Updates against a pretend GitHub on this computer: node tests/update_test.js [preview program]. A finished release always asks the real GitHub,
 // so only the source or a preview build can be tested. A preview must be tested with the source it was built from.
 const { _electron: electron } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), assert = require('assert'), crypto = require('crypto');
-const root = path.join(__dirname, '..'), exe = process.argv[2] && path.resolve(process.argv[2]), { execFileSync } = require('child_process'), { coreOf, newer } = require('../updates.js'), pkg = require('../package.json'), core = coreOf(root, pkg.devDependencies.electron), sha = t => crypto.createHash('sha256').update(t).digest('hex');
+const root = path.join(__dirname, '..'), exe = process.argv[2] && path.resolve(process.argv[2]), { execFileSync } = require('child_process'), { Updates, coreOf, newer } = require('../updates.js'), pkg = require('../package.json'), core = coreOf(root, pkg.devDependencies.electron), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'znup-'))), ok = (n, v) => { assert.ok(v, n); console.log('ok', n); };
 const html = fs.readFileSync(root + '/viewer.html', 'utf8'), up = (v, broken) => { // the same page with another version, or one that stops with an error
   let h = html.replaceAll("const ZN_VERSION = '" + pkg.version.replace(/\.0$/, '') + "'", "const ZN_VERSION = '" + v + "'"); if (broken) h = h.replace("const ZN_VERSION = '", "throw Error('broken'); const ZN_VERSION = '");
   const s = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'"); return h.replace(/script-src [^;]*;/, "script-src " + s.join(' ') + " 'wasm-unsafe-eval';");
 };
 const A = '9.0.1', B = '9.0.2', C = '9.1.0', pages = { [A]: up(A), [B]: up(B, true), [C]: up(C) }; let out = [A], cores = { [A]: core, [B]: core, [C]: 'f'.repeat(64) }, spoil = false, asked = [], limit = false;
-const rel = (v, more) => ({ tag_name: 'v' + v, draft: false, prerelease: false, published_at: '2027-01-02T03:04:05Z', body: '## New\n- **Fix** for `x`', assets: ['ZN-Viewer-Mac-Apple-silicon.dmg', 'ZN-Viewer-Mac-Intel.dmg', 'ZN-Viewer-Windows.exe', 'ZN-Viewer-Linux.AppImage', 'ZN-Viewer-Linux-ARM64.tar.gz'].map(name => ({ name, size: 1e8 })), ...more });
+const rel = (v, more) => ({ tag_name: 'v' + v, draft: false, prerelease: false, published_at: '2027-01-02T03:04:05Z', body: '## New\n- **Fix** for `x`', assets: ['ZN-Viewer-Mac-Apple-silicon.dmg', 'ZN-Viewer-Mac-Intel.dmg', 'ZN-Viewer-Windows.exe', 'ZN-Viewer-Linux.AppImage', 'ZN-Viewer-Linux.deb', 'ZN-Viewer-Linux-ARM64.tar.gz'].map(name => ({ name, size: 1e8 })), ...more });
 const web = http.createServer((q, r) => {
   asked.push([q.url, q.headers]); let m; if (limit) { r.statusCode = 403; return r.end('{}'); }
   if (q.url === '/releases') return r.end(JSON.stringify([rel('2.8.5'), ...out.map(v => rel(v)), rel('9.9.9', { prerelease: true }), rel('9.9.8', { draft: true }), rel('2.3.0')]));
@@ -17,6 +17,7 @@ const web = http.createServer((q, r) => {
 });
 (async () => {
   assert.ok(newer('2.8.7', '2.8.6') && newer('2.10.0', '2.9.9') && !newer('2.8.6', '2.8.6') && newer('2.8.7', '2.8.7-preview.1') && !newer('2.8.7-preview.2', '2.8.7'));
+  for (const [root, m] of [['/opt/zn-viewer/resources/app', 'linux-deb'], ['/opt/ZN Viewer/resources/app', 'linux-deb'], ['/tmp/.mount_ZN/resources/app', 'linux-x64']]) { const c = Updates.machineOf('linux-x64', root); assert.strictEqual(c, m); }
   await new Promise(y => web.listen(0, '127.0.0.1', y)); const port = web.address().port; let app, p; const set = dir + '/set', errs = [];
   const open = async (wait = true) => { app = await electron.launch({ executablePath: exe || require('electron'), args: [...(exe ? [] : [root]), '--no-sandbox', '--user-data-dir=' + set], env: { ...process.env, ZN_UPDATE_BASE: 'http://127.0.0.1:' + port } }); p = await app.firstWindow(); p.setDefaultTimeout(8000); if (wait) { p.on('pageerror', e => errs.push(e.message)); await p.waitForFunction(() => document.querySelector('#upStart button')); } };
   const ver = () => p.evaluate(() => ZN_VERSION), dlg = () => p.textContent('#znDialog'), use = () => { try { return JSON.parse(fs.readFileSync(set + '/updates/use.json')).version; } catch { return null; } };

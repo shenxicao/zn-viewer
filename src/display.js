@@ -640,7 +640,8 @@ function fillInfo() {
     { const q = h.seq || seqOffer(); if (q) { addInfoRow('Sequence', q.list.length + (h.seq ? ' files, one per image' + (q.gaps ? '; ' + q.gaps + ' missing in between' : '') : ' numbered files') + ' '); const b = document.createElement('button'); b.textContent = h.seq ? 'Read as single images' : 'Open as one movie'; b.onclick = () => seqSet(!h.seq, S.openNode, q); $('#info').lastChild.lastChild.append(b); } }
     if (h.kind === 'video') { const ft = pcFileTimes(h); if (ft) { addInfoRow('Frames', `${h.nt}, ${+((h.nt - 1) / ft.t[h.nt - 1]).toFixed(2)} per second` + (ft.uneven ? ' (uneven)' : '')); addInfoRow('Duration', fmtTime(ft.t[h.nt - 1])); } }
     if (h.kind === 'tiff') { if (h.objective) addInfoRow('Objective', h.objective); const ft = pcFileTimes(h); if (ft) { addInfoRow('Time-lapse', `${h.nt} time points, one every ${+ft.step.toFixed(ft.step < 10 ? 3 : 1)} s` + (ft.uneven ? ' (uneven)' : '') + (ft.manual ? ' (typed in)' : '')); addInfoRow('Duration', fmtTime(ft.t[h.nt - 1])); } if (h.signals?.length) addInfoRow('Recorded signals', h.signals.map(g => g.name + (g.unit ? ' [' + g.unit + ']' : '')).join(', ')); if (h.set && !h.seq) addInfoRow('Files', h.set + ', one per image'); }
-    if (h.truncated) addInfoRow('Note', 'File has fewer images than its metadata says');
+    if (h.gaps) addInfoRow('Note', h.gaps + ' of ' + h.gapsOf + ' images are not in the file. They count as 0.');
+    else if (h.truncated) addInfoRow('Note', 'File has fewer images than its metadata says');
     return;
   }
   addInfoRow('Pixel type', h.px.name + ' · order ' + ['ZTW', 'WZT', 'ZWT'][h.seq]);

@@ -1,4 +1,4 @@
-ZN Viewer 2.8.9 | Methods and references | December 2026
+ZN Viewer 2.8.10 | Methods and references | January 2027
 
 Use the analysis settings and fit outcomes in the processing record accompanying
 each export. This section defines the 2.8 calculations. The original methods and
@@ -277,7 +277,7 @@ saved. ZN Viewer never changes the original image file.
 ZN Viewer is custom, in-house software. It has no publication of its own, so cite it as
 software, with its version, and state what was done with it. Suggested wording:
 
-  "Images and movies were prepared with ZN Viewer (v1.0), custom software written in the
+  "Images and movies were prepared with ZN Viewer (v[version]), custom software written in the
   Paredez laboratory with the assistance of the AI model Claude (Anthropic)."
 
 Three things most journals now ask for, which this covers or which you should add:
@@ -514,7 +514,7 @@ acceptable, and nonlinear or selective adjustments must be disclosed. In ZN View
 Edit to match what was actually done; the "_record.txt" file next to each movie lists
 the settings.
 
-  Basic: "Images were viewed, cropped and exported with ZN Viewer v3.9 (custom software;
+  Basic: "Images were viewed, cropped and exported with ZN Viewer v[version] (custom software;
   see Data and code availability). Display ranges were adjusted linearly and identically
   across the whole image; no nonlinear adjustments were applied."
 
@@ -743,7 +743,7 @@ What to disclose
   baseline window; whether the bleaching trend was removed; the Z section or projection.
 
 Example sentences
-  "Fluorescence was measured with ZN Viewer (v1.0), custom software written in the Paredez
+  "Fluorescence was measured with ZN Viewer (v[version]), custom software written in the Paredez
   laboratory with the assistance of the AI model Claude (Anthropic). For each hand-drawn
   oval ROI the mean raw pixel value was taken in every frame, and the mean of a background
   ROI in the same frame was subtracted. dF/F0 was calculated as (F - F0)/F0, with F0 the

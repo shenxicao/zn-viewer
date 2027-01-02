@@ -73,7 +73,8 @@ const recStims = row => REC.stims.filter(s => !s.only || s.only === row.key).sor
 const recConc = (row, s) => s?.conc !== '' && s?.conc != null ? s.conc : row.f.conc[row.sweep] ?? row.f.conc.all ?? '';
 const recSweep = row => row.f.rec.blocks[row.f.part].traces.find(t => t.sweep === row.sweep)?.title; // a name in the file, as above the columns of a table
 const recTitle = row => row.f.name.replace(/\.[^.]+$/, '') + (row.f.rec.blocks[row.f.part].sweeps > 1 ? ' · ' + (recSweep(row) || row.sweep + 1) : '');
-const recNum1 = v => { if (v === '' || v == null) return ''; const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? x : ''; };
+const recNum1 = v => { if (v === '' || v == null) return ''; const s = String(v).trim(), x = Number(/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.')); // 1,000 from a spreadsheet is a thousand, 0,5 is a half
+  return Number.isFinite(x) ? x : ''; };
 async function recLoad() { // reads what is shown; draws as it goes
   const token = REC.reading = {}, list = recTraces(); let n = 0;
   for (const x of list) n += x.t.n; if (n > 4e8) { recSay('These recordings hold ' + (n / 1e6).toFixed(0) + ' million samples. Show fewer sweeps or channels.'); return; }

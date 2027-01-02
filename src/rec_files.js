@@ -84,7 +84,7 @@ async function recABF(file) {
 }
 
 /* ---------- tables of numbers: ATF, CSV, tab or space separated ---------- */
-const REC_TIME = /^\s*["']?\s*(?:time|t|zeit|temps|x|时间)\b[\s_]*[([\/]?\s*(s|sec|secs|seconds?|ms|msec|milliseconds?|us|µs|min|minutes?)?\s*[)\]]?\s*["']?\s*$/i;
+const REC_TIME = /^\s*["']?\s*(?:timestamp|time|t|zeit|temps|x|时间)(?![a-z0-9])[\s_]*[([\/]?\s*(s|sec|secs|seconds?|ms|msec|milliseconds?|us|µs|min|minutes?)?\s*[)\]]?\s*["']?\s*$/i;
 const recSeconds = u => /^(ms|msec|milli)/i.test(u) ? 1e-3 : /^(us|µs)/i.test(u) ? 1e-6 : /^min/i.test(u) ? 60 : 1;
 function recCells(line, sep) { // one line of a table; quoted cells may hold the separator
   if (sep === ' ') return line.trim().split(/\s+/);

@@ -11,13 +11,14 @@ const coreOf = (root, electron) => sha(CORE.map(f => f + ' ' + sha(fs.readFileSy
 const parts = v => String(v).split('-')[0].split('.').map(Number).concat(0, 0).slice(0, 3);
 const newer = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return !/-/.test(a) && /-/.test(b); }; // a preview is older than its release
 const VERSION = /^\d+\.\d+\.\d+$/, REPO = 'shenxicao/zn-viewer', KEEP = 5;
-const ASSET = { 'darwin-arm64': 'ZN-Viewer-Mac-Apple-silicon.dmg', 'darwin-x64': 'ZN-Viewer-Mac-Intel.dmg', 'win32-x64': 'ZN-Viewer-Windows.exe', 'linux-x64': 'ZN-Viewer-Linux.AppImage', 'linux-arm64': 'ZN-Viewer-Linux-ARM64.tar.gz' };
+const ASSET = { 'darwin-arm64': 'ZN-Viewer-Mac-Apple-silicon.dmg', 'darwin-x64': 'ZN-Viewer-Mac-Intel.dmg', 'win32-x64': 'ZN-Viewer-Windows.exe', 'linux-x64': 'ZN-Viewer-Linux.AppImage', 'linux-deb': 'ZN-Viewer-Linux.deb', 'linux-arm64': 'ZN-Viewer-Linux-ARM64.tar.gz' };
 
 class Updates {
   constructor({ dir, root, version, electron, fetch, base = '', machine = process.platform + '-' + process.arch }) {
-    Object.assign(this, { dir, root, version, fetch, machine, core: coreOf(root, electron), builtIn: path.join(root, 'viewer.html'), failed: null });
+    Object.assign(this, { dir, root, version, fetch, machine: Updates.machineOf(machine, root), core: coreOf(root, electron), builtIn: path.join(root, 'viewer.html'), failed: null });
     this.api = base ? base + '/releases' : `https://api.github.com/repos/${REPO}/releases?per_page=40`; this.raw = base ? base + '/raw/' : `https://raw.githubusercontent.com/${REPO}/`;
   }
+  static machineOf(m, root) { return m === 'linux-x64' && /^\/opt\/zn[- ]viewer\//i.test(root + '/') ? 'linux-deb' : m; } // installed from the .deb: the next version as .deb too
   file(...p) { return path.join(this.dir, ...p); }
   json(p) { try { return JSON.parse(fs.readFileSync(this.file(p), 'utf8')); } catch { return null; } }
   write(p, v) { fs.mkdirSync(path.dirname(this.file(p)), { recursive: true }); const t = this.file(p) + '.new'; fs.writeFileSync(t, v); fs.renameSync(t, this.file(p)); }

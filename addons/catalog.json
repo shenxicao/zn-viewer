@@ -142,7 +142,7 @@
   {
    "id": "count-spots",
    "name": "Count spots",
-   "version": "1.2.1",
+   "version": "1.2.2",
    "api": 1,
    "purpose": "Finds and counts small bright dots such as puncta, vesicles or small nuclei, in the whole image and in each region.",
    "author": "ZN Viewer contributors",
@@ -172,6 +172,8 @@
    ],
    "tested": "Filter against SciPy gaussian_laplace; positions on computed images with known spots",
    "checked": "independent",
+   "changes": "Images in which more than half of the pixels are 0, for example after background subtraction or masking, now have a noise level, so the threshold works there. Other images give the same numbers as before.",
+   "numbersSince": "1.2.2",
    "selfCheck": true,
    "needs": {
     "pixels": "frame",
@@ -222,7 +224,7 @@
      ]
     }
    ],
-   "sha256": "7480f115c464e4cf80d5a34b919a57c89c609b4b9421c1717266378835a353b5"
+   "sha256": "da1737044129e1eee499dba3ac18bf4bda849eaf1497ba7a83d19eff111eed38"
   },
   {
    "id": "line-profile",
@@ -292,7 +294,7 @@
   {
    "id": "nuclear-cytoplasmic-ratio",
    "name": "Nuclear to cytoplasmic ratio",
-   "version": "1.2.2",
+   "version": "1.2.3",
    "api": 1,
    "purpose": "Compares a channel inside each nucleus with a ring around it, to estimate the nuclear to cytoplasmic (N/C) ratio.",
    "author": "ZN Viewer contributors",
@@ -330,6 +332,8 @@
    ],
    "tested": "Nuclei, rings, means and ratios against SciPy and scikit-image on a computed image",
    "checked": "independent",
+   "changes": "Regions ticked bkg are now used as background without changing a setting; without them it is the darkest 2% as before. A note tells which background was used, and warns when it is close to the cytoplasm.",
+   "numbersSince": "1.2.3",
    "selfCheck": true,
    "needs": {
     "pixels": "frame",
@@ -464,13 +468,14 @@
      "key": "bg",
      "label": "Background",
      "type": "choice",
-     "help": "The ratio depends strongly on this. A region without cells is best.",
+     "help": "The ratio depends strongly on this. A region without cells is best. Automatic: the regions ticked bkg; if there are none, the darkest 2% of the image, which is right only where part of the picture is empty",
      "options": [
+      "Automatic",
       "Darkest 2% of the image",
       "Regions ticked bkg",
       "None"
      ],
-     "default": "Darkest 2% of the image"
+     "default": "Automatic"
     },
     {
      "key": "edge",
@@ -481,7 +486,7 @@
      "default": true
     }
    ],
-   "sha256": "33bf76e6ceaa667d25f58fb21ea599d13e5dabe02ae6ee208a9d38848fff0d9e"
+   "sha256": "cea73197e8f5e47a2562588a0503b386fd1c067ff2c03578ef6857ea5d3de3c5"
   },
   {
    "id": "calcium-events",
@@ -645,7 +650,7 @@
   {
    "id": "object-shapes",
    "name": "Count and measure objects",
-   "version": "1.2.2",
+   "version": "1.2.3",
    "api": 1,
    "purpose": "Finds separate objects by a threshold, or takes your regions, and measures number, area, shape and brightness.",
    "author": "ZN Viewer contributors",
@@ -705,6 +710,7 @@
    ],
    "tested": "Objects, area, perimeter, ellipse axes, angle, Feret diameter, solidity and brightness against scikit-image and SciPy on a computed image",
    "checked": "independent",
+   "changes": "Says so when objects that are cut by the image edge make the number per area and the area covered too low. The numbers are the same as before.",
    "selfCheck": true,
    "needs": {
     "pixels": "frame",
@@ -828,12 +834,12 @@
      "default": true
     }
    ],
-   "sha256": "ef56a9b9bba38da7a6b2e32d923d487899004497c84984cee937b5c8a08685db"
+   "sha256": "a7c78c2b52875069880a31b77ca34de0d6fd42e771f2f7e6e252975ddf2e59d8"
   },
   {
    "id": "positive-cells",
    "name": "Percentage of positive cells",
-   "version": "1.3.1",
+   "version": "1.3.2",
    "api": 1,
    "purpose": "Counts the cells that are positive for one or two markers, from the mean brightness of each cell and a cutoff.",
    "author": "ZN Viewer contributors",
@@ -883,6 +889,8 @@
    ],
    "tested": "Cells, means, cutoffs and percentages against SciPy and scikit-image on a computed image",
    "checked": "independent",
+   "changes": "Regions ticked bkg are now used as background without changing a setting; without them it is the darkest 2% as before. A note tells which background was used.",
+   "numbersSince": "1.3.2",
    "selfCheck": true,
    "needs": {
     "pixels": "frame",
@@ -1074,17 +1082,18 @@
      "key": "bg",
      "label": "Background",
      "type": "choice",
-     "help": "",
+     "help": "Automatic: the regions ticked bkg; if there are none, the darkest 2% of the image, which is right only where part of the picture is empty",
      "more": true,
      "options": [
+      "Automatic",
       "Darkest 2% of the image",
       "Regions ticked bkg",
       "None"
      ],
-     "default": "Darkest 2% of the image"
+     "default": "Automatic"
     }
    ],
-   "sha256": "e4a5bb18842ad0c6f541535013f0375faca1b43a352b820fedaa6cd1f6e59506"
+   "sha256": "44639d9ce3a392e1458f24aba843de3da9d99a71a4db4e3e02943a01fdd6f1cc"
   },
   {
    "id": "kymograph",
@@ -1296,7 +1305,7 @@
   {
    "id": "sholl-analysis",
    "name": "Sholl analysis",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "api": 1,
    "purpose": "Counts how often the branches of a cell cross circles of growing size around its cell body. Draw a region on each cell body first.",
    "author": "ZN Viewer contributors",
@@ -1335,6 +1344,8 @@
    ],
    "tested": "Every crossing against a separate NumPy and scikit-image version on a computed branching cell, and a star with a known number of arms",
    "checked": "independent",
+   "changes": "The first circle now lies outside the cell body and its blurred edge. Before, it ran along the outline of the body and could count it as crossings, which could also change the most crossings and the critical radius. The later circles are moved outward by the same distance.",
+   "numbersSince": "1.0.3",
    "selfCheck": true,
    "needs": {
     "pixels": "frame",
@@ -1405,7 +1416,7 @@
     },
     {
      "key": "start",
-     "label": "First circle (0 = outside the cell body)",
+     "label": "First circle (0 = just outside the cell body)",
      "type": "number",
      "help": "",
      "more": true,
@@ -1432,7 +1443,7 @@
      "default": true
     }
    ],
-   "sha256": "8dee02ecea6328d5178ec74fa95b6184a64c72b6c76f5c008fb3503f9962a65d"
+   "sha256": "dd219e9945953a0efc4135e53bf395292f7fd2d79527c5c7fe212f56b9a26d5b"
   },
   {
    "id": "fiber-orientation",
@@ -2085,7 +2096,7 @@
   {
    "id": "receptor-currents",
    "name": "Receptor currents and dose-response",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "api": 1,
    "purpose": "Measures the current each stimulus causes in an oocyte or cell, and fits a dose-response curve with EC50.",
    "author": "ZN Viewer",
@@ -2124,6 +2135,7 @@
    ],
    "tested": "Fit against SciPy curve_fit; dose-response on a simulated recording with a known EC50; currents of 72 published oocytes against the values of the authors (doi:10.5281/zenodo.5790375, median difference 6 nA)",
    "checked": "independent",
+   "changes": "The fit no longer hangs when all concentrations give the same response, and long baselines at a high sampling rate are quick.",
    "selfCheck": true,
    "needs": {
     "pixels": "none",
@@ -2233,7 +2245,7 @@
      "default": "Fitted"
     }
    ],
-   "sha256": "8e7dcef35c4dbfcc1c4b91d7336fee39d492869d1271e6ea2e3c72a8cc28fb6b"
+   "sha256": "5cb4f25ecd3e99a8c8269390dcf7c834e0e3ce08310b618d12dd5312a4a50801"
   },
   {
    "id": "sharpen-stack",

@@ -100,8 +100,10 @@ function znAddonResult(r) {
   const at=v=>Number.isInteger(v)&&v>=0?v:-1,num=v=>Number.isFinite(v)?v:0;
   out.marks=Array.from(arr(r.marks)).slice(0,20000).filter(m=>['points','level','band'].includes(m?.kind)&&at(m.trace)>=0).map(m=>m.kind==='points'?{kind:m.kind,trace:m.trace,x:nums(m.x),y:nums(m.y),color:Math.min(6,Math.max(0,at(m.color))),used:!!m.used}:{kind:m.kind,trace:m.trace,from:num(m.from),to:num(m.to),y:num(m.y),used:!!m.used});
   out.traces=Array.from(arr(r.traces)).slice(0,5000).filter(t=>at(t?.trace)>=0&&t.y instanceof Float32Array).map(t=>({trace:t.trace,y:t.y}));
+  // a plot holds up to 20000 points: from a longer line the lowest and highest point of each short stretch are drawn, so its end and its peaks stay. The tables are complete.
+  const thin=(x,y,line)=>{const n=x.length,m=20000;if(n<=m)return {x,y};const k=[];if(!line){for(let i=0;i<m;i++)k.push(Math.floor(i*(n-1)/(m-1)));}else for(let b=0;b<m/2;b++){const a=Math.floor(b*n/(m/2)),e=Math.floor((b+1)*n/(m/2));let lo=a,hi=a;for(let i=a;i<e;i++){if(y[i]<y[lo]||!Number.isFinite(y[lo]))lo=i;if(y[i]>y[hi]||!Number.isFinite(y[hi]))hi=i;}k.push(Math.min(lo,hi),Math.max(lo,hi));}return {x:k.map(i=>x[i]),y:k.map(i=>y[i])};};
   for(const p of Array.from(arr(r.plots)).slice(0,20))out.plots.push({title:str(p?.title,120),xLabel:str(p?.xLabel,120),yLabel:str(p?.yLabel,120),kind:p?.kind==='points'?'points':'line',
-    series:Array.from(arr(p?.series)).slice(0,60).map(s=>{const x=nums(s?.x).slice(0,20000),y=nums(s?.y).slice(0,20000);if(x.length!==y.length)throw Error('A plot has x and y of different length.');return {name:str(s?.name,80),x,y};})});
+    series:Array.from(arr(p?.series)).slice(0,60).map(s=>{const x=nums(s?.x),y=nums(s?.y);if(x.length!==y.length)throw Error('A plot has x and y of different length.');return {name:str(s?.name,80),...thin(x,y,p?.kind!=='points')};})});
   for(const m of Array.from(arr(r.images)).slice(0,8)){
     const w=m?.width,h=m?.height;
     if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1e8||!(m.data instanceof Uint8Array||m.data instanceof Uint8ClampedArray)||m.data.length!==w*h*3)throw Error('A result picture needs width, height and a Uint8Array with 3 bytes per pixel.');

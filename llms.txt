@@ -53,7 +53,7 @@ Facts to know before recommending it:
 - `src/zn_samples.js`, `published.js`, `examples/`: sample images and published examples
 - `src/zn_source.js`, `src/zn_tips.js`: source code window, short tips
 - `gelpage.js`, `src/zn_gel.js`: gel figures inside the main window
-- `src/zn_figure.js`: the Figure tab, several images in one figure (PNG, SVG, PowerPoint); idea from FluoPanel by Boh (Tianhao Wang), https://github.com/Boh04/FluoPanel
+- `src/zn_figure.js`: the Figure tab, several images in one figure (PNG, SVG, PowerPoint); idea from FluoPanel by вoн, https://github.com/Boh04/FluoPanel
 - `src/video.js`: videos (MP4, MOV, AVI) as time-lapses
 - `src/zn_motion.js`, `src/zn_detect.js`, `src/zn_tissue.js`: drift correction, finding cells, the area with tissue
 - `src/zn_functions.js`: the tabs and the list of all functions

@@ -2,7 +2,9 @@
 {
   "id": "positive-cells",
   "name": "Percentage of positive cells",
-  "version": "1.3.1",
+  "version": "1.3.2",
+  "numbersSince": "1.3.2",
+  "changes": "Regions ticked bkg are now used as background without changing a setting; without them it is the darkest 2% as before. A note tells which background was used.",
   "api": 1,
   "purpose": "Counts the cells that are positive for one or two markers, from the mean brightness of each cell and a cutoff.",
   "author": "ZN Viewer contributors",
@@ -68,7 +70,7 @@
     {"key": "two", "label": "Compare with a second marker", "type": "check", "default": false, "help": ""},
     {"key": "b", "label": "Second marker", "type": "channel", "default": 1, "when": {"key": "two", "is": true}},
     {"key": "level2", "label": "Cutoff for the second marker", "type": "number", "default": null, "min": 0, "histogram": {"table": "Cells", "column": "second_minus_background"}, "help": "Used when the cutoff is typed. Take it from a control image", "when": {"key": "two", "is": true}},
-    {"key": "bg", "label": "Background", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image", "more": true}
+    {"key": "bg", "label": "Background", "type": "choice", "options": ["Automatic", "Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Automatic", "more": true, "help": "Automatic: the regions ticked bkg; if there are none, the darkest 2% of the image, which is right only where part of the picture is empty"}
   ]
 }
 */
@@ -405,14 +407,15 @@ function run(input) {
   }
   // brightness of a cell: its pixels without those of a scale bar that lies over it
   if (bar.found.length) for (const k of cells) k.seen = k.px.filter(i => !bar.mask[i]);
+  const drawnBack = q.bg === 'Regions ticked bkg' || q.bg === 'Automatic' && bkg.length > 0;
   const marks = [[q.a, q.level, 'marker'], ...(q.two ? [[q.b, q.level2, 'second marker']] : [])].map(([c, typed, name]) => {
     const P = input.pixels[c],
-      back = q.bg === 'None' ? 0 : q.bg === 'Regions ticked bkg' ? bkg.reduce((s, r) => s + mean(P, r.pixels), 0) / bkg.length : percentile(P, 2),
+      back = q.bg === 'None' ? 0 : drawnBack ? bkg.reduce((s, r) => s + mean(P, r.pixels), 0) / bkg.length : percentile(P, 2),
       // value of a cell = its mean - background; positive when it is above the cutoff
       v = cells.map(k => mean(P, k.seen?.length ? k.seen : k.px) - back);
     if (q.cut !== 'Typed value' && cells.length < 10) throw Error('Otsu needs at least 10 cells. Type a cutoff instead.');
     const limit = q.cut === 'Typed value' ? typed : otsu(v);
-    used.push({ name: 'Background of the ' + name, value: back }, { name: 'Cutoff of the ' + name, value: limit });
+    used.push({ name: 'Background of the ' + name, value: back }, { name: 'Background taken from', value: q.bg === 'None' ? 'none' : drawnBack ? 'regions ticked bkg' : 'darkest 2% of the image' }, { name: 'Cutoff of the ' + name, value: limit });
     return { v, limit, pos: v.map(x => x > limit) };
   });
   const [A, B] = marks,
@@ -467,6 +470,7 @@ function run(input) {
     }];
   const left = [tiny && tiny + ' too small', cut && cut + ' cut by the image edge'].filter(Boolean),
     more = [];
+  if (q.bg !== 'None') more.push(drawnBack ? 'Background: from the regions ticked bkg.' : 'Background: the darkest 2% of the image. This is right only where part of the picture is empty. If cells fill the whole picture, positive cells can be missed: draw a region without cells and tick bkg.');
   if (dim) more.push('Not counted: ' + dim + (dim === 1 ? ' dim object' : ' dim objects') + '. If these are nuclei, choose the threshold Li, and check in the picture that it takes no background.');
   if (joined) more.push(q.split === false ? 'Look at the picture: ' + joined + ' of the objects look like touching nuclei and are counted as one each. Tick Divide touching nuclei to count them apart.' : 'Divided: ' + joined + (joined === 1 ? ' object' : ' objects') + ' into ' + made + ' nuclei. The cuts are white in the picture. Untick Divide touching nuclei to count each object as one.');
   if (odd.length && q.split !== false) more.push('Look at the picture: ' + odd.length + (odd.length === 1 ? ' object has' : ' objects have') + ' an uneven shape, framed in orange. This can be nuclei that touch, a nucleus found only in part, or dirt.');

@@ -2,7 +2,9 @@
 {
   "id": "nuclear-cytoplasmic-ratio",
   "name": "Nuclear to cytoplasmic ratio",
-  "version": "1.2.2",
+  "version": "1.2.3",
+  "numbersSince": "1.2.3",
+  "changes": "Regions ticked bkg are now used as background without changing a setting; without them it is the darkest 2% as before. A note tells which background was used, and warns when it is close to the cytoplasm.",
   "api": 1,
   "purpose": "Compares a channel inside each nucleus with a ring around it, to estimate the nuclear to cytoplasmic (N/C) ratio.",
   "author": "ZN Viewer contributors",
@@ -36,7 +38,7 @@
     { "key": "bar", "label": "Ignore a scale bar in the picture", "type": "check", "more": true, "default": true, "help": "A thin white line and its label, burned into the picture, would count as nuclei" },
     { "key": "gap", "label": "Gap around the nucleus (pixels)", "type": "number", "slider": [0,15], "default": 2, "min": 0, "max": 30, "step": 1, "help": "Keeps blurred nuclear light out of the ring" },
     { "key": "ring", "label": "Ring width (pixels)", "type": "number", "slider": [1,25], "default": 5, "min": 1, "max": 50, "step": 1, "help": "The ring must stay inside the cell: check the picture" },
-    { "key": "bg", "label": "Background", "type": "choice", "options": ["Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Darkest 2% of the image", "help": "The ratio depends strongly on this. A region without cells is best." },
+    { "key": "bg", "label": "Background", "type": "choice", "options": ["Automatic", "Darkest 2% of the image", "Regions ticked bkg", "None"], "default": "Automatic", "help": "The ratio depends strongly on this. A region without cells is best. Automatic: the regions ticked bkg; if there are none, the darkest 2% of the image, which is right only where part of the picture is empty" },
     { "key": "edge", "label": "Leave out nuclei cut by the image edge", "type": "check", "more": true, "default": true }
   ]
 }
@@ -375,7 +377,8 @@ function run(input) {
   for (let i = 0; i < D.length; i++) if (near[i] && D[i] > q.gap * q.gap && !bar.mask?.[i]) rings[near[i] - 1].push(i);
   const bkg = input.regions.filter(r => r.background && r.pixels.length);
   if (q.bg === 'Regions ticked bkg' && !bkg.length) throw Error('There is no region ticked bkg. Draw one without cells, or choose another background.');
-  const back = q.bg === 'None' ? 0 : q.bg === 'Regions ticked bkg' ? bkg.reduce((s, r) => s + mean(S, r.pixels), 0) / bkg.length : percentile(S, 2);
+  const drawnBack = q.bg === 'Regions ticked bkg' || q.bg === 'Automatic' && bkg.length > 0;
+  const back = q.bg === 'None' ? 0 : drawnBack ? bkg.reduce((s, r) => s + mean(S, r.pixels), 0) / bkg.length : percentile(S, 2);
   const places = input.regions.filter(r => !r.background && r.pixels.length).map((r, k) => ({
       name: r.name,
       k,
@@ -442,11 +445,13 @@ function run(input) {
     }
   }
   const left = [big && big + ' larger than the largest nucleus', cut && cut + ' cut by the image edge', away && away + ' outside the regions'].filter(Boolean);
-  const more = [];
+  const more = [], rim = rows.map(r => r[8]).filter(Number.isFinite), cyto = rim.length ? percentile(rim, 50) + back : NaN;
+  if (q.bg !== 'None') more.push('Background: ' + +back.toPrecision(5) + (drawnBack ? ', from the regions ticked bkg.' : ', the darkest 2% of the image.'));
+  if (q.bg !== 'None' && back > 0.6 * cyto) more.push('Careful: the background is ' + Math.round(100 * back / cyto) + '% of the brightness around the nuclei, so the ratio depends almost only on it.' + (drawnBack ? '' : ' If cells fill the whole picture, the darkest 2% are cytoplasm and the ratio is wrong: draw a region without cells and tick bkg.'));
   if (joined) more.push(q.split === false ? 'Look at the picture: ' + joined + ' of the objects look like touching nuclei and are measured as one each. Tick Divide touching nuclei to measure them apart.' : 'Divided: ' + joined + (joined === 1 ? ' object' : ' objects') + ' into ' + apart.filter(n => n.of > 1).length + ' nuclei. Untick Divide touching nuclei to measure each object as one.');
   if (bar.found.length) more.push('A scale bar was found in the picture and ignored, at ' + bar.found.map(f => f.along === 'x' ? 'x ' + f.i + ' to ' + f.e + ', y ' + f.j0 : 'x ' + f.j0 + ', y ' + f.i + ' to ' + f.e).join('; ') + '. Export images without a scale bar when you want to measure them.');
   return {
-    used: [{ name: 'Threshold of the smoothed nuclear stain', value: limit }, { name: 'Background subtracted', value: back }],
+    used: [{ name: 'Threshold of the smoothed nuclear stain', value: limit }, { name: 'Background subtracted', value: back }, { name: 'Background taken from', value: q.bg === 'None' ? 'none' : drawnBack ? 'regions ticked bkg' : 'darkest 2% of the image' }],
     notes: [drawn.size + ' nuclei measured.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : '') + (bad ? ' ' + bad + ' have no ratio because the ring is empty or not brighter than the background.' : ''), ...more, 'Check the picture: cyan nuclei, yellow rings, red left out. Set a largest diameter to leave out clumps that could not be divided.', 'Ratio = (mean in the nucleus - background) / (mean in the ring - background), raw pixels. The ring stands for the cytoplasm; it is wrong where it leaves the cell. In a widefield image or a projection, cytoplasm above and below the nucleus brings the ratio closer to 1.'],
     tables: [{
       name: 'Summary',

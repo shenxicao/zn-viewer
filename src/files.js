@@ -115,7 +115,7 @@ function renderTree() {
   const keep = S.rows[S.selRow];
   S.rows = visibleRows();
   S.selRow = keep ? S.rows.indexOf(keep) : -1;
-  if (!S.rows.length) { tree.innerHTML = '<div id="treeempty">No image files or folders here. Tick “Show all files” to see everything.</div>'; return; }
+  if (!S.rows.length) { tree.innerHTML = '<div id="treeempty">No image files or folders here. Tick “Show other file types too” to see everything.</div>'; return; }
   const html = S.rows.map((n, i) => {
     const pad = 8 + n.depth * 14;
     const cls = ['row']; if (i === S.selRow) cls.push('sel'); if (n === S.openNode) cls.push('open-file'); if (/_d3d\.dv$/i.test(n.name)) cls.push('d3d'); if (n.kind === 'file' && !isImage(n.name) && !recIs(n.name)) cls.push('other');
@@ -192,7 +192,7 @@ function activateFile(n, add) { // add: next to the recordings already shown
   if (recIs(n.name)) { n.getFile().then(f => recOpen([f], add)).catch(e => toast('Could not open ' + n.name + ': ' + e.message)); return; }
   if (isImage(n.name)) { if (n !== S.openNode && n !== S.openingNode) openNode(n); }
   else if (n.type === 'text') showText(n);
-  else if (/ is a video /.test(cannotOpen(n.name))) toast(cannotOpen(n.name), 12000);
+  else toast(cannotOpen(n.name), 12000);
 }
 function openSelectedSoon() { clearTimeout(arrowOpenT); arrowOpenT = setTimeout(() => { const n = S.rows[S.selRow]; if (n && n.kind === 'file') activateFile(n); }, 300); }
 async function showText(n) {
@@ -334,7 +334,8 @@ async function openNode(node, pos) { // pos: the series to show, in formats wher
     $('#fname').innerHTML = '<b></b>'; $('#fname b').textContent = node.name; $('#fname').title = node.path || node.name; znProcShow();
     if (!sameDims) needFit = true;
     renderTree();
-    if (h.truncated) toast('Note: this file is shorter than its header says (incomplete acquisition?). Missing sections cannot be shown.');
+    if (h.gaps) toast(h.gaps + ' of ' + h.gapsOf + ' images are not in this file, for example because the recording was stopped. They are shown black and count as 0: leave their time points and sections out of measurements and projections.', 15000);
+    else if (h.truncated) toast('Note: this file is shorter than its header says (incomplete acquisition?). Missing sections cannot be shown.');
     await refresh(); if (my === openToken) wsShow3D();
   } catch (e) {
     console.error(e); toast('Could not open ' + node.name + ': ' + e.message, 12000);
