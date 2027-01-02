@@ -30,11 +30,12 @@ async function check(name, set, img, want, wiped) {
 (async () => {
   try {
     const all = fs.readdirSync(__dirname + '/inherit').filter(f => /^v\d/.test(f)); assert.ok(all.length >= 4, 'profiles are missing');
-    await Promise.all(all.map(async v => {
+    const todo = all.slice(), one = async v => {
       const d = path.join(dir, v), src = path.join(__dirname, 'inherit', v), want = JSON.parse(fs.readFileSync(src + '/expected.json', 'utf8')); fs.cpSync(src + '/set', d + '/set', { recursive: true });
       const img = d + '/movie.tif'; fs.copyFileSync(root + '/examples/cells_movie.tif', img); fs.copyFileSync(src + '/movie.tif.rois.json', img + '.rois.json');
       await check(v, d + '/set', img, want);
       fs.rmSync(d + '/set/Local Storage', { recursive: true, force: true }); await check(v + ', settings lost, from the plain copy', d + '/set', img, want); // what a rewrite with another kind of storage meets
-    }));
+    }; // two programs at a time: more fill the memory of a small computer
+    await Promise.all([0, 1].map(async () => { while (todo.length) await one(todo.shift()); }));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 })().catch(e => { console.error('FAILED', e.message.slice(0, 1500)); process.exit(1); });

@@ -32,7 +32,8 @@ czi(dir + '/stopped.czi', blocks, meta(['One', 'Two'], ['', ''])); czi(dir + '/w
 
     // 3. Clear ROIs asks first
     await p.evaluate(() => { wsPick('calcium'); RI.rois = ['A', 'B'].map((name, i) => Object.assign(riNew('ellipse'), { name, cx: 12 + 14 * i, cy: 14, rx: 4, ry: 4 })); riChanged(); }); const asked = []; let yes = false; p.on('dialog', d => { asked.push(d.message()); return yes ? d.accept() : d.dismiss(); });
-    await p.evaluate(() => document.querySelector('#riClear').click()); ok('Clear ROIs asks, and No keeps them', /Remove all 2 regions/.test(asked[0]) && await p.evaluate(() => RI.rois.length === 2), asked[0]); yes = true; await p.evaluate(() => document.querySelector('#riClear').click()); ok('Yes removes them', await p.evaluate(() => RI.rois.length === 0));
+    const free = () => p.waitForFunction(() => !RI.busy && !document.querySelector('#riClear').disabled); await free(); // the button is off while curves are measured
+    await p.evaluate(() => document.querySelector('#riClear').click()); ok('Clear ROIs asks, and No keeps them', /Remove all 2 regions/.test(asked[0]) && await p.evaluate(() => RI.rois.length === 2), asked[0]); yes = true; await free(); await p.evaluate(() => document.querySelector('#riClear').click()); ok('Yes removes them', await p.evaluate(() => RI.rois.length === 0));
 
     // 4. the ends of a line reach an add-on and the saved marks as they were drawn
     const line = await p.evaluate(() => { A.marks.push({ type: 'line', x1: 3.337, y1: 4.446, x2: 31.118, y2: 20.772, z: S.z, t: S.t, color: 'Yellow' }); const l = adLines(A.marks, S.z, S.t)[0], f = annToFile(A.marks.at(-1)); A.marks.pop(); return [[l.x1, l.y1, l.x2, l.y2], [f.x1, f.y1, f.x2, f.y2]]; }); ok('the ends of a line are not rounded to 0.1 pixel', line.every(l => l.join() === '3.337,4.446,31.118,20.772'), line.join(' | '));
